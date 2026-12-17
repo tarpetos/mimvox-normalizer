@@ -10,7 +10,7 @@ dependencies = ["numpy>=2.3", "pyarrow>=26", "safetensors>=0.6"]
 
 [project.optional-dependencies]
 cuda = ["torch==2.11.0"]
-rocm = ["torch==2.11.0", "triton-rocm"]
+rocm = ["torch==2.11.0; sys_platform == 'linux'", "triton-rocm; sys_platform == 'linux'"]
 cpu = ["torch==2.11.0"]
 
 [project.scripts]
@@ -24,7 +24,10 @@ requires = ["uv_build>=0.12,<0.13"]
 build-backend = "uv_build"
 
 [tool.uv]
-environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
 conflicts = [[{ extra = "cuda" }, { extra = "rocm" }, { extra = "cpu" }]]
 
 [tool.uv.sources]

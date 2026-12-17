@@ -139,7 +139,7 @@ function thin(points) { const n = Math.ceil(points.length / 240); return points.
 
 function pcs(s) {
   const total = s.workers.reduce((a, w) => a + w.trained, 0) || 1;
-  $("pcs").replaceChildren(...s.workers.filter(w => s.finished || !w.gone).map(w => {
+  $("pcs").replaceChildren(...s.workers.map(w => {
     const g = w.state, rows = [["Share of the work", Math.round(100 * w.trained / total) + " %"]];
     if (g.use !== undefined) rows.push(["Card in use", Math.round(g.use) + " %"]);
     if (g.heat !== undefined) rows.push(["Temperature", Math.round(g.heat) + " °C"]);
@@ -163,7 +163,7 @@ function sentences(s) {
 
 function draw(s) {
   // A PC that crashed and came back at once has two entries: the old one is of no use.
-  s.workers = s.workers.filter(w => w.here || !s.workers.some(other => other.here && other.name === w.name));
+  s.workers = s.workers.filter(w => (s.finished ? w.trained : !w.gone) && (w.here || !s.workers.some(other => other.here && other.name === w.name)));
   const c = data.checks.at(-1);
   document.title = Math.round(100 * s.progress) + " % · " + s.name + " · Normox";
   $("name").textContent = s.name; $("done").style.width = 100 * s.progress + "%";
@@ -178,7 +178,7 @@ function draw(s) {
   for (const plot of ["c-right", "c-loss", "c-speed"]) if ($(plot).dataset.hover) return;
   chart("c-right", [{ name: "Unseen text", color: colors[0], points: data.checks.map(c => [c.time / 60, 100 * c.held_right]) }], v => v.toFixed(1) + " %");
   chart("c-loss", [{ name: "Training text", color: colors[0], points: thin(data.rounds.map(r => [r.time / 60, r.loss])) }, { name: "Unseen text", color: colors[1], points: data.checks.slice(1).map(c => [c.time / 60, c.held_loss]) }], v => v.toFixed(3), true);
-  chart("c-speed", s.workers.map(w => ({ name: w.name, color: colors[w.number % 4], points: thin(data.rounds.map((r, j) => [r.time / 60, (r.workers[w.number]?.places || 0) / Math.max(1, r.time - (j ? data.rounds[j - 1].time : 0))])) })), v => whole(v), true);
+  chart("c-speed", s.workers.filter(w => w.trained).map(w => ({ name: w.name, color: colors[w.number % 4], points: thin(data.rounds.map((r, j) => [r.time / 60, (r.workers[w.number]?.places || 0) / Math.max(1, r.time - (j ? data.rounds[j - 1].time : 0))]).slice(data.rounds.findIndex(r => r.workers[w.number]))) })), v => whole(v), true);
   $("checks").replaceChildren(...data.checks.map(c => el("tr", {}, ...[(c.time / 60).toFixed(1), c.test_total ? c.test_right + " of " + c.test_total : "–", percent(c.held_right), c.held_loss.toFixed(3)].map(t => el("td", { className: "num", textContent: t })))));
 }
 

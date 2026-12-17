@@ -108,13 +108,13 @@ class Run:
                 "check": number == min(self.workers) and (self.finished or self.round % self.settings.check_every == 0),
             }
 
-    def update(self, update: Update, number: int, state: dict) -> None:
-        """Take the work of one PC and wait until the round is over."""
+    def update(self, update: Update, number: int, state: dict) -> bool:
+        """Take the work of one PC and wait until the round is over. False: too late, the PC sends it with the next."""
         with self.changed:
             worker = self.workers[update.worker]
             worker.seen, worker.state = time.time(), state
             if number != self.round or self.finished:
-                return
+                return False
             if not np.isfinite(update.weights).all():
                 raise ValueError("the weights are not numbers")
             self.updates[update.worker] = update
@@ -127,6 +127,7 @@ class Run:
                     self._merge()
                     break
                 self.changed.wait(1.0)
+            return True
 
     def _merge(self) -> None:
         updates = [u for u in self.updates.values() if u.places]
