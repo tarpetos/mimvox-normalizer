@@ -1,0 +1,85 @@
+{
+  "ordinal_mark": ".",
+  "groups": ".",
+  "minus": "minus",
+  "and": [
+    "und"
+  ],
+  "units": {
+    "x-euro": {
+      "gender": "masculine",
+      "short": [
+        "€",
+        "EUR"
+      ],
+      "forms": {
+        "one|": "Euro",
+        "one|genitive": "Euro",
+        "one|dative": "Euro",
+        "one|accusative": "Euro",
+        "other|": "Euro",
+        "other|genitive": "Euro",
+        "other|dative": "Euro",
+        "other|accusative": "Euro"
+      }
+    },
+    "x-cent": {
+      "gender": "masculine",
+      "short": [
+        "ct"
+      ],
+      "forms": {
+        "one|": "Cent",
+        "one|genitive": "Cent",
+        "one|dative": "Cent",
+        "one|accusative": "Cent",
+        "other|": "Cent",
+        "other|genitive": "Cent",
+        "other|dative": "Cent",
+        "other|accusative": "Cent"
+      }
+    },
+    "x-dollar": {
+      "gender": "masculine",
+      "short": [
+        "$"
+      ],
+      "forms": {
+        "one|": "Dollar",
+        "one|genitive": "Dollar",
+        "one|dative": "Dollar",
+        "one|accusative": "Dollar",
+        "other|": "Dollar",
+        "other|genitive": "Dollar",
+        "other|dative": "Dollar",
+        "other|accusative": "Dollar"
+      }
+    }
+  },
+  "short": {
+    "Jh": [
+      "duration-century"
+    ],
+    "Std": [
+      "duration-hour"
+    ],
+    "Min": [
+      "duration-minute"
+    ],
+    "Sek": [
+      "duration-second"
+    ]
+  },
+  "phrases": {
+    "usw.": "und so weiter",
+    "z. B.": "zum Beispiel",
+    "z.B.": "zum Beispiel",
+    "bzw.": "beziehungsweise",
+    "d. h.": "das heißt",
+    "d.h.": "das heißt",
+    "u. a.": "unter anderem",
+    "u.a.": "unter anderem",
+    "Nr.": "Nummer",
+    "№": "Nummer"
+  }
+}

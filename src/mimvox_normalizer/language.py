@@ -50,6 +50,9 @@ class Language:
         self.roman_before = set(more.get("roman_before", []))
         self.equal = {re.compile(a): b for a, b in more.get("same", {}).items()}
         self.minus = more.get("minus", "−")
+        # "3. května": a full stop after the digits marks an ordinal.
+        self.mark = more.get("ordinal_mark", "")
+        self.groups = more.get("groups", " \u00a0")
         self.letters = re.compile(more["foreign_letters"]) if more.get("foreign_letters") else None
         self.scales = cldr["scales"]
         self.months, self.date, self.decimal = cldr["months"], cldr["date"], cldr["decimal"]
@@ -76,12 +79,17 @@ class Language:
         """Whether it is ordinal, its gender, its case and whether it is for living things."""
         kind, *rest = table.removeprefix("%spellout-").split("-")
         gender = next((t for t in rest if t in GENDERS), "")
-        case = next((t for t in rest if t not in GENDERS and t != "animate"), "")
-        return kind == "ordinal", gender, case, "animate" in rest
+        # Number, people and the article are not cases: "-feminine-plural", "-personal", "-definite".
+        case = next(
+            (t for t in rest if t not in GENDERS and t not in {"animate", "plural", "personal", "definite"}), ""
+        )
+        return kind == "ordinal", gender, case, "animate" in rest or "personal" in rest
 
     @staticmethod
     def _unit(unit: dict) -> dict:
-        """A unit from additions.json: its forms are all cases in singular, then all in plural, nominative first."""
+        """A unit from additions.json: "count|case" -> form as in CLDR, or all cases in singular, then in plural."""
+        if isinstance(unit["forms"], dict):
+            return unit
         cases, forms, out = unit["cases"], unit["forms"], {}
         plural = forms[len(cases) :]
         for i, case in enumerate(cases):
@@ -208,18 +216,23 @@ class Language:
         """Every way to say it -> the tables that say it so."""
         out: dict[str, set[str]] = {}
         for table, (ordinal, gender, case, living) in self.tables.items():
-            if (ordinal and decimals) or (ending and not ordinal):
+            if (ordinal and decimals) or (ending and ending != "." and not ordinal):
                 continue
             said = self.say(table, number, decimals)
-            if not said or (ending not in {"", "o"} and not said.endswith(ending)):
+            if not said or (ending not in {"", "o", "."} and not said.endswith(ending)):
                 continue
+            if ending == "." and not ordinal:
+                if unit or decimals:
+                    continue
+                # The full stop ends the sentence: "Es waren 3. Dann" is "drei.".
+                said += "."
             if unit:
                 own = self.units[unit]["gender"]
                 if living or (gender not in {"", own} and not (ordinal and gender == "plural")):
                     continue
                 count = self.plural(number, decimals)
                 if ordinal:
-                    count = "few" if gender == "plural" else "one"
+                    count = "few" if gender == "plural" or "plural" in table else "one"
                 noun = self.unit(unit, count, case)
                 said = f"{said} {noun}" if noun else ""
             if said:

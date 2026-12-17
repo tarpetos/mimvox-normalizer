@@ -48,10 +48,12 @@ class Finder:
     def __init__(self, language: Language) -> None:
         self.language = language
         signs = either([s for s in language.short if s in SIGNS])
+        group = "[  .]" if "." in language.groups else SPACE
+        dot = rf"|(?P<dot>\.)(?={SPACE}+{LETTER})" if language.mark else ""
         self.number = re.compile(
-            rf"(?:(?P<sign>{signs}){SPACE}?)?(?<![\w.,])(?P<digits>\d{{1,3}}(?:{SPACE}\d{{3}})+(?!\d)|\d+)"
+            rf"(?:(?P<sign>{signs}){SPACE}?)?(?<![\w.,])(?P<digits>\d{{1,3}}(?:{group}\d{{3}})+(?!\d)|\d+)"
             rf"(?:(?P<mark>[.,])(?P<decimals>\d+)(?![.,]?\d))?"
-            rf"(?:-(?P<ending>{LETTER}{{1,3}})(?![\w-])|(?P<joined>-)(?={LETTER}{{4}}))?",
+            rf"(?:-(?P<ending>{LETTER}{{1,3}})(?![\w-])|(?P<joined>-)(?={LETTER}{{4}}){dot})?",
         )
         self.scale = re.compile(rf"{SPACE}?(?P<scale>{either([*language.scales])})\.?(?!\w)")
         self.unit = re.compile(rf"{SPACE}?(?P<unit>{either([*language.short])})(?P<stop>\.?)(?![\w²³/])")
@@ -114,7 +116,8 @@ class Finder:
             start, end = m.span()
             if out and start < out[-1].end:
                 continue
-            digits, decimals, ending = re.sub(r"\D", "", m["digits"]), m["decimals"] or "", m["ending"] or ""
+            digits, decimals = re.sub(r"\D", "", m["digits"]), m["decimals"] or ""
+            ending = m["ending"] or ("." if m.groupdict().get("dot") else "")
             number = int(digits)
             # "1.500" where decimals have a comma is one thousand five hundred.
             if decimals and m["mark"] != language.decimal and len(decimals) == 3 and len(digits) < 4:

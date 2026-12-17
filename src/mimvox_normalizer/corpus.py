@@ -22,6 +22,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SENTENCE = re.compile(r"(?<=[.!?…])\s+(?=[«\"“„(—–-]?\s?[^\W\d_a-z])|\n+")
+# Where "3. Oktober" is an ordinal, a full stop after digits does not end a sentence.
+SENTENCE_AFTER_ORDINALS = re.compile(r"(?<=[.!?…])(?<!\d\.)\s+(?=[«\"“„(—–-]?\s?[^\W\d_a-z])|\n+")
+MARKED = re.compile(r"\. ([^\W\d_]+)")
 WORD = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*")
 DIGITS = re.compile(
     r"(?<![\w.,:/–-])(\d{1,3}(?:[ \u00a0]\d{3})+|\d{1,7})(?:-([^\W\d_]{1,3}))?(?![\w:/–-]|[.,]\d)",
@@ -159,7 +162,7 @@ class Miner:
     def sentences(self, path: Path, group: int) -> Iterator[str]:
         for document in pq.ParquetFile(path).read_row_group(group, columns=["text"])["text"].to_pylist():
             text = re.sub(r"[’ʼ‘`´]", "'", document).replace("\u0301", "")
-            for part in SENTENCE.split(text):
+            for part in (SENTENCE_AFTER_ORDINALS if self.language.mark else SENTENCE).split(text):
                 sentence = part.strip()
                 foreign = self.language.letters
                 if 15 <= len(sentence) <= 300 and not (foreign and foreign.search(sentence)):
@@ -177,6 +180,9 @@ class Miner:
                 number, word = int(re.sub(r"\D", "", found[1])), next_word(text, found.end())
                 if found[2]:
                     counts.endings.update([word, "-" + found[2]])
+                    continue
+                if self.language.mark and (marked := MARKED.match(text, found.end())):
+                    counts.endings.update([marked[1].lower(), "-."])
                     continue
                 counts.digits[size(number), beside(text, found.start(), word)] += 1
                 if word and (len(counts.seen[word]) < 20 or rng.random() < 0.05):
@@ -265,8 +271,11 @@ class Miner:
     def ending(self, number: int, tables: frozenset[str], rng: random.Random) -> str:
         """An ending that people write after the digits of this ordinal, for example "го" in "5-го"."""
         said = [s for s, by in self.language.options(number).items() if by & tables]
-        fits = {e: n for e, n in self.endings.items() if len(said) == 1 and said[0].endswith(e)}
+        fits = {e: n for e, n in self.endings.items() if len(said) == 1 and (said[0].endswith(e) or e == ".")}
         return rng.choices([*fits], [*fits.values()])[0] if fits else ""
+
+    def marked(self, number: int, ending: str) -> str:
+        return f"{number}." if ending == "." else f"{number}-{ending}"
 
     def pair(self, text: str, rng: random.Random, *, change: bool) -> tuple[str, list[Place]] | None:
         """The text with digits, and the right words for each place. `change` puts other numbers in some."""
@@ -276,6 +285,8 @@ class Miner:
         ranges = self._ranges(text, taken, rng)
         taken += [(e.start, e.end) for e in ranges]
         edits += ranges + self._unit_words(text, taken, rng) + self._other_words(text, words, rng)
+        if self.language.mark:
+            edits = [e for edit in edits if (e := self._before_stop(text, edit))]
         if not edits:
             return None
         edits.sort(key=lambda e: e[:2])
@@ -289,6 +300,19 @@ class Miner:
             length, position = length + len(edit.text), edit.end
         out.append(text[position:])
         return "".join(out), places
+
+    def _before_stop(self, text: str, edit: Edit) -> Edit | None:
+        """Digits before a full stop are read with it, as the reader does: "3. Dann" ends a sentence or is "dritte"."""
+        last = edit.places[-1] if edit.places else None
+        if not MARKED.match(text, edit.end) or not last or last.end != len(edit.text):
+            return edit
+        number, decimals, unit, ending = last.key
+        if ending:
+            return None if ending == "." else edit
+        if decimals or unit:
+            return edit
+        place = last._replace(end=last.end + 1, key=(number, "", "", "."), right=[right + "." for right in last.right])
+        return edit._replace(end=edit.end + 1, text=edit.text + ".", places=[*edit.places[:-1], place])
 
     def _numbers(self, text: str, words: list[Word], rng: random.Random, *, change: bool) -> list[Edit]:
         found = [f for f in self.find(text, words) if not re.search(r"\d[\s\d.,]*$", text[: words[f[0]][0]])]
@@ -398,13 +422,14 @@ class Miner:
             other = self.another(number, tables, unit, word, rng, decimals=not ordinal and rng.random() < 0.2)
             if other:
                 number, decimals, right = other
-        ending, digits = "", self._digits(number, rng) + (rng.choice(",,,.") + decimals if decimals else "")
+        mark = rng.choice(",,,." if "." not in self.language.groups else ",")
+        ending, digits = "", self._digits(number, rng) + (mark + decimals if decimals else "")
         if ordinal:
             times = self.counts.roman[word]
             if number < 40 and rng.random() < times / (times + self.counts.digits[group, word] + 1):
                 ending, digits = "o", roman(number)
             elif rng.random() < 0.15 and (ending := self.ending(number, tables, rng)):
-                digits = f"{number}-{ending}"
+                digits = self.marked(number, ending)
             # Nobody writes "2 тиж." for "другий тиждень".
             if not ending and number < 1000 and unit not in {HOUR, CENTURY}:
                 return None
@@ -444,10 +469,9 @@ class Miner:
         dotted = any(s.rstrip(".") == short and s.endswith(".") for s in self.language.units[unit]["short"])
         return digits + gap + short + ("." if dotted and after != "." and rng.random() < 0.7 else "")
 
-    @staticmethod
-    def _digits(number: int, rng: random.Random) -> str:
+    def _digits(self, number: int, rng: random.Random) -> str:
         return (
-            f"{number:,}".replace(",", rng.choice(" \u00a0"))
+            f"{number:,}".replace(",", rng.choice(self.language.groups))
             if number >= 10_000 and rng.random() < 0.6
             else str(number)
         )
@@ -477,7 +501,7 @@ class Miner:
         elif way == "ending" or (ordinal and number == 1 and not self.numbered(beside(text, start, word))):
             ending = self.ending(number, tables, rng)
             if ending:
-                written = f"{number}-{ending}"
+                written = self.marked(number, ending)
             elif number == 1:
                 return None
         return Edit(start, end, written, [Place(0, len(written), (number, "", "", ending), right)])
