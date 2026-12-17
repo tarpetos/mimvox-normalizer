@@ -173,7 +173,9 @@ def main() -> None:
     one.add_argument("--name", default="", help="name of this PC on the page")
     one = command("check", check, "test a model", model=True)
     one.add_argument("--show", type=int, default=10, help="wrong real sentences to show")
-    one.add_argument("--at-least", type=float, default=0, metavar="PERCENT", help="fail below this share of test sentences")
+    one.add_argument(
+        "--at-least", type=float, default=0, metavar="PERCENT", help="fail below this share of test sentences"
+    )
     one = command("say", say, "read one text", model=True)
     one.add_argument("text", nargs="+")
     command("speed", speed, "measure speed on the processor", model=True)
