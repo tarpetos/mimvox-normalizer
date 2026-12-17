@@ -1,4 +1,4 @@
-"""The model: reads the sentence once, reads every option, and gives each option a score for its place."""
+"""Normox, the model: reads the sentence once, reads every option, and gives each option a score for its place."""
 
 import json
 from dataclasses import asdict, dataclass
@@ -128,7 +128,11 @@ def loss_of(scores: Tensor, right: Tensor) -> tuple[Tensor, Tensor]:
 def save(model: Normalizer, letters: list[str], path: Path, **about: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     weights = {name: tensor.detach().cpu().contiguous() for name, tensor in model.state_dict().items()}
-    about |= {"size": json.dumps(asdict(model.size)), "letters": json.dumps(letters, ensure_ascii=False)}
+    about |= {
+        "name": "Normox",
+        "size": json.dumps(asdict(model.size)),
+        "letters": json.dumps(letters, ensure_ascii=False),
+    }
     part = path.with_suffix(".part")
     save_file(weights, part, about)
     part.replace(path)
