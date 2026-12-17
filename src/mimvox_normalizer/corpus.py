@@ -226,8 +226,8 @@ class Miner:
 
     def numbered(self, word: str) -> bool:
         """Whether 1 before this word is "first": people write "5 клас" too, but after "1 донька" never "5 донька"."""
-        digits = self.counts.digits
-        return digits[size(3), word] + digits[size(5), word] > digits[1, word]
+        # Not with 3 and 4: the plural of "3 паспорти" is also that of "перші паспорти".
+        return self.counts.digits[size(5), word] > self.counts.digits[1, word]
 
     def digit_rate(self, number: int, ordinal: bool, word: str) -> float:
         """How many times people write this with digits for each time they write it with words."""
