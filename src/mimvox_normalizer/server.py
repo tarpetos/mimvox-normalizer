@@ -3,15 +3,18 @@
 import hmac
 import json
 import shutil
-from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
+from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 
 from .run import Run, Update
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 LARGEST = 256 * 1024**2
 

@@ -1,0 +1,113 @@
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import numpy as np
+import pytest
+import torch
+
+from mimvox_normalizer import corpus
+from mimvox_normalizer.language import Language
+from mimvox_normalizer.model import Normalizer, Size, load, save
+from mimvox_normalizer.pack import Letters, pack
+from mimvox_normalizer.run import Run, Settings, Update
+from mimvox_normalizer.server import Server
+from mimvox_normalizer.worker import join
+
+
+def settings(**more):
+    return Settings(**{"language": "uk", "size": {}, "places": 100, "seconds": 0.1} | more)
+
+
+def test_average_is_weighted_by_work(tmp_path):
+    run = Run(tmp_path, settings(), np.zeros(2, np.float32), {})
+    for name in ("one", "two"):
+        run.start(run.join(name, "card").number)
+    updates = [Update(0, np.float32([1, 1]), 30, 2.0), Update(1, np.float32([5, 5]), 10, 4.0)]
+    threads = [threading.Thread(target=run.update, args=(update, 0, {})) for update in updates]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(5)
+    assert run.weights.tolist() == [2, 2]
+    assert (run.round, run.trained, run.rounds[0]["loss"]) == (1, 40, 2.5)
+
+
+def test_late_and_broken_work_is_not_used(tmp_path):
+    run = Run(tmp_path, settings(), np.zeros(2, np.float32), {})
+    run.start(run.join("one", "card").number)
+    with pytest.raises(ValueError, match="not numbers"):
+        run.update(Update(0, np.float32([np.nan, 1]), 10, 1.0), 0, {})
+    run.update(Update(0, np.float32([1, 1]), 10, 1.0), 0, {})
+    run.update(Update(0, np.float32([9, 9]), 10, 1.0), 0, {})
+    assert run.weights.tolist() == [1, 1]
+
+
+@pytest.fixture
+def served(tmp_path, texts):
+    """A whole small training run on the processor."""
+    counts, pairs = tmp_path / "counts.pkl", tmp_path / "train.jsonl"
+    corpus.count("uk", texts, counts, processes=2)
+    corpus.build("uk", texts, counts, pairs, 10_000, change=True, processes=2)
+    letters = Letters.of(pairs)
+    pack(pairs, Language("uk"), letters).save(tmp_path / "train.npz")
+    (tmp_path / "letters.json").write_text(json.dumps(letters.letters), "utf-8")
+    torch.manual_seed(0)
+    model = Normalizer(Size(len(letters), width=32, layers=1, heads=2, option_width=16))
+    vector = torch.nn.utils.parameters_to_vector(model.parameters()).detach().numpy()
+    files = {"train": tmp_path / "train.npz", "held": tmp_path / "train.npz", "letters": tmp_path / "letters.json"}
+    wanted = settings(size=vars(model.size), places=6000, seconds=1.0, letters_in_batch=2000, check_every=2)
+    run = Run(tmp_path / "run", wanted, vector, files)
+
+    def keep(run):
+        torch.nn.utils.vector_to_parameters(torch.from_numpy(run.weights), model.parameters())
+        save(model, letters.letters, tmp_path / "run" / "model.safetensors")
+
+    server = Server(("127.0.0.1", 0), run, "secret", keep)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield run, f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+def test_two_computers_train_one_model(served, monkeypatch, tmp_path):
+    monkeypatch.setattr("mimvox_normalizer.worker.CACHE", tmp_path / "cache")
+    monkeypatch.setattr("mimvox_normalizer.graphics.device", lambda: torch.device("cpu"))
+    run, url = served
+    threads = [threading.Thread(target=join, args=(url, "secret", name), daemon=True) for name in ("one", "two")]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(120)
+    assert run.finished
+    assert all(worker.trained for worker in run.workers.values())
+    assert any(len(entry["workers"]) == 2 for entry in run.rounds)
+    assert run.checks[-1]["held_loss"] < run.checks[0]["held_loss"]
+    assert run.checks[-1]["test_total"] == 110
+    load(tmp_path / "run" / "model.safetensors")
+    with urllib.request.urlopen(f"{url}/status?rounds=1") as reply:
+        status = json.loads(reply.read())
+    assert status["finished"]
+    assert len(status["rounds"]) == len(run.rounds) - 1
+    with urllib.request.urlopen(url) as page:
+        assert b"<!doctype html>" in page.read()
+
+
+@pytest.mark.parametrize(
+    ("path", "headers", "body"),
+    [
+        ("/weights", {}, None),
+        ("/weights", {"Authorization": "Bearer wrong"}, None),
+        ("/join", {}, b"{}"),
+        ("/status", {"Host": "evil.example"}, None),
+        ("/files/../letters.json", {"Authorization": "Bearer secret"}, None),
+    ],
+)
+def test_refuses_strangers(tmp_path, path, headers, body):
+    server = Server(("127.0.0.1", 0), Run(tmp_path, settings(), np.zeros(2, np.float32), {}), "secret", lambda _: None)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    request = urllib.request.Request(f"http://127.0.0.1:{server.server_port}{path}", body, headers)
+    with pytest.raises(urllib.error.HTTPError) as error:
+        urllib.request.urlopen(request)
+    server.shutdown()
+    assert error.value.code in {403, 404}

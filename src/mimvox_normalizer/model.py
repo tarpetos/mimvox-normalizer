@@ -2,13 +2,15 @@
 
 import json
 from dataclasses import asdict, dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import torch
-import torch.nn.functional as F
 from safetensors import safe_open
 from safetensors.torch import save_file
 from torch import Tensor, nn
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -40,7 +42,9 @@ class Layer(nn.Module):
         y = self.before_look(x)
         y = y + self.near(y.transpose(1, 2)).transpose(1, 2)
         query, key, value = self.ask(y).view(rows, length, 3, self.heads, -1).permute(2, 0, 3, 1, 4)
-        y = F.scaled_dot_product_attention(turned(query, cos, sin), turned(key, cos, sin), value, attn_mask=mask)
+        y = nn.functional.scaled_dot_product_attention(
+            turned(query, cos, sin), turned(key, cos, sin), value, attn_mask=mask
+        )
         x = x + self.answer(y.transpose(1, 2).reshape(rows, length, width))
         return x + self.think(self.before_think(x))
 
@@ -56,7 +60,7 @@ class Sentence(nn.Module):
 
     def forward(self, letters: Tensor) -> Tensor:
         x = self.letters(letters)
-        x = x + F.gelu(self.near(x.transpose(1, 2)).transpose(1, 2))
+        x = x + nn.functional.gelu(self.near(x.transpose(1, 2)).transpose(1, 2))
         steps = torch.arange(0, self.turn, 2, device=x.device).float() / self.turn
         angle = torch.arange(letters.shape[1], device=x.device).float()[:, None] * 10_000**-steps
         cos, sin = angle.cos().to(x.dtype), angle.sin().to(x.dtype)
@@ -78,7 +82,7 @@ class Option(nn.Module):
         mask = (letters != 0)[..., None]
         x = self.letters(letters) * mask
         for near in self.near:
-            x = (x + F.gelu(near(x.transpose(1, 2)).transpose(1, 2))) * mask
+            x = (x + nn.functional.gelu(near(x.transpose(1, 2)).transpose(1, 2))) * mask
         count = mask.sum(1)
         last = x[torch.arange(len(x), device=x.device), count[:, 0] - 1]
         return self.out(torch.cat([x.sum(1) / count, x.masked_fill(~mask, -1e4).amax(1), last], -1))

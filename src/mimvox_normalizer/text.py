@@ -1,15 +1,17 @@
-"""Text with digits and short forms -> text in words. Code reads the numbers, tables give the options, the model picks."""
+"""Text with digits -> text in words. Code reads the numbers, tables give the options, the model picks."""
 
 import re
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import torch
 
 from .corpus import SIGNS
-from .language import Key, Language
-from .model import Normalizer
-from .pack import Letters
+
+if TYPE_CHECKING:
+    from .language import Key, Language
+    from .model import Normalizer
+    from .pack import Letters
 
 LETTER = r"[^\W\d_]"
 SPACE = "[  ]"
@@ -52,7 +54,10 @@ class Finder:
         self.scale = re.compile(rf"{SPACE}?(?P<scale>{either([*language.scales])})\.?(?!\w)")
         self.unit = re.compile(rf"{SPACE}?(?P<unit>{either([*language.short])})(?P<stop>\.?)(?![\w²³/])")
         self.named = {s.rstrip("."): name for name, word in language.words.items() for s in word["short"]}
-        sides = {side: [s for s, n in self.named.items() if language.words[n]["where"] == side] for side in ("before", "after")}
+        sides = {
+            side: [s for s, n in self.named.items() if language.words[n]["where"] == side]
+            for side in ("before", "after")
+        }
         self.before = re.compile(rf"(?<![\w.])(?P<word>{either(sides['before'])})\.{SPACE}?(?={LETTER})")
         self.after = re.compile(rf"(?<={LETTER}{{2}} )(?P<word>{either(sides['after'])})(?P<stop>\.?)(?!\w)")
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
@@ -61,12 +66,16 @@ class Finder:
         text = re.sub(r"[’ʼ‘`´]", "'", text)
         text = re.sub(r"[   ]", " ", text)
         for short, long in self.language.phrases.items():
-            text = re.sub(re.escape(short) + (r"\s?" if not short[-1].isalnum() and short[-1] != "." else ""), long + (" " if short == "№" else ""), text)
+            text = re.sub(
+                re.escape(short) + (r"\s?" if not short[-1].isalnum() and short[-1] != "." else ""),
+                long + (" " if short == "№" else ""),
+                text,
+            )
         date = r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d|\.\d)"
         text = re.sub(date + r"\.(?=\s*$)", self._date, text)
         text = re.sub(date, self._date, text)
         # A version such as 3.5.1 is read number by number.
-        return re.sub(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){2,}(?![.\d])", lambda m: m[0].replace(".", " "), text)
+        return re.sub(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){2,}(?!\.?\d)", lambda m: m[0].replace(".", " "), text)
 
     def _date(self, found: re.Match[str]) -> str:
         day, month = int(found[1]), int(found[2])
@@ -107,7 +116,11 @@ class Finder:
             # "1.500" where decimals have a comma is one thousand five hundred.
             if decimals and m["mark"] != language.decimal and len(decimals) == 3 and len(digits) < 4:
                 number, decimals = number * 1000 + int(decimals), ""
-            if start and text[start - 1] in "-−–" and (start < 2 or not text[start - 2].isalnum() and text[start - 2] not in ')»"'):
+            if (
+                start
+                and text[start - 1] in "-−–"
+                and (start < 2 or (not text[start - 2].isalnum() and text[start - 2] not in ')»"'))
+            ):
                 out.append(Found(start - 1, start, None, language.minus + " "))
             hours = out[-1] if out else None
             if hours and hours.end == start - 1 and text[start - 1] == ":" and len(digits) == 2 and hours.key:
@@ -115,7 +128,7 @@ class Finder:
             elif m["joined"]:
                 said = self._joined(number)
                 out.append(Found(start, end, None, said) if said else Found(start, end, (number, "", "", "")))
-            elif digits[0] == "0" and len(digits) > 1 or number >= 10**12:
+            elif (digits[0] == "0" and len(digits) > 1) or number >= 10**12:
                 out.append(Found(start, end, None, " ".join(language.say(language.first, int(d)) or d for d in digits)))
             else:
                 if not ending and (scale := self.scale.match(text, end)):
@@ -139,11 +152,14 @@ class Finder:
             number = from_roman(m["digits"])
             unit, end, stop = self._unit_at(text, m.end())
             noun = re.match(rf"{SPACE}({LETTER}+)", text[m.end() :])
-            if unit and any(len(short) > 1 for short in self.language.units[unit]["short"] if short.rstrip(".") in text[m.end() : end]):
+            if unit and any(
+                len(short) > 1
+                for short in self.language.units[unit]["short"]
+                if short.rstrip(".") in text[m.end() : end]
+            ):
                 out.append(Found(m.start(), end, (number, "", unit, "o"), stop=stop))
-            elif (
-                noun and noun[1].lower() in self.language.roman_before
-                or len(m["digits"]) > 1 and re.search(LETTER + r"{3,} $", text[: m.start()])
+            elif (noun and noun[1].lower() in self.language.roman_before) or (
+                len(m["digits"]) > 1 and re.search(LETTER + r"{3,} $", text[: m.start()])
             ):
                 out.append(Found(m.start(), m.end(), (number, "", "", "o")))
         return out

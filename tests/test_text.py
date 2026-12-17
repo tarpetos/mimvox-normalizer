@@ -1,0 +1,60 @@
+import pytest
+import torch
+
+from mimvox_normalizer.model import Normalizer, Size, load, save
+from mimvox_normalizer.pack import Letters
+from mimvox_normalizer.score import check, examples
+from mimvox_normalizer.text import Finder, Reader
+
+ALPHABET = sorted(set("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' 0123456789.,:-"))
+
+
+@pytest.fixture(scope="module")
+def finder(uk):
+    return Finder(uk)
+
+
+@pytest.mark.parametrize(
+    ("text", "keys"),
+    [
+        ("Це коштує 250 грн.", [(250, "", "x-hryvnia", "")]),
+        ("Ціна $5", [(5, "", "x-dollar", "")]),
+        ("Відстань 12,5 км", [(12, "5", "length-kilometer", "")]),
+        ("Населення 1.500 людей", [(1500, "", "", "")]),
+        ("Населення 12 345 людей", [(12345, "", "", "")]),
+        ("Бюджет 2,5 млн грн", [(2500000, "", "x-hryvnia", "")]),
+        ("О 14:30 почнемо", [(14, "", "", ""), (30, "", "", "")]),
+        ("На 5-му поверсі", [(5, "", "", "му")]),
+        ("У XXI столітті", [(21, "", "", "o")]),
+        ("На вул. Садовій", [("w", "вулиця")]),
+    ],
+)
+def test_places(finder, text, keys):
+    assert [place.key for place in finder.find(finder.prepare(text))] == keys
+
+
+def test_dates_and_phrases(finder):
+    assert finder.prepare("Підписано 25.12.2023.").startswith("Підписано 25 грудня 2023 ")
+    assert finder.prepare("Будинок № 5") == "Будинок номер 5"
+
+
+def test_model_is_the_same_after_saving(tmp_path, uk):
+    torch.manual_seed(0)
+    model = Normalizer(Size(len(ALPHABET) + 2, width=32, layers=1, heads=2, option_width=16)).eval()
+    save(model, ALPHABET, tmp_path / "model.safetensors")
+    again, letters = load(tmp_path / "model.safetensors")
+    text = "Було 5 людей о 9:05, -3 градуси, 007 і 3.5.1."
+    one, two = (Reader(uk, m, Letters(ALPHABET)).read(text) for m in (model, again))
+    assert letters == ALPHABET
+    assert one == two
+    assert not any(c.isdigit() for c in one)
+    assert "мінус" in one
+    assert "нуль нуль сім" in one
+
+
+def test_test_sentences(tmp_path, uk):
+    path = tmp_path / "test.txt"
+    path.write_text("# count\nБуло {5|п'ять|п'ятеро} людей.\n", "utf-8")
+    assert examples(path)[0].right == ["Було п'ять людей.", "Було п'ятеро людей."]
+    result = check(lambda _: "було П'ЯТЕРО людей", path, uk.plain)
+    assert (result.right, result.total, result.kinds) == (1, 1, {"count": [1, 1]})

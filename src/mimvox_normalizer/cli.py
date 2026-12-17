@@ -92,16 +92,18 @@ def train(args: argparse.Namespace) -> None:
 
 
 def check(args: argparse.Namespace) -> None:
-    read = reader(args.model, args.code).read
-    result = score.check(read, LANGUAGES / args.code / "test.txt")
+    one = reader(args.model, args.code)
+    read, plain = one.read, one.language.plain
+    result = score.check(read, LANGUAGES / args.code / "test.txt", plain)
     for sentence in result.sentences:
         if not sentence["good"]:
-            print(f"[{sentence['kind']}] {sentence['text']}\n    says: {sentence['said']}\n    want: {sentence['want']}")
+            print(
+                f"[{sentence['kind']}] {sentence['text']}\n    says: {sentence['said']}\n    want: {sentence['want']}"
+            )
     print(f"\nTest sentences: {result.right}/{result.total} ({score.by_kind(result)})")
     if (pairs := args.data / args.code / "held.jsonl").exists():
-        shorts = set(Language(args.code).short)
-        sentences = score.held_out(pairs, shorts)
-        right, wrong = score.compare(read, sentences)
+        sentences = score.held_out(pairs, set(one.language.short))
+        right, wrong = score.compare(read, sentences, plain)
         for text, said, want in wrong[: args.show]:
             print(f"\n  text: {text}\n  says: {said}\n  want: {want}")
         print(f"Real sentences kept apart: {right}/{len(sentences)} = {right / max(1, len(sentences)):.1%}")
@@ -123,7 +125,8 @@ def speed(args: argparse.Namespace) -> None:
         for sentence in sentences:
             one.read(sentence)
         took = time.perf_counter() - begun
-        print(f"{threads} threads: {took / len(sentences) * 1000:.1f} ms a sentence, {letters / took:,.0f} letters a second")
+        each = took / len(sentences) * 1000
+        print(f"{threads} threads: {each:.1f} ms a sentence, {letters / took:,.0f} letters a second")
 
 
 def main() -> None:
@@ -131,7 +134,9 @@ def main() -> None:
     parser.add_argument("--data", type=Path, default=Path("data"), help="folder for texts and training pairs")
     commands = parser.add_subparsers(required=True, metavar="command")
 
-    def command(name: str, action: object, text: str, *, model: bool = False, code: bool = True) -> argparse.ArgumentParser:
+    def command(
+        name: str, action: object, text: str, *, model: bool = False, code: bool = True
+    ) -> argparse.ArgumentParser:
         one = commands.add_parser(name, help=text, description=text)
         one.set_defaults(action=action)
         if model:
@@ -156,7 +161,9 @@ def main() -> None:
     one.add_argument("--runs", type=Path, default=Path("runs"))
     one.add_argument("--name", help="name of the run's folder")
     one.add_argument("--stay", action="store_true", help="keep the page open after the end")
-    one = command("join", lambda a: join(a.url, a.token, a.name), "train on this PC for a run on another PC", code=False)
+    one = command(
+        "join", lambda a: join(a.url, a.token, a.name), "train on this PC for a run on another PC", code=False
+    )
     one.add_argument("url")
     one.add_argument("token")
     one.add_argument("--name", default="", help="name of this PC on the page")
@@ -165,6 +172,11 @@ def main() -> None:
     one = command("say", say, "read one text", model=True)
     one.add_argument("text", nargs="+")
     command("speed", speed, "measure speed on the processor", model=True)
-    command("card", lambda _: print(graphics.name(), graphics.state()), "show the graphics card that will be used", code=False)
+    command(
+        "card",
+        lambda _: print(graphics.name(), graphics.state()),
+        "show the graphics card that will be used",
+        code=False,
+    )
     args = parser.parse_args()
     args.action(args)

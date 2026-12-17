@@ -8,9 +8,9 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
 from http import HTTPStatus
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
@@ -21,6 +21,9 @@ from .language import LANGUAGES, Language
 from .model import Normalizer, Size, loss_of
 from .pack import Letters, Pairs
 from .text import Reader
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 CACHE = Path.home() / ".cache" / "mimvox-normalizer"
 
@@ -124,7 +127,8 @@ class Worker:
         if (test := LANGUAGES / code / "test.txt").exists():
             model = Normalizer(self.model.size)
             model.load_state_dict(self.model.state_dict())
-            result = score.check(Reader(Language(code), model.eval(), self.letters).read, test)
+            language = Language(code)
+            result = score.check(Reader(language, model.eval(), self.letters).read, test, language.plain)
             out |= {"test_right": result.right, "test_total": result.total, "kinds": result.kinds}
             out["sentences"] = result.sentences
         return out
