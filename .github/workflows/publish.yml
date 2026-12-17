@@ -1,7 +1,8 @@
 name: Publish
 
-# Uploads the model of a GitHub release to https://huggingface.co/tarpetos/normox. Hugging Face trusts this workflow by
-# its repository and file name, so there is no token to keep, and renaming this file breaks the upload.
+# Uploads the models of a GitHub release, normox-<language>.safetensors, to https://huggingface.co/tarpetos/normox, each
+# into its language's folder. Hugging Face trusts this workflow by its repository and file name, so there is no token to
+# keep, and renaming this file breaks the upload.
 on:
   release:
     types: [published]
@@ -25,13 +26,19 @@ jobs:
           fetch-depth: 0
       - name: The release must come from master
         run: git merge-base --is-ancestor HEAD origin/master || { echo "::error::$TAG is not on master."; exit 1; }
-      - name: Get the model
+      - name: Get the models
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download "$TAG" --pattern normox.safetensors --dir upload
+        run: gh release download "$TAG" --pattern "normox-*.safetensors" --dir models
       - uses: astral-sh/setup-uv@v10.3.3
       - run: uv sync --locked --extra cpu
-      - run: uv run --no-sync normalizer check upload/normox.safetensors uk --at-least 85
+      - name: Check each language
+        run: |
+          for model in models/normox-*.safetensors; do
+            code=$(basename "$model" .safetensors); code=${code#normox-}
+            uv run --no-sync normalizer check "$model" "$code" --at-least 85
+            mkdir -p "upload/$code" && mv "$model" "upload/$code/normox.safetensors"
+          done
       - name: Upload
         env:
           HF_OIDC_RESOURCE: tarpetos/normox

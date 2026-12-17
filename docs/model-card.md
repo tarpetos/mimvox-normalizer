@@ -27,8 +27,8 @@ The model needs the program and the tables from
 git clone https://github.com/tarpetos/mimvox-normalizer
 cd mimvox-normalizer
 uv sync --extra cpu
-uvx --from huggingface_hub hf download tarpetos/normox normox.safetensors --local-dir .
-uv run --no-sync normalizer say normox.safetensors uk "У 2014 році він проїхав 5 км"
+uvx --from huggingface_hub hf download tarpetos/normox uk/normox.safetensors --local-dir .
+uv run --no-sync normalizer say uk/normox.safetensors uk "У 2014 році він проїхав 5 км"
 ```
 
 Take the model and the program of the same version: the versions here have the same names as the
