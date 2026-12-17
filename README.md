@@ -2,7 +2,7 @@
 
 Makes and trains the small model that turns numbers, units, dates, Roman numerals and abbreviations into words:
 "У 2014 році він проїхав 5 км" becomes "У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів".
-Mimvox needs this before speech. Private.
+[Mimvox](https://github.com/tarpetos/mimvox) needs this before speech.
 
 ## How it works
 
@@ -68,13 +68,12 @@ or leave at any time. The main PC must be reachable on port 8765 from the local 
 3. `languages/cs/test.txt` holds sentences checked by a person who speaks the language.
 4. `prepare` and `train`, as above.
 
-## Working on it
+## Questions and problems
 
-Branches, commits and pull requests follow the same rules as Mimvox: Conventional Commits, `type/what` branches, squash
-merge, comments only where the code cannot say it. Checks, the same as in CI:
+[Open an issue](https://github.com/tarpetos/mimvox-normalizer/issues). Wrong forms in a language you speak are the most
+useful reports. Pull requests are open to collaborators only, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```bash
-uv run --no-sync ruff format --check .
-uv run --no-sync ruff check .
-uv run --no-sync pytest
-```
+## Licence
+
+[MIT](LICENSE). The language tables come from Unicode CLDR and keep their own licence, see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

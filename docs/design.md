@@ -48,14 +48,16 @@ word that is made new for each run. Nothing is encrypted, so use `--share` only 
 
 ## Results for Ukrainian
 
-Trained for 35 minutes on one RTX 4070. The test sentences were written for this project; the real sentences come from
-text that was not used in training, and count as right only if every word matches the writer's.
+The test sentences were written for this project. The 3,000 real sentences come from text that was not used in training,
+and count as right only if every word matches the writer's.
 
-| | Test sentences | Real sentences |
-| --- | --- | --- |
-| Rules in Mimvox now | 55 of 110 | 39.3 % |
-| First model, hand-made list of forms | 91 of 110 | 67.9 % |
-| This model | 100 of 110 | 90.1 % |
+| | Trained on | Test sentences | Real sentences |
+| --- | --- | --- | --- |
+| First version | RTX 4070, 35 minutes | 100 of 110 | 88.3 % |
+| This version | RTX 4070 and RX 9070 XT, 27 minutes | 100 of 110 | 88.5 % |
 
-Many of the remaining 10 % have two right answers: "1 пара, яка перевірена часом" can be "одна" or "перша".
+In the second run the RX 9070 XT joined after 13 minutes. With both cards the training is twice as fast as with the RTX
+4070 alone.
+
+Many of the remaining sentences have two right answers: "1 пара, яка перевірена часом" can be "одна" or "перша".
 Known weak points: times after a preposition ("з 9:00"), and ranges where only the second number shows the form.
