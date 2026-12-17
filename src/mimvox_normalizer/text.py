@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 LETTER = r"[^\W\d_]"
 SPACE = "[  ]"
 ROMAN = re.compile(r"(?<![\w-])(?P<digits>[XVI]+)(?![\w-])")
+HOURS = re.compile(r"\d\d:[0-5]\d(?!\d)")
 ROMAN_VALUES = {"I": 1, "V": 5, "X": 10}
 
 
@@ -128,7 +129,7 @@ class Finder:
             elif m["joined"]:
                 said = self._joined(number)
                 out.append(Found(start, end, None, said) if said else Found(start, end, (number, "", "", "")))
-            elif (digits[0] == "0" and len(digits) > 1) or number >= 10**12:
+            elif (digits[0] == "0" and len(digits) > 1 and not HOURS.match(text, start)) or number >= 10**12:
                 out.append(Found(start, end, None, " ".join(language.say(language.first, int(d)) or d for d in digits)))
             else:
                 if not ending and (scale := self.scale.match(text, end)):

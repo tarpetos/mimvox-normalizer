@@ -119,7 +119,8 @@ def say(args: argparse.Namespace) -> None:
 
 def speed(args: argparse.Namespace) -> None:
     """How fast one processor core and four of them read, with the model loaded."""
-    sentences = [text for text, _ in score.held_out(args.data / args.code / "held.jsonl", set(), 2000)]
+    shorts = set(Language(args.code).short)
+    sentences = [text for text, _ in score.held_out(args.data / args.code / "held.jsonl", shorts, 2000)]
     letters = sum(map(len, sentences))
     for threads in (1, 4):
         torch.set_num_threads(threads)

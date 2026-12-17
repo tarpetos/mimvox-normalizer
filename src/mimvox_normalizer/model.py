@@ -52,7 +52,7 @@ class Layer(nn.Module):
 
     def forward(self, x: Tensor, cos: Tensor, sin: Tensor, mask: Tensor) -> Tensor:
         rows, length, width = x.shape
-        y = self.before_look(x)
+        y = self.before_look(x) * mask[:, 0, 0, :, None]
         y = y + self.near(y.transpose(1, 2)).transpose(1, 2)
         query, key, value = self.ask(y).view(rows, length, 3, self.heads, -1).permute(2, 0, 3, 1, 4)
         y = nn.functional.scaled_dot_product_attention(

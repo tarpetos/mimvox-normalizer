@@ -58,3 +58,8 @@ def test_test_sentences(tmp_path, uk):
     assert examples(path)[0].right == ["Було п'ять людей.", "Було п'ятеро людей."]
     result = check(lambda _: "було П'ЯТЕРО людей", path, uk.plain)
     assert (result.right, result.total, result.kinds) == (1, 1, {"count": [1, 1]})
+
+
+def test_hour_with_a_zero_is_a_number(uk):
+    found = Finder(uk).find("Початок о 09:30.")
+    assert [place.key for place in found] == [(9, "", "", ""), (30, "", "", "")]
