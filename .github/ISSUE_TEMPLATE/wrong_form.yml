@@ -1,0 +1,28 @@
+name: Wrong words
+description: A number, unit, date or abbreviation is read in a wrong form.
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: Text
+      description: The whole sentence, because the form depends on it.
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What the model says
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What is right
+    validations:
+      required: true
