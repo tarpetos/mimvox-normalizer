@@ -100,5 +100,9 @@
     "Klasse",
     "Stufe",
     "Kategorie"
+  ],
+  "not_numbers": [
+    "achten",
+    "achte"
   ]
 }

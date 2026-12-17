@@ -47,6 +47,7 @@ class Language:
         self.phrases = more.get("phrases", {})
         self.words = more.get("words", {})
         self.joins = set(more.get("and", []))
+        self.not_numbers = set(more.get("not_numbers", []))
         self.roman_before = {word.lower() for word in more.get("roman_before", [])}
         self.equal = {re.compile(a): b for a, b in more.get("same", {}).items()}
         self.minus = more.get("minus", "−")

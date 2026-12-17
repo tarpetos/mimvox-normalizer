@@ -112,7 +112,8 @@ class Miner:
         numbers += [*(k * 10**6 for k in range(1, 1000)), *(k * 10**9 for k in range(1, 100))]
         for number in numbers:
             for said, tables in language.options(number).items():
-                self.spoken.setdefault(said, (number, tables))
+                if said not in language.not_numbers:
+                    self.spoken.setdefault(said, (number, tables))
         for cache in (language.options, language.say):
             cache.cache_clear()
         self.starts = {said.split()[0] for said in self.spoken}
@@ -257,6 +258,9 @@ class Miner:
             else:
                 other = int(10 ** rng.uniform(0, 2 if ordinal else 3.6))
             if not 0 < other < 10**7 or (word in self.months and other > 31):
+                continue
+            # "2019. Sonntag": people write a full stop after the digits of a small ordinal only.
+            if self.language.mark and ordinal and not unit and other >= 1000:
                 continue
             after = ""
             if decimals:
@@ -407,7 +411,7 @@ class Miner:
             return None
         unit, start, end = self.unit_of[noun], words[first][0], words[stop - 1][1]
         said = text[start : words[last - 1][1]].lower() + " " + noun
-        tables = self.language.options(number, "", unit).get(said, frozenset())
+        tables = {s.lower(): t for s, t in self.language.options(number, "", unit).items()}.get(said, frozenset())
         if not tables:
             return None
         ordinal, right, decimals = self.ordinal(tables), [said], ""
@@ -508,7 +512,7 @@ class Miner:
 
     def _of_unit(self, number: int, unit: str, word: str, sure: float = 0.9) -> dict[str, frozenset[str]]:
         """Ways to say a number that the writer put before this form of a unit, if it is clear which kind it is."""
-        options = {s: t for s, t in self.language.options(number, "", unit).items() if s.endswith(" " + word)}
+        options = {s: t for s, t in self.language.options(number, "", unit).items() if s.lower().endswith(" " + word)}
         share, kinds = self.ordinal_share(size(number), word), {self.ordinal(t) for t in options.values()}
         if number == 1 and len(kinds) == 2:
             kind = self.numbered(word)

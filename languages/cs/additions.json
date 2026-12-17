@@ -168,5 +168,8 @@
     "sjezdu",
     "ročník",
     "ročníku"
+  ],
+  "not_numbers": [
+    "jednou"
   ]
 }
