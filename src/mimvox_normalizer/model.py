@@ -146,6 +146,7 @@ def save(model: Normalizer, letters: list[str], path: Path, bits: int = 32, **ab
     }
     about |= {
         "name": "Normox",
+        "bits": str(bits),
         "size": json.dumps(asdict(model.size)),
         "letters": json.dumps(letters, ensure_ascii=False),
     }

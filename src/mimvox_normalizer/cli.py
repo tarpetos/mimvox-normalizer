@@ -125,7 +125,8 @@ def check(args: argparse.Namespace) -> None:
 
 def shrink(args: argparse.Namespace) -> None:
     model, letters = load(args.model)
-    save(model, letters, args.out, args.bits, **(about(args.model) | {"bits": str(args.bits)}))
+    kept = {key: value for key, value in about(args.model).items() if key in {"language", "trained"}}
+    save(model, letters, args.out, args.bits, **kept)
     print(f"{args.out}: {args.out.stat().st_size / 1e6:.1f} MB")
 
 
