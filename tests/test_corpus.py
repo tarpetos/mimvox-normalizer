@@ -58,6 +58,7 @@ def miner(uk):
     words = ["роки", "років", "році", "року", "роками", "роках", "години", "годині", "один", "до", "<до", "<"]
     sizes = range(9)
     digits = Counter({(group, word): 50 for group in sizes for word in words})
+    digits[corpus.size(5), "до"] = digits[corpus.size(5), "<до"] = 100
     spoken = Counter({(group, True, word): 50 for group in sizes for word in ("році", "року", "годині", "роках")})
     spoken |= Counter(
         {(group, False, word): 50 for group in sizes for word in ("роки", "років", "години", "до", "<до")}
