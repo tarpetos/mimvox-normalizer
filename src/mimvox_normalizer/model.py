@@ -28,12 +28,25 @@ def turned(x: Tensor, cos: Tensor, sin: Tensor) -> Tensor:
     return torch.cat([a * cos - b * sin, a * sin + b * cos], -1)
 
 
+class Conv1d(nn.Conv1d):
+    def forward(self, x: Tensor) -> Tensor:
+        return self.matrix_product(x) if torch.version.hip else super().forward(x)
+
+    def matrix_product(self, x: Tensor) -> Tensor:
+        windows = nn.functional.pad(x, self.padding * 2).unfold(2, *self.kernel_size, 1)
+        if self.groups == 1:
+            joined = windows.transpose(1, 2).flatten(2)
+            return nn.functional.linear(joined, self.weight.flatten(1), self.bias).transpose(1, 2)
+        weight, bias = self.weight.transpose(0, 1)[:, :, None].to(x.dtype), self.bias[:, None].to(x.dtype)
+        return (windows * weight).sum(-1) + bias
+
+
 class Layer(nn.Module):
     def __init__(self, width: int, heads: int) -> None:
         super().__init__()
         self.heads = heads
         self.before_look, self.before_think = nn.RMSNorm(width), nn.RMSNorm(width)
-        self.near = nn.Conv1d(width, width, 5, padding=2, groups=width)
+        self.near = Conv1d(width, width, 5, padding=2, groups=width)
         self.ask, self.answer = nn.Linear(width, 3 * width, bias=False), nn.Linear(width, width, bias=False)
         self.think = nn.Sequential(nn.Linear(width, 4 * width), nn.GELU(), nn.Linear(4 * width, width))
 
@@ -54,7 +67,7 @@ class Sentence(nn.Module):
         super().__init__()
         self.turn = size.width // size.heads
         self.letters = nn.Embedding(size.letters, size.width, padding_idx=0)
-        self.near = nn.Conv1d(size.width, size.width, 5, padding=2)
+        self.near = Conv1d(size.width, size.width, 5, padding=2)
         self.layers = nn.ModuleList(Layer(size.width, size.heads) for _ in range(size.layers))
         self.last = nn.RMSNorm(size.width)
 
@@ -75,7 +88,7 @@ class Option(nn.Module):
         super().__init__()
         width = size.option_width
         self.letters = nn.Embedding(size.letters, width, padding_idx=0)
-        self.near = nn.ModuleList(nn.Conv1d(width, width, 5, padding=2) for _ in range(2))
+        self.near = nn.ModuleList(Conv1d(width, width, 5, padding=2) for _ in range(2))
         self.out = nn.Linear(3 * width, size.width)
 
     def forward(self, letters: Tensor) -> Tensor:
