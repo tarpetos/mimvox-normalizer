@@ -1,5 +1,6 @@
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -67,19 +68,26 @@ def test_nobody_waits_for_a_computer_that_left(tmp_path):
     assert run.round == 1
 
 
-@pytest.fixture
-def served(tmp_path, texts):
-    """A whole small training run on the processor."""
-    counts, pairs = tmp_path / "counts.pkl", tmp_path / "train.jsonl"
+@pytest.fixture(scope="session")
+def packed(tmp_path_factory, texts):
+    folder = tmp_path_factory.mktemp("packed")
+    counts, pairs = folder / "counts.pkl", folder / "train.jsonl"
     corpus.count("uk", texts, counts, processes=2)
     corpus.build("uk", texts, counts, pairs, 10_000, change=True, processes=2)
     letters = Letters.of(pairs)
-    pack(pairs, Language("uk"), letters).save(tmp_path / "train.npz")
-    (tmp_path / "letters.json").write_text(json.dumps(letters.letters), "utf-8")
+    pack(pairs, Language("uk"), letters).save(folder / "train.npz")
+    (folder / "letters.json").write_text(json.dumps(letters.letters), "utf-8")
+    return folder, letters
+
+
+@pytest.fixture
+def served(tmp_path, packed):
+    """A whole small training run on the processor."""
+    folder, letters = packed
     torch.manual_seed(0)
     model = Normalizer(Size(len(letters), width=32, layers=1, heads=2, option_width=16))
     vector = torch.nn.utils.parameters_to_vector(model.parameters()).detach().numpy()
-    files = {"train": tmp_path / "train.npz", "held": tmp_path / "train.npz", "letters": tmp_path / "letters.json"}
+    files = {"train": folder / "train.npz", "held": folder / "train.npz", "letters": folder / "letters.json"}
     wanted = settings(size=vars(model.size), places=6000, seconds=1.0, letters_in_batch=2000, check_every=2)
     run = Run(tmp_path / "run", wanted, vector, files)
 
@@ -116,6 +124,26 @@ def test_two_computers_train_one_model(served, monkeypatch, tmp_path):
         assert b"<!doctype html>" in page.read()
 
 
+def test_trains_while_weights_travel(served, monkeypatch, tmp_path):
+    monkeypatch.setattr("mimvox_normalizer.worker.CACHE", tmp_path / "cache")
+    monkeypatch.setattr("mimvox_normalizer.graphics.device", lambda: torch.device("cpu"))
+    run, url = served
+    worker = Worker(url, "secret")
+    send = worker.coordinator.open
+
+    def slowly(path, *args, **more):
+        if path == "/update":
+            time.sleep(1.0)
+        return send(path, *args, **more)
+
+    monkeypatch.setattr(worker.coordinator, "open", slowly)
+    worker.work()
+    work = [entry["places"] for entry in run.rounds]
+    assert run.finished
+    assert max(work[1:]) > 1.4 * work[0]
+    assert run.checks[-1]["held_loss"] < run.checks[0]["held_loss"]
+
+
 def test_full_card_makes_batches_smaller(served, monkeypatch, tmp_path):
     monkeypatch.setattr("mimvox_normalizer.worker.CACHE", tmp_path / "cache")
     monkeypatch.setattr("mimvox_normalizer.graphics.device", lambda: torch.device("cpu"))
@@ -130,8 +158,9 @@ def test_full_card_makes_batches_smaller(served, monkeypatch, tmp_path):
 
     monkeypatch.setattr(worker, "_scores", full_once)
     worker.letters_in_batch = 4000
-    places, _ = worker._train({"seconds": 1.0, "progress": 0.0, "progress_after": 0.1})
-    assert places
+    worker.places, worker.surprise = 0, torch.zeros(())
+    worker._train({"seconds": 1.0, "progress": 0.0, "progress_after": 0.1}, lambda: len(calls) < 4)
+    assert worker.places
     assert worker.letters_in_batch == 2000
 
 

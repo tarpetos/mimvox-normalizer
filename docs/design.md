@@ -39,7 +39,8 @@ unit or a new language needs no change in the model.
 ## Training on several PCs
 
 A round takes 20 seconds. Every PC starts it with the same weights, trains alone, and sends its weights back; the new
-weights are the average, weighted by how much each PC trained. Sending gradients at every step would need a much faster
+weights are the average, weighted by how much each PC trained. The card does not wait for the network: it goes on while
+the weights travel, and those steps are added to the average when it arrives. Sending gradients at every step would need a much faster
 network than a home has, and the same library on every card. A PC that does not answer is left out of the round.
 
 With `--share` anyone in the local network can open the page, which only shows things. To train, a PC needs the secret
