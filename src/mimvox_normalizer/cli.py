@@ -74,7 +74,7 @@ def train(args: argparse.Namespace) -> None:
 
     def keep(run: Run) -> None:
         torch.nn.utils.vector_to_parameters(torch.from_numpy(run.weights), model.parameters())
-        save(model, letters, folder / "model.safetensors", language=code, trained=str(run.trained))
+        save(model, letters, folder / "normox.safetensors", language=code, trained=str(run.trained))
 
     token = os.environ.get("NORMALIZER_TOKEN") or secrets.token_urlsafe(16)
     server = Server(("0.0.0.0" if args.share else "127.0.0.1", args.port), run, token, keep)  # noqa: S104
@@ -86,7 +86,7 @@ def train(args: argparse.Namespace) -> None:
     print(f"{vector.size:,} parameters, {places:,} places to train on", flush=True)
     join(f"http://127.0.0.1:{args.port}", token)
     keep(run)
-    print(f"Finished: {folder / 'model.safetensors'}")
+    print(f"Finished: {folder / 'normox.safetensors'}")
     if args.stay:
         print("The page stays open until Ctrl+C.", flush=True)
         threading.Event().wait()
@@ -141,7 +141,7 @@ def main() -> None:
         one = commands.add_parser(name, help=text, description=text)
         one.set_defaults(action=action)
         if model:
-            one.add_argument("model", type=Path, help="model.safetensors")
+            one.add_argument("model", type=Path, help="normox.safetensors")
         if code:
             one.add_argument("code", help="language code, for example uk")
         return one

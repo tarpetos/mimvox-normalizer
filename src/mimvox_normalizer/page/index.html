@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Training</title>
+<title>Normox training</title>
 <style>
 :root {
   color-scheme: light;
@@ -69,9 +69,9 @@ summary { cursor: pointer; }
     <div class="card"><h2>Speed of each PC, numbers a second</h2><div class="legend"></div><div class="plot" id="c-speed"></div></div>
   </section>
   <section class="card">
-    <div class="head"><h2>What the model says now</h2>
+    <div class="head"><h2>What Normox says now</h2>
       <div role="group" aria-label="Which sentences"><button id="wrong" aria-pressed="true">Wrong</button> <button id="all" aria-pressed="false">All</button></div></div>
-    <div class="scroll"><table><thead><tr><th>Text</th><th>Model says</th><th>Result</th></tr></thead><tbody id="sentences"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Text</th><th>Normox says</th><th>Result</th></tr></thead><tbody id="sentences"></tbody></table></div>
     <p id="none" class="quiet">The first check comes soon.</p>
   </section>
   <details class="card"><summary>All checks as a table</summary><div class="scroll"><table><thead><tr>
@@ -165,7 +165,7 @@ function draw(s) {
   // A PC that crashed and came back at once has two entries: the old one is of no use.
   s.workers = s.workers.filter(w => w.here || !s.workers.some(other => other.here && other.name === w.name));
   const c = data.checks.at(-1);
-  document.title = Math.round(100 * s.progress) + " % · " + s.name;
+  document.title = Math.round(100 * s.progress) + " % · " + s.name + " · Normox";
   $("name").textContent = s.name; $("done").style.width = 100 * s.progress + "%";
   $("done").parentElement.setAttribute("aria-valuenow", Math.round(100 * s.progress));
   $("state").textContent = s.finished ? "Finished" : s.rounds === 0 ? "Starting" : Math.round(100 * s.progress) + " % done";

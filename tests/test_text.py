@@ -41,8 +41,8 @@ def test_dates_and_phrases(finder):
 def test_model_is_the_same_after_saving(tmp_path, uk):
     torch.manual_seed(0)
     model = Normalizer(Size(len(ALPHABET) + 2, width=32, layers=1, heads=2, option_width=16)).eval()
-    save(model, ALPHABET, tmp_path / "model.safetensors")
-    again, letters = load(tmp_path / "model.safetensors")
+    save(model, ALPHABET, tmp_path / "normox.safetensors")
+    again, letters = load(tmp_path / "normox.safetensors")
     text = "Було 5 людей о 9:05, -3 градуси, 007 і 3.5.1."
     one, two = (Reader(uk, m, Letters(ALPHABET)).read(text) for m in (model, again))
     assert letters == ALPHABET

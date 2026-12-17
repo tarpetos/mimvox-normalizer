@@ -93,7 +93,7 @@ def served(tmp_path, packed):
 
     def keep(run):
         torch.nn.utils.vector_to_parameters(torch.from_numpy(run.weights), model.parameters())
-        save(model, letters.letters, tmp_path / "run" / "model.safetensors")
+        save(model, letters.letters, tmp_path / "run" / "normox.safetensors")
 
     server = Server(("127.0.0.1", 0), run, "secret", keep)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -115,7 +115,7 @@ def test_two_computers_train_one_model(served, monkeypatch, tmp_path):
     assert any(len(entry["workers"]) == 2 for entry in run.rounds)
     assert run.checks[-1]["held_loss"] < run.checks[0]["held_loss"]
     assert run.checks[-1]["test_total"] == 110
-    load(tmp_path / "run" / "model.safetensors")
+    load(tmp_path / "run" / "normox.safetensors")
     with urllib.request.urlopen(f"{url}/status?rounds=1") as reply:
         status = json.loads(reply.read())
     assert status["finished"]
@@ -136,11 +136,20 @@ def test_trains_while_weights_travel(served, monkeypatch, tmp_path):
             time.sleep(1.0)
         return send(path, *args, **more)
 
+    train, in_time, on_the_way = worker._train, [], []
+
+    def counted(start, going):
+        before = worker.places
+        train(start, going)
+        (on_the_way if len(in_time) > len(on_the_way) else in_time).append(worker.places - before)
+
     monkeypatch.setattr(worker.coordinator, "open", slowly)
+    monkeypatch.setattr(worker, "_train", counted)
     worker.work()
-    work = [entry["places"] for entry in run.rounds]
     assert run.finished
-    assert max(work[1:]) > 1.4 * work[0]
+    assert all(on_the_way)
+    # What was made while the last weights travelled comes too late for the model.
+    assert run.trained == sum(in_time) + sum(on_the_way[:-1])
     assert run.checks[-1]["held_loss"] < run.checks[0]["held_loss"]
 
 

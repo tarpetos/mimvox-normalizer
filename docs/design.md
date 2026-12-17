@@ -1,4 +1,4 @@
-# Design
+# How Normox is made
 
 ## Why not rules
 
@@ -19,13 +19,13 @@ so the worst mistake is a wrong case or gender.
 | `language.py` | every way to say a number, with or without a unit |
 | `corpus.py` | training pairs from real text |
 | `pack.py` | pairs into arrays, arrays into batches |
-| `model.py` | the model |
+| `model.py` | Normox itself |
 | `text.py` | finds the places in a text and puts the words in |
 | `score.py` | the test sentences and the real sentences kept apart |
 | `run.py`, `server.py`, `worker.py` | training on one or several PCs |
 | `page/index.html` | the training page |
 
-The model reads the letters of the sentence once (4 transformer layers, width 256) and the letters of each option with a
+Normox reads the letters of the sentence once (4 transformer layers, width 256) and the letters of each option with a
 small convolution network. The score of an option is the dot product of the two. Options are read as letters, so a new
 unit or a new language needs no change in the model.
 

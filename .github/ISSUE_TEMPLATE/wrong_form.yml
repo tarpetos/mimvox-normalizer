@@ -17,7 +17,7 @@ body:
   - type: textarea
     id: said
     attributes:
-      label: What the model says
+      label: What Normox says
     validations:
       required: true
   - type: textarea
