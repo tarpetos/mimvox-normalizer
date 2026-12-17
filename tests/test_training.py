@@ -44,6 +44,29 @@ def test_late_and_broken_work_is_not_used(tmp_path):
     assert run.weights.tolist() == [1, 1]
 
 
+def test_a_computer_that_returns_is_the_same_one(tmp_path):
+    run = Run(tmp_path, settings(), np.zeros(2, np.float32), {})
+    first, other = run.join("one", "card"), run.join("two", "card")
+    assert run.join("one", "card").number not in {first.number, other.number}
+    first.trained = 5
+    run.leave(first.number)
+    assert [worker["gone"] for worker in run.status()["workers"]] == [True, False, False]
+    again = run.join("one", "card")
+    assert (again.number, again.trained) == (first.number, 5)
+    assert not run.status()["workers"][0]["gone"]
+
+
+def test_nobody_waits_for_a_computer_that_left(tmp_path):
+    run = Run(tmp_path, settings(seconds=60), np.zeros(1, np.float32), {})
+    for name in ("one", "two"):
+        run.start(run.join(name, "card").number)
+    thread = threading.Thread(target=run.update, args=(Update(0, np.float32([1]), 10, 1.0), 0, {}), daemon=True)
+    thread.start()
+    run.leave(1)
+    thread.join(5)
+    assert run.round == 1
+
+
 @pytest.fixture
 def served(tmp_path, texts):
     """A whole small training run on the processor."""

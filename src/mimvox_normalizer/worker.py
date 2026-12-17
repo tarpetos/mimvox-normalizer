@@ -171,6 +171,11 @@ def join(url: str, token: str, name: str = "") -> None:
         try:
             worker = worker or Worker(url, token, name)
             worker.work()
+        except KeyboardInterrupt:
+            if worker:
+                worker.coordinator.ask("/leave", {"number": worker.number})
+            print("left the training", flush=True)
+            return
         except urllib.error.HTTPError as error:
             if error.code != HTTPStatus.GONE:
                 raise

@@ -139,14 +139,15 @@ function thin(points) { const n = Math.ceil(points.length / 240); return points.
 
 function pcs(s) {
   const total = s.workers.reduce((a, w) => a + w.trained, 0) || 1;
-  $("pcs").replaceChildren(...s.workers.map((w, i) => {
+  const gone = w => w.gone || !w.here && s.workers.some(other => other.here && other.name === w.name);
+  $("pcs").replaceChildren(...s.workers.filter(w => s.finished || !gone(w)).map(w => {
     const g = w.state, rows = [["Share of the work", Math.round(100 * w.trained / total) + " %"]];
     if (g.use !== undefined) rows.push(["Card in use", Math.round(g.use) + " %"]);
     if (g.heat !== undefined) rows.push(["Temperature", Math.round(g.heat) + " °C"]);
     if (g.memory !== undefined) rows.push(["Memory", g.memory.toFixed(1) + " of " + g.memory_total.toFixed(0) + " GB"]);
     if (g.power !== undefined) rows.push(["Power", Math.round(g.power) + " W"]);
     return el("div", { className: "card pc" },
-      el("div", { className: "head" }, (() => { const h = el("h2"); h.append(key(w.name, colors[i % 4])); return h; })(),
+      el("div", { className: "head" }, (() => { const h = el("h2"); h.append(key(w.name, colors[w.number % 4])); return h; })(),
         el("span", { className: "quiet", textContent: s.finished ? "finished" : w.here ? "training" : "not answering" })),
       el("p", { className: "quiet", textContent: w.card }),
       el("dl", {}, ...rows.flatMap(([a, b]) => [el("dt", { textContent: a }), el("dd", { textContent: b })])));

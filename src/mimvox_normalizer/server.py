@@ -113,6 +113,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(run.start(number))
             else:
                 self._refuse(HTTPStatus.GONE)
+        elif path == "/leave":
+            run.leave(int(json.loads(body)["number"]))
+            self._json({})
         elif path == "/check":
             run.checked(json.loads(body))
             self.server.save(run)
