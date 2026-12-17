@@ -68,7 +68,10 @@ class Worker:
     def __init__(self, url: str, token: str, name: str = "") -> None:
         self.coordinator = Coordinator(url, token)
         self.device = graphics.device()
+        self.short_numbers = graphics.short_numbers()
+        graphics.stay_in_memory()
         joined = self.coordinator.ask("/join", {"name": name or platform.node(), "card": graphics.name()})
+        self.sending = 0.0  # seconds the last weights were on their way
         self.number, self.settings, self.files = joined["number"], joined["settings"], joined["files"]
         self.letters = Letters(json.loads(self._file("letters").read_text("utf-8")))
         self.train = Pairs.load(self._file("train"))
@@ -96,8 +99,17 @@ class Worker:
 
     def _scores(self, pairs: Pairs, rows: np.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
         arrays = [torch.from_numpy(a).to(self.device, non_blocking=True) for a in pairs.batch(rows)]
-        with torch.autocast(self.device.type, torch.bfloat16):
+        with torch.autocast(self.device.type, torch.bfloat16, enabled=self.short_numbers):
             return self.model(*arrays[:4]), arrays[4]
+
+    def _learn(self, rows: np.ndarray) -> torch.Tensor | None:
+        # Apart from the loop: a variable there would keep a failed batch in the card's memory.
+        try:
+            surprise, _ = loss_of(*self._scores(self.train, rows))
+            surprise.mean().backward()
+        except torch.OutOfMemoryError:
+            return None
+        return surprise.detach()
 
     def _train(self, start: dict, going: Callable[[], bool]) -> None:
         begun, last = time.monotonic(), None
@@ -106,16 +118,14 @@ class Worker:
             for group in self.optimizer.param_groups:
                 group["lr"] = self._rate(start["progress"] + share * (start["progress_after"] - start["progress"]))
             self.optimizer.zero_grad()
-            try:
-                surprise, _ = loss_of(*self._scores(self.train, next(self.batches)))
-                surprise.mean().backward()
-            except torch.OutOfMemoryError:
+            surprise = self._learn(next(self.batches))
+            if surprise is None:
                 self._smaller()
                 continue
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
             self.optimizer.step()
             self.places += len(surprise)
-            self.surprise += surprise.detach().sum()
+            self.surprise += surprise.sum()
             # One step may wait in the card's queue. Without a limit the queue grows and the round ends late.
             if self.device.type == "cuda":
                 if last:
@@ -158,21 +168,22 @@ class Worker:
 
     def _start(self) -> tuple[dict, torch.Tensor]:
         start = self.coordinator.ask("/start", {"number": self.number})
-        start["ends"] = time.monotonic() + start["seconds"]
+        start["ends"] = time.monotonic() + start["seconds"] - self.sending
         return start, torch.from_numpy(self.coordinator.weights())
 
     def _exchange(self, number: int, weights: torch.Tensor) -> Future:
-        """Send the work of a round and get the average of all PCs, while the card goes on."""
+        """Send the work of a round, get whether it was in time and the new average, while the card goes on."""
         about = {"number": self.number, "round": number, "places": self.places}
         about["loss"] = float(self.surprise) / max(1, self.places)
-        self.places, self.surprise = 0, torch.zeros((), device=self.device)
         body, answer = weights.float().cpu().numpy().tobytes(), Future()
 
         def run() -> None:
             try:
                 about["state"] = graphics.state()
-                self.coordinator.open("/update", body, X_About=json.dumps(about)).close()
-                answer.set_result(self._start())
+                with self.coordinator.open("/update", body, X_About=json.dumps(about)) as reply:
+                    update = json.loads(reply.read())
+                self.sending = update["seconds"]
+                answer.set_result((update["taken"], *self._start()))
             except Exception as error:  # noqa: BLE001
                 answer.set_exception(error)
 
@@ -192,13 +203,16 @@ class Worker:
                 return
             self._load(own)
             self._train(start, lambda: time.monotonic() < start["ends"])  # noqa: B023
-            sent = self._weights()
+            sent, places, surprise = self._weights(), self.places, self.surprise.clone()
             answer = self._exchange(start["round"], sent)
             self._train(start, lambda: not answer.done())  # noqa: B023
-            start, average = answer.result()
-            average = average.to(self.device)
-            # The average takes the place of what was sent; the steps made since then stay.
-            own = self._weights() + average - sent
+            taken, start, new = answer.result()
+            new = new.to(self.device)
+            # The average takes the place of what was sent; the steps made since then stay, and so does late work.
+            own = self._weights() + new - (sent if taken else average)
+            average = new
+            if taken:
+                self.places, self.surprise = self.places - places, self.surprise - surprise
 
 
 def join(url: str, token: str, name: str = "") -> None:

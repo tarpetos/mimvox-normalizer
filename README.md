@@ -17,12 +17,13 @@ digits ("5 км"), and the writer's words are the right answer. Nobody labels an
 
 ## Set up
 
-Linux, Python 3.14, [uv](https://docs.astral.sh/uv/). Pick the line for the graphics card:
+Python 3.14 and [uv](https://docs.astral.sh/uv/) on Linux, or on Windows with an NVIDIA card. Pick the line for the graphics
+card:
 
 | Card | Command |
 | --- | --- |
 | NVIDIA | `uv sync --extra cuda` |
-| AMD | `uv sync --extra rocm` |
+| AMD, Linux only | `uv sync --extra rocm` |
 | none | `uv sync --extra cpu` |
 
 The AMD version of PyTorch is a 6 GB download. It brings its own ROCm, so the system needs only the kernel driver.

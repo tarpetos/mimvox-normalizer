@@ -4,6 +4,7 @@ import hmac
 import json
 import shutil
 import socket
+import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -101,7 +102,9 @@ class Handler(BaseHTTPRequestHandler):
         if length > LARGEST:
             self._refuse(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
             return
+        begun = time.monotonic()
         body, path = self.rfile.read(length), urlsplit(self.path).path
+        seconds = time.monotonic() - begun
         if path == "/join":
             about = json.loads(body)
             worker = run.join(str(about["name"])[:60], str(about["card"])[:60])
@@ -127,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._refuse(HTTPStatus.BAD_REQUEST)
                 return
             update = Update(int(about["number"]), weights, int(about["places"]), float(about["loss"]))
-            run.update(update, int(about["round"]), dict(about["state"]))
-            self._json({})
+            taken = run.update(update, int(about["round"]), dict(about["state"]))
+            self._json({"taken": taken, "seconds": seconds})
         else:
             self._refuse(HTTPStatus.NOT_FOUND)

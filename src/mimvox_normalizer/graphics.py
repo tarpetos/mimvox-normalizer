@@ -1,6 +1,7 @@
 """What the graphics card is doing now, for the training page."""
 
 import subprocess
+import sys
 from pathlib import Path
 
 import torch
@@ -8,6 +9,17 @@ import torch
 
 def device() -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def short_numbers() -> bool:
+    """Whether bfloat16 helps. Cards that only imitate it are 3 times slower with it (GTX 1650)."""
+    return not torch.cuda.is_available() or torch.cuda.is_bf16_supported(including_emulation=False)
+
+
+def stay_in_memory() -> None:
+    # On Windows a full card goes on in the PC's memory, 4 times slower, instead of reporting an error.
+    if sys.platform == "win32" and torch.cuda.is_available():
+        torch.cuda.set_per_process_memory_fraction(0.9)
 
 
 def name() -> str:

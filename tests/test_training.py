@@ -1,3 +1,4 @@
+import io
 import json
 import threading
 import time
@@ -40,8 +41,8 @@ def test_late_and_broken_work_is_not_used(tmp_path):
     run.start(run.join("one", "card").number)
     with pytest.raises(ValueError, match="not numbers"):
         run.update(Update(0, np.float32([np.nan, 1]), 10, 1.0), 0, {})
-    run.update(Update(0, np.float32([1, 1]), 10, 1.0), 0, {})
-    run.update(Update(0, np.float32([9, 9]), 10, 1.0), 0, {})
+    assert run.update(Update(0, np.float32([1, 1]), 10, 1.0), 0, {})
+    assert not run.update(Update(0, np.float32([9, 9]), 10, 1.0), 0, {})
     assert run.weights.tolist() == [1, 1]
 
 
@@ -151,6 +152,27 @@ def test_trains_while_weights_travel(served, monkeypatch, tmp_path):
     # What was made while the last weights travelled comes too late for the model.
     assert run.trained == sum(in_time) + sum(on_the_way[:-1])
     assert run.checks[-1]["held_loss"] < run.checks[0]["held_loss"]
+
+
+def test_late_work_goes_with_the_next(served, monkeypatch, tmp_path):
+    monkeypatch.setattr("mimvox_normalizer.worker.CACHE", tmp_path / "cache")
+    monkeypatch.setattr("mimvox_normalizer.graphics.device", lambda: torch.device("cpu"))
+    run, url = served
+    worker = Worker(url, "secret")
+    send, sent = worker.coordinator.open, []
+
+    def second_is_late(path, body=None, **headers):
+        if path == "/update":
+            sent.append(json.loads(headers["X_About"])["places"])
+            if len(sent) == 2:
+                return io.BytesIO(b'{"taken": false, "seconds": 0.5}')
+        return send(path, body, **headers)
+
+    monkeypatch.setattr(worker.coordinator, "open", second_is_late)
+    worker.work()
+    assert run.finished
+    assert run.rounds[1]["places"] == sent[2] >= sent[1] > 0
+    assert run.trained == sum(sent) - sent[1]
 
 
 def test_full_card_makes_batches_smaller(served, monkeypatch, tmp_path):
