@@ -1,4 +1,8 @@
 import json
+import random
+from collections import Counter
+
+import pytest
 
 from mimvox_normalizer import corpus
 from mimvox_normalizer.language import Language
@@ -46,3 +50,78 @@ def test_pairs_from_text(texts, tmp_path):
         assert which.max() < len(options)
         seen += len(places)
     assert seen == len(again.places)
+
+
+@pytest.fixture(scope="module")
+def miner(uk):
+    """Counts as if people wrote every number both ways equally often."""
+    words = ["роки", "років", "році", "року", "роками", "роках", "години", "годині", "один", "до", "<до", "<"]
+    sizes = range(9)
+    digits = Counter({(group, word): 50 for group in sizes for word in words})
+    digits[corpus.size(5), "до"] = digits[corpus.size(5), "<до"] = 100
+    spoken = Counter({(group, True, word): 50 for group in sizes for word in ("році", "року", "годині", "роках")})
+    spoken |= Counter(
+        {(group, False, word): 50 for group in sizes for word in ("роки", "років", "години", "до", "<до")}
+    )
+    cases = Counter({(True, "році", "locative"): 99, (True, "року", "genitive"): 99, (True, "року", "dative"): 1})
+    units = Counter({"р": 50, "год": 50})
+    return corpus.Miner(uk, corpus.Counts(digits, spoken, Counter(), Counter(), units, cases, {}))
+
+
+def made(miner, text, times=200):
+    """Every pair that the text can become: its digits and the words for them."""
+    pairs = [miner.pair(text, random.Random(seed), change=False) for seed in range(times)]
+    return {(pair[0], *(tuple(place.right) for place in pair[1])) for pair in pairs if pair}
+
+
+def test_year_without_its_noun(miner):
+    pairs = made(miner, "До 2014 року тут був завод.")
+    assert ("До 2014 тут був завод.", ("дві тисячі чотирнадцятого",)) in pairs
+
+
+def test_hour_becomes_a_time(miner):
+    pairs = made(miner, "Магазин працює до двадцять другої години щодня.")
+    assert ("Магазин працює до 22:00 щодня.", ("двадцять другої",)) in pairs
+
+
+def test_years_that_share_a_noun_are_singular(miner):
+    pairs = made(miner, "Між 1939 і 1945 роками завод не працював.")
+    right = ("тисяча дев'ятсот тридцять дев'ятим",), ("тисяча дев'ятсот сорок п'ятим",)
+    assert ("Між 1939 і 1945 роками завод не працював.", *right) in pairs
+
+
+def test_range_takes_the_gender_of_its_unit(miner):
+    assert ("Це триває 2-3 години.", ("дві",), ("три",)) in made(miner, "Це триває 2-3 години.")
+
+
+def test_range_in_words_changes_whole(miner):
+    texts = {text for text, *_ in made(miner, "Це триває два-три роки.")}
+    assert "Це триває 2-3 роки." in texts
+    assert not any("2-три" in text or "два-3" in text for text in texts)
+
+
+def test_pronoun_is_rarely_a_number(miner):
+    changed = [miner.pair("Вони звикли один до одного.", random.Random(seed), change=False) for seed in range(300)]
+    assert sum(map(bool, changed)) < 60
+
+
+def test_ruler_gets_a_roman_number(miner):
+    assert ("Це палац Людовика XIV.", ("чотирнадцятого",)) in made(miner, "Це палац Людовика Чотирнадцятого.")
+
+
+def test_first_of_two_days(miner):
+    pairs = made(miner, "Виставка триває з першого до п'ятнадцятого липня.")
+    assert any(text.startswith("Виставка триває з 1 до") and right == ("першого",) for text, right, *_ in pairs)
+
+
+def test_one_is_a_count_and_first_has_an_ending(miner):
+    counts = {text for text, *_ in made(miner, "У неї одна донька.")}
+    first = {text for text, *_ in made(miner, "Це його перша донька.")}
+    assert "У неї 1 донька." in counts
+    assert "Це його 1 донька." not in first
+
+
+def test_numbered_words_have_first(uk, miner):
+    counts = miner.counts._replace(digits=miner.counts.digits + Counter({(corpus.size(5), "клас"): 90}))
+    school = corpus.Miner(uk, counts)
+    assert ("Він пішов у 1 клас.", ("перший",)) in made(school, "Він пішов у перший клас.")

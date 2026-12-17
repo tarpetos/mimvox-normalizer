@@ -1,7 +1,7 @@
 """Normox, the model: reads the sentence once, reads every option, and gives each option a score for its place."""
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING
 
 import torch
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 class Size:
     letters: int
     width: int = 256
-    layers: int = 4
+    layers: int = 2
     heads: int = 4
     option_width: int = 128
 
@@ -52,7 +52,7 @@ class Layer(nn.Module):
 
     def forward(self, x: Tensor, cos: Tensor, sin: Tensor, mask: Tensor) -> Tensor:
         rows, length, width = x.shape
-        y = self.before_look(x)
+        y = self.before_look(x) * mask[:, 0, 0, :, None]
         y = y + self.near(y.transpose(1, 2)).transpose(1, 2)
         query, key, value = self.ask(y).view(rows, length, 3, self.heads, -1).permute(2, 0, 3, 1, 4)
         y = nn.functional.scaled_dot_product_attention(
@@ -125,11 +125,28 @@ def loss_of(scores: Tensor, right: Tensor) -> tuple[Tensor, Tensor]:
     return surprise, right.gather(1, scores.argmax(-1, keepdim=True))[:, 0]
 
 
-def save(model: Normalizer, letters: list[str], path: Path, **about: str) -> None:
+def stored(tensor: Tensor, bits: int) -> dict[str, Tensor]:
+    """The tensor as it is written: 8 bits keep one scale for each row of a matrix."""
+    if bits == 32:
+        return {"": tensor}
+    if bits == 8 and tensor.dim() > 1:
+        rows = tensor.flatten(1)
+        scale = (rows.abs().amax(1, keepdim=True) / 127).clamp(min=1e-12)
+        return {"": (rows / scale).round().to(torch.int8).view_as(tensor), ".scale": scale.half()}
+    return {"": tensor.half()}
+
+
+def save(model: Normalizer, letters: list[str], path: Path, bits: int = 32, **about: str) -> None:
+    """Training keeps all 32 bits; a model for people is written in 16 or 8, and is read the same way."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    weights = {name: tensor.detach().cpu().contiguous() for name, tensor in model.state_dict().items()}
+    weights = {
+        name + end: part.contiguous()
+        for name, tensor in model.state_dict().items()
+        for end, part in stored(tensor.detach().cpu(), bits).items()
+    }
     about |= {
         "name": "Normox",
+        "bits": str(bits),
         "size": json.dumps(asdict(model.size)),
         "letters": json.dumps(letters, ensure_ascii=False),
     }
@@ -138,9 +155,38 @@ def save(model: Normalizer, letters: list[str], path: Path, **about: str) -> Non
     part.replace(path)
 
 
+def about(path: Path) -> dict[str, str]:
+    with safe_open(path, "pt") as file:
+        return file.metadata()
+
+
 def load(path: Path) -> tuple[Normalizer, list[str]]:
     with safe_open(path, "pt") as file:
         about = file.metadata()
         model = Normalizer(Size(**json.loads(about["size"])))
-        model.load_state_dict({name: file.get_tensor(name) for name in file.keys()})  # noqa: SIM118
+        names = set(file.keys())
+        weights = {}
+        for name in names - {name for name in names if name.endswith(".scale")}:
+            tensor = file.get_tensor(name).float()
+            if f"{name}.scale" in names:
+                tensor = (tensor.flatten(1) * file.get_tensor(f"{name}.scale").float()).view_as(tensor)
+            weights[name] = tensor
+        model.load_state_dict(weights)
     return model.eval(), json.loads(about["letters"])
+
+
+def carry(model: Normalizer, letters: list[str], old: Normalizer, old_letters: list[str]) -> None:
+    """Gives the model the weights of an earlier one. A letter the earlier model did not know keeps its new start."""
+    if replace(old.size, letters=0) != replace(model.size, letters=0):
+        msg = f"the earlier model has another size: {old.size}"
+        raise ValueError(msg)
+    weights, before = model.state_dict(), old.state_dict()
+    known = {letter: i for i, letter in enumerate(old_letters, 2)}
+    rows = [(0, 0), (1, 1)] + [(i, known[letter]) for i, letter in enumerate(letters, 2) if letter in known]
+    new, earlier = torch.tensor([row[0] for row in rows]), torch.tensor([row[1] for row in rows])
+    for name, tensor in before.items():
+        if name.endswith("letters.weight"):
+            weights[name][new] = tensor[earlier]
+        else:
+            weights[name] = tensor
+    model.load_state_dict(weights)

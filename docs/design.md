@@ -25,9 +25,10 @@ so the worst mistake is a wrong case or gender.
 | `run.py`, `server.py`, `worker.py` | training on one or several PCs |
 | `page/index.html` | the training page |
 
-Normox reads the letters of the sentence once (4 transformer layers, width 256) and the letters of each option with a
+Normox reads the letters of the sentence once (2 transformer layers, width 256) and the letters of each option with a
 small convolution network. The score of an option is the dot product of the two. Options are read as letters, so a new
-unit or a new language needs no change in the model.
+unit or a new language needs no change in the model. Each language has its own model. A release stores each weight in 8
+bits with one scale for each row, and the reader turns them back into 32 bits: 2.5 MB instead of 10, with the same results.
 
 ## Training pairs
 
@@ -35,10 +36,13 @@ unit or a new language needs no change in the model.
   "1 раз" is common because "один раз" is.
 - A number is swapped for another only where grammar leaves exactly one way to say it.
 - The writer's own digits teach too: in "у 2014 році" the word "році" gives the case of the number.
+- Sometimes that word goes after it has given the case: "у 2014 році" becomes "у 2014", "о сьомій годині" becomes "о 7:00".
+- Two numbers that share a noun share its form: "2-3 години", "між 1939 і 1945 роками".
+- "One" is often a pronoun ("один до одного"), so it becomes "1" only before words that mostly follow a one.
 
 ## Training on several PCs
 
-A round takes 20 seconds. Every PC starts it with the same weights, trains alone, and sends its weights back; the new
+A round takes 5 seconds. Every PC starts it with the same weights, trains alone, and sends its weights back; the new
 weights are the average, weighted by how much each PC trained. The card does not wait for the network: it goes on
 while the weights travel, and those steps are added to the average when it arrives. Sending gradients at every step
 would need a much faster network than a home has, and the same library on every card. A PC that does not answer is
@@ -53,13 +57,16 @@ word that is made new for each run. Nothing is encrypted, so use `--share` only 
 The test sentences were written for this project. The 3,000 real sentences come from text that was not used in training,
 and count as right only if every word matches the writer's.
 
-| | Trained on | Test sentences | Real sentences |
-| --- | --- | --- | --- |
-| First version | RTX 4070, 35 minutes | 100 of 110 | 88.3 % |
-| This version | RTX 4070 and RX 9070 XT, 27 minutes | 100 of 110 | 88.5 % |
+| | Trained on | Test sentences | Real sentences | One sentence, 1 / 4 threads |
+| --- | --- | --- | --- | --- |
+| First version, 4 layers | RTX 4070 and RX 9070 XT, 27 minutes | 230 of 267 | 92.4 % | 9.8 / 5.6 ms |
+| This version, 2 layers | RTX 4070, RX 9070 XT and GTX 1650, 37 minutes | 257 of 267 | 92.3 % | 7.9 / 3.0 ms |
+| This version in 8 bits | | 256 of 267 | 92.3 % | 7.9 / 3.0 ms |
 
-In the second run the RX 9070 XT joined after 13 minutes. With both cards the training is twice as fast as with the RTX
-4070 alone.
+The new pairs brought times (21 to 31 of 31), years (24 to 33 of 34) and ranges (11 to 15 of 16). On the real sentences
+the two versions differ in about 120 of 3,000, half each way, and most of these are the writer's own slips, such as "40
+вміє щось робити" for the bird "сорока". So that number shows little more.
 
-Many of the remaining sentences have two right answers: "1 пара, яка перевірена часом" can be "одна" or "перша".
-Known weak points: times after a preposition ("з 9:00"), and ranges where only the second number shows the form.
+A bare "1" is a count ("1 донька" is "одна"), and "1-ша" is "перша", except before words that people number: "1 вересня",
+"1 клас", "1 місце". Known weak points: fractions ("1/2 склянки"), and the case of money and percent after a verb or a
+noun ("бракує 200 грн", "знижку 15 %").

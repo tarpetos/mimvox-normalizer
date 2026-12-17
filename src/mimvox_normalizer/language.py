@@ -46,6 +46,7 @@ class Language:
         self.corrections = more.get("corrections", {})
         self.phrases = more.get("phrases", {})
         self.words = more.get("words", {})
+        self.joins = set(more.get("and", []))
         self.roman_before = set(more.get("roman_before", []))
         self.equal = {re.compile(a): b for a, b in more.get("same", {}).items()}
         self.minus = more.get("minus", "−")

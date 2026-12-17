@@ -8,13 +8,14 @@ import socket
 import sys
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import torch
 
 from . import corpus, graphics, pack, score, tables
 from .language import LANGUAGES, Language
-from .model import Normalizer, Size, load, save
+from .model import Normalizer, Size, about, carry, load, save
 from .pack import Letters, Pairs
 from .run import Run, Settings
 from .server import Server
@@ -65,9 +66,18 @@ def train(args: argparse.Namespace) -> None:
     data, code = args.data / args.code, args.code
     letters = json.loads((data / "letters.json").read_text("utf-8"))
     torch.manual_seed(0)
-    model = Normalizer(Size(len(letters) + 2, args.width, args.layers))
+    size = Size(len(letters) + 2, args.width, args.layers)
+    if args.start:
+        if (language := about(args.start)["language"]) != code:
+            sys.exit(f"{args.start} reads {language}, not {code}.")
+        old, old_letters = load(args.start)
+        size = replace(old.size, letters=size.letters)
+    model = Normalizer(size)
+    if args.start:
+        carry(model, letters, old, old_letters)
     places = int(len(Pairs.load(data / "train.npz").places) * args.epochs)
-    settings = Settings(code, vars(model.size), places, args.seconds)
+    every = max(1, round(120 / args.seconds))
+    settings = Settings(code, vars(model.size), places, args.seconds, rate=args.rate, check_every=every)
     files = {"train": data / "train.npz", "held": data / "held.npz", "letters": data / "letters.json"}
     vector = torch.nn.utils.parameters_to_vector(model.parameters()).detach().numpy()
     folder = args.runs / (args.name or f"{code}-{time.strftime('%Y%m%d-%H%M%S')}")
@@ -113,13 +123,21 @@ def check(args: argparse.Namespace) -> None:
         print(f"Real sentences kept apart: {right}/{len(sentences)} = {right / max(1, len(sentences)):.1%}")
 
 
+def shrink(args: argparse.Namespace) -> None:
+    model, letters = load(args.model)
+    kept = {key: value for key, value in about(args.model).items() if key in {"language", "trained"}}
+    save(model, letters, args.out, args.bits, **kept)
+    print(f"{args.out}: {args.out.stat().st_size / 1e6:.1f} MB")
+
+
 def say(args: argparse.Namespace) -> None:
     print(reader(args.model, args.code).read(" ".join(args.text)))
 
 
 def speed(args: argparse.Namespace) -> None:
     """How fast one processor core and four of them read, with the model loaded."""
-    sentences = [text for text, _ in score.held_out(args.data / args.code / "held.jsonl", set(), 2000)]
+    shorts = set(Language(args.code).short)
+    sentences = [text for text, _ in score.held_out(args.data / args.code / "held.jsonl", shorts, 2000)]
     letters = sum(map(len, sentences))
     for threads in (1, 4):
         torch.set_num_threads(threads)
@@ -157,9 +175,11 @@ def main() -> None:
     one.add_argument("--processes", type=int, default=8)
     one = command("train", train, "train a model and show the training page")
     one.add_argument("--epochs", type=float, default=2.0, help="how many times to go through the training pairs")
+    one.add_argument("--start", type=Path, help="normox.safetensors to train on from, instead of from the beginning")
+    one.add_argument("--rate", type=float, default=Settings.rate, help="highest learning rate")
     one.add_argument("--width", type=int, default=256)
-    one.add_argument("--layers", type=int, default=4)
-    one.add_argument("--seconds", type=float, default=20.0, help="training between two averages of the PCs")
+    one.add_argument("--layers", type=int, default=2)
+    one.add_argument("--seconds", type=float, default=5.0, help="training between two averages of the PCs")
     one.add_argument("--share", action="store_true", help="open the page to the local network and let other PCs join")
     one.add_argument("--port", type=int, default=8765)
     one.add_argument("--runs", type=Path, default=Path("runs"))
@@ -176,6 +196,9 @@ def main() -> None:
     one.add_argument(
         "--at-least", type=float, default=0, metavar="PERCENT", help="fail below this share of test sentences"
     )
+    one = command("shrink", shrink, "write a model in fewer bits for each weight", model=True, code=False)
+    one.add_argument("out", type=Path)
+    one.add_argument("--bits", type=int, choices=(16, 8), default=16)
     one = command("say", say, "read one text", model=True)
     one.add_argument("text", nargs="+")
     command("speed", speed, "measure speed on the processor", model=True)

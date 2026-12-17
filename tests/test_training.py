@@ -10,10 +10,11 @@ import pytest
 import torch
 
 from mimvox_normalizer import corpus
-from mimvox_normalizer.language import Language
+from mimvox_normalizer.language import LANGUAGES, Language
 from mimvox_normalizer.model import Normalizer, Size, load, save
 from mimvox_normalizer.pack import Letters, pack
 from mimvox_normalizer.run import Run, Settings, Update
+from mimvox_normalizer.score import examples
 from mimvox_normalizer.server import Server
 from mimvox_normalizer.worker import Worker, join
 
@@ -115,7 +116,7 @@ def test_two_computers_train_one_model(served, monkeypatch, tmp_path):
     assert all(worker.trained for worker in run.workers.values())
     assert any(len(entry["workers"]) == 2 for entry in run.rounds)
     assert run.checks[-1]["held_loss"] < run.checks[0]["held_loss"]
-    assert run.checks[-1]["test_total"] == 110
+    assert run.checks[-1]["test_total"] == len(examples(LANGUAGES / "uk" / "test.txt"))
     load(tmp_path / "run" / "normox.safetensors")
     with urllib.request.urlopen(f"{url}/status?rounds=1") as reply:
         status = json.loads(reply.read())
@@ -163,7 +164,8 @@ def test_late_work_goes_with_the_next(served, monkeypatch, tmp_path):
 
     def second_is_late(path, body=None, **headers):
         if path == "/update":
-            sent.append(json.loads(headers["X_About"])["places"])
+            about = json.loads(headers["X_About"])
+            sent.append((about["round"], about["places"]))
             if len(sent) == 2:
                 return io.BytesIO(b'{"taken": false, "seconds": 0.5}')
         return send(path, body, **headers)
@@ -171,8 +173,10 @@ def test_late_work_goes_with_the_next(served, monkeypatch, tmp_path):
     monkeypatch.setattr(worker.coordinator, "open", second_is_late)
     worker.work()
     assert run.finished
-    assert run.rounds[1]["places"] == sent[2] >= sent[1] > 0
-    assert run.trained == sum(sent) - sent[1]
+    (late_round, late), (again_round, again) = sent[1:3]
+    assert again_round == late_round
+    assert {entry["round"]: entry["places"] for entry in run.rounds}[late_round] == again >= late
+    assert run.trained == sum(places for _, places in sent) - late
 
 
 def test_full_card_makes_batches_smaller(served, monkeypatch, tmp_path):

@@ -26,11 +26,11 @@ class Settings:
     language: str
     size: dict
     places: int  # places to train on in the whole run
-    seconds: float = 20.0  # of training in a round
+    seconds: float = 5.0  # of training in a round
     letters_in_batch: int = 40_000
     rate: float = 1.5e-3
     warm_up: float = 0.03  # share of the run
-    check_every: int = 6  # rounds
+    check_every: int = 24  # rounds
 
 
 @dataclass

@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 LETTER = r"[^\W\d_]"
 SPACE = "[  ]"
 ROMAN = re.compile(r"(?<![\w-])(?P<digits>[XVI]+)(?![\w-])")
+HOURS = re.compile(r"\d\d:[0-5]\d(?!\d)")
+SCORE = re.compile(r"(?<![\d:.,])\d{1,3}:\d(?![\d:])")
 ROMAN_VALUES = {"I": 1, "V": 5, "X": 10}
 
 
@@ -107,6 +109,7 @@ class Finder:
     def _numbers(self, text: str) -> list[Found]:
         out: list[Found] = []
         language = self.language
+        scores = [m.span() for m in SCORE.finditer(text)]
         for m in self.number.finditer(text):
             start, end = m.span()
             if out and start < out[-1].end:
@@ -122,13 +125,18 @@ class Finder:
                 and (start < 2 or (not text[start - 2].isalnum() and text[start - 2] not in ')»"'))
             ):
                 out.append(Found(start - 1, start, None, language.minus + " "))
+            if any(a <= start < b for a, b in scores):
+                second = text[start - 1 : start] == ":"
+                said = " " * second + (language.say(language.first, number) or digits)
+                out.append(Found(start - second, m.end("digits"), None, said))
+                continue
             hours = out[-1] if out else None
             if hours and hours.end == start - 1 and text[start - 1] == ":" and len(digits) == 2 and hours.key:
                 out.append(Found(start - 1, end, (number, "", "", ""), minutes=True))
             elif m["joined"]:
                 said = self._joined(number)
                 out.append(Found(start, end, None, said) if said else Found(start, end, (number, "", "", "")))
-            elif (digits[0] == "0" and len(digits) > 1) or number >= 10**12:
+            elif (digits[0] == "0" and len(digits) > 1 and not HOURS.match(text, start)) or number >= 10**12:
                 out.append(Found(start, end, None, " ".join(language.say(language.first, int(d)) or d for d in digits)))
             else:
                 if not ending and (scale := self.scale.match(text, end)):
