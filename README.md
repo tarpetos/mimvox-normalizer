@@ -8,7 +8,7 @@ words: "У 2014 році він проїхав 5 км" becomes "У дві тис
 
 1. **Code** finds the places in the text and reads the number. Normox never makes a number up.
 2. **Tables** of [Unicode CLDR](https://cldr.unicode.org) give every way to say it: all cases, genders and unit forms.
-3. **Normox** reads the sentence and picks one of them. It is a file of about 16 MB.
+3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language.
 
 The training text is ordinary text from the internet. Where a writer used words ("п'ять кілометрів"), the program puts
 digits ("5 км"), and the writer's words are the right answer. Nobody labels anything by hand.
@@ -39,7 +39,8 @@ uv run --no-sync normalizer train uk
 
 `prepare` needs two parquet files with a column `text`. We use [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2)
 (ODC-By 1.0). `train` prints the address of the training page, <http://localhost:8765>. The result is
-`runs/<name>/normox.safetensors`.
+`runs/<name>/normox.safetensors`. After a change of the training pairs, `--start runs/<name>/normox.safetensors` trains on
+from that model instead of from the beginning.
 
 ### On several PCs
 
@@ -61,6 +62,7 @@ or leave at any time. The main PC must be reachable on port 8765 from the local 
 | `normalizer say runs/<name>/normox.safetensors uk "Було 5 людей"` | reads one text |
 | `normalizer check runs/<name>/normox.safetensors uk` | tests a model and shows its mistakes |
 | `normalizer speed runs/<name>/normox.safetensors uk` | measures speed on the processor |
+| `normalizer shrink runs/<name>/normox.safetensors normox-uk.safetensors --bits 8` | writes the model in 8 bits for each weight, 2.5 MB instead of 10 |
 
 ## Add a language
 

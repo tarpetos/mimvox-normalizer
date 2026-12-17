@@ -13,11 +13,13 @@ collaborators only, so put a suggested change into an issue.
 
 ## Release a model
 
-A release is made from `master` and carries the model. Its tag appears together with it, and CI uploads the model to
-`tarpetos/normox` on Hugging Face if it still reads the test sentences:
+A release is made from `master` and carries one model for each language, in 8 bits, named
+`normox-<language>.safetensors`. Its tag appears together with them, and CI uploads each model to its language's folder
+of `tarpetos/normox` on Hugging Face if it still reads the test sentences:
 
 ```bash
-gh release create v0.1.0 runs/<name>/normox.safetensors --target master --title "Normox 0.1.0" --generate-notes
+uv run --no-sync normalizer shrink runs/<name>/normox.safetensors normox-uk.safetensors --bits 8
+gh release create v0.1.0 normox-uk.safetensors --target master --title "Normox 0.1.0" --generate-notes
 ```
 
 ## Checks

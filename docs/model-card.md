@@ -11,7 +11,7 @@ datasets:
 
 # Normox
 
-A small model (4 million parameters, 16 MB) that helps to turn numbers, units, dates, Roman numerals and abbreviations
+A small model (2.5 million parameters, 2.5 MB) that helps to turn numbers, units, dates, Roman numerals and abbreviations
 into words before speech synthesis: "У 2014 році він проїхав 5 км" becomes "У дві тисячі чотирнадцятому році він
 проїхав п'ять кілометрів".
 
