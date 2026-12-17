@@ -125,9 +125,25 @@ def loss_of(scores: Tensor, right: Tensor) -> tuple[Tensor, Tensor]:
     return surprise, right.gather(1, scores.argmax(-1, keepdim=True))[:, 0]
 
 
-def save(model: Normalizer, letters: list[str], path: Path, **about: str) -> None:
+def stored(tensor: Tensor, bits: int) -> dict[str, Tensor]:
+    """The tensor as it is written: 8 bits keep one scale for each row of a matrix."""
+    if bits == 32:
+        return {"": tensor}
+    if bits == 8 and tensor.dim() > 1:
+        rows = tensor.flatten(1)
+        scale = (rows.abs().amax(1, keepdim=True) / 127).clamp(min=1e-12)
+        return {"": (rows / scale).round().to(torch.int8).view_as(tensor), ".scale": scale.half()}
+    return {"": tensor.half()}
+
+
+def save(model: Normalizer, letters: list[str], path: Path, bits: int = 32, **about: str) -> None:
+    """Training keeps all 32 bits; a model for people is written in 16 or 8, and is read the same way."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    weights = {name: tensor.detach().cpu().contiguous() for name, tensor in model.state_dict().items()}
+    weights = {
+        name + end: part.contiguous()
+        for name, tensor in model.state_dict().items()
+        for end, part in stored(tensor.detach().cpu(), bits).items()
+    }
     about |= {
         "name": "Normox",
         "size": json.dumps(asdict(model.size)),
@@ -147,7 +163,14 @@ def load(path: Path) -> tuple[Normalizer, list[str]]:
     with safe_open(path, "pt") as file:
         about = file.metadata()
         model = Normalizer(Size(**json.loads(about["size"])))
-        model.load_state_dict({name: file.get_tensor(name) for name in file.keys()})  # noqa: SIM118
+        names = set(file.keys())
+        weights = {}
+        for name in names - {name for name in names if name.endswith(".scale")}:
+            tensor = file.get_tensor(name).float()
+            if f"{name}.scale" in names:
+                tensor = (tensor.flatten(1) * file.get_tensor(f"{name}.scale").float()).view_as(tensor)
+            weights[name] = tensor
+        model.load_state_dict(weights)
     return model.eval(), json.loads(about["letters"])
 
 

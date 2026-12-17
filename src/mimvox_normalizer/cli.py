@@ -123,6 +123,12 @@ def check(args: argparse.Namespace) -> None:
         print(f"Real sentences kept apart: {right}/{len(sentences)} = {right / max(1, len(sentences)):.1%}")
 
 
+def shrink(args: argparse.Namespace) -> None:
+    model, letters = load(args.model)
+    save(model, letters, args.out, args.bits, **(about(args.model) | {"bits": str(args.bits)}))
+    print(f"{args.out}: {args.out.stat().st_size / 1e6:.1f} MB")
+
+
 def say(args: argparse.Namespace) -> None:
     print(reader(args.model, args.code).read(" ".join(args.text)))
 
@@ -189,6 +195,9 @@ def main() -> None:
     one.add_argument(
         "--at-least", type=float, default=0, metavar="PERCENT", help="fail below this share of test sentences"
     )
+    one = command("shrink", shrink, "write a model in fewer bits for each weight", model=True, code=False)
+    one.add_argument("out", type=Path)
+    one.add_argument("--bits", type=int, choices=(16, 8), default=16)
     one = command("say", say, "read one text", model=True)
     one.add_argument("text", nargs="+")
     command("speed", speed, "measure speed on the processor", model=True)
