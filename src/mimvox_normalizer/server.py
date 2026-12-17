@@ -3,9 +3,11 @@
 import hmac
 import json
 import shutil
+import socket
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
+from ipaddress import ip_address
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlsplit
 
@@ -17,6 +19,14 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 LARGEST = 256 * 1024**2
+
+
+def is_address(host: str) -> bool:
+    try:
+        ip_address(host)
+    except ValueError:
+        return False
+    return True
 
 
 class Server(ThreadingHTTPServer):
@@ -54,9 +64,11 @@ class Handler(BaseHTTPRequestHandler):
         return hmac.compare_digest(given.encode(), self.server.token.encode())
 
     def _here(self) -> bool:
-        """The page itself is open only on this PC. The Host check keeps other websites from reading it."""
-        host = self.headers.get("Host", "").rsplit(":", 1)[0]
-        return self.client_address[0] in {"127.0.0.1", "::1"} and host in {"127.0.0.1", "localhost", "[::1]"}
+        """The page is open to the local network. The Host check keeps other websites out (DNS rebinding)."""
+        host = self.headers.get("Host", "").rsplit(":", 1)[0].lower()
+        name = socket.gethostname().lower()
+        known = host in {"localhost", name, f"{name}.local"} or is_address(host)
+        return known and ip_address(self.client_address[0]).is_private
 
     def do_GET(self) -> None:
         url, run = urlsplit(self.path), self.server.run

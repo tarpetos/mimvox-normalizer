@@ -71,12 +71,14 @@ class Worker:
         self.letters = Letters(json.loads(self._file("letters").read_text("utf-8")))
         self.train = Pairs.load(self._file("train"))
         self.held: Pairs | None = None
+        self.language: Language | None = None
         torch.manual_seed(self.number)
         self.random = np.random.default_rng(self.number)
         self.model = Normalizer(Size(**self.settings["size"])).to(self.device)
         self.optimizer = torch.optim.AdamW(
             self.model.parameters(), lr=0.0, weight_decay=0.01, betas=(0.9, 0.98), fused=self.device.type == "cuda"
         )
+        self.letters_in_batch = self.settings["letters_in_batch"]
         self.batches = self._batches()
 
     def _file(self, name: str) -> Path:
@@ -84,7 +86,7 @@ class Worker:
 
     def _batches(self) -> Iterator[np.ndarray]:
         while True:
-            yield from self.train.batches(self.settings["letters_in_batch"], self.random)
+            yield from self.train.batches(self.letters_in_batch, self.random)
 
     def _rate(self, progress: float) -> float:
         warm = min(1.0, (progress + 1e-4) / self.settings["warm_up"])
@@ -101,9 +103,13 @@ class Worker:
             share = spent / start["seconds"]
             for group in self.optimizer.param_groups:
                 group["lr"] = self._rate(start["progress"] + share * (start["progress_after"] - start["progress"]))
-            surprise, _ = loss_of(*self._scores(self.train, next(self.batches)))
             self.optimizer.zero_grad()
-            surprise.mean().backward()
+            try:
+                surprise, _ = loss_of(*self._scores(self.train, next(self.batches)))
+                surprise.mean().backward()
+            except torch.OutOfMemoryError:
+                self._smaller()
+                continue
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
             self.optimizer.step()
             places += len(surprise)
@@ -113,24 +119,31 @@ class Worker:
                 torch.cuda.synchronize()
         return places, float(total) / max(1, places)
 
+    def _smaller(self) -> None:
+        """Another program took the card's memory: go on with half of the batch."""
+        if self.letters_in_batch < 2000:
+            raise RuntimeError("the graphics card has no free memory")
+        self.letters_in_batch //= 2
+        self.batches = self._batches()
+        torch.cuda.empty_cache()
+        print(f"the card's memory is full, going on with {self.letters_in_batch:,} letters in a batch", flush=True)
+
     @torch.inference_mode()
     def _check(self) -> dict:
         self.held = self.held or Pairs.load(self._file("held"))
         self.model.eval()
         surprise, right, places = 0.0, 0, 0
-        for rows in self.held.batches(self.settings["letters_in_batch"]):
+        for rows in self.held.batches(self.letters_in_batch):
             one, good = loss_of(*self._scores(self.held, rows))
             surprise, right, places = surprise + float(one.sum()), right + int(good.sum()), places + len(good)
-        self.model.train()
         out = {"held_loss": surprise / places, "held_right": right / places}
         code = self.settings["language"]
         if (test := LANGUAGES / code / "test.txt").exists():
-            model = Normalizer(self.model.size)
-            model.load_state_dict(self.model.state_dict())
-            language = Language(code)
-            result = score.check(Reader(language, model.eval(), self.letters).read, test, language.plain)
+            self.language = self.language or Language(code)
+            result = score.check(Reader(self.language, self.model, self.letters).read, test, self.language.plain)
             out |= {"test_right": result.right, "test_total": result.total, "kinds": result.kinds}
             out["sentences"] = result.sentences
+        self.model.train()
         return out
 
     def work(self) -> None:

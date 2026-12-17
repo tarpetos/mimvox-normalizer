@@ -79,9 +79,10 @@ def train(args: argparse.Namespace) -> None:
     token = os.environ.get("NORMALIZER_TOKEN") or secrets.token_urlsafe(16)
     server = Server(("0.0.0.0" if args.share else "127.0.0.1", args.port), run, token, keep)  # noqa: S104
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    print(f"Training page: http://localhost:{args.port}")
+    address = f"http://{lan_address() if args.share else 'localhost'}:{args.port}"
+    print(f"Training page: {address}/")
     if args.share:
-        print(f"On another PC: uv run normalizer join http://{lan_address()}:{args.port} {token}")
+        print(f"To add another PC, run there: uv run --no-sync normalizer join {address} {token}")
     print(f"{vector.size:,} parameters, {places:,} places to train on", flush=True)
     join(f"http://127.0.0.1:{args.port}", token)
     keep(run)
@@ -156,7 +157,7 @@ def main() -> None:
     one.add_argument("--width", type=int, default=256)
     one.add_argument("--layers", type=int, default=4)
     one.add_argument("--seconds", type=float, default=20.0, help="training between two averages of the PCs")
-    one.add_argument("--share", action="store_true", help="let other PCs in the local network join")
+    one.add_argument("--share", action="store_true", help="open the page to the local network and let other PCs join")
     one.add_argument("--port", type=int, default=8765)
     one.add_argument("--runs", type=Path, default=Path("runs"))
     one.add_argument("--name", help="name of the run's folder")

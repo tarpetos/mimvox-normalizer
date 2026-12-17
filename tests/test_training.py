@@ -13,7 +13,7 @@ from mimvox_normalizer.model import Normalizer, Size, load, save
 from mimvox_normalizer.pack import Letters, pack
 from mimvox_normalizer.run import Run, Settings, Update
 from mimvox_normalizer.server import Server
-from mimvox_normalizer.worker import join
+from mimvox_normalizer.worker import Worker, join
 
 
 def settings(**more):
@@ -93,6 +93,25 @@ def test_two_computers_train_one_model(served, monkeypatch, tmp_path):
         assert b"<!doctype html>" in page.read()
 
 
+def test_full_card_makes_batches_smaller(served, monkeypatch, tmp_path):
+    monkeypatch.setattr("mimvox_normalizer.worker.CACHE", tmp_path / "cache")
+    monkeypatch.setattr("mimvox_normalizer.graphics.device", lambda: torch.device("cpu"))
+    worker = Worker(served[1], "secret")
+    scores, calls = worker._scores, []
+
+    def full_once(*args):
+        calls.append(1)
+        if len(calls) == 1:
+            raise torch.OutOfMemoryError
+        return scores(*args)
+
+    monkeypatch.setattr(worker, "_scores", full_once)
+    worker.letters_in_batch = 4000
+    places, _ = worker._train({"seconds": 1.0, "progress": 0.0, "progress_after": 0.1})
+    assert places
+    assert worker.letters_in_batch == 2000
+
+
 @pytest.mark.parametrize(
     ("path", "headers", "body"),
     [
@@ -100,6 +119,7 @@ def test_two_computers_train_one_model(served, monkeypatch, tmp_path):
         ("/weights", {"Authorization": "Bearer wrong"}, None),
         ("/join", {}, b"{}"),
         ("/status", {"Host": "evil.example"}, None),
+        ("/", {"Host": "evil.example:8765"}, None),
         ("/files/../letters.json", {"Authorization": "Bearer secret"}, None),
     ],
 )

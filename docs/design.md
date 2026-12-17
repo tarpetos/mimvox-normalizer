@@ -42,8 +42,8 @@ A round takes 20 seconds. Every PC starts it with the same weights, trains alone
 weights are the average, weighted by how much each PC trained. Sending gradients at every step would need a much faster
 network than a home has, and the same library on every card. A PC that does not answer is left out of the round.
 
-The requests carry a secret word, made new for each run. They are not encrypted, so use `--share` only in your own
-network. The page itself opens only on the main PC.
+With `--share` anyone in the local network can open the page, which only shows things. To train, a PC needs the secret
+word that is made new for each run. Nothing is encrypted, so use `--share` only in your own network.
 
 ## Results for Ukrainian
 

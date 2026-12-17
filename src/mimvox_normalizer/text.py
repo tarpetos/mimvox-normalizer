@@ -175,6 +175,7 @@ class Reader:
     def __init__(self, language: Language, model: Normalizer, letters: Letters) -> None:
         self.language, self.model, self.letters = language, model, letters
         self.finder = Finder(language)
+        self.device = next(model.parameters()).device
         self.known: dict[Key, Picked | None] = {}
 
     def _options(self, key: Key) -> Picked | None:
@@ -185,13 +186,14 @@ class Reader:
                 letters = torch.zeros(len(options), max(5, *map(len, options)), dtype=torch.long)
                 for i, option in enumerate(options):
                     letters[i, : len(option)] = torch.from_numpy(self.letters.encode(option).astype("int64"))
-                self.known[key] = Picked(options, self.model.option(letters))
+                self.known[key] = Picked(options, self.model.option(letters.to(self.device)))
         return self.known[key]
 
     @torch.inference_mode()
     def _pick(self, text: str, places: list[tuple[int, int, Key]]) -> list[str | None]:
         letters = torch.from_numpy(self.letters.encode(text).astype("int64"))[None]
-        asked = self.model.places(letters, torch.tensor([(0, start, end - 1) for start, end, _ in places]))
+        spans = torch.tensor([(0, start, end - 1) for start, end, _ in places])
+        asked = self.model.places(letters.to(self.device), spans.to(self.device))
         out = []
         for vector, (_, _, key) in zip(asked, places, strict=True):
             offered = self._options(key)

@@ -46,7 +46,8 @@ On the main PC:
 uv run --no-sync normalizer train uk --share
 ```
 
-It prints a command for the other PCs. They need this repository and `uv sync`, nothing else: the training data comes
+It prints the address of the page, such as `http://192.168.0.10:8765/`, which opens on any device in the local network,
+and a command for the other PCs. They need this repository and `uv sync`, nothing else: the training data comes
 from the main PC once. NVIDIA and AMD cards can work together, a slow card does not hold up a fast one, and a PC can join
 or leave at any time. The main PC must be reachable on port 8765 from the local network.
 
