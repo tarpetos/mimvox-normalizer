@@ -25,7 +25,7 @@ so the worst mistake is a wrong case or gender.
 | `run.py`, `server.py`, `worker.py` | training on one or several PCs |
 | `page/index.html` | the training page |
 
-Normox reads the letters of the sentence once (4 transformer layers, width 256) and the letters of each option with a
+Normox reads the letters of the sentence once (2 transformer layers, width 256) and the letters of each option with a
 small convolution network. The score of an option is the dot product of the two. Options are read as letters, so a new
 unit or a new language needs no change in the model.
 
@@ -35,10 +35,13 @@ unit or a new language needs no change in the model.
   "1 раз" is common because "один раз" is.
 - A number is swapped for another only where grammar leaves exactly one way to say it.
 - The writer's own digits teach too: in "у 2014 році" the word "році" gives the case of the number.
+- Sometimes that word goes after it has given the case: "у 2014 році" becomes "у 2014", "о сьомій годині" becomes "о 7:00".
+- Two numbers that share a noun share its form: "2-3 години", "між 1939 і 1945 роками".
+- "One" is often a pronoun ("один до одного"), so it becomes "1" only before words that mostly follow a one.
 
 ## Training on several PCs
 
-A round takes 20 seconds. Every PC starts it with the same weights, trains alone, and sends its weights back; the new
+A round takes 5 seconds. Every PC starts it with the same weights, trains alone, and sends its weights back; the new
 weights are the average, weighted by how much each PC trained. The card does not wait for the network: it goes on
 while the weights travel, and those steps are added to the average when it arrives. Sending gradients at every step
 would need a much faster network than a home has, and the same library on every card. A PC that does not answer is

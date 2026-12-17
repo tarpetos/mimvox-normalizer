@@ -10,10 +10,11 @@ import pytest
 import torch
 
 from mimvox_normalizer import corpus
-from mimvox_normalizer.language import Language
+from mimvox_normalizer.language import LANGUAGES, Language
 from mimvox_normalizer.model import Normalizer, Size, load, save
 from mimvox_normalizer.pack import Letters, pack
 from mimvox_normalizer.run import Run, Settings, Update
+from mimvox_normalizer.score import examples
 from mimvox_normalizer.server import Server
 from mimvox_normalizer.worker import Worker, join
 
@@ -115,7 +116,7 @@ def test_two_computers_train_one_model(served, monkeypatch, tmp_path):
     assert all(worker.trained for worker in run.workers.values())
     assert any(len(entry["workers"]) == 2 for entry in run.rounds)
     assert run.checks[-1]["held_loss"] < run.checks[0]["held_loss"]
-    assert run.checks[-1]["test_total"] == 110
+    assert run.checks[-1]["test_total"] == len(examples(LANGUAGES / "uk" / "test.txt"))
     load(tmp_path / "run" / "normox.safetensors")
     with urllib.request.urlopen(f"{url}/status?rounds=1") as reply:
         status = json.loads(reply.read())

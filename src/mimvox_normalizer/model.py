@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 class Size:
     letters: int
     width: int = 256
-    layers: int = 4
+    layers: int = 2
     heads: int = 4
     option_width: int = 128
 
