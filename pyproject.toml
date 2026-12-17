@@ -1,0 +1,65 @@
+[project]
+name = "mimvox-normalizer"
+version = "0.1.0"
+description = "Makes and trains the small model that turns numbers, units, dates and abbreviations into words for Mimvox"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = ["numpy>=2.3", "pyarrow>=26", "safetensors>=0.6"]
+
+[project.optional-dependencies]
+cuda = ["torch==2.11.0"]
+rocm = ["torch==2.11.0"]
+cpu = ["torch==2.11.0"]
+
+[project.scripts]
+normalizer = "mimvox_normalizer.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff==0.17.5"]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv]
+conflicts = [[{ extra = "cuda" }, { extra = "rocm" }, { extra = "cpu" }]]
+
+[tool.uv.sources]
+torch = [
+    { index = "torch-cuda", extra = "cuda" },
+    { index = "torch-rocm", extra = "rocm" },
+    { index = "torch-cpu", extra = "cpu" },
+]
+
+[[tool.uv.index]]
+name = "torch-cuda"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[[tool.uv.index]]
+name = "torch-rocm"
+url = "https://download.pytorch.org/whl/rocm7.2"
+explicit = true
+
+[[tool.uv.index]]
+name = "torch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "ANN401", "COM812", "CPY001", "D1", "D203", "D205", "D213", "D401", "EM", "FBT", "PLR0911", "PLR0912", "PLR0913",
+    "PLR0914", "PLR0915", "PLR2004", "C901", "RUF001", "RUF002", "RUF003", "S101", "S301", "S310", "S311", "S403",
+    "S603", "S607", "T201", "TRY003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "INP001", "PLC2701"]

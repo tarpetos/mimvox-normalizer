@@ -1,0 +1,456 @@
+"""Makes training pairs from real text: numbers and units written as words become digits and short forms.
+
+The words of the writer are the right answer, so nobody has to label anything. Digits appear in the pairs about as often
+as people really write them in the same place.
+"""
+
+import json
+import pickle
+import random
+import re
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from functools import partial
+from multiprocessing import Pool
+from pathlib import Path
+from typing import NamedTuple
+
+import pyarrow.parquet as pq
+
+from .language import Key, Language
+
+SENTENCE = re.compile(r"(?<=[.!?…])\s+(?=[«\"“„(—–-]?\s?[^\W\d_a-z])|\n+")
+WORD = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*")
+DIGITS = re.compile(
+    r"(?<![\w.,:/–-])(\d{1,3}(?:[ \u00a0]\d{3})+|\d{1,7})(?:-([^\W\d_]{1,3}))?(?![\w:/–-]|[.,]\d)",
+)
+ROMAN = re.compile(r"(?<![\w-])([XVI]+)(?= [^\W\d_])")
+SIGNS = "$€₴£¥"
+MOST_WORDS = 9
+LONGEST = 320
+
+Word = tuple[int, int, str]
+
+
+class Place(NamedTuple):
+    start: int
+    end: int
+    key: Key
+    right: list[str]
+
+
+class Edit(NamedTuple):
+    start: int
+    end: int
+    text: str
+    places: list[Place]
+
+
+class Counts(NamedTuple):
+    """How numbers are written in real text. Sizes are those of `size`; a word is the one after the number."""
+
+    digits: Counter  # (size, word)
+    spoken: Counter  # (size, ordinal, word)
+    endings: Counter  # word, and "-ending" for the endings themselves
+    roman: Counter  # word
+    units: Counter  # short form
+    seen: dict[str, list[int]]  # word -> some numbers written before it
+
+
+def size(number: int) -> int:
+    if number < 3:
+        return number
+    return next((i for i, top in enumerate((5, 21, 100, 1000, 2101), 3) if number < top), 8)
+
+
+def roman(number: int) -> str:
+    out = ""
+    for value, text in ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        while number >= value:
+            out += text
+            number -= value
+    return out
+
+
+def words_of(text: str) -> list[Word]:
+    return [(m.start(), m.end(), m.group().lower()) for m in WORD.finditer(text)]
+
+
+def word_after(text: str, words: list[Word], index: int) -> str:
+    return words[index][2] if 0 < index < len(words) and text[words[index - 1][1] : words[index][0]] == " " else ""
+
+
+def next_word(text: str, end: int) -> str:
+    found = WORD.match(text, end + 1) if text[end : end + 1] in {" ", "\u00a0"} else None
+    return found.group().lower() if found else ""
+
+
+class Miner:
+    def __init__(self, language: Language, counts: Counts | None = None) -> None:
+        self.language = language
+        self.spoken: dict[str, tuple[int, frozenset[str]]] = {}
+        numbers = [*range(1, 10_000), *(k * 1000 for k in range(10, 1000))]
+        numbers += [*(k * 10**6 for k in range(1, 1000)), *(k * 10**9 for k in range(1, 100))]
+        for number in numbers:
+            for said, tables in language.options(number).items():
+                self.spoken.setdefault(said, (number, tables))
+        for cache in (language.options, language.say):
+            cache.cache_clear()
+        self.starts = {said.split()[0] for said in self.spoken}
+        self.parts = {word for said in self.spoken for word in said.split()}
+        self.long: dict[str, list[str]] = defaultdict(list)
+        for name, unit in language.units.items():
+            for form in set(unit["forms"].values()):
+                self.long[form.lower()].append(name)
+        self.longest_unit = max(len(form.split()) for form in self.long)
+        self.words = {form: name for name, word in language.words.items() for form in word["forms"]}
+        if counts:
+            self._learn(counts)
+
+    def ordinal(self, tables: frozenset[str]) -> bool:
+        return any(self.language.tables[t][0] for t in tables)
+
+    def find(self, text: str, words: list[Word]) -> Iterator[tuple[int, int, int, frozenset[str]]]:
+        """Numbers written as words: first word, the word after the last, number, tables."""
+        i = 0
+        while i < len(words):
+            if words[i][2] not in self.starts:
+                i += 1
+                continue
+            j = i + 1
+            while (
+                j < len(words)
+                and j - i < MOST_WORDS
+                and words[j][2] in self.parts
+                and text[words[j - 1][1] : words[j][0]] == " "
+            ):
+                j += 1
+            for k in range(j, i, -1):
+                if found := self.spoken.get(" ".join(w[2] for w in words[i:k])):
+                    yield i, k, *found
+                    i = k
+                    break
+            else:
+                i += 1
+
+    def sentences(self, path: Path, group: int) -> Iterator[str]:
+        for document in pq.ParquetFile(path).read_row_group(group, columns=["text"])["text"].to_pylist():
+            text = re.sub(r"[’ʼ‘`´]", "'", document).replace("\u0301", "")
+            for part in SENTENCE.split(text):
+                sentence = part.strip()
+                foreign = self.language.letters
+                if 15 <= len(sentence) <= 300 and not (foreign and foreign.search(sentence)):
+                    yield sentence
+
+    def count(self, path: Path, group: int) -> Counts:
+        counts, rng = Counts(Counter(), Counter(), Counter(), Counter(), Counter(), defaultdict(list)), random.Random(0)
+        for text in self.sentences(path, group):
+            words = words_of(text)
+            for _, end, number, tables in self.find(text, words):
+                counts.spoken[size(number), self.ordinal(tables), word_after(text, words, end)] += 1
+            for found in DIGITS.finditer(text):
+                number, word = int(re.sub(r"\D", "", found[1])), next_word(text, found.end())
+                if found[2]:
+                    counts.endings.update([word, "-" + found[2]])
+                    continue
+                counts.digits[size(number), word] += 1
+                if word and (len(counts.seen[word]) < 20 or rng.random() < 0.05):
+                    counts.seen[word].append(number)
+                unit = re.match(r"[ \u00a0]?([^\s\d,;()]{1,8})", text[found.end() :])
+                if unit and (short := unit[1].rstrip(".")) in self.language.short:
+                    counts.units[short] += 1
+            for found in ROMAN.finditer(text):
+                counts.roman[next_word(text, found.end())] += 1
+        return counts._replace(seen=dict(counts.seen))
+
+    def _learn(self, counts: Counts) -> None:
+        self.counts = counts
+        self.by_word: Counter = Counter()
+        self.by_size: Counter = Counter()
+        for (group, ordinal, word), times in counts.spoken.items():
+            self.by_word[ordinal, word] += times
+            self.by_size[group, ordinal] += times
+        self.digits_by_size: Counter = Counter()
+        for (group, _), times in counts.digits.items():
+            self.digits_by_size[group] += times
+        endings = {k[1:]: n for k, n in counts.endings.items() if k.startswith("-")}
+        rare = sum(endings.values()) / 300
+        self.endings = {ending: n for ending, n in endings.items() if n > rare}
+        use: Counter = Counter()
+        self.shorts: dict[str, dict[str, int]] = defaultdict(dict)
+        for short, names in self.language.short.items():
+            if counts.units[short] >= 5:
+                use[names[0]] += counts.units[short]
+                self.shorts[names[0]][short] = counts.units[short]
+        self.unit_of = {form: max(names, key=lambda n: use[n]) for form, names in self.long.items() if max(use[n] for n in names)}
+
+    def ordinal_share(self, group: int, word: str) -> float:
+        """Share of ordinals among spoken numbers of this size before this word."""
+        all_sizes = (self.by_size[group, True] + 1) / (self.by_size[group, True] + self.by_size[group, False] + 2)
+        ordinal, other = self.by_word[True, word], self.by_word[False, word]
+        share = (ordinal + 2 * all_sizes) / (ordinal + other + 2)
+        ordinal, other = self.counts.spoken[group, True, word], self.counts.spoken[group, False, word]
+        return (ordinal + 2 * share) / (ordinal + other + 2)
+
+    def digit_rate(self, group: int, ordinal: bool, word: str) -> float:
+        """How many times people write this with digits for each time they write it with words."""
+        share = self.ordinal_share(group, word)
+        usual = self.ordinal_share(group, "\0") * self.digits_by_size[group] / (self.by_size[group, True] + 1)
+        if not ordinal:
+            share = 1 - share
+            usual = (1 - self.ordinal_share(group, "\0")) * self.digits_by_size[group] / (self.by_size[group, False] + 1)
+        return (self.counts.digits[group, word] * share + min(usual, 1)) / (self.counts.spoken[group, ordinal, word] + 1)
+
+    def another(
+        self, number: int, tables: frozenset[str], unit: str, word: str, rng: random.Random, *, decimals: bool = False
+    ) -> tuple[int, str, list[str]] | None:
+        """Another number for the same place, if the grammar gives exactly one way to say it."""
+        seen, ordinal, plural = self.counts.seen.get(word), self.ordinal(tables), self.language.plural
+        for _ in range(8):
+            if seen and rng.random() < 0.7:
+                other = rng.choice(seen)
+            elif ordinal and rng.random() < 0.2:
+                other = rng.randint(100, 2100)
+            else:
+                other = int(10 ** rng.uniform(0, 2 if ordinal else 3.6))
+            if not 0 < other < 10**7:
+                continue
+            after = ""
+            if decimals:
+                after = str(rng.randint(1, 9)) if rng.random() < 0.8 else f"{rng.randint(1, 99):02}"
+            elif not ordinal and (plural(other) != plural(number) or (other == 1) != (number == 1) and word):
+                continue
+            right = [said for said, by in self.language.options(other, after, unit).items() if by & tables]
+            if len(right) == 1:
+                return other, after, right
+        return None
+
+    def ending(self, number: int, tables: frozenset[str], rng: random.Random) -> str:
+        """An ending that people write after the digits of this ordinal, for example "го" in "5-го"."""
+        said = [s for s, by in self.language.options(number).items() if by & tables]
+        fits = {e: n for e, n in self.endings.items() if len(said) == 1 and said[0].endswith(e)}
+        return rng.choices([*fits], [*fits.values()])[0] if fits else ""
+
+    def pair(self, text: str, rng: random.Random, *, change: bool) -> tuple[str, list[Place]] | None:
+        """The text with digits, and the right words for each place. `change` puts other numbers in half of the places."""
+        words = words_of(text)
+        edits = self._numbers(text, words, rng, change=change)
+        taken = [(e.start, e.end) for e in edits]
+        edits += self._unit_words(text, taken, rng) + self._other_words(text, words, rng)
+        if not edits:
+            return None
+        edits.sort(key=lambda e: e[:2])
+        out, position, length, places = [], 0, 0, []
+        for edit in edits:
+            if edit.start < position:
+                continue
+            out += [text[position : edit.start], edit.text]
+            length += edit.start - position
+            places += [p._replace(start=p.start + length, end=p.end + length) for p in edit.places]
+            length, position = length + len(edit.text), edit.end
+        out.append(text[position:])
+        return "".join(out), places
+
+    def _numbers(self, text: str, words: list[Word], rng: random.Random, *, change: bool) -> list[Edit]:
+        found = [f for f in self.find(text, words) if not re.search(r"\d[\s\d.,]*$", text[: words[f[0]][0]])]
+        edits, i = [], 0
+        while i < len(found):
+            first, last, number, tables = found[i]
+            i += 1
+            start, end = words[first][0], words[last - 1][1]
+            if i < len(found) and (edit := self._time(text, words, found[i - 1], found[i])):
+                edits.append(edit)
+                i += 1
+            elif edit := self._with_unit(text, words, (first, last, number, tables), rng, change=change):
+                edits.append(edit)
+            elif edit := self._alone(text[start:end], (start, end), number, tables, word_after(text, words, last), rng, change=change):
+                edits.append(edit)
+        return edits
+
+    def _time(self, text: str, words: list[Word], hours: tuple, minutes: tuple) -> Edit | None:
+        """Two numbers side by side, such as "чотирнадцятій тридцять", are a time: 14:30."""
+        first, last, hour, tables = hours
+        start, end, minute, minute_tables = minutes
+        if not (self.ordinal(tables) and hour <= 24 and 10 <= minute <= 59 and not self.ordinal(minute_tables)):
+            return None
+        if start != last or text[words[last - 1][1] : words[start][0]] != " ":
+            return None
+        if word_after(text, words, end) in self.counts.seen:
+            return None
+        a, b, c, d = words[first][0], words[last - 1][1], words[start][0], words[end - 1][1]
+        left = len(str(hour))
+        places = [Place(0, left, (hour, "", "", ""), [text[a:b].lower()])]
+        places.append(Place(left + 1, left + 3, (minute, "", "", ""), [text[c:d].lower()]))
+        return Edit(a, d, f"{hour}:{minute}", places)
+
+    def _with_unit(self, text: str, words: list[Word], found: tuple, rng: random.Random, *, change: bool) -> Edit | None:
+        first, last, number, tables = found
+        if last >= len(words) or text[words[last - 1][1] : words[last][0]] != " " or rng.random() > 0.6:
+            return None
+        for stop in range(min(len(words), last + self.longest_unit), last, -1):
+            noun = text[words[last][0] : words[stop - 1][1]].lower()
+            if noun in self.unit_of:
+                break
+        else:
+            return None
+        unit, start, end = self.unit_of[noun], words[first][0], words[stop - 1][1]
+        said = text[start : words[last - 1][1]].lower() + " " + noun
+        tables = self.language.options(number, "", unit).get(said, frozenset())
+        if not tables:
+            return None
+        ordinal, right, decimals = self.ordinal(tables), [said], ""
+        word, group = noun.split()[0], size(number)
+        if change and rng.random() < 0.5:
+            other = self.another(number, tables, unit, word, rng, decimals=not ordinal and rng.random() < 0.2)
+            if other:
+                number, decimals, right = other
+        ending, digits = "", self._digits(number, rng) + (rng.choice(",,,.") + decimals if decimals else "")
+        if ordinal:
+            times = self.counts.roman[word]
+            if number < 40 and rng.random() < times / (times + self.counts.digits[group, word] + 1):
+                ending, digits = "o", roman(number)
+            elif rng.random() < 0.15 and (ending := self.ending(number, tables, rng)):
+                digits = f"{number}-{ending}"
+        written = self._short(digits, unit, text[end : end + 1], rng)
+        return Edit(start, end, written, [Place(0, len(written), (number, decimals, unit, ending), right)])
+
+    def _short(self, digits: str, unit: str, after: str, rng: random.Random) -> str:
+        short = rng.choices([*self.shorts[unit]], [*self.shorts[unit].values()])[0]
+        sign = not short[0].isalpha()
+        if short in SIGNS and rng.random() < 0.5:
+            return short + digits
+        gap = "" if rng.random() < (0.5 if sign else 0.1) else " "
+        # CLDR's short forms keep the full stop of an abbreviation.
+        dotted = any(s.rstrip(".") == short and s.endswith(".") for s in self.language.units[unit]["short"])
+        return digits + gap + short + ("." if dotted and after != "." and rng.random() < 0.7 else "")
+
+    @staticmethod
+    def _digits(number: int, rng: random.Random) -> str:
+        return f"{number:,}".replace(",", rng.choice(" \u00a0")) if number >= 10_000 and rng.random() < 0.6 else str(number)
+
+    def _alone(
+        self, said: str, span: tuple[int, int], number: int, tables: frozenset[str], word: str, rng: random.Random, *, change: bool
+    ) -> Edit | None:
+        ordinal, group, right = self.ordinal(tables), size(number), [said.lower()]
+        if rng.random() > self.digit_rate(group, ordinal, word):
+            return None
+        ways = {"digits": self.counts.digits[group, word] * self.ordinal_share(group, word) + 0.3}
+        if ordinal:
+            ways["ending"] = self.counts.endings[word] + 0.1
+            if number < 40 and self.counts.roman[word] > 5:
+                ways["roman"] = self.counts.roman[word]
+        way = rng.choices([*ways], [*ways.values()])[0]
+        if change and rng.random() < 0.55 and (other := self.another(number, tables, "", word, rng)):
+            if way != "roman" or other[0] < 40:
+                number, _, right = other
+        written, ending = self._digits(number, rng), ""
+        if way == "roman":
+            written, ending = roman(number), "o"
+        elif way == "ending" and (ending := self.ending(number, tables, rng)):
+            written = f"{number}-{ending}"
+        return Edit(*span, written, [Place(0, len(written), (number, "", "", ending), right)])
+
+    def _unit_words(self, text: str, taken: list[tuple[int, int]], rng: random.Random) -> list[Edit]:
+        """Digits of the writer before a unit in words: the unit's form tells the number's form ("у 2014 році")."""
+        edits = []
+        for found in DIGITS.finditer(text):
+            start, end = found.span()
+            if found[2] or any(a < end and start < b for a, b in taken) or rng.random() > 0.35:
+                continue
+            number, word = int(re.sub(r"\D", "", found[1])), next_word(text, end)
+            unit = self.unit_of.get(word)
+            if not unit or not 0 < number < 10**7:
+                continue
+            options = {s: self.ordinal(t) for s, t in self.language.options(number, "", unit).items() if s.endswith(" " + word)}
+            share, kinds = self.ordinal_share(size(number), word), set(options.values())
+            if share > (0.3 if kinds == {True} else 0.9):
+                kind = True
+            elif share < (0.7 if kinds == {False} else 0.1):
+                kind = False
+            else:
+                continue
+            right = [s for s, ordinal in options.items() if ordinal == kind]
+            if not right:
+                continue
+            if rng.random() < 0.5:
+                stop = end + 1 + len(word)
+                written = self._short(found[1], unit, text[stop : stop + 1], rng)
+                edits.append(Edit(start, stop, written, [Place(0, len(written), (number, "", unit, ""), right)]))
+            else:
+                right = [s[: -len(word) - 1] for s in right]
+                edits.append(Edit(start, end, found[1], [Place(0, len(found[1]), (number, "", "", ""), right)]))
+        return edits
+
+    def _other_words(self, text: str, words: list[Word], rng: random.Random) -> list[Edit]:
+        """Words that people shorten without a number: "вул." before a name, "обл." after one."""
+        edits = []
+        for start, end, word in words:
+            if word not in self.words or rng.random() > 0.4:
+                continue
+            name = self.words[word]
+            entry = self.language.words[name]
+            if entry["where"] == "before":
+                near = text[end : end + 1] == " " and text[end + 1 : end + 2].isupper()
+            else:
+                before = re.search(r"([^\W\d_][\w'-]+) $", text[:start])
+                near = bool(before) and before[1][0].isupper()
+            if near:
+                short = rng.choice(entry["short"])
+                edits.append(Edit(start, end, short, [Place(0, len(short), ("w", name), [word])]))
+        return edits
+
+
+_miner: Miner | None = None
+
+
+def _start(code: str, counts: Counts | None) -> None:
+    global _miner  # noqa: PLW0603
+    _miner = Miner(Language(code), counts)
+
+
+def _count(path: Path, group: int) -> Counts:
+    assert _miner
+    return _miner.count(path, group)
+
+
+def _pairs(path: Path, group: int, *, change: bool) -> list[str]:
+    assert _miner
+    rng, out = random.Random(group), []
+    for text in _miner.sentences(path, group):
+        pair = _miner.pair(text, rng, change=change)
+        if pair and len(pair[0]) <= LONGEST:
+            out.append(json.dumps([*pair, None if change else text], ensure_ascii=False))
+    return out
+
+
+def groups(path: Path) -> list[int]:
+    order = list(range(pq.ParquetFile(path).num_row_groups))
+    random.Random(1).shuffle(order)
+    return order
+
+
+def count(code: str, path: Path, target: Path, most: int = 400, processes: int = 8) -> None:
+    """Count how numbers are written, over `most` row groups of the text."""
+    total, seen = [Counter() for _ in range(5)], defaultdict(list)
+    with Pool(processes, _start, (code, None)) as pool:
+        for counts in pool.imap_unordered(partial(_count, path), groups(path)[:most]):
+            for into, part in zip(total, counts[:5], strict=True):
+                into.update(part)
+            for word, numbers in counts.seen.items():
+                seen[word] += numbers[: max(0, 300 - len(seen[word]))]
+    total = [Counter({k: n for k, n in counter.items() if n > 1}) for counter in total]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(pickle.dumps(Counts(*total, {w: n for w, n in seen.items() if len(n) >= 5})))
+
+
+def build(code: str, path: Path, counts: Path, target: Path, most: int, *, change: bool, processes: int = 8) -> int:
+    """Write up to `most` pairs, one JSON per line: text with digits, places, the original when nothing was changed."""
+    written, known = 0, pickle.loads(counts.read_bytes())
+    with Pool(processes, _start, (code, known)) as pool, target.open("w", encoding="utf-8") as out:
+        for lines in pool.imap_unordered(partial(_pairs, path, change=change), groups(path)):
+            out.writelines(line + "\n" for line in lines)
+            written += len(lines)
+            if written >= most:
+                pool.terminate()
+                break
+    return written
