@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --quiet: #666666; --line: #e7e7e7;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --track: #cce3fd; --good: #0aac23; --bad: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --quiet: #9c9c9c; --line: #303030;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --track: #0e3d7e;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 16px; }
+h1 { font-size: 20px; margin: 0; } h2 { font-size: 15px; margin: 0; font-weight: 600; }
+p { margin: 0; } .quiet { color: var(--quiet); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.charts { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.tile b { display: block; font-size: 28px; font-weight: 600; line-height: 1.25; }
+.bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--s1); border-radius: 4px; transition: width .6s; }
+.head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.pc { display: grid; gap: 10px; } .pc .head { margin: 0; }
+.pc dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; } .pc dt { color: var(--quiet); }
+.pc dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.key::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--c); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--quiet); min-height: 20px; }
+.plot { position: relative; margin-top: 8px; } svg { display: block; width: 100%; height: 200px; overflow: visible; }
+svg text { fill: var(--quiet); font-size: 12px; font-variant-numeric: tabular-nums; }
+.grid { stroke: var(--line); stroke-width: 1; } .cross { stroke: var(--quiet); stroke-width: 1; }
+.tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgb(0 0 0 / .14); white-space: nowrap; }
+.tip b { font-variant-numeric: tabular-nums; margin-right: 6px; } .tip .key { display: flex; }
+table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: 8px 10px 8px 0; vertical-align: top; }
+th { color: var(--quiet); font-weight: 500; font-size: 13px; } tr + tr td, thead + tbody tr td { border-top: 1px solid var(--line); }
+.scroll { overflow-x: auto; } .num { text-align: right; font-variant-numeric: tabular-nums; }
+.mark { white-space: nowrap; font-weight: 600; } .mark::first-letter { font-size: 16px; }
+.yes::before { content: "✓ "; color: var(--good); } .no::before { content: "✕ "; color: var(--bad); }
+button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: inherit; cursor: pointer; }
+button[aria-pressed=true] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+button:focus-visible, summary:focus-visible, svg:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+summary { cursor: pointer; }
+[hidden] { display: none !important; }
+</style>
+<main>
+  <section class="card">
+    <div class="head"><h1 id="name">Training</h1><p id="state" class="quiet" role="status">Connecting…</p></div>
+    <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i id="done"></i></div>
+  </section>
+  <section class="row">
+    <div class="card tile"><p class="quiet">Test sentences right</p><b id="test">–</b><p id="test2" class="quiet">checked by a person</p></div>
+    <div class="card tile"><p class="quiet">Right choices in unseen text</p><b id="held">–</b><p id="held2" class="quiet">real sentences kept apart</p></div>
+    <div class="card tile"><p class="quiet">Speed</p><b id="speed">–</b><p class="quiet">numbers learned from a second</p></div>
+    <div class="card tile"><p class="quiet">Time left</p><b id="left">–</b><p id="spent" class="quiet"></p></div>
+  </section>
+  <section class="row" id="pcs" aria-label="Computers"></section>
+  <section class="charts">
+    <div class="card"><h2>Right choices in unseen text, %</h2><div class="legend"></div><div class="plot" id="c-right"></div></div>
+    <div class="card"><h2>Error (lower is better)</h2><div class="legend"></div><div class="plot" id="c-loss"></div></div>
+    <div class="card"><h2>Speed of each PC, numbers a second</h2><div class="legend"></div><div class="plot" id="c-speed"></div></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>What the model says now</h2>
+      <div role="group" aria-label="Which sentences"><button id="wrong" aria-pressed="true">Wrong</button> <button id="all" aria-pressed="false">All</button></div></div>
+    <div class="scroll"><table><thead><tr><th>Text</th><th>Model says</th><th>Result</th></tr></thead><tbody id="sentences"></tbody></table></div>
+    <p id="none" class="quiet">The first check comes soon.</p>
+  </section>
+  <details class="card"><summary>All checks as a table</summary><div class="scroll"><table><thead><tr>
+    <th class="num">Minutes</th><th class="num">Test sentences</th><th class="num">Unseen text</th><th class="num">Error</th></tr></thead><tbody id="checks"></tbody></table></div></details>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), SVG = "http://www.w3.org/2000/svg";
+const colors = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
+const data = { rounds: [], checks: [] };
+let onlyWrong = true, last = null;
+
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function svg(tag, attrs) { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+const whole = n => Math.round(n).toLocaleString("en");
+const percent = x => (100 * x).toFixed(1) + " %";
+function time(s) { s = Math.round(s); if (s < 60) return s + " s"; const m = Math.round(s / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
+function key(name, color) { const e = el("span", { className: "key", textContent: name }); e.style.setProperty("--c", color); return e; }
+
+function ticks(low, high) {
+  const step0 = (high - low) / 4 || 1, power = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 5, 10].map(k => k * power).find(k => k >= step0), out = [];
+  for (let v = Math.ceil(low / step - 1e-9) * step; v <= high + step * 1e-6; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+// series: [{name, color, points: [[minutes, value]]}]
+function chart(id, series, show, zero) {
+  const box = $(id), legend = box.previousElementSibling;
+  series = series.filter(s => s.points.length);
+  legend.replaceChildren(...(series.length > 1 ? series.map(s => key(s.name, s.color)) : []));
+  const width = box.clientWidth, height = 200, left = 46, right = 10, top = 8, bottom = 24;
+  const xs = series.flatMap(s => s.points.map(p => p[0])), ys = series.flatMap(s => s.points.map(p => p[1]));
+  if (xs.length < 2) { box.replaceChildren(el("p", { className: "quiet", textContent: "Not enough data yet." })); return; }
+  const x1 = Math.max(...xs), x0 = Math.min(...xs, 0);
+  let low = zero ? 0 : Math.min(...ys), high = Math.max(...ys); const room = (high - low) * .08 || 1; if (!zero) low -= room; high += room;
+  const X = v => left + (v - x0) / (x1 - x0 || 1) * (width - left - right), Y = v => top + (high - v) / (high - low) * (height - top - bottom);
+  const plot = svg("svg", { viewBox: `0 0 ${width} ${height}`, tabindex: 0, role: "img", "aria-label": series.map(s => `${s.name}: ${show(s.points.at(-1)[1])}`).join(", ") });
+  for (const v of ticks(low, high)) {
+    plot.append(svg("line", { class: "grid", x1: left, x2: width - right, y1: Y(v), y2: Y(v) }));
+    const t = svg("text", { x: left - 8, y: Y(v) + 4, "text-anchor": "end" }); t.textContent = v >= 10000 ? v / 1000 + "K" : v.toLocaleString("en"); plot.append(t);
+  }
+  for (const v of ticks(x0, x1)) { const t = svg("text", { x: X(v), y: height - 6, "text-anchor": "middle" }); t.textContent = v === 0 ? "0" : v + " min"; plot.append(t); }
+  for (const s of series) {
+    plot.append(svg("path", { d: "M" + s.points.map(p => X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("L"), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    const end = s.points.at(-1); plot.append(svg("circle", { cx: X(end[0]), cy: Y(end[1]), r: 4, fill: s.color, stroke: "var(--surface)", "stroke-width": 2 }));
+  }
+  const cross = svg("line", { class: "cross", y1: top, y2: height - bottom, visibility: "hidden" }); plot.append(cross);
+  const tip = el("div", { className: "tip", hidden: true }), all = [...new Set(xs)].sort((a, b) => a - b); let at = all.length - 1;
+  function point(i) {
+    at = Math.max(0, Math.min(all.length - 1, i)); const x = all[at];
+    const rows = series.map(s => [s, s.points.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)]);
+    tip.replaceChildren(el("div", { className: "quiet", textContent: x.toFixed(1) + " min" }), ...rows.map(([s, p]) => { const k = key("", s.color); k.append(el("b", { textContent: show(p[1]) }), s.name); return k; }));
+    tip.hidden = false; cross.setAttribute("x1", X(x)); cross.setAttribute("x2", X(x)); cross.setAttribute("visibility", "visible");
+    tip.style.left = Math.max(0, Math.min(width - tip.offsetWidth, X(x) + (X(x) > width / 2 ? -tip.offsetWidth - 10 : 10))) + "px"; box.dataset.hover = "1";
+  }
+  function leave() { tip.hidden = true; cross.setAttribute("visibility", "hidden"); delete box.dataset.hover; }
+  plot.addEventListener("pointermove", e => { const x = (e.clientX - plot.getBoundingClientRect().left - left) / (width - left - right) * (x1 - x0) + x0; point(all.reduce((a, v, i) => Math.abs(v - x) < Math.abs(all[a] - x) ? i : a, 0)); });
+  plot.addEventListener("pointerleave", leave); plot.addEventListener("blur", leave); plot.addEventListener("focus", () => { if (plot.matches(":focus-visible")) point(at); });
+  plot.addEventListener("keydown", e => { if (e.key === "ArrowLeft") point(at - 1); if (e.key === "ArrowRight") point(at + 1); });
+  box.replaceChildren(plot, tip);
+}
+
+function thin(points) { const n = Math.ceil(points.length / 240); return points.filter((_, i) => i % n === 0 || i === points.length - 1); }
+
+function pcs(s) {
+  const total = s.workers.reduce((a, w) => a + w.trained, 0) || 1;
+  $("pcs").replaceChildren(...s.workers.map((w, i) => {
+    const g = w.state, rows = [["Share of the work", Math.round(100 * w.trained / total) + " %"]];
+    if (g.use !== undefined) rows.push(["Card in use", Math.round(g.use) + " %"]);
+    if (g.heat !== undefined) rows.push(["Temperature", Math.round(g.heat) + " °C"]);
+    if (g.memory !== undefined) rows.push(["Memory", g.memory.toFixed(1) + " of " + g.memory_total.toFixed(0) + " GB"]);
+    if (g.power !== undefined) rows.push(["Power", Math.round(g.power) + " W"]);
+    return el("div", { className: "card pc" },
+      el("div", { className: "head" }, (() => { const h = el("h2"); h.append(key(w.name, colors[i % 4])); return h; })(),
+        el("span", { className: "quiet", textContent: s.finished ? "finished" : w.here ? "training" : "not answering" })),
+      el("p", { className: "quiet", textContent: w.card }),
+      el("dl", {}, ...rows.flatMap(([a, b]) => [el("dt", { textContent: a }), el("dd", { textContent: b })])));
+  }));
+}
+
+function sentences(s) {
+  const rows = s.sentences.filter(x => !onlyWrong || !x.good);
+  $("none").hidden = rows.length > 0; if (s.sentences.length && !rows.length) $("none").textContent = "No mistakes.";
+  $("sentences").replaceChildren(...rows.map(x => el("tr", {}, el("td", { textContent: x.text }),
+    el("td", {}, x.said, ...(x.good ? [] : [el("div", { className: "quiet", textContent: "Right: " + x.want })])),
+    el("td", {}, el("span", { className: "mark " + (x.good ? "yes" : "no"), textContent: x.good ? "Right" : "Wrong" })))));
+}
+
+function draw(s) {
+  const c = data.checks.at(-1);
+  document.title = Math.round(100 * s.progress) + " % · " + s.name;
+  $("name").textContent = s.name; $("done").style.width = 100 * s.progress + "%";
+  $("done").parentElement.setAttribute("aria-valuenow", Math.round(100 * s.progress));
+  $("state").textContent = s.finished ? "Finished" : s.rounds === 0 ? "Starting" : Math.round(100 * s.progress) + " % done";
+  $("speed").textContent = s.speed ? whole(s.speed) : "–"; $("left").textContent = s.finished ? "0 min" : s.left ? time(s.left) : "–"; $("spent").textContent = time(s.finished && data.rounds.length ? data.rounds.at(-1).time : s.time) + " so far";
+  if (c) {
+    $("held").textContent = percent(c.held_right);
+    if (c.test_total) { $("test").textContent = c.test_right + " of " + c.test_total; }
+  }
+  pcs(s);
+  for (const plot of ["c-right", "c-loss", "c-speed"]) if ($(plot).dataset.hover) return;
+  chart("c-right", [{ name: "Unseen text", color: colors[0], points: data.checks.map(c => [c.time / 60, 100 * c.held_right]) }], v => v.toFixed(1) + " %");
+  chart("c-loss", [{ name: "Training text", color: colors[0], points: thin(data.rounds.map(r => [r.time / 60, r.loss])) }, { name: "Unseen text", color: colors[1], points: data.checks.slice(1).map(c => [c.time / 60, c.held_loss]) }], v => v.toFixed(3), true);
+  chart("c-speed", s.workers.map((w, i) => ({ name: w.name, color: colors[i % 4], points: thin(data.rounds.map((r, j) => [r.time / 60, (r.workers[w.number]?.places || 0) / Math.max(1, r.time - (j ? data.rounds[j - 1].time : 0))])) })), v => whole(v), true);
+  $("checks").replaceChildren(...data.checks.map(c => el("tr", {}, ...[(c.time / 60).toFixed(1), c.test_total ? c.test_right + " of " + c.test_total : "–", percent(c.held_right), c.held_loss.toFixed(3)].map(t => el("td", { className: "num", textContent: t })))));
+}
+
+async function update() {
+  try {
+    const reply = await fetch(`status?rounds=${data.rounds.length}&checks=${data.checks.length}`), s = await reply.json();
+    if (last && s.name !== last.name) { location.reload(); return; }
+    data.rounds.push(...s.rounds); data.checks.push(...s.checks); const fresh = s.checks.length || !last; last = s; draw(s); if (fresh) sentences(s);
+  } catch { $("state").textContent = last?.finished ? "Finished. The program is closed." : "No connection to the training"; }
+  setTimeout(update, 3000);
+}
+for (const [id, wrong] of [["wrong", true], ["all", false]]) $(id).addEventListener("click", () => {
+  onlyWrong = wrong; $("wrong").setAttribute("aria-pressed", wrong); $("all").setAttribute("aria-pressed", !wrong); if (last) sentences(last);
+});
+addEventListener("resize", () => last && draw(last));
+update();
+</script>
+</html>
