@@ -196,9 +196,7 @@ class Miner:
             self.by_word[ordinal, word] += times
             self.by_size[group, ordinal] += times
         written: Counter = Counter()
-        self.digits_by_word: Counter = Counter()
         for (group, word), times in counts.digits.items():
-            self.digits_by_word[word] += times
             # Only beside words: numbers that stand alone are mostly those of lists and tables.
             if not word.startswith("<"):
                 share = self.ordinal_share(group, word)
@@ -226,12 +224,17 @@ class Miner:
         ordinal, other = self.counts.spoken[group, True, word], self.counts.spoken[group, False, word]
         return (ordinal + 2 * share) / (ordinal + other + 2)
 
+    def numbered(self, word: str) -> bool:
+        """Whether 1 before this word is "first": people write "5 клас" too, but after "1 донька" never "5 донька"."""
+        digits = self.counts.digits
+        return digits[size(3), word] + digits[size(5), word] > digits[1, word]
+
     def digit_rate(self, number: int, ordinal: bool, word: str) -> float:
         """How many times people write this with digits for each time they write it with words."""
         group, share = size(number), self.ordinal_share(size(number), word)
         rate = self.counts.digits[group, word] * (share if ordinal else 1 - share) + self.usual.get((group, ordinal), 0)
-        # "One" is often a pronoun ("один до одного"). It is a number before the words that follow mostly a one.
-        if number == 1 and not ordinal and self.counts.digits[group, word] < 0.3 * self.digits_by_word[word] + 1:
+        # The rest is the pronoun "один до одного", or "перша донька", which people write "1-ша".
+        if number == 1 and ordinal != self.numbered(word):
             rate /= 10
         return rate / (self.counts.spoken[group, ordinal, word] + 1)
 
@@ -306,9 +309,11 @@ class Miner:
                 edits.append(edit)
         return edits
 
+    def two_days(self, text: str) -> bool:
+        return any(found[1].lower() in self.months for found in TWO.finditer(text))
+
     def rare(self, text: str) -> bool:
-        two = TWO.search(text)
-        return bool(TIME.search(text) or (two and two[1].lower() in self.months))
+        return bool(TIME.search(text)) or self.two_days(text)
 
     def clock(self, number: int, tables: frozenset[str]) -> bool:
         """Whether this can be an hour of the day that is said as an ordinal, as in "о сьомій"."""
@@ -469,15 +474,21 @@ class Miner:
         written, ending = self._digits(number, rng), ""
         if way == "roman":
             written, ending = roman(number), "o"
-        elif way == "ending" and (ending := self.ending(number, tables, rng)):
-            written = f"{number}-{ending}"
+        elif way == "ending" or (ordinal and number == 1 and not self.numbered(beside(text, start, word))):
+            ending = self.ending(number, tables, rng)
+            if ending:
+                written = f"{number}-{ending}"
+            elif number == 1:
+                return None
         return Edit(start, end, written, [Place(0, len(written), (number, "", "", ending), right)])
 
     def _of_unit(self, number: int, unit: str, word: str, sure: float = 0.9) -> dict[str, frozenset[str]]:
         """Ways to say a number that the writer put before this form of a unit, if it is clear which kind it is."""
         options = {s: t for s, t in self.language.options(number, "", unit).items() if s.endswith(" " + word)}
         share, kinds = self.ordinal_share(size(number), word), {self.ordinal(t) for t in options.values()}
-        if share > (0.3 if kinds == {True} else sure):
+        if number == 1 and len(kinds) == 2:
+            kind = self.numbered(word)
+        elif share > (0.3 if kinds == {True} else sure):
             kind = True
         elif share < (0.7 if kinds == {False} else 1 - sure):
             kind = False
@@ -594,9 +605,9 @@ def _pairs(path: Path, group: int, *, change: bool) -> list[str]:
     rng, out = random.Random(group), []
     for text in _miner.sentences(path, group):
         # Times and pairs of days are rare in this form, so one such sentence gives several with other numbers.
-        for again in range(5 if change else 1):
+        for again in range(20 if change else 1):
             pair = _miner.pair(text, rng, change=change)
-            if not pair or (again and not _miner.rare(pair[0])):
+            if not pair or (again and not _miner.rare(pair[0])) or (again > 4 and not _miner.two_days(pair[0])):
                 break
             if len(pair[0]) <= LONGEST:
                 out.append(json.dumps([*pair, None if change else text], ensure_ascii=False))

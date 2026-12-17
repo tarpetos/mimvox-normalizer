@@ -111,3 +111,16 @@ def test_ruler_gets_a_roman_number(miner):
 def test_first_of_two_days(miner):
     pairs = made(miner, "Виставка триває з першого до п'ятнадцятого липня.")
     assert any(text.startswith("Виставка триває з 1 до") and right == ("першого",) for text, right, *_ in pairs)
+
+
+def test_one_is_a_count_and_first_has_an_ending(miner):
+    counts = {text for text, *_ in made(miner, "У неї одна донька.")}
+    first = {text for text, *_ in made(miner, "Це його перша донька.")}
+    assert "У неї 1 донька." in counts
+    assert "Це його 1 донька." not in first
+
+
+def test_numbered_words_have_first(uk, miner):
+    counts = miner.counts._replace(digits=miner.counts.digits + Counter({(corpus.size(5), "клас"): 90}))
+    school = corpus.Miner(uk, counts)
+    assert ("Він пішов у 1 клас.", ("перший",)) in made(school, "Він пішов у перший клас.")
