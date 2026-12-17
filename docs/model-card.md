@@ -31,8 +31,8 @@ uvx --from huggingface_hub hf download tarpetos/normox uk/normox.safetensors --l
 uv run --no-sync normalizer say uk/normox.safetensors uk "У 2014 році він проїхав 5 км"
 ```
 
-Take the model and the program of the same version: the versions here have the same names as the
-[releases](https://github.com/tarpetos/mimvox-normalizer/releases) there.
+Take the model and the program of the same version: each commit here is named after a
+[release](https://github.com/tarpetos/mimvox-normalizer/releases) there.
 
 ## Languages
 

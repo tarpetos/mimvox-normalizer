@@ -46,4 +46,3 @@ jobs:
           cp docs/model-card.md upload/README.md
           cp -r LICENSE THIRD_PARTY_NOTICES.md languages upload/
           uvx --from huggingface_hub==2.8.0 hf upload tarpetos/normox upload . --commit-message "$TAG"
-          uvx --from huggingface_hub==2.8.0 hf repos tag create tarpetos/normox "$TAG"
