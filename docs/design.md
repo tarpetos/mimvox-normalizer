@@ -1,0 +1,61 @@
+# Design
+
+## Why not rules
+
+Whether "5" is "п'ять", "п'яти", "п'ятьма", "п'ятий" or "п'ятого" depends on the sentence. Hand-written rules cover the
+common cases of one language; 70 languages would need 70 sets of them. Here a language is data: Unicode's tables plus a
+short file of additions.
+
+## Why not a model that writes the answer
+
+A model that writes text sometimes writes another number. This one only picks from options that all say the right number,
+so the worst mistake is a wrong case or gender.
+
+## The pieces
+
+| File | What it does |
+| --- | --- |
+| `tables.py` | CLDR's XML into `languages/<code>/cldr.json` |
+| `language.py` | every way to say a number, with or without a unit |
+| `corpus.py` | training pairs from real text |
+| `pack.py` | pairs into arrays, arrays into batches |
+| `model.py` | the model |
+| `text.py` | finds the places in a text and puts the words in |
+| `score.py` | the test sentences and the real sentences kept apart |
+| `run.py`, `server.py`, `worker.py` | training on one or several PCs |
+| `page/index.html` | the training page |
+
+The model reads the letters of the sentence once (4 transformer layers, width 256) and the letters of each option with a
+small convolution network. The score of an option is the dot product of the two. Options are read as letters, so a new
+unit or a new language needs no change in the model.
+
+## Training pairs
+
+- Digits appear in the pairs about as often as people write them in the same place. Otherwise the model learns that
+  "1 раз" is common because "один раз" is.
+- A number is swapped for another only where grammar leaves exactly one way to say it.
+- The writer's own digits teach too: in "у 2014 році" the word "році" gives the case of the number.
+
+## Training on several PCs
+
+A round takes 20 seconds. Every PC starts it with the same weights, trains alone, and sends its weights back; the new
+weights are the average, weighted by how much each PC trained. The card does not wait for the network: it goes on while
+the weights travel, and those steps are added to the average when it arrives. Sending gradients at every step would need a much faster
+network than a home has, and the same library on every card. A PC that does not answer is left out of the round.
+
+With `--share` anyone in the local network can open the page, which only shows things. To train, a PC needs the secret
+word that is made new for each run. Nothing is encrypted, so use `--share` only in your own network.
+
+## Results for Ukrainian
+
+Trained for 35 minutes on one RTX 4070. The test sentences were written for this project; the real sentences come from
+text that was not used in training, and count as right only if every word matches the writer's.
+
+| | Test sentences | Real sentences |
+| --- | --- | --- |
+| Rules in Mimvox now | 55 of 110 | 39.3 % |
+| First model, hand-made list of forms | 91 of 110 | 67.9 % |
+| This model | 100 of 110 | 90.1 % |
+
+Many of the remaining 10 % have two right answers: "1 пара, яка перевірена часом" can be "одна" or "перша".
+Known weak points: times after a preposition ("з 9:00"), and ranges where only the second number shows the form.

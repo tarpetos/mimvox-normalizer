@@ -4,7 +4,10 @@ import json
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 CLDR = "release-49"
 SOURCE = f"https://raw.githubusercontent.com/unicode-org/cldr/{CLDR}/common"

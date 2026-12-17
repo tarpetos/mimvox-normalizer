@@ -5,12 +5,14 @@ import json
 import math
 import platform
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from concurrent.futures import Future
 from http import HTTPStatus
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
@@ -21,6 +23,9 @@ from .language import LANGUAGES, Language
 from .model import Normalizer, Size, loss_of
 from .pack import Letters, Pairs
 from .text import Reader
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 CACHE = Path.home() / ".cache" / "mimvox-normalizer"
 
@@ -68,12 +73,14 @@ class Worker:
         self.letters = Letters(json.loads(self._file("letters").read_text("utf-8")))
         self.train = Pairs.load(self._file("train"))
         self.held: Pairs | None = None
+        self.language: Language | None = None
         torch.manual_seed(self.number)
         self.random = np.random.default_rng(self.number)
         self.model = Normalizer(Size(**self.settings["size"])).to(self.device)
         self.optimizer = torch.optim.AdamW(
             self.model.parameters(), lr=0.0, weight_decay=0.01, betas=(0.9, 0.98), fused=self.device.type == "cuda"
         )
+        self.letters_in_batch = self.settings["letters_in_batch"]
         self.batches = self._batches()
 
     def _file(self, name: str) -> Path:
@@ -81,7 +88,7 @@ class Worker:
 
     def _batches(self) -> Iterator[np.ndarray]:
         while True:
-            yield from self.train.batches(self.settings["letters_in_batch"], self.random)
+            yield from self.train.batches(self.letters_in_batch, self.random)
 
     def _rate(self, progress: float) -> float:
         warm = min(1.0, (progress + 1e-4) / self.settings["warm_up"])
@@ -92,59 +99,106 @@ class Worker:
         with torch.autocast(self.device.type, torch.bfloat16):
             return self.model(*arrays[:4]), arrays[4]
 
-    def _train(self, start: dict) -> tuple[int, float]:
-        places, total, begun = 0, torch.zeros((), device=self.device), time.monotonic()
-        while (spent := time.monotonic() - begun) < start["seconds"]:
-            share = spent / start["seconds"]
+    def _train(self, start: dict, going: Callable[[], bool]) -> None:
+        begun, last = time.monotonic(), None
+        while going():
+            share = min(1.0, (time.monotonic() - begun) / max(1.0, start["seconds"]))
             for group in self.optimizer.param_groups:
                 group["lr"] = self._rate(start["progress"] + share * (start["progress_after"] - start["progress"]))
-            surprise, _ = loss_of(*self._scores(self.train, next(self.batches)))
             self.optimizer.zero_grad()
-            surprise.mean().backward()
+            try:
+                surprise, _ = loss_of(*self._scores(self.train, next(self.batches)))
+                surprise.mean().backward()
+            except torch.OutOfMemoryError:
+                self._smaller()
+                continue
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
             self.optimizer.step()
-            places += len(surprise)
-            total += surprise.detach().sum()
-            # Without this the card gets work faster than it does it, and the round would end late.
+            self.places += len(surprise)
+            self.surprise += surprise.detach().sum()
+            # One step may wait in the card's queue. Without a limit the queue grows and the round ends late.
             if self.device.type == "cuda":
-                torch.cuda.synchronize()
-        return places, float(total) / max(1, places)
+                if last:
+                    last.synchronize()
+                last = torch.cuda.Event()
+                last.record()
+
+    def _smaller(self) -> None:
+        """Another program took the card's memory: go on with half of the batch."""
+        if self.letters_in_batch < 2000:
+            raise RuntimeError("the graphics card has no free memory")
+        self.letters_in_batch //= 2
+        self.batches = self._batches()
+        torch.cuda.empty_cache()
+        print(f"the card's memory is full, going on with {self.letters_in_batch:,} letters in a batch", flush=True)
 
     @torch.inference_mode()
     def _check(self) -> dict:
         self.held = self.held or Pairs.load(self._file("held"))
         self.model.eval()
         surprise, right, places = 0.0, 0, 0
-        for rows in self.held.batches(self.settings["letters_in_batch"]):
+        for rows in self.held.batches(self.letters_in_batch):
             one, good = loss_of(*self._scores(self.held, rows))
             surprise, right, places = surprise + float(one.sum()), right + int(good.sum()), places + len(good)
-        self.model.train()
         out = {"held_loss": surprise / places, "held_right": right / places}
         code = self.settings["language"]
         if (test := LANGUAGES / code / "test.txt").exists():
-            model = Normalizer(self.model.size)
-            model.load_state_dict(self.model.state_dict())
-            result = score.check(Reader(Language(code), model.eval(), self.letters).read, test)
+            self.language = self.language or Language(code)
+            result = score.check(Reader(self.language, self.model, self.letters).read, test, self.language.plain)
             out |= {"test_right": result.right, "test_total": result.total, "kinds": result.kinds}
             out["sentences"] = result.sentences
+        self.model.train()
         return out
 
+    def _weights(self) -> torch.Tensor:
+        return parameters_to_vector(self.model.parameters()).detach()
+
+    def _load(self, weights: torch.Tensor) -> None:
+        vector_to_parameters(weights, self.model.parameters())
+
+    def _start(self) -> tuple[dict, torch.Tensor]:
+        start = self.coordinator.ask("/start", {"number": self.number})
+        start["ends"] = time.monotonic() + start["seconds"]
+        return start, torch.from_numpy(self.coordinator.weights())
+
+    def _exchange(self, number: int, weights: torch.Tensor) -> Future:
+        """Send the work of a round and get the average of all PCs, while the card goes on."""
+        about = {"number": self.number, "round": number, "places": self.places}
+        about["loss"] = float(self.surprise) / max(1, self.places)
+        self.places, self.surprise = 0, torch.zeros((), device=self.device)
+        body, answer = weights.float().cpu().numpy().tobytes(), Future()
+
+        def run() -> None:
+            try:
+                about["state"] = graphics.state()
+                self.coordinator.open("/update", body, X_About=json.dumps(about)).close()
+                answer.set_result(self._start())
+            except Exception as error:  # noqa: BLE001
+                answer.set_exception(error)
+
+        # Not a pool: leaving must not wait for a round to end.
+        threading.Thread(target=run, daemon=True).start()
+        return answer
+
     def work(self) -> None:
-        coordinator = self.coordinator
+        start, average = self._start()
+        own = average = average.to(self.device)
+        self.places, self.surprise = 0, torch.zeros((), device=self.device)
         while True:
-            start = coordinator.ask("/start", {"number": self.number})
-            vector_to_parameters(torch.from_numpy(coordinator.weights()).to(self.device), self.model.parameters())
             if start["check"]:
-                begun = time.monotonic()
-                coordinator.ask("/check", self._check())
-                start["seconds"] = max(0.0, start["seconds"] - (time.monotonic() - begun))
+                self._load(average)
+                self.coordinator.ask("/check", self._check())
             if start["finished"]:
                 return
-            places, loss = self._train(start) if start["seconds"] > 0.5 else (0, 0.0)
-            weights = parameters_to_vector(self.model.parameters()).detach().float().cpu().numpy()
-            about = {"number": self.number, "round": start["round"], "places": places, "loss": loss}
-            about["state"] = graphics.state()
-            coordinator.open("/update", weights.tobytes(), X_About=json.dumps(about)).close()
+            self._load(own)
+            self._train(start, lambda: time.monotonic() < start["ends"])  # noqa: B023
+            sent = self._weights()
+            answer = self._exchange(start["round"], sent)
+            self._train(start, lambda: not answer.done())  # noqa: B023
+            start, average = answer.result()
+            average = average.to(self.device)
+            # The average takes the place of what was sent; the steps made since then stay.
+            own = self._weights() + average - sent
 
 
 def join(url: str, token: str, name: str = "") -> None:
@@ -154,6 +208,11 @@ def join(url: str, token: str, name: str = "") -> None:
         try:
             worker = worker or Worker(url, token, name)
             worker.work()
+        except KeyboardInterrupt:
+            if worker:
+                worker.coordinator.ask("/leave", {"number": worker.number})
+            print("left the training", flush=True)
+            return
         except urllib.error.HTTPError as error:
             if error.code != HTTPStatus.GONE:
                 raise
