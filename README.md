@@ -25,6 +25,8 @@ Linux, Python 3.14, [uv](https://docs.astral.sh/uv/). Pick the line for the grap
 | AMD | `uv sync --extra rocm` |
 | none | `uv sync --extra cpu` |
 
+The AMD version of PyTorch is a 6 GB download. It brings its own ROCm, so the system needs only the kernel driver.
+
 Then use `uv run --no-sync normalizer …`. `normalizer card` shows the card that will be used.
 
 ## Train
