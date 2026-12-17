@@ -5,6 +5,7 @@ import json
 import os
 import secrets
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -102,6 +103,8 @@ def check(args: argparse.Namespace) -> None:
                 f"[{sentence['kind']}] {sentence['text']}\n    says: {sentence['said']}\n    want: {sentence['want']}"
             )
     print(f"\nTest sentences: {result.right}/{result.total} ({score.by_kind(result)})")
+    if 100 * result.right < args.at_least * result.total:
+        sys.exit(f"Fewer than {args.at_least} % of the test sentences are right.")
     if (pairs := args.data / args.code / "held.jsonl").exists():
         sentences = score.held_out(pairs, set(one.language.short))
         right, wrong = score.compare(read, sentences, plain)
@@ -170,6 +173,7 @@ def main() -> None:
     one.add_argument("--name", default="", help="name of this PC on the page")
     one = command("check", check, "test a model", model=True)
     one.add_argument("--show", type=int, default=10, help="wrong real sentences to show")
+    one.add_argument("--at-least", type=float, default=0, metavar="PERCENT", help="fail below this share of test sentences")
     one = command("say", say, "read one text", model=True)
     one.add_argument("text", nargs="+")
     command("speed", speed, "measure speed on the processor", model=True)
