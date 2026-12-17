@@ -1,0 +1,42 @@
+name: Publish
+
+# Uploads the model of a GitHub release to https://huggingface.co/tarpetos/normox. Hugging Face trusts this workflow by
+# its repository and file name, so there is no token to keep, and renaming this file breaks the upload.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  hugging-face:
+    name: Hugging Face
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The release must come from master
+        run: git merge-base --is-ancestor HEAD origin/master || { echo "::error::$TAG is not on master."; exit 1; }
+      - name: Get the model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --pattern normox.safetensors --dir upload
+      - uses: astral-sh/setup-uv@v10.3.3
+      - run: uv sync --locked --extra cpu
+      - run: uv run --no-sync normalizer check upload/normox.safetensors uk --at-least 85
+      - name: Upload
+        env:
+          HF_OIDC_RESOURCE: tarpetos/normox
+        run: |
+          cp docs/model-card.md upload/README.md
+          cp -r LICENSE THIRD_PARTY_NOTICES.md languages upload/
+          uvx --from huggingface_hub==2.8.0 hf upload tarpetos/normox upload . --commit-message "$TAG"
+          uvx --from huggingface_hub==2.8.0 hf repos tag create tarpetos/normox "$TAG"
