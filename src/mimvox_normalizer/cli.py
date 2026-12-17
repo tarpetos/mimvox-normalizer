@@ -8,13 +8,14 @@ import socket
 import sys
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import torch
 
 from . import corpus, graphics, pack, score, tables
 from .language import LANGUAGES, Language
-from .model import Normalizer, Size, load, save
+from .model import Normalizer, Size, about, carry, load, save
 from .pack import Letters, Pairs
 from .run import Run, Settings
 from .server import Server
@@ -65,9 +66,18 @@ def train(args: argparse.Namespace) -> None:
     data, code = args.data / args.code, args.code
     letters = json.loads((data / "letters.json").read_text("utf-8"))
     torch.manual_seed(0)
-    model = Normalizer(Size(len(letters) + 2, args.width, args.layers))
+    size = Size(len(letters) + 2, args.width, args.layers)
+    if args.start:
+        if (language := about(args.start)["language"]) != code:
+            sys.exit(f"{args.start} reads {language}, not {code}.")
+        old, old_letters = load(args.start)
+        size = replace(old.size, letters=size.letters)
+    model = Normalizer(size)
+    if args.start:
+        carry(model, letters, old, old_letters)
     places = int(len(Pairs.load(data / "train.npz").places) * args.epochs)
-    settings = Settings(code, vars(model.size), places, args.seconds, check_every=max(1, round(120 / args.seconds)))
+    every = max(1, round(120 / args.seconds))
+    settings = Settings(code, vars(model.size), places, args.seconds, rate=args.rate, check_every=every)
     files = {"train": data / "train.npz", "held": data / "held.npz", "letters": data / "letters.json"}
     vector = torch.nn.utils.parameters_to_vector(model.parameters()).detach().numpy()
     folder = args.runs / (args.name or f"{code}-{time.strftime('%Y%m%d-%H%M%S')}")
@@ -158,6 +168,8 @@ def main() -> None:
     one.add_argument("--processes", type=int, default=8)
     one = command("train", train, "train a model and show the training page")
     one.add_argument("--epochs", type=float, default=2.0, help="how many times to go through the training pairs")
+    one.add_argument("--start", type=Path, help="normox.safetensors to train on from, instead of from the beginning")
+    one.add_argument("--rate", type=float, default=Settings.rate, help="highest learning rate")
     one.add_argument("--width", type=int, default=256)
     one.add_argument("--layers", type=int, default=2)
     one.add_argument("--seconds", type=float, default=5.0, help="training between two averages of the PCs")

@@ -1,7 +1,7 @@
 """Normox, the model: reads the sentence once, reads every option, and gives each option a score for its place."""
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING
 
 import torch
@@ -138,9 +138,31 @@ def save(model: Normalizer, letters: list[str], path: Path, **about: str) -> Non
     part.replace(path)
 
 
+def about(path: Path) -> dict[str, str]:
+    with safe_open(path, "pt") as file:
+        return file.metadata()
+
+
 def load(path: Path) -> tuple[Normalizer, list[str]]:
     with safe_open(path, "pt") as file:
         about = file.metadata()
         model = Normalizer(Size(**json.loads(about["size"])))
         model.load_state_dict({name: file.get_tensor(name) for name in file.keys()})  # noqa: SIM118
     return model.eval(), json.loads(about["letters"])
+
+
+def carry(model: Normalizer, letters: list[str], old: Normalizer, old_letters: list[str]) -> None:
+    """Gives the model the weights of an earlier one. A letter the earlier model did not know keeps its new start."""
+    if replace(old.size, letters=0) != replace(model.size, letters=0):
+        msg = f"the earlier model has another size: {old.size}"
+        raise ValueError(msg)
+    weights, before = model.state_dict(), old.state_dict()
+    known = {letter: i for i, letter in enumerate(old_letters, 2)}
+    rows = [(0, 0), (1, 1)] + [(i, known[letter]) for i, letter in enumerate(letters, 2) if letter in known]
+    new, earlier = torch.tensor([row[0] for row in rows]), torch.tensor([row[1] for row in rows])
+    for name, tensor in before.items():
+        if name.endswith("letters.weight"):
+            weights[name][new] = tensor[earlier]
+        else:
+            weights[name] = tensor
+    model.load_state_dict(weights)
