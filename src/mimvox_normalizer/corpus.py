@@ -9,15 +9,17 @@ import pickle
 import random
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator
 from functools import partial
 from multiprocessing import Pool
-from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import pyarrow.parquet as pq
 
 from .language import Key, Language
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 SENTENCE = re.compile(r"(?<=[.!?…])\s+(?=[«\"“„(—–-]?\s?[^\W\d_a-z])|\n+")
 WORD = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*")
@@ -182,7 +184,9 @@ class Miner:
             if counts.units[short] >= 5:
                 use[names[0]] += counts.units[short]
                 self.shorts[names[0]][short] = counts.units[short]
-        self.unit_of = {form: max(names, key=lambda n: use[n]) for form, names in self.long.items() if max(use[n] for n in names)}
+        self.unit_of = {
+            form: max(names, key=lambda n: use[n]) for form, names in self.long.items() if max(use[n] for n in names)
+        }
 
     def ordinal_share(self, group: int, word: str) -> float:
         """Share of ordinals among spoken numbers of this size before this word."""
@@ -198,8 +202,12 @@ class Miner:
         usual = self.ordinal_share(group, "\0") * self.digits_by_size[group] / (self.by_size[group, True] + 1)
         if not ordinal:
             share = 1 - share
-            usual = (1 - self.ordinal_share(group, "\0")) * self.digits_by_size[group] / (self.by_size[group, False] + 1)
-        return (self.counts.digits[group, word] * share + min(usual, 1)) / (self.counts.spoken[group, ordinal, word] + 1)
+            usual = (
+                (1 - self.ordinal_share(group, "\0")) * self.digits_by_size[group] / (self.by_size[group, False] + 1)
+            )
+        return (self.counts.digits[group, word] * share + min(usual, 1)) / (
+            self.counts.spoken[group, ordinal, word] + 1
+        )
 
     def another(
         self, number: int, tables: frozenset[str], unit: str, word: str, rng: random.Random, *, decimals: bool = False
@@ -218,7 +226,7 @@ class Miner:
             after = ""
             if decimals:
                 after = str(rng.randint(1, 9)) if rng.random() < 0.8 else f"{rng.randint(1, 99):02}"
-            elif not ordinal and (plural(other) != plural(number) or (other == 1) != (number == 1) and word):
+            elif not ordinal and (plural(other) != plural(number) or ((other == 1) != (number == 1) and word)):
                 continue
             right = [said for said, by in self.language.options(other, after, unit).items() if by & tables]
             if len(right) == 1:
@@ -232,7 +240,7 @@ class Miner:
         return rng.choices([*fits], [*fits.values()])[0] if fits else ""
 
     def pair(self, text: str, rng: random.Random, *, change: bool) -> tuple[str, list[Place]] | None:
-        """The text with digits, and the right words for each place. `change` puts other numbers in half of the places."""
+        """The text with digits, and the right words for each place. `change` puts other numbers in some."""
         words = words_of(text)
         edits = self._numbers(text, words, rng, change=change)
         taken = [(e.start, e.end) for e in edits]
@@ -255,15 +263,13 @@ class Miner:
         found = [f for f in self.find(text, words) if not re.search(r"\d[\s\d.,]*$", text[: words[f[0]][0]])]
         edits, i = [], 0
         while i < len(found):
-            first, last, number, tables = found[i]
             i += 1
-            start, end = words[first][0], words[last - 1][1]
             if i < len(found) and (edit := self._time(text, words, found[i - 1], found[i])):
                 edits.append(edit)
                 i += 1
-            elif edit := self._with_unit(text, words, (first, last, number, tables), rng, change=change):
-                edits.append(edit)
-            elif edit := self._alone(text[start:end], (start, end), number, tables, word_after(text, words, last), rng, change=change):
+                continue
+            edit = self._with_unit(text, words, found[i - 1], rng, change=change)
+            if edit := edit or self._alone(text, words, found[i - 1], rng, change=change):
                 edits.append(edit)
         return edits
 
@@ -283,7 +289,9 @@ class Miner:
         places.append(Place(left + 1, left + 3, (minute, "", "", ""), [text[c:d].lower()]))
         return Edit(a, d, f"{hour}:{minute}", places)
 
-    def _with_unit(self, text: str, words: list[Word], found: tuple, rng: random.Random, *, change: bool) -> Edit | None:
+    def _with_unit(
+        self, text: str, words: list[Word], found: tuple, rng: random.Random, *, change: bool
+    ) -> Edit | None:
         first, last, number, tables = found
         if last >= len(words) or text[words[last - 1][1] : words[last][0]] != " " or rng.random() > 0.6:
             return None
@@ -319,19 +327,23 @@ class Miner:
         sign = not short[0].isalpha()
         if short in SIGNS and rng.random() < 0.5:
             return short + digits
-        gap = "" if rng.random() < (0.5 if sign else 0.1) else " "
+        gap = "" if digits[-1].isdigit() and rng.random() < (0.5 if sign else 0.1) else " "
         # CLDR's short forms keep the full stop of an abbreviation.
         dotted = any(s.rstrip(".") == short and s.endswith(".") for s in self.language.units[unit]["short"])
         return digits + gap + short + ("." if dotted and after != "." and rng.random() < 0.7 else "")
 
     @staticmethod
     def _digits(number: int, rng: random.Random) -> str:
-        return f"{number:,}".replace(",", rng.choice(" \u00a0")) if number >= 10_000 and rng.random() < 0.6 else str(number)
+        return (
+            f"{number:,}".replace(",", rng.choice(" \u00a0"))
+            if number >= 10_000 and rng.random() < 0.6
+            else str(number)
+        )
 
-    def _alone(
-        self, said: str, span: tuple[int, int], number: int, tables: frozenset[str], word: str, rng: random.Random, *, change: bool
-    ) -> Edit | None:
-        ordinal, group, right = self.ordinal(tables), size(number), [said.lower()]
+    def _alone(self, text: str, words: list[Word], found: tuple, rng: random.Random, *, change: bool) -> Edit | None:
+        first, last, number, tables = found
+        start, end, word = words[first][0], words[last - 1][1], word_after(text, words, last)
+        ordinal, group, right = self.ordinal(tables), size(number), [text[start:end].lower()]
         if rng.random() > self.digit_rate(group, ordinal, word):
             return None
         ways = {"digits": self.counts.digits[group, word] * self.ordinal_share(group, word) + 0.3}
@@ -340,15 +352,15 @@ class Miner:
             if number < 40 and self.counts.roman[word] > 5:
                 ways["roman"] = self.counts.roman[word]
         way = rng.choices([*ways], [*ways.values()])[0]
-        if change and rng.random() < 0.55 and (other := self.another(number, tables, "", word, rng)):
-            if way != "roman" or other[0] < 40:
-                number, _, right = other
+        other = self.another(number, tables, "", word, rng) if change and rng.random() < 0.55 else None
+        if other and (way != "roman" or other[0] < 40):
+            number, _, right = other
         written, ending = self._digits(number, rng), ""
         if way == "roman":
             written, ending = roman(number), "o"
         elif way == "ending" and (ending := self.ending(number, tables, rng)):
             written = f"{number}-{ending}"
-        return Edit(*span, written, [Place(0, len(written), (number, "", "", ending), right)])
+        return Edit(start, end, written, [Place(0, len(written), (number, "", "", ending), right)])
 
     def _unit_words(self, text: str, taken: list[tuple[int, int]], rng: random.Random) -> list[Edit]:
         """Digits of the writer before a unit in words: the unit's form tells the number's form ("у 2014 році")."""
@@ -361,7 +373,9 @@ class Miner:
             unit = self.unit_of.get(word)
             if not unit or not 0 < number < 10**7:
                 continue
-            options = {s: self.ordinal(t) for s, t in self.language.options(number, "", unit).items() if s.endswith(" " + word)}
+            options = {
+                s: self.ordinal(t) for s, t in self.language.options(number, "", unit).items() if s.endswith(" " + word)
+            }
             share, kinds = self.ordinal_share(size(number), word), set(options.values())
             if share > (0.3 if kinds == {True} else 0.9):
                 kind = True

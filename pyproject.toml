@@ -8,7 +8,7 @@ dependencies = ["numpy>=2.3", "pyarrow>=26", "safetensors>=0.6"]
 
 [project.optional-dependencies]
 cuda = ["torch==2.11.0"]
-rocm = ["torch==2.11.0"]
+rocm = ["torch==2.11.0", "triton-rocm"]
 cpu = ["torch==2.11.0"]
 
 [project.scripts]
@@ -22,6 +22,7 @@ requires = ["uv_build>=0.12,<0.13"]
 build-backend = "uv_build"
 
 [tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 conflicts = [[{ extra = "cuda" }, { extra = "rocm" }, { extra = "cpu" }]]
 
 [tool.uv.sources]
@@ -30,6 +31,7 @@ torch = [
     { index = "torch-rocm", extra = "rocm" },
     { index = "torch-cpu", extra = "cpu" },
 ]
+triton-rocm = { index = "torch-rocm", extra = "rocm" }
 
 [[tool.uv.index]]
 name = "torch-cuda"
@@ -57,9 +59,9 @@ line-length = 120
 select = ["ALL"]
 ignore = [
     "ANN401", "COM812", "CPY001", "D1", "D203", "D205", "D213", "D401", "EM", "FBT", "PLR0911", "PLR0912", "PLR0913",
-    "PLR0914", "PLR0915", "PLR2004", "C901", "RUF001", "RUF002", "RUF003", "S101", "S301", "S310", "S311", "S403",
+    "PLR0914", "PLR0915", "PLR0917", "PLR2004", "C901", "RUF001", "RUF002", "RUF003", "S101", "S301", "S310", "S311", "S403",
     "S603", "S607", "T201", "TRY003",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["ANN", "INP001", "PLC2701"]
+"tests/**" = ["ANN", "INP001", "PLC2701", "SLF001"]

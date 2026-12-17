@@ -47,6 +47,7 @@ class Language:
         self.phrases = more.get("phrases", {})
         self.words = more.get("words", {})
         self.roman_before = set(more.get("roman_before", []))
+        self.equal = {re.compile(a): b for a, b in more.get("same", {}).items()}
         self.minus = more.get("minus", "−")
         self.letters = re.compile(more["foreign_letters"]) if more.get("foreign_letters") else None
         self.scales = cldr["scales"]
@@ -186,6 +187,13 @@ class Language:
             text = text.replace(wrong, right)
         return text
 
+    def plain(self, text: str) -> str:
+        """Without case, punctuation and differences that are equally right, to compare two texts."""
+        text = re.sub(r"\s+", " ", re.sub(r"[^\w' ]+", " ", clean(text).lower())).strip()
+        for pattern, one in self.equal.items():
+            text = pattern.sub(one, text)
+        return text
+
     def _say(self, table: str, number: int, decimals: str = "") -> str | None:
         text = self._write_decimal(table, number, decimals) if decimals else self._write(table, number)
         return None if text is None or re.search(r"\d", text) else self.tidy(text)
@@ -199,14 +207,14 @@ class Language:
         """Every way to say it -> the tables that say it so."""
         out: dict[str, set[str]] = {}
         for table, (ordinal, gender, case, living) in self.tables.items():
-            if ordinal and decimals or ending and not ordinal:
+            if (ordinal and decimals) or (ending and not ordinal):
                 continue
             said = self.say(table, number, decimals)
-            if not said or ending not in {"", "o"} and not said.endswith(ending):
+            if not said or (ending not in {"", "o"} and not said.endswith(ending)):
                 continue
             if unit:
                 own = self.units[unit]["gender"]
-                if living or gender not in {"", own} and not (ordinal and gender == "plural"):
+                if living or (gender not in {"", own} and not (ordinal and gender == "plural")):
                     continue
                 count = self.plural(number, decimals)
                 if ordinal:

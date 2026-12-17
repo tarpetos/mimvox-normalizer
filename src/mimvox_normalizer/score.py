@@ -6,15 +6,12 @@ import random
 import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 Read = Callable[[str], str]
-
-
-def plain(text: str) -> str:
-    """Without case, punctuation and stress marks, which do not change what is said."""
-    text = text.lower().replace("’", "'").replace("ʼ", "'").replace("́", "")
-    return re.sub(r"\s+", " ", re.sub(r"[^\w' ]+", " ", text)).strip()
 
 
 @dataclass
@@ -50,7 +47,7 @@ def examples(path: Path) -> list[Example]:
     return out
 
 
-def check(read: Read, path: Path) -> Result:
+def check(read: Read, path: Path, plain: Read) -> Result:
     result = Result()
     for example in examples(path):
         said = read(example.text)
@@ -60,7 +57,9 @@ def check(read: Read, path: Path) -> Result:
         counts[1] += 1
         result.right += good
         result.total += 1
-        result.sentences.append({"kind": example.kind, "text": example.text, "said": said, "want": example.right[0], "good": good})
+        result.sentences.append(
+            {"kind": example.kind, "text": example.text, "said": said, "want": example.right[0], "good": good}
+        )
     return result
 
 
@@ -77,8 +76,9 @@ def held_out(pairs: Path, shorts: set[str], most: int = 3000) -> list[tuple[str,
     return out[:most]
 
 
-def compare(read: Read, sentences: list[tuple[str, str]], same: Callable[[str], str] = plain) -> tuple[int, list[tuple[str, str, str]]]:
-    wrong = [(text, said, want) for text, want in sentences if same(said := read(text)) != same(want)]
+def compare(read: Read, sentences: list[tuple[str, str]], plain: Read) -> tuple[int, list[tuple[str, str, str]]]:
+    """How many are right, and the wrong ones as (text, what was said, what the writer wrote)."""
+    wrong = [(text, said, want) for text, want in sentences if plain(said := read(text)) != plain(want)]
     return len(sentences) - len(wrong), wrong
 
 

@@ -45,5 +45,5 @@ def state() -> dict[str, float]:
         return {}
     try:
         return _amd() if torch.version.hip else _nvidia()
-    except (OSError, ValueError, StopIteration, subprocess.SubprocessError):
+    except OSError, ValueError, StopIteration, subprocess.SubprocessError:
         return {}

@@ -10,9 +10,15 @@ import json
 import threading
 import time
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+FORGET = 180.0  # seconds without an answer until a PC leaves the page
 
 
 @dataclass(frozen=True)
@@ -67,9 +73,22 @@ class Run:
 
     def join(self, name: str, card: str) -> Worker:
         with self.changed:
+            for worker in self.workers.values():
+                if (worker.name, worker.card) == (name, card) and not self._here(worker):
+                    worker.round, worker.seen = -1, time.time()
+                    return worker
             worker = Worker(name, card, len(self.workers), seen=time.time())
             self.workers[worker.number] = worker
             return worker
+
+    def leave(self, number: int) -> None:
+        with self.changed:
+            worker = self.workers[number]
+            worker.round, worker.seen = -1, 0.0
+            self.changed.notify_all()
+
+    def _here(self, worker: Worker) -> bool:
+        return worker.seen > time.time() - 3 * self.settings.seconds - 15
 
     def start(self, number: int) -> dict:
         """What a PC needs for the round that is running now."""
@@ -160,7 +179,7 @@ class Run:
                 "places": self.settings.places,
                 "seconds": self.settings.seconds,
                 "workers": [
-                    {**asdict(w), "here": w.seen > now - 3 * self.settings.seconds - 15} for w in self.workers.values()
+                    {**asdict(w), "here": self._here(w), "gone": w.seen < now - FORGET} for w in self.workers.values()
                 ],
                 "rounds": self.rounds[rounds:],
                 "checks": [{k: v for k, v in c.items() if k != "sentences"} for c in self.checks[checks:]],
