@@ -63,3 +63,9 @@ def test_test_sentences(tmp_path, uk):
 def test_hour_with_a_zero_is_a_number(uk):
     found = Finder(uk).find("Початок о 09:30.")
     assert [place.key for place in found] == [(9, "", "", ""), (30, "", "", "")]
+
+
+def test_score_is_two_plain_numbers(uk):
+    found = Finder(uk).find("Рахунок 3:1, початок о 9:15.")
+    assert [(place.key, place.said) for place in found[:2]] == [(None, "три"), (None, " один")]
+    assert [place.key and place.key[0] for place in found[2:]] == [9, 15]

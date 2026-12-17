@@ -31,6 +31,7 @@ RANGE = re.compile(
 )
 ROMAN = re.compile(r"(?<![\w-])([XVI]+)(?= [^\W\d_])")
 TIME = re.compile(r"(?<!\d)\d{1,2}:\d\d(?!\d)")
+TWO = re.compile(r"(?<![\d.,:])\d{1,2} [^\W\d_]+ \d{1,2} ([^\W\d_]+)")
 DASHES = {"-", "–", " - ", " – "}
 HOUR, YEAR, CENTURY = "duration-hour", "duration-year", "duration-century"
 SIGNS = "$€₴£¥"
@@ -299,27 +300,38 @@ class Miner:
                 edits.append(two)
                 i += 1
                 continue
-            edit = i < len(found) and self._first_hour(text, words, found[i - 1], found[i], rng)
+            edit = i < len(found) and self._first_of_two(text, words, found[i - 1], found[i], rng, change=change)
             edit = edit or self._with_unit(text, words, found[i - 1], rng, change=change)
             if edit := edit or self._alone(text, words, found[i - 1], rng, change=change):
                 edits.append(edit)
         return edits
+
+    def rare(self, text: str) -> bool:
+        two = TWO.search(text)
+        return bool(TIME.search(text) or (two and two[1].lower() in self.months))
 
     def clock(self, number: int, tables: frozenset[str]) -> bool:
         """Whether this can be an hour of the day that is said as an ordinal, as in "о сьомій"."""
         gender = self.language.units[HOUR]["gender"]
         return 0 < number <= 24 and any(self.language.tables[t][:2] == (True, gender) for t in tables)
 
-    def _first_hour(self, text: str, words: list[Word], one: tuple, two: tuple, rng: random.Random) -> Edit | None:
-        """The first of two hours that share a noun: "з дев'ятої до шостої години" becomes "з 9:00 до ..."."""
-        first, last, hour, tables = one
+    def _first_of_two(
+        self, text: str, words: list[Word], one: tuple, two: tuple, rng: random.Random, *, change: bool
+    ) -> Edit | None:
+        """The first of two that share a noun: "з дев'ятої до шостої години", "з першого до третього липня"."""
+        first, last, number, tables = one
         start, end, other, others = two
-        if start - last != 1 or not self.clock(hour, tables) or not self.clock(other, others):
+        if start - last != 1 or not self.ordinal(tables) or not self.ordinal(others) or rng.random() > 0.6:
             return None
-        if self.unit_of.get(word_after(text, words, end)) != HOUR or rng.random() > 0.6:
+        a, b, noun = words[first][0], words[last - 1][1], word_after(text, words, end)
+        right = [text[a:b].lower()]
+        if self.unit_of.get(noun) == HOUR and self.clock(number, tables) and self.clock(other, others):
+            return self._bare(text, (a, b), number, HOUR, right, rng)
+        if noun not in self.months or number > 31:
             return None
-        a, b = words[first][0], words[last - 1][1]
-        return self._bare(text, (a, b), hour, HOUR, [text[a:b].lower()], rng)
+        if change and (day := self.another(number, tables, "", noun, rng)):
+            number, _, right = day
+        return Edit(a, b, str(number), [Place(0, len(str(number)), (number, "", "", ""), right)])
 
     def _said_range(self, text: str, words: list[Word], one: tuple, two: tuple, rng: random.Random) -> Edit | None:
         """Both numbers or none: "дві-три години" becomes "2-3 години", never "2-три"."""
@@ -439,6 +451,10 @@ class Miner:
         first, last, number, tables = found
         start, end, word = words[first][0], words[last - 1][1], word_after(text, words, last)
         ordinal, group, right = self.ordinal(tables), size(number), [text[start:end].lower()]
+        # "Людовик Чотирнадцятий": a capital letter in the number means a ruler, and those are written "XIV".
+        ruler = ordinal and number < 40 and text[start].isupper() and re.search(r"[^\W\d_] $", text[:start])
+        if ruler and rng.random() < 0.8:
+            return Edit(start, end, roman(number), [Place(0, len(roman(number)), (number, "", "", "o"), right)])
         if text[start - 1 : start] == "-" or rng.random() > self.digit_rate(number, ordinal, beside(text, start, word)):
             return None
         ways = {"digits": self.counts.digits[group, word] * self.ordinal_share(group, word) + 0.3}
@@ -577,14 +593,14 @@ def _pairs(path: Path, group: int, *, change: bool) -> list[str]:
     assert _miner
     rng, out = random.Random(group), []
     for text in _miner.sentences(path, group):
-        # Real text rarely has the hour and its noun together, so one such sentence gives several times.
+        # Times and pairs of days are rare in this form, so one such sentence gives several with other numbers.
         for again in range(5 if change else 1):
             pair = _miner.pair(text, rng, change=change)
-            if not pair or (again and not TIME.search(pair[0])):
+            if not pair or (again and not _miner.rare(pair[0])):
                 break
             if len(pair[0]) <= LONGEST:
                 out.append(json.dumps([*pair, None if change else text], ensure_ascii=False))
-            if TIME.search(text) or not TIME.search(pair[0]):
+            if _miner.rare(text) or not _miner.rare(pair[0]):
                 break
     return out
 

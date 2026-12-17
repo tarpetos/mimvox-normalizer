@@ -102,3 +102,12 @@ def test_range_in_words_changes_whole(miner):
 def test_pronoun_is_rarely_a_number(miner):
     changed = [miner.pair("Вони звикли один до одного.", random.Random(seed), change=False) for seed in range(300)]
     assert sum(map(bool, changed)) < 60
+
+
+def test_ruler_gets_a_roman_number(miner):
+    assert ("Це палац Людовика XIV.", ("чотирнадцятого",)) in made(miner, "Це палац Людовика Чотирнадцятого.")
+
+
+def test_first_of_two_days(miner):
+    pairs = made(miner, "Виставка триває з першого до п'ятнадцятого липня.")
+    assert any(text.startswith("Виставка триває з 1 до") and right == ("першого",) for text, right, *_ in pairs)
