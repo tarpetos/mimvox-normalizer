@@ -112,6 +112,9 @@
     ],
     "sek": [
       "duration-second"
+    ],
+    "m": [
+      "length-meter"
     ]
   },
   "words": {
@@ -150,6 +153,20 @@
     "mj.": "mimo jiné",
     "tj.": "to jest",
     "resp.": "respektive",
-    "№": "číslo"
-  }
+    "№": "číslo",
+    "č.": "číslo"
+  },
+  "roman_before": [
+    "století",
+    "stol.",
+    "tisíciletí",
+    "čtvrtletí",
+    "kategorie",
+    "třídy",
+    "stupně",
+    "sjezd",
+    "sjezdu",
+    "ročník",
+    "ročníku"
+  ]
 }

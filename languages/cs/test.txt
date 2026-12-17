@@ -1,0 +1,103 @@
+# count
+Na stole leželo {5|pět} jablek.
+Do hry chybí {3|tři} hráči.
+Mluvil se {4|čtyřmi} přáteli.
+Pomohli jsme {12|dvanácti} rodinám.
+Bez {2|dvou} hráčů tým prohrál.
+V sále sedělo {150|sto padesát} lidí.
+Dostal jsem {7|sedm} dopisů.
+Ve třídě je {25|dvacet pět|pětadvacet} žáků.
+Mám jen {1|jednu} sestru.
+Má {1|jednoho} bratra.
+Se {6|šesti} kolegy jsme odjeli na výlet.
+Kniha má {320|tři sta dvacet} stran.
+Na parkovišti stálo {40|čtyřicet} aut.
+Za {2|dva} dny se vrátím.
+Čekali jsme {3|tři} hodiny.
+O {5|pět} minut později přijel autobus.
+Rozdělili to mezi {3|tři} děti.
+U {4|čtyř} domů chyběly střechy.
+Se {2|dvěma} dětmi bydlí v malém bytě.
+Kolem {100|sta} lidí stálo před budovou.
+Celkem jsme ušli {8|osm} kilometrů.
+V knihovně je přes {10 000|deset tisíc} knih.
+Město má {50 000|padesát tisíc} obyvatel.
+Firma zaměstnává {1200|tisíc dvě stě} lidí.
+Na schůzi přišlo jen {1|jedno} dítě.
+
+# range
+Přijde za {2|dva}-{3|tři} dny.
+Teplota bude od {18|osmnácti} do {25|dvaceti pěti|pětadvaceti} stupňů.
+Cesta trvá {3|tři}-{4|čtyři} hodiny.
+Na kurz se přihlásilo {10|deset}-{15|patnáct} lidí.
+Vezměte si {1|jednu}-{2|dvě} tablety.
+
+# year
+V roce {2014|dva tisíce čtrnáct} se přestěhovali.
+Narodil se v roce {1985|tisíc devět set osmdesát pět|devatenáct set osmdesát pět}.
+Od roku {2020|dva tisíce dvacet} pracuje z domova.
+Do roku {2030|dva tisíce třicet} chce město postavit metro.
+Válka skončila v roce {1945|tisíc devět set čtyřicet pět|devatenáct set čtyřicet pět}.
+V {90. letech|devadesátých letech} se hodně cestovalo.
+Firma vznikla roku {1991|tisíc devět set devadesát jedna|tisíc devět set devadesát jeden|devatenáct set devadesát jedna}.
+Hrad byl postaven ve {14. století|čtrnáctém století}.
+Mezi lety {2010|dva tisíce deset} a {2015|dva tisíce patnáct} ceny rostly.
+
+# date
+Narodil se {5. května|pátého května} {1990|tisíc devět set devadesát|devatenáct set devadesát}.
+Schůzka je {12. března|dvanáctého března}.
+Dnes je {1. září|prvního září|první září}.
+Obchod je zavřený {24. prosince|dvacátého čtvrtého prosince}.
+Do {15. června|patnáctého června} musíte odevzdat práci.
+Od {1. ledna|prvního ledna} platí nový zákon.
+Koncert se přesouvá z {10.|desátého} na {17. dubna|sedmnáctého dubna}.
+Dopis je datován {3.2.2001|třetího února dva tisíce jedna|třetího února dva tisíce jeden}.
+Svátek slavíme {28. října|dvacátého osmého října}.
+V pátek {13.|třináctého} se nic nestalo.
+
+# ordinal
+Skončil na {3. místě|třetím místě}.
+Bydlíme ve {2. patře|druhém patře}.
+Je to jeho {1. kniha|první kniha}.
+Tým obsadil {2. místo|druhé místo}.
+Přečti si {5. kapitolu|pátou kapitolu}.
+Dcera chodí do {4. třídy|čtvrté třídy}.
+Oslavili {50. výročí|padesáté výročí} svatby.
+Na {7. řádku|sedmém řádku} je chyba.
+To byla jeho {3. cesta|třetí cesta} do Afriky.
+Nakonec zůstali jen {3.|tři.} Pak odešli i oni.
+
+# time
+Sejdeme se v {9:30|devět třicet}.
+Vlak odjíždí v {7:15|sedm patnáct}.
+Začátek je v {18:00|osmnáct|osmnáct hodin}.
+Obchod otevírá v {8:00|osm|osm hodin}.
+Přijdu ve {14:45|čtrnáct čtyřicet pět}.
+Film začíná ve {20:10|dvacet deset}.
+
+# unit
+Ujeli jsme {120 km|sto dvacet kilometrů}.
+Kup {2 kg|dva kilogramy} brambor.
+Dům stojí {200 m|dvě stě metrů} od řeky.
+Sleva je {20 %|dvacet procent}.
+Balík váží {3 kg|tři kilogramy}.
+Do města je to {15 km|patnáct kilometrů}.
+V nádrži zbylo {5 l|pět litrů} benzínu.
+Auto jelo rychlostí {90 km/h|devadesát kilometrů za hodinu}.
+
+# money
+Chleba stojí {35 Kč|třicet pět korun|pětatřicet korun}.
+Za lístek jsem zaplatil {120 Kč|sto dvacet korun}.
+Mám u sebe jen {2 Kč|dvě koruny}.
+Dal mi {1 Kč|jednu korunu}.
+Cena je {50 €|padesát eur}.
+Telefon stál {300 $|tři sta dolarů}.
+Ušetřil {5 000 Kč|pět tisíc korun}.
+Lístek stojí {2 €|dvě eura}.
+
+# other
+Autobus {č. 7|číslo sedm} nepřijel.
+Zavolej na číslo {112|sto dvanáct|jedna jedna dva}.
+Zápas skončil {3:1|tři jedna|tři jeden|tři ku jedné}.
+Je mu {40|čtyřicet} let.
+Bydlí na {nám.|náměstí} Míru.

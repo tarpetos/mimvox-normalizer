@@ -144,6 +144,9 @@
     ],
     "sek": [
       "duration-second"
+    ],
+    "m": [
+      "length-meter"
     ]
   },
   "words": {
@@ -189,5 +192,30 @@
     "tzn.": "to znaczy",
     "tj.": "to jest",
     "№": "numer"
-  }
+  },
+  "corrections": {
+    "piętdziesi": "pięćdziesi",
+    "dziewiętdziesi": "dziewięćdziesi",
+    "szesdziesi": "sześćdziesi"
+  },
+  "first_table": "%spellout-numbering",
+  "roman_before": [
+    "wiek",
+    "wieku",
+    "wieki",
+    "wieków",
+    "w.",
+    "tysiąclecie",
+    "tysiąclecia",
+    "kwartał",
+    "kwartale",
+    "kwartału",
+    "kategorii",
+    "klasy",
+    "stopnia",
+    "zjazd",
+    "zjazdu",
+    "edycja",
+    "edycji"
+  ]
 }

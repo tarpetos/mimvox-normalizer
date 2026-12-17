@@ -47,7 +47,7 @@ class Language:
         self.phrases = more.get("phrases", {})
         self.words = more.get("words", {})
         self.joins = set(more.get("and", []))
-        self.roman_before = set(more.get("roman_before", []))
+        self.roman_before = {word.lower() for word in more.get("roman_before", [])}
         self.equal = {re.compile(a): b for a, b in more.get("same", {}).items()}
         self.minus = more.get("minus", "−")
         # "3. května": a full stop after the digits marks an ordinal.
@@ -57,8 +57,11 @@ class Language:
         self.scales = cldr["scales"]
         self.months, self.date, self.decimal = cldr["months"], cldr["date"], cldr["decimal"]
         self.tables = {name: self._about(name) for name in self.rules if re.match(r"%spellout-(card|ord)inal", name)}
+        # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.
+        if (years := more.get("year_table")) in self.rules:
+            self.tables[years] = (False, "", "", False)
         self.prefix = "%%prefixconjoined" if "%%prefixconjoined" in self.rules else ""
-        self.first = next(iter(self.tables))
+        self.first = more.get("first_table", next(iter(self.tables)))
         self.units = cldr["units"] | {name: self._unit(unit) for name, unit in more.get("units", {}).items()}
         self.short: dict[str, list[str]] = {}
         for name, unit in self.units.items():
@@ -228,6 +231,8 @@ class Language:
                 said += "."
             if unit:
                 own = self.units[unit]["gender"]
+                # Czech and Polish CLDR call a masculine thing "inanimate".
+                own = "masculine" if own == "inanimate" else own
                 if living or (gender not in {"", own} and not (ordinal and gender == "plural")):
                     continue
                 count = self.plural(number, decimals)

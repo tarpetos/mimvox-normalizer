@@ -68,6 +68,9 @@
     ],
     "Sek": [
       "duration-second"
+    ],
+    "m": [
+      "length-meter"
     ]
   },
   "phrases": {
@@ -81,5 +84,21 @@
     "u.a.": "unter anderem",
     "Nr.": "Nummer",
     "№": "Nummer"
-  }
+  },
+  "same": {
+    "\\bein(hundert|tausend)": "\\1"
+  },
+  "year_table": "%spellout-numbering-year",
+  "first_table": "%spellout-numbering",
+  "roman_before": [
+    "Jahrhundert",
+    "Jahrhunderts",
+    "Jh.",
+    "Jahrtausend",
+    "Jahrtausends",
+    "Quartal",
+    "Klasse",
+    "Stufe",
+    "Kategorie"
+  ]
 }

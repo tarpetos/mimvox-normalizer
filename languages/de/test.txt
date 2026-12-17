@@ -1,0 +1,95 @@
+# count
+Auf dem Tisch lagen {5|fünf} Äpfel.
+Für das Spiel fehlen {3|drei} Spieler.
+Er sprach mit {4|vier} Freunden.
+Wir haben {12|zwölf} Familien geholfen.
+Ohne {2|zwei} Spieler verlor die Mannschaft.
+Im Saal saßen {150|hundertfünfzig} Menschen.
+Ich habe {1|eine} Schwester.
+Er hat {1|einen} Bruder.
+Mit {1|einem} Freund ging er ins Kino.
+Das Buch hat {320|dreihundertzwanzig} Seiten.
+Die Firma beschäftigt {1200|tausendzweihundert} Mitarbeiter.
+Die Wohnung hat {3|drei} Zimmer.
+Sie wartete {1|eine} Stunde.
+Nach {2|zwei} Tagen kam er zurück.
+In {1|einem} Jahr ist alles vorbei.
+Es kamen {21|einundzwanzig} Gäste.
+Etwa {100|hundert} Leute standen vor dem Gebäude.
+Er hat {2|zwei} Kinder.
+Die Stadt hat {50.000|fünfzigtausend} Einwohner.
+In der Bibliothek stehen über {10 000|zehntausend} Bücher.
+Mehr als {1.000.000|eine Million} Menschen sahen zu.
+
+# range
+Ich komme in {2|zwei}-{3|drei} Tagen zurück.
+Die Temperatur liegt zwischen {18|achtzehn} und {25|fünfundzwanzig} Grad.
+Der Laden ist von {9|neun} bis {17|siebzehn} Uhr geöffnet.
+Die Fahrt dauert {3|drei} bis {4|vier} Stunden.
+Zum Kurs kamen {10|zehn}-{15|fünfzehn} Leute.
+
+# year
+Im Jahr {2014|zweitausendvierzehn} zogen sie um.
+Er wurde {1985|neunzehnhundertfünfundachtzig} geboren.
+Seit {2020|zweitausendzwanzig} arbeitet sie von zu Hause.
+Bis {2030|zweitausenddreißig} will die Stadt eine U-Bahn bauen.
+Der Krieg endete {1945|neunzehnhundertfünfundvierzig}.
+Die Firma wurde {1991|neunzehnhunderteinundneunzig} gegründet.
+In den {90er|neunziger} Jahren reiste man viel.
+Im {20. Jahrhundert|zwanzigsten Jahrhundert} änderte sich alles.
+Die Burg wurde im {14. Jh.|vierzehnten Jahrhundert} gebaut.
+Zwischen {2010|zweitausendzehn} und {2015|zweitausendfünfzehn} stiegen die Preise.
+
+# date
+Er wurde am {5. Mai|fünften Mai} {1990|neunzehnhundertneunzig} geboren.
+Das Treffen ist am {12. März|zwölften März}.
+Heute ist der {1. September|erste September}.
+Der Laden ist am {24. Dezember|vierundzwanzigsten Dezember} geschlossen.
+Bis zum {15. Juni|fünfzehnten Juni} muss die Arbeit fertig sein.
+Ab dem {1. Januar|ersten Januar} gilt ein neues Gesetz.
+Das Konzert wurde vom {10.|zehnten} auf den {17. April|siebzehnten April} verschoben.
+Der Brief ist vom {3.2.2001|dritten Februar zweitausendeins}.
+Wir feiern am {3. Oktober|dritten Oktober}.
+
+# ordinal
+Er landete auf dem {3. Platz|dritten Platz}.
+Wir wohnen im {2. Stock|zweiten Stock}.
+Das ist sein {1. Buch|erstes Buch}.
+Die Mannschaft belegte den {2. Platz|zweiten Platz}.
+Lies das {5. Kapitel|fünfte Kapitel}.
+Meine Tochter geht in die {4. Klasse|vierte Klasse}.
+Sie feierten den {50. Geburtstag|fünfzigsten Geburtstag}.
+In der {7. Zeile|siebten Zeile} ist ein Fehler.
+Das war seine {3. Reise|dritte Reise} nach Afrika.
+Am Ende blieben nur {3.|drei.} Dann gingen auch sie.
+
+# time
+Wir treffen uns um {9 Uhr|neun Uhr}.
+Der Zug fährt um {7:15|sieben Uhr fünfzehn|sieben fünfzehn} ab.
+Der Film beginnt um {20:10|zwanzig Uhr zehn|zwanzig zehn}.
+Der Laden öffnet um {8:00|acht|acht Uhr}.
+Ich komme um {14:45|vierzehn Uhr fünfundvierzig|vierzehn fünfundvierzig}.
+
+# unit
+Wir sind {120 km|hundertzwanzig Kilometer} gefahren.
+Kauf {2 kg|zwei Kilogramm} Kartoffeln.
+Das Haus steht {200 m|zweihundert Meter} vom Fluss entfernt.
+Der Rabatt beträgt {20 %|zwanzig Prozent}.
+Das Paket wiegt {3 kg|drei Kilogramm}.
+Bis zur Stadt sind es {15 km|fünfzehn Kilometer}.
+Im Tank sind noch {5 l|fünf Liter} Benzin.
+Das Auto fuhr {90 km/h|neunzig Kilometer pro Stunde}.
+
+# money
+Das Brot kostet {3 €|drei Euro}.
+Für die Karte habe ich {120 €|hundertzwanzig Euro} bezahlt.
+Das Handy kostete {300 $|dreihundert Dollar}.
+Er hat {5.000 €|fünftausend Euro} gespart.
+Das kostet {1 €|einen Euro|ein Euro}.
+Der Rest sind {50 ct|fünfzig Cent}.
+
+# other
+Der Bus {Nr. 7|Nummer sieben} kam nicht.
+Ruf die Nummer {112|hundertzwölf|eins eins zwei} an.
+Das Spiel endete {3:1|drei zu eins|drei eins}.
+Er ist {40|vierzig} Jahre alt.

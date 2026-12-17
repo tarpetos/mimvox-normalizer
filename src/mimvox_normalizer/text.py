@@ -71,7 +71,9 @@ class Finder:
         text = re.sub(r"[   ]", " ", text)
         for short, long in self.language.phrases.items():
             text = re.sub(
-                re.escape(short) + (r"\s?" if not short[-1].isalnum() and short[-1] != "." else ""),
+                (r"(?<!\w)" if short[0].isalnum() else "")
+                + re.escape(short)
+                + (r"\s?" if not short[-1].isalnum() and short[-1] != "." else ""),
                 long + (" " if short == "№" else ""),
                 text,
             )
@@ -162,7 +164,8 @@ class Finder:
         for m in ROMAN.finditer(text):
             number = from_roman(m["digits"])
             unit, end, stop = self._unit_at(text, m.end())
-            noun = re.match(rf"{SPACE}({LETTER}+)", text[m.end() :])
+            dot = int(bool(self.language.mark) and re.match(rf"\.{SPACE}{LETTER}", text[m.end() :]) is not None)
+            noun = re.match(rf"{SPACE}({LETTER}+)", text[m.end() + dot :])
             if unit and any(
                 len(short) > 1
                 for short in self.language.units[unit]["short"]
@@ -172,7 +175,7 @@ class Finder:
             elif (noun and noun[1].lower() in self.language.roman_before) or (
                 len(m["digits"]) > 1 and re.search(LETTER + r"{3,} $", text[: m.start()])
             ):
-                out.append(Found(m.start(), m.end(), (number, "", "", "o")))
+                out.append(Found(m.start(), m.end() + dot, (number, "", "", "o")))
         return out
 
 
