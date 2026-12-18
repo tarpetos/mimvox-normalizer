@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from . import rules
 from .rules import Found, ahead
+from .written import chapter
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -319,6 +320,8 @@ class Rules(rules.Rules):
             flags=re.ASCII,
         )
         text = re.sub(rf"(?<!\d)((?:19|20)\d\d)/(\d\d)(?= ?(?:{self.seasons}))", r"\1-\2", text)
+        # "第III章", but the "제" of "경제I면" is a part of a word.
+        text = re.sub(r"(第 ?|(?<![가-힣])제 ?)([IVX]+)(?![A-Za-z\d])", lambda m: m[1] + chapter(m[2]), text)
         return re.sub(r"￥(?=\d)", "¥", text)
 
     def digits(self, digits: str) -> str:

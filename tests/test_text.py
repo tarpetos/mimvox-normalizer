@@ -125,6 +125,10 @@ def test_numbers_of_asian_languages(code, text, said):
         ("hi", "केस १९/२००८, टी20, 12 जनवरी,2016", "केस उन्नीस बटा दो हज़ार आठ, टी ट्वेंटी, बारह जनवरी, दो हज़ार सोलह"),
         ("hi", "40,64,81,493", "चालीस करोड़ चौंसठ लाख इक्यासी हज़ार चार सौ तिरानबे"),
         ("hi", "@Moh38157375 ने", "@Moh38157375 ने"),
+        ("zh", "第III章，第V36号，第XX章，路易XIV", "第三章，第V36号，第XX章，路易XIV"),
+        ("ja", "第II部、FINAL FANTASY XV", "第二部、FINAL FANTASY XV"),
+        ("ko", "제III장, 경제I면, 디아블로IV", "제삼장, 경제I면, 디아블로IV"),
+        ("hi", "अध्याय III, कक्षा I से V", "अध्याय तीन, कक्षा एक से पाँच"),
         ("hi", "100 करोड़, शाम 5.20 बजे हुआ", "सौ करोड़, शाम पाँच बजकर बीस मिनट पर हुआ"),
         ("zh", "ICP备15000193号-2，1号-3号", "ICP备一五零零零一九三号杠二，一号到三号"),
         (
@@ -140,6 +144,13 @@ def test_numbers_of_asian_languages(code, text, said):
 )
 def test_numbers_found_in_real_asian_text(code, text, said):
     assert Reader(Language(code)).read(text) == said
+
+
+@pytest.mark.parametrize("code", ["cs", "de", "en", "fr", "hi", "id", "ja", "uk"])
+@pytest.mark.parametrize("number", ["9" * 5000, "1" + ".234" * 1500, "1" + ",234" * 1500, "1" + " 234" * 1500])
+def test_a_giant_number_does_not_stop_the_reader(code, number):
+    said = Reader(Language(code)).read(f"5 {number} % – {number}/7, 8.")
+    assert not said.endswith("8.")
 
 
 def test_hour_with_a_zero_is_a_number(uk):

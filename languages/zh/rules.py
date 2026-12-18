@@ -123,12 +123,11 @@ class Rules(east_asian.Rules):
         text = re.sub(r"第[(（]?(\d+)/(\d+)[)）]?([页頁])", r"第\1\3，共\2\3", text)
         text = re.sub(r"(?<=\d)\+(?=[位例家人个個名种種款件台项項篇])", "多", text)
         # "280元/人", "100公里/小时"
-        text = re.sub(
+        return re.sub(
             r"(\d ?[a-zA-Z$%²³一-鿿]{0,3})(?<![\d月日年])/(?=[人天日月年次件吨噸斤个個只張张米盎小公平千克份晚位台])",
             r"\1每",
             text,
         )
-        return re.sub(r"(?<=第)[IVX]+(?![A-Za-z])", lambda m: ROMANS.get(m[0], m[0]), text)
 
     def fixed(self, text: str) -> list[Found]:
         out = super().fixed(text)
@@ -230,7 +229,3 @@ class Rules(east_asian.Rules):
 
     def fraction(self, a: int, b: int) -> str:
         return f"{self.count(b, '', '', '')}分之{self.count(a, '', '', '')}"
-
-
-ROMANS = {"I": "一", "II": "二", "III": "三", "IV": "四", "V": "五", "VI": "六"}
-ROMANS |= {"VII": "七", "VIII": "八", "IX": "九", "X": "十", "XI": "十一", "XII": "十二"}

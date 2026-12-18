@@ -4,6 +4,7 @@ import re
 
 from mimvox_normalizer import rules
 from mimvox_normalizer.rules import Found, ahead
+from mimvox_normalizer.written import chapter
 
 # The first ordinals have words of their own; the ending tells which form it is.
 FIRST = {
@@ -94,12 +95,20 @@ OVER = re.compile(r"(?<![\w/.,-])(\d{1,6}) ?/ ?(\d{1,4})(?![A-Za-z\d_/]|[.,-]\d)
 LONG = re.compile(r"(?<![A-Za-z\d+/_=-])(?<!\d\.)\d{8,}(?![A-Za-z\d/_]|\.\d)")
 
 
+# "अध्याय III", "कक्षा I से V"
+CHAPTER = re.compile(
+    r"(?<![\w\u0900-\u097f])(?:अध्याय|भाग|खंड|खण्ड|अनुच्छेद|अनुसूची|पुस्तक|सर्ग|अंक|कक्षा|चरण|श्रेणी|टाइप)(?: ?[:-])? ?"
+    r"[IVX]+(?:(?: (?:से|और|एवं|व|या) | ?[,–-] ?)[IVX]+)*(?![A-Za-z\d])"
+)
+
+
 DIGITS = {0x966 + digit: str(digit) for digit in range(10)}
 
 
 class Rules(rules.Rules):
     def prepare(self, text: str) -> str:
         text = text.translate(DIGITS)
+        text = CHAPTER.sub(lambda m: re.sub(r"[IVX]+", lambda n: chapter(n[0]), m[0]), text)
         text = re.sub(
             rf"(?<!\w)({MONTH})[ ,.]{{1,2}}(\d\d?)(?:st|nd|rd|th)?,? ?([12]\d{{3}})(?!\d)",
             lambda m: f"{m[2]} {MONTHS[m[1][:3].lower()]} {m[3]}",

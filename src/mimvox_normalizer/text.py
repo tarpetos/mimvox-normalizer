@@ -20,6 +20,8 @@ LINK = re.compile(r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uff
 FRACTIONS = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4"}
 # The training sentences are not longer than this, and the time grows with the square of the length.
 LONGEST = 320
+# Nobody says these, and Python refuses to read more than 4,300 digits.
+GIANT = re.compile(r"\d{1000,}|\d{1,3}(?:[., \u00a0\u202f]\d{3}){300,}")
 SCORE = re.compile(r"(?<![\d:.,])\d{1,3}:\d(?![\d:])")
 
 
@@ -179,6 +181,7 @@ class Finder:
         if self.rules.alone:
             links = [m.span() for m in LINK.finditer(text)]
             return [p for p in self.rules.fixed(text) if not any(a <= p.start < b for a, b in links)]
+        text = GIANT.sub(lambda m: "\0" * len(m[0]), text)
         found = [*self._numbers(text), *self._romans(text)]
         for side in (self.before, self.after):
             for m in side.finditer(text):
