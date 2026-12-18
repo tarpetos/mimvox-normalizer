@@ -1,16 +1,14 @@
 """Text with digits -> text in words. Code reads the numbers, tables give the options, the model picks."""
 
 import re
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, Protocol
 
-import torch
+import numpy as np
 
-from .corpus import SIGNS, from_roman, glued, roman
+from .written import SIGNS, from_roman, glued, roman
 
 if TYPE_CHECKING:
     from .language import Key, Language
-    from .model import Normalizer
     from .pack import Letters
 
 LETTER = r"[^\W\d_]"
@@ -340,17 +338,32 @@ class Finder:
         return language.say(language.first, number)
 
 
-@dataclass
-class Picked:
+class Model(Protocol):
+    """What a reader needs from the model, with PyTorch or without."""
+
+    def read_options(self, letters: np.ndarray) -> np.ndarray: ...
+
+    def read_places(self, letters: np.ndarray, spans: np.ndarray) -> np.ndarray: ...
+
+
+class Picked(NamedTuple):
     options: list[str]
-    vectors: torch.Tensor
+    vectors: np.ndarray
+
+
+class Piece(NamedTuple):
+    """A part of the text as it is said. `written` is what stood there, "" for text that stays as it was."""
+
+    said: str
+    written: str = ""
+    # Every option of the model and its share, the best one first.
+    options: tuple[tuple[str, float], ...] = ()
 
 
 class Reader:
-    def __init__(self, language: Language, model: Normalizer, letters: Letters) -> None:
+    def __init__(self, language: Language, model: Model, letters: Letters) -> None:
         self.language, self.model, self.letters = language, model, letters
         self.finder = Finder(language)
-        self.device = next(model.parameters()).device
         self.known: dict[Key, Picked | None] = {}
 
     def _options(self, key: Key) -> Picked | None:
@@ -358,33 +371,41 @@ class Reader:
             options = self.language.choices(key)
             self.known[key] = None
             if options:
-                letters = torch.zeros(len(options), max(5, *map(len, options)), dtype=torch.long)
+                letters = np.zeros((len(options), max(5, *map(len, options))), np.int64)
                 for i, option in enumerate(options):
-                    letters[i, : len(option)] = torch.from_numpy(self.letters.encode(option).astype("int64"))
-                self.known[key] = Picked(options, self.model.option(letters.to(self.device)))
+                    letters[i, : len(option)] = self.letters.encode(option)
+                self.known[key] = Picked(options, self.model.read_options(letters))
         return self.known[key]
 
-    @torch.inference_mode()
-    def _pick(self, text: str, places: list[tuple[int, int, Key]]) -> list[str | None]:
-        letters = torch.from_numpy(self.letters.encode(text).astype("int64"))[None]
-        spans = torch.tensor([(0, start, end - 1) for start, end, _ in places])
-        asked = self.model.places(letters.to(self.device), spans.to(self.device))
+    def _pick(self, text: str, places: list[tuple[int, int, Key]]) -> list[list[tuple[str, float]]]:
+        """The options for each place with their shares, the best one first."""
+        letters = self.letters.encode(text).astype(np.int64)[None]
+        spans = np.array([(0, start, end - 1) for start, end, _ in places])
         out = []
-        for vector, (_, _, key) in zip(asked, places, strict=True):
-            offered = self._options(key)
-            out.append(offered and offered.options[int((offered.vectors @ vector).argmax())])
+        for vector, (_, _, key) in zip(self.model.read_places(letters, spans), places, strict=True):
+            if not (offered := self._options(key)):
+                out.append([])
+                continue
+            scores = offered.vectors @ vector / len(vector) ** 0.5
+            shares = np.exp(scores - scores.max())
+            order = np.argsort(-scores, kind="stable")
+            out.append([(offered.options[i], float(shares[i] / shares.sum())) for i in order])
         return out
 
     def read(self, text: str) -> str:
+        return "".join(piece.said for piece in self.pieces(text))
+
+    def pieces(self, text: str) -> list[Piece]:
         text = self.finder.prepare(text)
         found = self.finder.find(text)
         asked = [(p.start + p.minutes, p.end, p.key) for p in found if p.key]
         picked = iter(self._pick(text, asked) if asked else [])
         out, position = [], 0
         for place in found:
-            out.append(text[position : place.start])
-            position = place.end
-            said = (next(picked) or text[place.start : place.end]) if place.key else place.said
+            out.append(Piece(text[position : place.start]))
+            position, written = place.end, text[place.start : place.end]
+            options = next(picked) if place.key else []
+            said = (options[0][0] if options else written) if place.key else place.said
             if place.minutes and place.key:
                 said = self._minutes(place.key[0], said)
             elif place.space:
@@ -392,11 +413,11 @@ class Reader:
             elif place.stop and re.match(r"\s*$|\s+[^\W\d_a-z]", text[place.end :]) and self._ends(text, place.end):
                 said += "."
             if re.search(r"\d[–-]$", text[: place.start]):
-                out[-1] = out[-1][:-1] + " "
+                out[-1] = Piece(out[-1].said[:-1] + " ")
             if not place.start or re.search(r"[.!?…]\s+$", text[: place.start]):
                 said = said[:1].upper() + said[1:]
-            out.append(said)
-        return "".join([*out, text[position:]])
+            out.append(Piece(said, written, tuple(options)))
+        return [piece for piece in [*out, Piece(text[position:])] if piece.said or piece.written]
 
     @staticmethod
     def _ends(text: str, at: int) -> bool:

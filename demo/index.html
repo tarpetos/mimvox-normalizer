@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normox: numbers into words</title>
+<meta name="description" content="Try Normox, a 2.5 MB model that turns numbers, units, dates and abbreviations into words before speech. It runs in your browser.">
+<link rel="icon" href="icon.svg">
+<style>
+:root {
+  color-scheme: dark;
+  --panel: rgba(22, 34, 52, .55); --line: rgba(156, 210, 255, .16);
+  --text: #eef3f9; --dim: #afbbcb; --faint: #8593a6;
+  --accent: #9cd2ff; --top: #aedaff; --bottom: #5faaf0; --on-accent: #08111b; --bad: #ff7a85;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans", Ubuntu, Roboto, sans-serif;
+  background:
+    radial-gradient(900px 500px at 15% -5%, rgba(79, 163, 245, .18), transparent 60%),
+    radial-gradient(800px 600px at 95% 10%, rgba(64, 160, 170, .12), transparent 60%),
+    linear-gradient(#0b131f, #070c13) fixed;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.bar { border-bottom: 1px solid var(--line); background: rgba(7, 12, 19, .6); }
+.bar .wrap { display: flex; align-items: center; gap: 22px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 700; font-size: 19px; }
+.brand img { width: 36px; height: 36px; }
+.bar a { display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 15px; white-space: nowrap; }
+.bar a:hover { color: var(--text); text-decoration: none; }
+.bar a svg { width: 17px; height: 17px; }
+
+h1 { margin: 52px 0 14px; text-align: center; font-size: clamp(32px, 5.2vw, 54px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.lead { max-width: 660px; margin: 0 auto; text-align: center; font-size: 18px; color: var(--dim); text-wrap: balance; }
+
+#languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 34px 0 22px; }
+#languages button, #examples button { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--dim); }
+#languages button { padding: 8px 16px; font-size: 15px; }
+#languages button:hover, #examples button:hover { border-color: var(--accent); color: var(--text); }
+#languages [aria-pressed="true"], #languages [aria-pressed="true"]:hover {
+  border-color: transparent; color: var(--on-accent); font-weight: 650;
+  background: linear-gradient(var(--top), var(--bottom)) border-box;
+  box-shadow: 0 6px 24px rgba(79, 163, 245, .4), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+.tool { border: 1px solid var(--line); border-radius: 22px; background: var(--panel); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); overflow: hidden; }
+.sheets { display: grid; grid-template-columns: 1fr 1fr; }
+.sheet { display: flex; flex-direction: column; min-width: 0; min-height: 216px; padding: 20px 24px; }
+.sheet + .sheet { border-left: 1px solid var(--line); background: rgba(156, 210, 255, .035); }
+h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--faint); }
+.sheet:focus-within h2 { color: var(--accent); }
+textarea { flex: 1; width: 100%; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; }
+textarea, #said { font: 21px/1.65 system-ui, -apple-system, "Segoe UI", "Noto Sans", Ubuntu, Roboto, sans-serif; }
+#said { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity .15s; }
+#said.old { opacity: .5; }
+#said mark { color: var(--accent); background: rgba(156, 210, 255, .12); border-radius: 7px; padding: 2px 6px; margin: 0 -1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+#said button { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: left; }
+#said button:hover mark { background: rgba(156, 210, 255, .24); }
+#said [aria-pressed="true"] mark, #said [aria-pressed="true"]:hover mark { background: var(--accent); color: var(--on-accent); }
+#state { margin: 12px 0 0; min-height: 1.55em; font-size: 14px; color: var(--faint); font-variant-numeric: tabular-nums; }
+#state.wrong { color: var(--bad); }
+
+#why { min-height: 132px; padding: 18px 24px 22px; border-top: 1px solid var(--line); }
+#why[hidden] { display: block; visibility: hidden; }
+#about { margin: 0 0 12px; color: var(--dim); }
+#about b { color: var(--text); font-weight: 650; }
+#options { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#options li { padding: 5px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--faint); font-size: 15px; overflow-wrap: anywhere; }
+#options .close { border-color: rgba(255, 210, 122, .45); color: #ffd27a; }
+
+#examples { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+#examples button { padding: 7px 15px; font-size: 14px; text-align: left; border-radius: 18px; }
+
+footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size: 14px; }
+@media (max-width: 720px) {
+  .wrap { padding: 0 16px; }
+  h1 { margin-top: 34px; }
+  .lead { font-size: 16.5px; }
+  #languages { margin: 26px 0 18px; }
+  #languages button { padding: 7px 13px; font-size: 14.5px; }
+  .sheets { grid-template-columns: 1fr; }
+  .sheet { min-height: 140px; padding: 16px 18px; }
+  .sheet + .sheet { border-left: 0; border-top: 1px solid var(--line); min-height: 190px; }
+  textarea, #said { font-size: 19px; }
+  #why { padding: 16px 18px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { #said { transition: none; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="wrap">
+    <span class="brand"><img src="icon.svg" alt="">Normox</span>
+    <a href="https://huggingface.co/tarpetos/normox">Models</a>
+    <a href="https://github.com/tarpetos/mimvox-normalizer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>GitHub</a>
+  </div>
+</div>
+
+<main class="wrap">
+  <h1>Numbers into words,<br>in the right form.</h1>
+  <p class="lead">Normox reads the sentence and picks the case and gender that each number needs. It is a 2.5 MB model that runs in your browser, so your text stays here.</p>
+
+  <div id="languages" role="group" aria-label="Language"></div>
+
+  <div class="tool">
+    <div class="sheets">
+      <section class="sheet">
+        <h2><label for="text">Written</label></h2>
+        <textarea id="text" spellcheck="false" maxlength="3000"></textarea>
+      </section>
+      <section class="sheet">
+        <h2>Spoken</h2>
+        <div id="said" aria-live="polite"></div>
+        <p id="state" role="status"></p>
+      </section>
+    </div>
+    <div id="why" hidden>
+      <p id="about"></p>
+      <ul id="options"></ul>
+    </div>
+  </div>
+  <ul id="examples" aria-label="Examples"></ul>
+
+  <footer>Is a form wrong? <a href="https://github.com/tarpetos/mimvox-normalizer/issues">Report it on GitHub</a></footer>
+</main>
+
+<script type="module">
+const LANGUAGES = {
+  cs: ["Čeština", "V roce 2014 ujel 5 km za 3 hodiny.", "Přišel 3. května v 9:30.", "Bez 2 korun to stálo 100 Kč."],
+  de: ["Deutsch", "Am 3. Oktober 1990 waren es 5 °C.", "Im 19. Jahrhundert lebten hier 200 Menschen.", "Mit 21 Jahren zog er in den 3. Stock."],
+  es: ["Español", "Vinieron 200 personas en el siglo XXI.", "La 3ª edición costó 21 €.", "Felipe VI nació en 1968."],
+  fr: ["Français", "Louis XIV est mort le 1er septembre 1715.", "Le train part à 9h30.", "Il a payé 3,50 € pour 21 pages."],
+  it: ["Italiano", "Il 3° treno parte alle 9:30.", "Nel XXI secolo ha percorso 21 km.", "Costa 3,50 €."],
+  pl: ["Polski", "W 2014 roku przejechał 5 km.", "Spotkanie jest 5 maja o 9:30.", "Kupił 2 książki za 22 zł."],
+  pt: ["Português", "A 2ª edição custa R$ 12,50.", "Em 2014, 200 pessoas correram 21 km.", "D. João VI chegou às 9h30."],
+  ru: ["Русский", "В 2014 году он проехал 5 км.", "К 5 мая осталось 22 дня.", "В XIX веке здесь жило около 200 человек."],
+  uk: ["Українська", "У 2014 році він проїхав 5 км.", "Зустріч о 9:30, 5 травня.", "Не вистачає 2 грн, а 21 грн уже є."],
+};
+const $ = (id) => document.getElementById(id);
+const text = $("text"), said = $("said"), state = $("state");
+const worker = new Worker("worker.js", { type: "module" });
+let code = "", asked = 0, waiting;
+
+function ask() {
+  said.classList.add("old");
+  worker.postMessage({ id: ++asked, code, text: text.value });
+}
+
+function choose(next, sample = LANGUAGES[next][1]) {
+  code = next;
+  for (const button of $("languages").children) button.setAttribute("aria-pressed", button.value === code);
+  text.lang = said.lang = $("options").lang = $("examples").lang = code;
+  text.value = sample;
+  $("examples").replaceChildren(...LANGUAGES[code].slice(1).map((example) => {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: example });
+    button.onclick = () => { text.value = example; ask(); };
+    const item = document.createElement("li");
+    item.append(button);
+    return item;
+  }));
+  ask();
+}
+
+function explain(button, written, options) {
+  for (const other of said.querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
+  const [[words, share], ...others] = options;
+  const bold = (content) => Object.assign(document.createElement("b"), { textContent: content });
+  const unsure = share < 0.9 ? `, but the model is only ${Math.round(share * 100)}% sure` : "";
+  $("about").replaceChildren(bold(written), " is ", bold(words), ` here${unsure}. In other sentences it can be:`);
+  $("options").replaceChildren(...others.map(([other, its]) =>
+    Object.assign(document.createElement("li"), { textContent: other, className: its >= 0.1 ? "close" : "" })));
+  $("why").hidden = false;
+}
+
+function show(lines) {
+  let first;
+  said.replaceChildren(...lines.flatMap((pieces, i) => [
+    ...(i ? ["\n"] : []),
+    ...pieces.map(([words, written, options]) => {
+      if (!written) return words;
+      const mark = Object.assign(document.createElement("mark"), { textContent: words.trim(), title: written });
+      const [before, after] = [/^\s*/.exec(words)[0], words.trim() ? /\s*$/.exec(words)[0] : ""];
+      if (options.length < 2) return [before, mark, after];
+      const button = Object.assign(document.createElement("button"), { type: "button" });
+      button.append(mark);
+      button.onclick = () => explain(button, written, options);
+      first ??= button;
+      return [before, button, after];
+    }).flat(),
+  ]));
+  $("why").hidden = !first;
+  first?.click();
+}
+
+worker.onmessage = ({ data }) => {
+  if (data.step) {
+    state.textContent = data.step;
+  } else if (data.id === asked) {
+    said.classList.remove("old");
+    state.className = data.error ? "wrong" : "";
+    if (data.error) {
+      state.textContent = `This did not work: ${data.error}. Reload the page to try again.`;
+    } else {
+      show(data.lines);
+      state.textContent = text.value.trim() ? `Read in ${Math.max(1, Math.round(data.time))} ms` : "Write something to see it in words.";
+    }
+  }
+};
+worker.onerror = () => {
+  state.className = "wrong";
+  state.textContent = "Python could not be loaded. Check the connection and reload the page.";
+};
+
+for (const [value, [name]] of Object.entries(LANGUAGES)) {
+  const button = Object.assign(document.createElement("button"), { type: "button", value, textContent: name, lang: value });
+  button.onclick = () => choose(value);
+  $("languages").append(button);
+}
+text.oninput = () => { clearTimeout(waiting); waiting = setTimeout(ask, 250); };
+const mine = navigator.languages.map((tag) => tag.slice(0, 2)).find((tag) => tag in LANGUAGES);
+choose(mine ?? "de");
+</script>
+</body>
+</html>

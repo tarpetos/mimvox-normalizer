@@ -1,0 +1,52 @@
+name: Demo
+
+# Puts demo/ with the models of the latest release on https://tarpetos.github.io/mimvox-normalizer/. A new release starts
+# this too, because its models have to reach the page.
+on:
+  push:
+    branches: [master]
+    paths: ["demo/**", "languages/**", "src/**", ".github/workflows/pages.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+      - name: Get the models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern "normox-*.safetensors" --dir models
+      - run: python3 demo/build.py models _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  # Its own job: right after the upload, in the same job, GitHub sometimes does not list the artifact yet.
+  deploy:
+    name: Publish the demo
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -12,6 +12,8 @@ from torch import Tensor, nn
 if TYPE_CHECKING:
     from pathlib import Path
 
+    import numpy as np
+
 
 @dataclass(frozen=True)
 class Size:
@@ -111,6 +113,17 @@ class Normalizer(nn.Module):
     def places(self, letters: Tensor, places: Tensor) -> Tensor:
         x = self.sentence(letters)
         return self.place(torch.cat([x[places[:, 0], places[:, 1]], x[places[:, 0], places[:, 2]]], -1))
+
+    @torch.inference_mode()
+    def read_options(self, letters: np.ndarray) -> np.ndarray:
+        return self.option(self._numbers(letters)).float().cpu().numpy()
+
+    @torch.inference_mode()
+    def read_places(self, letters: np.ndarray, spans: np.ndarray) -> np.ndarray:
+        return self.places(self._numbers(letters), self._numbers(spans)).float().cpu().numpy()
+
+    def _numbers(self, numbers: np.ndarray) -> Tensor:
+        return torch.from_numpy(numbers).to(next(self.parameters()).device)
 
     def forward(self, letters: Tensor, places: Tensor, options: Tensor, which: Tensor) -> Tensor:
         """`which` (places, most options): rows of `options`, -1 where a place has fewer. Gives a score for each."""

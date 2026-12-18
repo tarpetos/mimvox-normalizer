@@ -3,6 +3,9 @@
 Makes and trains **Normox**, the small model that turns numbers, units, dates, Roman numerals and abbreviations into
 words, in the form that the sentence needs. [Mimvox](https://github.com/tarpetos/mimvox) needs this before speech.
 
+**[Try it in the browser](https://tarpetos.github.io/mimvox-normalizer/)**: the model runs on the page, so the text stays on
+your computer.
+
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
 | Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
@@ -79,6 +82,19 @@ or leave at any time. The main PC must be reachable on port 8765 from the local 
 | `normalizer speed runs/<name>/normox.safetensors de` | measures speed on the processor |
 | `normalizer shrink runs/<name>/normox.safetensors normox-de.safetensors --bits 8` | writes the model in 8 bits for each weight, 2.5 MB instead of 10 |
 
+## The demo
+
+`demo/` is a page that reads text in the browser: [Pyodide](https://pyodide.org) runs the program, and `light.py` calculates
+the model with NumPy instead of PyTorch. To see a change of it, put the models into a folder as `normox-<code>.safetensors`:
+
+```bash
+gh release download --pattern "normox-*.safetensors" --dir models
+python3 demo/build.py models demo/dist
+python3 -m http.server --directory demo/dist
+```
+
+A change on `master` and every release publish it to GitHub Pages.
+
 ## Add a language
 
 With Dutch, `nl`, as the example:
@@ -87,6 +103,7 @@ With Dutch, `nl`, as the example:
 2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. May stay `{}`.
 3. `languages/nl/test.txt` holds sentences checked by a person who speaks the language.
 4. `prepare` and `train`, as above.
+5. `LANGUAGES` in `demo/index.html` gets its name and three sentences.
 
 ## Questions and problems
 
