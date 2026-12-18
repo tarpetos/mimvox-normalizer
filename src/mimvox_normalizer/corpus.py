@@ -149,6 +149,13 @@ class Miner:
             form for key, form in language.units[YEAR]["forms"].items() if not key.startswith(("one", "other"))
         }
         self.months = {language.fold(month) for month in language.months}
+        short = "|".join(re.escape(s) for s in language.units["duration-year"]["short"] if len(s) < 3)
+        year = rf"(?P<year>(?:1[89]|20)\d\d)(?![\d-])(?P<short> ?(?:{short})(?!\w)\.?)?"
+        self.dates = re.compile(
+            r"(?:(?P<before>[^\W\d_]+) )?(?:(?P<first>\d{1,2})(?: и |[-–]| [-–] ))?(?<![\d.,:/])(?P<day>\d{1,2}) "
+            rf"(?:{'|'.join(language.months)})\b(?: {year})?"
+        )
+        self.seasons = re.compile(rf"\b(?i:{'|'.join(language.year_after) or '(?!)'}) {year}")
         if counts:
             self._learn(counts)
 
@@ -353,6 +360,8 @@ class Miner:
             edits += self._years_after(text, [*taken, *((e.start, e.end) for e in edits)], rng, change=change)
         elif self.language.year_table:
             edits += self._years(text, [*taken, *((e.start, e.end) for e in edits)], rng)
+        if self.language.date_cases:
+            edits += self._dates(text, [*taken, *((e.start, e.end) for e in edits)], rng, change=change)
         if self.language.mark:
             edits = [e for edit in edits if (e := self._before_stop(text, edit))]
         if self.language.bare_ordinals is not True:
@@ -459,6 +468,47 @@ class Miner:
             said = self.language.say(self.language.year_table, number)
             if said and said in self.language.choices((number, "", "", "")):
                 edits.append(Edit(start, end, str(number), [Place(0, 4, (number, "", "", ""), [said])]))
+        return edits
+
+    def _ordinal(self, number: int, gender: str, case: str) -> str:
+        tables = (t for t, about in self.language.tables.items() if about[:3] == (True, gender, case))
+        return next((said for t in tables if (said := self.language.say(t, number))), "")
+
+    def _year_of(self, text: str, found: re.Match[str]) -> list[Edit]:
+        """The year of a date is a genitive: "14 октября 2014 г.", "летом 1986"."""
+        number, (start, end) = int(found["year"]), found.span("year")
+        if not (said := self._ordinal(number, "masculine", "genitive")):
+            return []
+        if found["short"]:
+            end, said = found.end("short"), f"{said} {self.language.date_noun}"
+        key = (number, "", "duration-year" if found["short"] else "", "")
+        return [Edit(start, end, text[start:end], [Place(0, end - start, key, [said])])]
+
+    def _dates(self, text: str, taken: list[tuple[int, int]], rng: random.Random, *, change: bool) -> list[Edit]:
+        """Dates of the writer: the word before them gives the case of the day, the year after a month is a genitive."""
+        edits, cases = [], self.language.date_cases
+        for found in self.dates.finditer(text):
+            if any(a < found.end() and found.start() < b for a, b in taken) or not 1 <= int(found["day"]) <= 31:
+                continue
+            before, rest = (found["before"] or "").lower(), text[found.end() :]
+            case = cases.get(before, cases[""])
+            if before in self.language.date_names:
+                case = "" if re.match(r"\s*(?:[.,!]|$)", rest) else None
+            # "14 октября — день города" and headings may have any case.
+            if case is None or re.match(r"\s*[-–—|:]", rest) or (not before and len(text) < 40):
+                continue
+            for name in ("first", "day"):
+                if not found[name]:
+                    continue
+                number = rng.randint(1, 31) if change and rng.random() < 0.5 else int(found[name])
+                if said := self._ordinal(number, "neuter", case):
+                    place = Place(0, len(str(number)), (number, "", "", ""), [said])
+                    edits.append(Edit(*found.span(name), str(number), [place]))
+            if found["year"]:
+                edits += self._year_of(text, found)
+        for found in self.seasons.finditer(text):
+            if not any(a < found.end() and found.start() < b for a, b in taken):
+                edits += self._year_of(text, found)
         return edits
 
     def _counted_hour(self, unit: str) -> bool:

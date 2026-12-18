@@ -153,3 +153,14 @@ def test_word_before_the_number_tells_its_case():
     said = miner._cased(text, 2, options)
     assert "две тысячи шестому" in said
     assert "две тысячи шестом" not in said
+
+
+def test_dates_of_the_writer_teach_their_case():
+    miner = corpus.Miner(Language("ru"), corpus.Counts(*[Counter() for _ in range(6)], {}))
+    pairs = made(miner, "Договор подписали 25 декабря 2023 г. в Москве.", 5)
+    right = ("двадцать пятого",), ("две тысячи двадцать третьего года",)
+    assert pairs == {("Договор подписали 25 декабря 2023 г. в Москве.", *right)}
+    assert made(miner, "Срок продлён на 14 октября.", 5) == {("Срок продлён на 14 октября.", ("четырнадцатое",))}
+    assert made(miner, "Летом 1986 они уехали.", 5) == {
+        ("Летом 1986 они уехали.", ("тысяча девятьсот восемьдесят шестого",))
+    }

@@ -111,6 +111,14 @@ class Language:
         self.tables = {n: about for n, about in self.tables.items() if about[2] not in more.get("skip_cases", [])}
         # The cases that may follow a word before the number: "к 2006 году" is a dative, "в 2006 году" is not.
         self.case_after = more.get("case_after", {})
+        # Word -> the case of a date after it, "" for any other word: "14 октября" is "четырнадцатого", "на 14 октября"
+        # is "четырнадцатое". None: the sentence decides.
+        self.date_cases = more.get("date_cases", {})
+        # "Сегодня 14 октября." names the day.
+        self.date_names = set(more.get("date_names", []))
+        self.date_noun = more.get("date_noun", "")
+        # Words whose year is a genitive as well: "летом 1986".
+        self.year_after = more.get("year_after", [])
         # Words that tell the gender of the noun after them: "las", "los".
         self.articles = more.get("articles", {})
         # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.
