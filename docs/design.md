@@ -124,3 +124,37 @@ The numbers of the last four say less than they seem to: only 20 % (French) to 6
 real sentences leave a choice, against 97 % in Russian. The test sentences were written for this project, the same ones
 guided the corrections, and people who speak these languages have not yet checked them. Known weak points: "iPhone 6s"
 is read as seconds, and "Завтра будет 31 августа" gets a genitive.
+
+## Results for English, Turkish and Indonesian
+
+These three leave little to choose, so most of the work is in the rules.
+
+English has two questions for the model. "1995" is "nineteen ninety-five" as a year and "one thousand nine hundred
+ninety-five" as a count, and a unit before a noun stays singular: "a five kilometer run". The program says dates ("May 5"
+is "May fifth"), decades, money and ranges of years.
+
+Turkish puts the ending of a number after an apostrophe, and the program gives it the sounds of the last word: "1990'da"
+is "bin dokuz yüz doksanda", "5 km'de" is "beş kilometrede". The model decides one thing only: whether "5." is "beşinci" or
+the end of a sentence. Few writers end a sentence with a number in words, so the pair builder joins such a sentence with the
+next one.
+
+Indonesian has one way to say each number. In 10,170 places of real text none had a choice, so there is no model.
+
+Both models were trained from zero on the same three cards, English in 6 passes and 4 minutes, Turkish in 10 passes and
+1.5 minutes.
+
+| | Test sentences | Real sentences | One sentence, 1 / 4 threads |
+| --- | --- | --- | --- |
+| English, 8 bits | 124 of 124 | 99.2 % | 5.8 / 3.4 ms |
+| Turkish, 8 bits | 136 of 136 | 98.1 % | 5.7 / 3.3 ms |
+| Indonesian, no model | 116 of 116 | | |
+
+Only 25 % of the places in the English real sentences leave a choice, and 5 % in the Turkish ones. The test sentences were
+written for this project, the same ones guided the corrections, and people who speak these languages have not yet checked
+them.
+
+## Long texts
+
+The time for a text grows with the square of its length, and the training sentences have at most 320 letters. So the
+reader gives the model a long text in parts of whole sentences. 10,000 letters take 1.5 seconds on one thread of the
+processor, 12 before this.

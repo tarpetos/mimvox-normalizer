@@ -1121,5 +1121,13 @@
     "entre",
     "año"
   ],
-  "keeps_hyphen": true
+  "keeps_hyphen": true,
+  "fractions": {
+    "1/2": "un medio",
+    "1/3": "un tercio",
+    "2/3": "dos tercios",
+    "1/4": "un cuarto",
+    "3/4": "tres cuartos",
+    "more": " y medio"
+  }
 }

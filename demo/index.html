@@ -136,14 +136,19 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
 const LANGUAGES = {
   cs: ["Čeština", "V roce 2014 ujel 5 km za 3 hodiny.", "Přišel 3. května v 9:30.", "Bez 2 korun to stálo 100 Kč."],
   de: ["Deutsch", "Am 3. Oktober 1990 waren es 5 °C.", "Im 19. Jahrhundert lebten hier 200 Menschen.", "Mit 21 Jahren zog er in den 3. Stock."],
+  en: ["English", "Henry VIII was king from 1509 to 1547.", "The 5 km run costs $2.50.", "In 1995, 1995 people lived here."],
   es: ["Español", "Vinieron 200 personas en el siglo XXI.", "La 3ª edición costó 21 €.", "Felipe VI nació en 1968."],
   fr: ["Français", "Louis XIV est mort le 1er septembre 1715.", "Le train part à 9h30.", "Il a payé 3,50 € pour 21 pages."],
+  id: ["Indonesia", "Rapat pukul 08.00-17.00 di lantai 3.", "Harga 5 kg beras Rp75.000.", "Ia anak ke-2 dari 3 bersaudara."],
   it: ["Italiano", "Il 3° treno parte alle 9:30.", "Nel XXI secolo ha percorso 21 km.", "Costa 3,50 €."],
   pl: ["Polski", "W 2014 roku przejechał 5 km.", "Spotkanie jest 5 maja o 9:30.", "Kupił 2 książki za 22 zł."],
   pt: ["Português", "A 2ª edição custa R$ 12,50.", "Em 2014, 200 pessoas correram 21 km.", "D. João VI chegou às 9h30."],
   ru: ["Русский", "В 2014 году он проехал 5 км.", "К 5 мая осталось 22 дня.", "В XIX веке здесь жило около 200 человек."],
+  tr: ["Türkçe", "Saat 5'te 3. kata çıktı.", "1990'da 5 km koştu.", "Bugün hava 25 °C."],
   uk: ["Українська", "У 2014 році він проїхав 5 км.", "Зустріч о 9:30, 5 травня.", "Не вистачає 2 грн, а 21 грн уже є."],
 };
+// A language is listed as soon as its model is in a release.
+const shipped = await (await fetch("languages.json")).json();
 const $ = (id) => document.getElementById(id);
 const text = $("text"), said = $("said"), state = $("state");
 const worker = new Worker("worker.js", { type: "module" });
@@ -151,7 +156,7 @@ let code = "", asked = 0, waiting;
 
 function ask() {
   said.classList.add("old");
-  worker.postMessage({ id: ++asked, code, text: text.value });
+  worker.postMessage({ id: ++asked, code, text: text.value, needsModel: shipped[code] });
 }
 
 function choose(next, sample = LANGUAGES[next][1]) {
@@ -169,12 +174,12 @@ function choose(next, sample = LANGUAGES[next][1]) {
   ask();
 }
 
-function explain(button, written, options) {
+function explain(button, words, written, options) {
   for (const other of said.querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
-  const [[words, share], ...others] = options;
+  const [[, share], ...others] = options;
   const bold = (content) => Object.assign(document.createElement("b"), { textContent: content });
   const unsure = share < 0.9 ? `, but the model is only ${Math.round(share * 100)}% sure` : "";
-  $("about").replaceChildren(bold(written), " is ", bold(words), ` here${unsure}. In other sentences it can be:`);
+  $("about").replaceChildren(bold(written.replace(/^:/, "")), " is ", bold(words.trim()), ` here${unsure}. In other sentences it can be:`);
   $("options").replaceChildren(...others.map(([other, its]) =>
     Object.assign(document.createElement("li"), { textContent: other, className: its >= 0.1 ? "close" : "" })));
   $("why").hidden = false;
@@ -191,13 +196,16 @@ function show(lines) {
       if (options.length < 2) return [before, mark, after];
       const button = Object.assign(document.createElement("button"), { type: "button" });
       button.append(mark);
-      button.onclick = () => explain(button, written, options);
+      button.onclick = () => explain(button, words, written, options);
       first ??= button;
       return [before, button, after];
     }).flat(),
   ]));
-  $("why").hidden = !first;
-  first?.click();
+  if (first) return first.click();
+  const marks = said.querySelectorAll("mark").length;
+  $("options").replaceChildren();
+  $("about").textContent = marks ? "Every number here has only one form." : "There are no numbers here.";
+  $("why").hidden = !text.value.trim();
 }
 
 worker.onmessage = ({ data }) => {
@@ -219,13 +227,13 @@ worker.onerror = () => {
   state.textContent = "Python could not be loaded. Check the connection and reload the page.";
 };
 
-for (const [value, [name]] of Object.entries(LANGUAGES)) {
+for (const [value, [name]] of Object.entries(LANGUAGES).filter(([value]) => value in shipped)) {
   const button = Object.assign(document.createElement("button"), { type: "button", value, textContent: name, lang: value });
   button.onclick = () => choose(value);
   $("languages").append(button);
 }
 text.oninput = () => { clearTimeout(waiting); waiting = setTimeout(ask, 250); };
-const mine = navigator.languages.map((tag) => tag.slice(0, 2)).find((tag) => tag in LANGUAGES);
+const mine = navigator.languages.map((tag) => tag.slice(0, 2)).find((tag) => tag in LANGUAGES && tag in shipped);
 choose(mine ?? "de");
 </script>
 </body>

@@ -1,4 +1,5 @@
 {
+  "joins_words": true,
   "groups": ".",
   "minus": "meno",
   "and": [
@@ -1084,5 +1085,13 @@
     "dell'anno"
   ],
   "keeps_hyphen": true,
-  "not_second": "Il"
+  "not_second": "Il",
+  "fractions": {
+    "1/2": "un mezzo",
+    "1/3": "un terzo",
+    "2/3": "due terzi",
+    "1/4": "un quarto",
+    "3/4": "tre quarti",
+    "more": " e mezzo"
+  }
 }

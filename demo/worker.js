@@ -13,8 +13,9 @@ from mimvox_normalizer.text import Reader
 readers = {}
 
 def add(code):
-    model = Normox.load(Path(f"/normox/{code}.safetensors"))
-    readers[code] = Reader(Language(code), model, model.letters)
+    path = Path(f"/normox/{code}.safetensors")
+    model = Normox.load(path) if path.exists() else None
+    readers[code] = Reader(Language(code), model, model and model.letters)
 
 def say(code, text):
     lines = []
@@ -44,23 +45,33 @@ async function start() {
 const ready = start();
 const added = new Map();
 
-function add(python, code) {
-  if (!added.has(code)) {
+async function load(python, code, needsModel) {
+  if (needsModel) {
     tell("Loading the model, 2.5 MB…");
-    const adding = bytes(`models/${code}.safetensors`).then((model) => {
-      python.FS.writeFile(`/normox/${code}.safetensors`, model);
-      python.globals.get("add")(code);
-    });
+    python.FS.writeFile(`/normox/${code}.safetensors`, await bytes(`models/${code}.safetensors`));
+  }
+  python.globals.get("add")(code);
+}
+
+function add(python, code, needsModel) {
+  if (!added.has(code)) {
+    const adding = load(python, code, needsModel);
     adding.catch(() => added.delete(code));
     added.set(code, adding);
   }
   return added.get(code);
 }
 
-onmessage = async ({ data: { id, code, text } }) => {
+let latest = 0;
+
+onmessage = async ({ data: { id, code, text, needsModel } }) => {
+  latest = id;
   try {
     const python = await ready;
-    await add(python, code);
+    await add(python, code, needsModel);
+    // Requests that came in meanwhile get their turn first, and only the last one is read.
+    await new Promise((resolve) => setTimeout(resolve));
+    if (id !== latest) return;
     const from = performance.now();
     const lines = JSON.parse(python.globals.get("say")(code, text));
     postMessage({ id, lines, time: performance.now() - from });

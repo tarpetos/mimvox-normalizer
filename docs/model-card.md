@@ -3,17 +3,21 @@ license: mit
 language:
   - cs
   - de
+  - en
   - es
   - fr
+  - id
   - it
   - pl
   - pt
   - ru
+  - tr
   - uk
 tags:
   - text-normalization
   - text-to-speech
 datasets:
+  - HuggingFaceFW/fineweb
   - HuggingFaceFW/fineweb-2
 ---
 
@@ -21,18 +25,21 @@ datasets:
 
 A small model that helps to turn numbers, units, dates, Roman numerals and abbreviations into words before speech
 synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters, 2.5 MB, in a
-folder named by its code.
+folder named by its code. Indonesian has one way to say each number, so it needs the program and the tables only.
 
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
 | Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
+| English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
 | German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
+| Indonesian | `id` | Rapat pukul 08.00-17.00 di lantai 3. | Rapat pukul delapan sampai tujuh belas di lantai tiga. |
 | Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
 | Polish | `pl` | W 2014 roku przejechał 5 km. | W dwa tysiące czternastym roku przejechał pięć kilometrów. |
 | Portuguese | `pt` | A 2ª edição custa R$ 12,50. | A segunda edição custa doze reais e cinquenta centavos. |
 | Russian | `ru` | В 2014 году он проехал 5 км. | В две тысячи четырнадцатом году он проехал пять километров. |
 | Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
+| Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
 
 Normox does not write text. A program finds the places and reads the numbers, tables give every way to say them, and
@@ -54,14 +61,15 @@ uvx --from huggingface_hub hf download tarpetos/normox de/normox.safetensors --l
 uv run --no-sync normalizer say de/normox.safetensors de "Am 3. Oktober waren es 5 km."
 ```
 
-For another language, put its code in place of `de`.
+For another language, put its code in place of `de`. Indonesian has no file to download: `normalizer say - id "Lantai 3"`.
 
 Take the model and the program of the same version: each commit here is named after a
 [release](https://github.com/tarpetos/mimvox-normalizer/releases) there.
 
 ## Training
 
-Trained from zero on text of each language from [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0).
+Trained from zero on text of each language from [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2),
+and from [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) for English (both ODC-By 1.0).
 Where a writer used words, the training text has digits, and the writer's words are the right answer. The
 [design notes](https://github.com/tarpetos/mimvox-normalizer/blob/master/docs/design.md) have the details and results.
 

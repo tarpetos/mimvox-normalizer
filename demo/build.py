@@ -1,5 +1,6 @@
 """Puts the demo together: the page, the program, the tables and the models. Run: python demo/build.py <models> <to>."""
 
+import json
 import shutil
 import sys
 import zipfile
@@ -7,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 PROGRAM = HERE.parent / "src" / "mimvox_normalizer"
-MODULES = ("__init__", "language", "light", "pack", "tables", "text", "written")
+MODULES = ("__init__", "language", "light", "pack", "suffixes", "tables", "text", "written")
 
 
 def build(models: Path, target: Path) -> None:
@@ -18,11 +19,18 @@ def build(models: Path, target: Path) -> None:
     with zipfile.ZipFile(target / "program.zip", "w", zipfile.ZIP_DEFLATED) as program:
         for module in MODULES:
             program.write(PROGRAM / f"{module}.py", f"mimvox_normalizer/{module}.py")
-        for model in sorted(models.glob("normox-*.safetensors")):
-            code = model.stem.removeprefix("normox-")
-            shutil.copy(model, target / "models" / f"{code}.safetensors")
+        codes = {}
+        for folder in sorted((HERE.parent / "languages").iterdir()):
+            needs_model = json.loads((folder / "additions.json").read_text("utf-8")).get("needs_model", True)
+            model = models / f"normox-{folder.name}.safetensors"
+            if needs_model and not model.exists():
+                continue
+            codes[folder.name] = needs_model
+            if needs_model:
+                shutil.copy(model, target / "models" / f"{folder.name}.safetensors")
             for table in ("cldr.json", "additions.json"):
-                program.write(HERE.parent / "languages" / code / table, f"languages/{code}/{table}")
+                program.write(folder / table, f"languages/{folder.name}/{table}")
+    (target / "languages.json").write_text(json.dumps(codes))
 
 
 if __name__ == "__main__":

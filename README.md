@@ -9,13 +9,16 @@ your computer.
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
 | Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
+| English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
 | German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
+| Indonesian | `id` | Rapat pukul 08.00-17.00 di lantai 3. | Rapat pukul delapan sampai tujuh belas di lantai tiga. |
 | Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
 | Polish | `pl` | W 2014 roku przejechał 5 km. | W dwa tysiące czternastym roku przejechał pięć kilometrów. |
 | Portuguese | `pt` | A 2ª edição custa R$ 12,50. | A segunda edição custa doze reais e cinquenta centavos. |
 | Russian | `ru` | В 2014 году он проехал 5 км. | В две тысячи четырнадцатом году он проехал пять километров. |
 | Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
+| Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
 
 Each language is data and a model of its own, so more can be [added](#add-a-language).
@@ -24,7 +27,8 @@ Each language is data and a model of its own, so more can be [added](#add-a-lang
 
 1. **Code** finds the places in the text and reads the number. Normox never makes a number up.
 2. **Tables** of [Unicode CLDR](https://cldr.unicode.org) give every way to say it: all cases, genders and unit forms.
-3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language.
+3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language. Indonesian
+   has one way to say each number, so it needs no model.
 
 The training text is ordinary text from the internet. Where a writer used words ("fünf Kilometer"), the program puts
 digits ("5 km"), and the writer's words are the right answer. Nobody labels anything by hand.
@@ -55,8 +59,8 @@ uv run --no-sync normalizer prepare de --text data/texts/de-train.parquet --held
 uv run --no-sync normalizer train de
 ```
 
-`prepare` needs two parquet files with a column `text`. We use [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2)
-(ODC-By 1.0). `train` prints the address of the training page, <http://localhost:8765>. The result is
+`prepare` needs two parquet files with a column `text`. We use [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2),
+and [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) for English (both ODC-By 1.0). `train` prints the address of the training page, <http://localhost:8765>. The result is
 `runs/<name>/normox.safetensors`. After a change of the training pairs, `--start runs/<name>/normox.safetensors` trains on
 from that model instead of from the beginning.
 
@@ -101,6 +105,8 @@ With Dutch, `nl`, as the example:
 
 1. `normalizer fetch nl` writes `languages/nl/cldr.json` from Unicode's tables.
 2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. May stay `{}`.
+   `"needs_model": false` is for a language where every number has one form: the rest of the list ends at step 3, and the
+   commands take `-` in place of a model.
 3. `languages/nl/test.txt` holds sentences checked by a person who speaks the language.
 4. `prepare` and `train`, as above.
 5. `LANGUAGES` in `demo/index.html` gets its name and three sentences.

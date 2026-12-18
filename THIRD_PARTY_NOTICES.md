@@ -51,6 +51,7 @@ SPDX-License-Identifier: Unicode-3.0
 ## Training text
 
 This repository holds no training text. The models are trained on
-[FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), published under
+[FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) and, for English,
+[FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb), both published under
 [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/); its use is also subject to
 [Common Crawl's terms of use](https://commoncrawl.org/terms-of-use).
