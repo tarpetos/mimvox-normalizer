@@ -139,13 +139,17 @@ const LANGUAGES = {
   en: ["English", "Henry VIII was king from 1509 to 1547.", "The 5 km run costs $2.50.", "In 1995, 1995 people lived here."],
   es: ["Español", "Vinieron 200 personas en el siglo XXI.", "La 3ª edición costó 21 €.", "Felipe VI nació en 1968."],
   fr: ["Français", "Louis XIV est mort le 1er septembre 1715.", "Le train part à 9h30.", "Il a payé 3,50 € pour 21 pages."],
+  hi: ["हिन्दी", "वह 5वीं कक्षा में है और 8:30 बजे आती है।", "भारत 15 अगस्त 1947 को आज़ाद हुआ।", "टिकट ₹250 का है, 10% की छूट है।"],
   id: ["Indonesia", "Rapat pukul 08.00-17.00 di lantai 3.", "Harga 5 kg beras Rp75.000.", "Ia anak ke-2 dari 3 bersaudara."],
   it: ["Italiano", "Il 3° treno parte alle 9:30.", "Nel XXI secolo ha percorso 21 km.", "Costa 3,50 €."],
+  ja: ["日本語", "5月3日の気温は25℃です。", "営業時間は9:00〜17:30です。", "学生の1/3が3-1の勝利を見た。"],
+  ko: ["한국어", "3명이 3층에서 2시까지 기다렸다.", "사과 5개에 1만원입니다.", "키는 170cm, 올해 20살이다."],
   pl: ["Polski", "W 2014 roku przejechał 5 km.", "Spotkanie jest 5 maja o 9:30.", "Kupił 2 książki za 22 zł."],
   pt: ["Português", "A 2ª edição custa R$ 12,50.", "Em 2014, 200 pessoas correram 21 km.", "D. João VI chegou às 9h30."],
   ru: ["Русский", "В 2014 году он проехал 5 км.", "К 5 мая осталось 22 дня.", "В XIX веке здесь жило около 200 человек."],
   tr: ["Türkçe", "Saat 5'te 3. kata çıktı.", "1990'da 5 km koştu.", "Bugün hava 25 °C."],
   uk: ["Українська", "У 2014 році він проїхав 5 км.", "Зустріч о 9:30, 5 травня.", "Не вистачає 2 грн, а 21 грн уже є."],
+  zh: ["中文", "2018年有2000人跑了5km。", "今天气温-5℃，降了3.5%。", "比赛8:30开始，我们3-1获胜。"],
 };
 // A language is listed as soon as its model is in a release.
 const shipped = await (await fetch("languages.json")).json();

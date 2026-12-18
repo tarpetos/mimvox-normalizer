@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from mimvox_normalizer.language import Language
+from mimvox_normalizer.language import LANGUAGES, Language
 from mimvox_normalizer.model import Normalizer, Size, load, save
 from mimvox_normalizer.pack import Letters
 from mimvox_normalizer.score import check, examples
@@ -59,6 +59,36 @@ def test_test_sentences(tmp_path, uk):
     assert examples(path)[0].right == ["Було п'ять людей.", "Було п'ятеро людей."]
     result = check(lambda _: "було П'ЯТЕРО людей", path, uk.plain)
     assert (result.right, result.total, result.kinds) == (1, 1, {"count": [1, 1]})
+
+
+@pytest.mark.parametrize("code", ["hi", "ja", "ko", "zh"])
+def test_every_sentence_is_right_without_a_model(code):
+    language = Language(code)
+    result = check(Reader(language).read, LANGUAGES / code / "test.txt", language.plain)
+    assert [sentence["said"] for sentence in result.sentences if not sentence["good"]] == []
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("zh", "0755-28311164", "零七五五，二八三一一一六四"),
+        ("zh", "他住在1-24-7。", "他住在一杠二十四杠七。"),
+        ("zh", "来了2014人，2014世界杯", "来了两千零一十四人，二零一四世界杯"),
+        ("zh", "1月1日-3日，第1、2名", "一月一日到三日，第一、二名"),
+        ("zh", "https://a.com/5x10", "https://a.com/5x10"),
+        ("ja", "7月9日 (土)〜8月28日", "七月九日 (土)から八月二十八日"),
+        ("ja", "美しが丘2-19-6", "美しが丘二の十九の六"),
+        ("ko", "20대 여성, 차 3대가, 4대 보험", "이십대 여성, 차 세 대가, 사대 보험"),
+        ("ko", "지급결제 3개, 제3장, 종이 3장", "지급결제 세 개, 제삼장, 종이 세 장"),
+        ("ko", "오전 11시~오후 11시에", "오전 열한 시에서 오후 열한 시에"),
+        ("ko", "월암길 75-6", "월암길 칠십오 다시 육"),
+        ("hi", "+91 70170 85440", "प्लस नौ एक, सात शून्य एक सात शून्य, आठ पाँच चार चार शून्य"),
+        ("hi", "₹2.5 लाख करोड़", "दो दशमलव पाँच लाख करोड़ रुपये"),
+        ("hi", "Class 12th", "Class बारहवीं"),
+    ],
+)
+def test_numbers_of_asian_languages(code, text, said):
+    assert Reader(Language(code)).read(text) == said
 
 
 def test_hour_with_a_zero_is_a_number(uk):
@@ -231,6 +261,8 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
         ("en", "Henry ruled from 1509 to 1547", "Henry ruled from fifteen oh-nine to fifteen forty-seven"),
         ("en", "Between 1939 and 1945", "Between nineteen thirty-nine and nineteen forty-five"),
         ("en", "It takes 5 mins.", "It takes five minutes."),
+        ("en", "It grew 0.2%-0.35%.", "It grew zero point two percent to zero point three five percent."),
+        ("en", "It takes 2.5-10 hours.", "It takes two point five to ten hours."),
         ("en", "It grew 10%-15%.", "It grew ten percent to fifteen percent."),
         ("de", "Es waren 10%-15%.", "Es waren zehn Prozent fünfzehn Prozent."),
         ("id", "Suhu 25°C-30°C.", "Suhu dua puluh lima derajat Celsius sampai tiga puluh derajat Celsius."),

@@ -22,6 +22,7 @@ so the worst mistake is a wrong case or gender.
 | `model.py` | Normox itself |
 | `text.py` | finds the places in a text and puts the words in |
 | `written.py` | signs, Roman numerals and endings as people write them |
+| `east_asian.py` | reads Chinese, Japanese and Korean, which put no spaces around numbers |
 | `rules.py` | loads `languages/<code>/rules.py`, the code that only one language needs |
 | `light.py` | Normox with NumPy instead of PyTorch, for the demo |
 | `score.py` | the test sentences and the real sentences kept apart |
@@ -159,6 +160,30 @@ Both models were trained from zero on the same three cards, English in 6 passes 
 Only 25 % of the places in the English real sentences leave a choice, and 5 % in the Turkish ones. The test sentences were
 written for this project, the same ones guided the corrections, and people who speak these languages have not yet checked
 them.
+
+## Results for Chinese, Japanese, Korean and Hindi
+
+None of the four has a model. The word next to a number decides how it is said, and rules know these words.
+
+Chinese, Japanese and Korean put no spaces around numbers, so they have a reader of their own, `east_asian.py`, and the
+rules of each language build on it. Chinese says 2 as "二" or "两" by the next word ("二楼", "两个人"), and years digit by
+digit. Korean has two sets of numbers: "3명" is "세 명" and "3층" is "삼층". Japanese numbers become kanji, and the one who
+speaks knows that "一人" is "ひとり".
+
+Hindi goes through the same code as the languages with spaces. Its rules add ordinals ("5वीं" is "पाँचवीं"), the time with
+"बजे", telephone numbers, and years in hundreds: "1947" is "उन्नीस सौ सैंतालीस".
+
+| | Test sentences |
+| --- | --- |
+| Chinese, no model | 89 of 89 |
+| Japanese, no model | 83 of 83 |
+| Korean, no model | 84 of 84 |
+| Hindi, no model | 81 of 81 |
+
+The test sentences were written for this project, and the same ones guided the corrections. There is no score on real
+sentences: the writers' own words for numbers are few, and most of what looks like one in Korean is another word ("세월",
+"사건"). Where Chinese writers did write 2 as a word, the rules agree in 88 % of 6,437 places. Known weak points: "6/7" in
+Chinese is a fraction, also where it is a list, and Japanese "12/4" is a day in December.
 
 ## Long texts
 

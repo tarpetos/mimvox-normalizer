@@ -1,6 +1,7 @@
 """Text with digits -> text in words. Code reads the numbers, tables give the options, the model picks."""
 
 import re
+import unicodedata
 from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 import numpy as np
@@ -14,11 +15,24 @@ if TYPE_CHECKING:
 
 ROMAN = re.compile(r"(?<![\w-])(?P<digits>[XVI]+)(?![\w-])")
 HOURS = re.compile(r"\d\d:[0-5]\d(?!\d)")
-LINK = re.compile(r"(?:https?://|www\.)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# Chinese, Japanese and Korean go on right after a link, without a space.
+LINK = re.compile(r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 FRACTIONS = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4"}
 # The training sentences are not longer than this, and the time grows with the square of the length.
 LONGEST = 320
 SCORE = re.compile(r"(?<![\d:.,])\d{1,3}:\d(?![\d:])")
+
+
+def in_word(letter: str) -> bool:
+    """Also for the vowel signs of Devanagari, which are marks and no letters."""
+    return letter.isalnum() or unicodedata.category(letter)[0] == "M"
+
+
+def amount(digits: str) -> float:
+    """What a number is worth, whichever signs the language puts between its digits."""
+    if re.fullmatch(r"0[.,]\d+|\d+[.,]\d\d?", digits):
+        return float(digits.replace(",", "."))
+    return float(re.sub(r"\D", "", digits))
 
 
 class Finder:
@@ -72,6 +86,8 @@ class Finder:
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
 
     def prepare(self, text: str) -> str:
+        if self.rules.alone:
+            return self.rules.prepare(text)
         text = re.sub(r"[’ʼ‘`´]", "'", text)
         text = re.sub(r"[   ]", " ", text)
         text = re.sub(rf"(?<=\d)({SPACE}?[kcdmксдм]?[mм])([23])(?!\w)", lambda m: m[1] + "²³"[int(m[2]) - 2], text)
@@ -159,6 +175,9 @@ class Finder:
         return self.language.unit_of(short, number, roman=roman), found.end(), bool(found["stop"])
 
     def find(self, text: str) -> list[Found]:
+        if self.rules.alone:
+            links = [m.span() for m in LINK.finditer(text)]
+            return [p for p in self.rules.fixed(text) if not any(a <= p.start < b for a, b in links)]
         found = [*self._numbers(text), *self._romans(text)]
         for side in (self.before, self.after):
             for m in side.finditer(text):
@@ -212,7 +231,7 @@ class Finder:
             if (
                 start
                 and text[start - 1] in "-−–"
-                and (start < 2 or (not text[start - 2].isalnum() and text[start - 2] not in ')»"%°'))
+                and (start < 2 or (not in_word(text[start - 2]) and text[start - 2] not in ')»"%°'))
             ):
                 out.append(Found(start - 1, start, None, language.minus + " "))
             if any(a <= start < b for a, b in scores):
@@ -416,11 +435,12 @@ class Finder:
         )
         sign = either(self.language.signs)
         two = re.match(rf"(?:{sign})?\W{{0,2}}(\d[\d.,]*)(?![-–\d])(?:{SPACE}({LETTER}+))?", text[place.start :])
-        if not one or not two or one[2][0] == "0" or len(one[2]) == 3 < len(two[1]) == 4:
+        if not one or not two or re.match(r"0\d", one[2]) or re.match(r"\d{3}-\d{4}(?!\d)", f"{one[2]}-{two[1]}"):
             return False
-        low, high = (float(re.sub(r"\D", "", n.rstrip(".,")) or 0) for n in (one[2], two[1]))
+        low, high = (amount(n.rstrip(".,")) for n in (one[2], two[1]))
         score = {(one[1] or "").lower()} & self.language.scores or {(two[2] or "").lower()} & self.language.scored
-        return low < high and not (score and high < 200)
+        # "0-2" is mostly a score.
+        return low < high and not (score and high < 200) and not (one[2] == "0" and high < 6)
 
     @staticmethod
     def _alone(found: re.Match[str]) -> bool:
@@ -568,7 +588,7 @@ class Reader:
                 said += "."
             if self.language.range_word and self.finder.ranges(text, place):
                 out[-1] = Piece(out[-1].said.rstrip(" \u00a0-–") + f" {self.language.range_word} ")
-            elif re.search(r"\d(?:%|°[CF]?)?[–-]$", ahead(text, place.start)):
+            elif not self.finder.rules.alone and re.search(r"\d(?:%|°[CF]?)?[–-]$", ahead(text, place.start)):
                 out[-1] = Piece(out[-1].said[:-1] + " ")
             if not place.start or re.search(r"[.!?…]\s+$", ahead(text, place.start)):
                 said = self.language.capital(said)

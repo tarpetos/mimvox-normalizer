@@ -37,8 +37,15 @@ def either(texts: list[str]) -> str:
 class Rules:
     """Nothing to add. A language with rules of its own has a subclass with this name in its rules.py."""
 
+    # Whether `prepare` and `fixed` read everything, without the way of the other languages.
+    alone = False
+
     def __init__(self, language: Language) -> None:
         self.language = language
+
+    def prepare(self, text: str) -> str:
+        """The text with its numbers written in one way. Only for rules that stand alone."""
+        return text
 
     def fixed(self, _text: str) -> list[Found]:
         """Places that have one reading by the words around them."""
