@@ -24,6 +24,12 @@ def roman(number: int) -> str:
     return out
 
 
+def chapter(digits: str) -> str:
+    """The number of a chapter. "XX" mostly stands for one that is not known yet, and "IIX" is none."""
+    number = from_roman(digits)
+    return digits if roman(number) != digits or digits in {"XX", "XXX"} else str(number)
+
+
 def glued(language: Language) -> str:
     """What may stand right after the digits of an ordinal: "3ª", "1er". "20°" alone is a temperature."""
     endings = sorted(language.endings, key=len, reverse=True)

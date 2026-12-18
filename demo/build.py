@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 PROGRAM = HERE.parent / "src" / "mimvox_normalizer"
-MODULES = ("__init__", "language", "light", "pack", "rules", "tables", "text", "written")
+MODULES = ("__init__", "east_asian", "language", "light", "pack", "rules", "tables", "text", "written")
 
 
 def build(models: Path, target: Path) -> None:

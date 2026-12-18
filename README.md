@@ -8,12 +8,16 @@ your computer.
 
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
+| Chinese | `zh` | 2018年有2000人跑了5km。 | 二零一八年有两千人跑了五公里。 |
 | Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
 | English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
 | German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
+| Hindi | `hi` | वह 5वीं कक्षा में है और 8:30 बजे आती है। | वह पाँचवीं कक्षा में है और आठ बजकर तीस मिनट आती है। |
 | Indonesian | `id` | Rapat pukul 08.00-17.00 di lantai 3. | Rapat pukul delapan sampai tujuh belas di lantai tiga. |
 | Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
+| Japanese | `ja` | 5月3日の気温は25℃です。 | 五月三日の気温は二十五度です。 |
+| Korean | `ko` | 3명이 3층에서 2시까지 기다렸다. | 세 명이 삼층에서 두 시까지 기다렸다. |
 | Polish | `pl` | W 2014 roku przejechał 5 km. | W dwa tysiące czternastym roku przejechał pięć kilometrów. |
 | Portuguese | `pt` | A 2ª edição custa R$ 12,50. | A segunda edição custa doze reais e cinquenta centavos. |
 | Russian | `ru` | В 2014 году он проехал 5 км. | В две тысячи четырнадцатом году он проехал пять километров. |
@@ -28,7 +32,7 @@ Each language is data and a model of its own, so more can be [added](#add-a-lang
 1. **Code** finds the places in the text and reads the number. Normox never makes a number up.
 2. **Tables** of [Unicode CLDR](https://cldr.unicode.org) give every way to say it: all cases, genders and unit forms.
 3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language.
-   Indonesian has one way to say each number, so it needs no model.
+   Chinese, Hindi, Indonesian, Japanese and Korean need no model: there the word next to a number tells how to say it.
 
 The training text is ordinary text from the internet. Where a writer used words ("fünf Kilometer"), the program puts
 digits ("5 km"), and the writer's words are the right answer. Nobody labels anything by hand.
@@ -109,9 +113,9 @@ With Dutch, `nl`, as the example:
 
 1. `normalizer fetch nl` writes `languages/nl/cldr.json` from Unicode's tables.
 2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. May stay `{}`.
-   `"needs_model": false` is for a language where every number has one form: the rest of the list ends at step 3, and the
+   `"needs_model": false` is for a language where rules can tell every form: the rest of the list ends at step 3, and the
    commands take `-` in place of a model.
-   Rules that data cannot hold, such as the Turkish endings, are code in `languages/nl/rules.py`. Most languages have none.
+   Rules that data cannot hold, such as the Turkish endings, are code in `languages/nl/rules.py`. Most languages have few or none.
 3. `languages/nl/test.txt` holds sentences checked by a person who speaks the language.
 4. `prepare` and `train`, as above.
 5. `LANGUAGES` in `demo/index.html` gets its name and three sentences.
