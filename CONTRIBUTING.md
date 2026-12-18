@@ -19,7 +19,7 @@ of `tarpetos/normox` on Hugging Face if it still reads the test sentences:
 
 ```bash
 uv run --no-sync normalizer shrink runs/<name>/normox.safetensors normox-uk.safetensors --bits 8
-gh release create v0.1.0 normox-uk.safetensors --target master --title "Normox 0.1.0" --generate-notes
+gh release create v0.2.0 normox-*.safetensors --target master --title "Normox 0.2.0" --generate-notes
 ```
 
 ## Checks

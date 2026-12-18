@@ -70,3 +70,25 @@ the two versions differ in about 120 of 3,000, half each way, and most of these 
 A bare "1" is a count ("1 донька" is "одна"), and "1-ша" is "перша", except before words that people number: "1 вересня",
 "1 клас", "1 місце". Known weak points: fractions ("1/2 склянки"), and the case of money and percent after a verb or a
 noun ("бракує 200 грн", "знижку 15 %").
+
+## Results for Czech, Polish and German
+
+Czech and German write an ordinal with a full stop ("3. místo", "am 3. Oktober"), so "3." before a word is an ordinal
+and before a capital letter it may also end a sentence. German groups thousands with a full stop ("50.000") and says a
+year as "neunzehnhundertfünfundachtzig". Czech and German say the hour of a time as a count ("v devět třicet", "um sieben
+Uhr fünfzehn"), and the program says it, since the form never changes. Each model was trained from zero (Czech and Polish
+7.5 passes, German 5), and then 2 more passes at half the rate on pairs with mistakes of the pair builder fixed, on the
+same three cards, about 9 minutes each.
+
+| | Test sentences | Real sentences | One sentence, 1 / 4 threads |
+| --- | --- | --- | --- |
+| Czech, 8 bits | 84 of 86 | 91.2 % | 5.1 / 2.8 ms |
+| Polish, 8 bits | 79 of 82 | 87.1 % | 4.8 / 2.7 ms |
+| German, 8 bits | 76 of 78 | 94.9 % | 5.4 / 3.0 ms |
+
+The test sentences were written for this project and have not yet been checked by people who speak these languages.
+About a third of the Polish misses are a lone "I" that the program leaves as it is, because "I" is also a word; the
+reader takes it as a number only before words such as "wiek" or "klasy".
+
+Training longer gives little: the held-out pairs stop improving after about 5 passes. Of the places that are still
+wrong, about a third the sentence does not decide, and about a quarter carry a wrong answer from the writer.
