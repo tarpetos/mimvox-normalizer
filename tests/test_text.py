@@ -100,3 +100,40 @@ def test_numbers_of_languages_with_a_full_stop(code, text, key):
     language = Language(code)
     finder = Finder(language)
     assert [place.key for place in finder.find(finder.prepare(text))] == [key]
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("fr", "Il est 9h30.", "neuf heures trente"),
+        ("it", "Aperto alle 9.30.", "nove e trenta"),
+        ("es", "Empieza a las 9:30.", "nueve treinta"),
+        ("fr", "Ça coûte 3,50 €.", "trois euros cinquante"),
+        ("pt", "Custa R$ 12,50.", "doze reais e cinquenta centavos"),
+        ("pt", "Custa R$ 3 milhões.", "três milhões de reais"),
+        ("es", "Cuesta 3 millones de €.", "tres millones de euros"),
+        ("fr", "La ville a 1 000 000 habitants.", "un million d'"),
+        ("es", "Es del siglo XXI.", "veintiuno"),
+        ("it", "Nel secolo XXI.", "ventunesimo"),
+        ("fr", "Louis XIV est mort.", "quatorze"),
+    ],
+)
+def test_numbers_with_one_reading_are_said_by_the_code(code, text, said):
+    finder = Finder(Language(code))
+    assert [(place.key, place.said) for place in finder.find(finder.prepare(text))] == [(None, said)]
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "key"),
+    [
+        ("fr", "Au XVIIe siècle.", (17, "", "", "o")),
+        ("fr", "Le 1er mai.", (1, "", "", "er")),
+        ("es", "La 2.ª edición.", (2, "", "", ".ª")),
+        ("pt", "A 2ª edição.", (2, "", "", "ª")),
+        ("ru", "В 2019 г. он уехал.", (2019, "", "duration-year", "")),
+        ("ru", "Вес 5 г.", (5, "", "mass-gram", "")),
+    ],
+)
+def test_endings_and_units_of_the_new_languages(code, text, key):
+    finder = Finder(Language(code))
+    assert [place.key for place in finder.find(finder.prepare(text))] == [key]

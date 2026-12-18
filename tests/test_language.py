@@ -68,3 +68,21 @@ def test_ordinal_with_a_full_stop_or_a_count_at_the_end_of_a_sentence():
 
 def test_german_years_have_their_own_form():
     assert "neunzehnhunderteinundneunzig" in Language("de").choices((1991, "", "", ""))
+
+
+@pytest.mark.parametrize(
+    ("code", "key", "options"),
+    [
+        ("es", (200, "", "", ""), {"doscientos", "doscientas"}),
+        ("fr", (21, "", "", ""), {"vingt-et-un", "vingt-et-une"}),
+        ("it", (1, "", "duration-hour", ""), {"un'ora"}),
+        ("ru", (2, "", "", "х"), {"двух", "вторых"}),
+    ],
+)
+def test_options_of_the_new_languages(code, key, options):
+    language = Language(code)
+    assert {language.plain(said) for said in language.choices(key)} == {language.plain(said) for said in options}
+
+
+def test_decimals_of_a_feminine_unit_are_plain():
+    assert list(Language("pt").choices((2, "2", "duration-hour", ""))) == ["duas vírgula dois horas"]

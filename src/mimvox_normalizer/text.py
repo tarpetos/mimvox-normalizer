@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import torch
 
-from .corpus import SIGNS
+from .corpus import SIGNS, glued, roman
 
 if TYPE_CHECKING:
     from .language import Key, Language
@@ -47,16 +47,32 @@ def from_roman(digits: str) -> int:
 class Finder:
     def __init__(self, language: Language) -> None:
         self.language = language
-        signs = either([s for s in language.short if s in SIGNS])
+        signs = either([s for s in language.short if s[-1] in SIGNS])
         group = "[  .]" if "." in language.groups else SPACE
         dot = rf"|(?P<dot>\.)(?={SPACE}+{LETTER})" if language.mark else ""
         self.number = re.compile(
             rf"(?:(?P<sign>{signs}){SPACE}?)?(?<![\w.,])(?P<digits>\d{{1,3}}(?:{group}\d{{3}})+(?!\d)|\d+)"
             rf"(?:(?P<mark>[.,])(?P<decimals>\d+)(?![.,]?\d))?"
-            rf"(?:-(?P<ending>{LETTER}{{1,3}})(?![\w-])|(?P<joined>-)(?={LETTER}{{4}}){dot})?",
+            rf"(?:(?P<glued>{glued(language)})|-(?P<ending>{LETTER}{{1,3}})(?![\w-])|(?P<joined>-)(?={LETTER}{{4}}){dot})?",
+        )
+        of = either([language.million_join.get("", "").strip()])
+        self.big = re.compile(
+            rf"{SPACE}(?P<big>{either(language.big_words)})(?:(?:{SPACE}(?:{of}))?{SPACE}?(?P<sign>{signs}))?(?!\w)"
         )
         self.scale = re.compile(rf"{SPACE}?(?P<scale>{either([*language.scales])})\.?(?!\w)")
         self.unit = re.compile(rf"{SPACE}?(?P<unit>{either([*language.short])})(?P<stop>\.?)(?![\w²³/])")
+        self.roman = re.compile(
+            rf"(?<![\w-])(?P<digits>[XVI]+)(?:(?P<suffix>{either([*language.endings])})(?!\w)|(?![\w-]))"
+            if language.roman_suffix
+            else ROMAN.pattern
+        )
+        before = either(sorted(language.clock_before))
+        self.clock = re.compile(
+            rf"(?<![\w.,:])(?P<hour>\d{{1,2}})(?::|{SPACE}?h{SPACE}?)(?P<minute>[0-5]\d)(?!\d|:\d)"
+            rf"(?:{SPACE}?(?:h|hs|hrs|min|mn)(?!\w))?"
+            rf"|(?<!\w)(?:{before}){SPACE}?(?P<dotted>\d{{1,2}})\.(?P<after>[0-5]\d)(?![\d%€$]|[.,]\d)",
+            re.IGNORECASE,
+        )
         self.named = {s.rstrip("."): name for name, word in language.words.items() for s in word["short"]}
         sides = {
             side: [s for s, n in self.named.items() if language.words[n]["where"] == side]
@@ -73,29 +89,35 @@ class Finder:
             text = re.sub(
                 (r"(?<!\w)" if short[0].isalnum() else "")
                 + re.escape(short)
-                + (r"\s?" if not short[-1].isalnum() and short[-1] != "." else ""),
-                long + (" " if short == "№" else ""),
+                + (r"\s?" if short[-1] in "º°" or (not short[-1].isalnum() and short[-1] != ".") else ""),
+                long + (" " if short[-1] in "№º°" else ""),
                 text,
             )
-        date = r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d|\.\d)"
+        numbered = ((self.language.roman_short, r"[XVI]+(?![\w-])"), (self.language.number_short, r"\d"))
+        for shorts, number in numbered:
+            for short, long in shorts.items():
+                text = re.sub(rf"(?<!\w){re.escape(short)}{SPACE}?(?={number})", long + " ", text)
+        date = r"(?<![\d./])(\d{1,2})([./])(\d{1,2})\2(\d{4})(?!\d|[./]\d)"
         text = re.sub(date + r"\.(?=\s*$)", self._date, text)
         text = re.sub(date, self._date, text)
         # A version such as 3.5.1 is read number by number.
         return re.sub(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){2,}(?!\.?\d)", lambda m: m[0].replace(".", " "), text)
 
     def _date(self, found: re.Match[str]) -> str:
-        day, month = int(found[1]), int(found[2])
+        day, month = int(found[1]), int(found[3])
         if not (1 <= day <= 31 and 1 <= month <= 12):
             return found[0]
-        parts = {"MMMM": self.language.months[month - 1], "d": str(day), "y": found[3]}
-        return re.sub("MMMM|d|y", lambda part: parts[part[0]], self.language.date)
+        parts = {"MMMM": self.language.months[month - 1], "d": str(day), "y": found[4]}
+        return re.sub(r"\b(?:MMMM|d|y)\b", lambda part: parts[part[0]], self.language.date)
 
-    def _unit_at(self, text: str, at: int) -> tuple[str, int, bool]:
+    def _unit_at(self, text: str, at: int, number: int, *, roman: bool = False) -> tuple[str, int, bool]:
         found = self.unit.match(text, at)
         short = found and found["unit"].replace(" ", " ")
         if not found or short not in self.language.short:
             return "", at, False
-        return self.language.short[short][0], found.end(), bool(found["stop"])
+        if (rule := self.language.short_if.get(short)) and not rule.match(text, found.end("unit")):
+            return "", at, False
+        return self.language.unit_of(short, number, roman=roman), found.end(), bool(found["stop"])
 
     def find(self, text: str) -> list[Found]:
         found = [*self._numbers(text), *self._romans(text)]
@@ -114,12 +136,17 @@ class Finder:
         out: list[Found] = []
         language = self.language
         scores = [m.span() for m in SCORE.finditer(text)]
+        times = self._times(text) if language.clock_form else []
         for m in self.number.finditer(text):
             start, end = m.span()
-            if out and start < out[-1].end:
+            if times and times[0].end <= start:
+                out.append(times.pop(0))
+            if (out and start < out[-1].end) or (times and times[0].start <= start):
                 continue
             digits, decimals = re.sub(r"\D", "", m["digits"]), m["decimals"] or ""
-            ending = m["ending"] or ("." if m.groupdict().get("dot") else "")
+            if language.whole_decimals and not decimals.strip("0"):
+                decimals = ""
+            ending = m["glued"] or m["ending"] or ("." if m.groupdict().get("dot") else "")
             number = int(digits)
             # "1.500" where decimals have a comma is one thousand five hundred.
             if decimals and m["mark"] != language.decimal and len(decimals) == 3 and len(digits) < 4:
@@ -140,7 +167,7 @@ class Finder:
                 out.append(Found(start - 1, end, (number, "", "", ""), minutes=True))
                 # Czech and German say the hour in one form only: "v devět třicet", "um sieben Uhr fünfzehn".
                 table = language.clock_table if hours.key[0] else language.first
-                if not language.clock_ordinal and (said := language.say(table, hours.key[0])):
+                if language.clock == "cardinal" and (said := language.say(table, hours.key[0])):
                     out[-2] = hours._replace(key=None, said=said)
             elif m["joined"]:
                 said = self._joined(number)
@@ -148,14 +175,72 @@ class Finder:
             elif (digits[0] == "0" and len(digits) > 1 and not HOURS.match(text, start)) or number >= 10**12:
                 out.append(Found(start, end, None, " ".join(language.say(language.first, int(d)) or d for d in digits)))
             else:
-                if not ending and (scale := self.scale.match(text, end)):
+                big = self.big.match(text, end) if language.big_words else None
+                if big and (sign := m["sign"] or big["sign"]):
+                    out.append(Found(start, big.end(), None, self._big_money(number, decimals, big["big"], sign)))
+                    continue
+                if not ending and (scale := self._scale_at(text, end)):
                     value = int(str(number) + decimals) * language.scales[scale["scale"]]
                     if value % 10 ** len(decimals) == 0:
                         number, decimals, end = value // 10 ** len(decimals), "", scale.end()
                 unit, stop = language.short[m["sign"]][0] if m["sign"] else "", False
                 if not unit:
-                    unit, end, stop = self._unit_at(text, end)
+                    unit, end, stop = self._unit_at(text, end, number)
+                if said := self._cents(number, decimals, unit) or (
+                    "" if unit else self._before_noun(text, end, number)
+                ):
+                    joined = said.endswith("'")
+                    out.append(Found(start, end + joined, None, said, stop=stop))
+                    continue
                 out.append(Found(start, end, (number, decimals, unit, ending), stop=stop))
+        return sorted([*out, *times])
+
+    def _scale_at(self, text: str, at: int) -> re.Match[str] | None:
+        scale = self.scale.match(text, at)
+        rule = scale and self.language.short_if.get(scale["scale"])
+        return scale if not rule or rule.match(text, scale.end("scale")) else None
+
+    def _big_money(self, number: int, decimals: str, big: str, sign: str) -> str:
+        """Money before a big word: "R$ 3 milhões" is said "três milhões de reais"."""
+        language = self.language
+        noun = language.unit(language.short[sign][0], "other", "") or ""
+        return f"{language.say(language.counting, number, decimals)} {big} {language.after_million(noun)}"
+
+    def _cents(self, number: int, decimals: str, unit: str) -> str:
+        """Money with two decimals: "3,50 €" is "trois euros cinquante"."""
+        language = self.language
+        if not language.cents or not unit.startswith("x-") or len(decimals) != 2:
+            return ""
+        cents, name = int(decimals), language.cents.get("one" if decimals == "01" else "other", "")
+        whole = language.choices((number, "", unit, ""))
+        said = language.say(language.counting if name else language.first, cents)
+        return f"{whole[0]}{language.cents['join']}{said}{name}"
+
+    def _before_noun(self, text: str, end: int, number: int) -> str:
+        """A round million before a noun: "1 000 000 habitants" is "un million d'habitants"."""
+        language = self.language
+        if "noun" not in language.million_join or not number or number % 10**6:
+            return ""
+        noun = re.match(rf"{SPACE}(?=(?:{language.million_join['noun']}))({LETTER}+)", text[end:])
+        said = noun and f"{language.say(language.counting, number)} {language.after_million(noun[1])}"
+        return said[: -len(noun[1])].rstrip() if noun and said else ""
+
+    def _times(self, text: str) -> list[Found]:
+        """Times that have one form only: "9h30" is "neuf heures trente", "alle 9.30" is "alle nove e trenta"."""
+        out, language = [], self.language
+        join, named, zero = (language.clock_form.get(name) for name in ("join", "hour", "zero"))
+        for m in self.clock.finditer(text):
+            start = m.start("hour") if m["hour"] else m.start("dotted")
+            hour, minute = int(m["hour"] or m["dotted"]), int(m["minute"] or m["after"])
+            if hour > 24:
+                continue
+            said = language.say(language.clock_table, hour) or str(hour)
+            if named is True or (named and not minute):
+                said += f" {language.unit('duration-hour', language.plural(hour), '')}"
+            if minute:
+                less = f"{language.say(language.first, 0)} " if zero and minute < 10 else ""
+                said += f"{join}{less}{language.say(language.clock_form.get('minutes', language.first), minute)}"
+            out.append(Found(start, m.end(), None, said))
         return out
 
     def _joined(self, number: int) -> str:
@@ -164,10 +249,11 @@ class Finder:
         return self.language.tidy(said) if said else ""
 
     def _romans(self, text: str) -> list[Found]:
-        out = []
-        for m in ROMAN.finditer(text):
+        out: list[Found] = []
+        kind = ""
+        for m in self.roman.finditer(text):
             number = from_roman(m["digits"])
-            unit, end, stop = self._unit_at(text, m.end())
+            unit, end, stop = self._unit_at(text, m.end(), number, roman=True)
             dot = int(bool(self.language.mark) and re.match(rf"\.{SPACE}{LETTER}", text[m.end() :]) is not None)
             noun = re.match(rf"{SPACE}({LETTER}+)", text[m.end() + dot :])
             if unit and any(
@@ -176,11 +262,45 @@ class Finder:
                 if short.rstrip(".") in text[m.end() : end]
             ):
                 out.append(Found(m.start(), end, (number, "", unit, "o"), stop=stop))
+            elif self.language.roman_ordinals_to:
+                before = re.search(rf"({LETTER}+)\.?{SPACE}$", text[: m.start()])
+                linked = bool(out) and text[out[-1].end : m.start()].strip() in self.language.joins | {",", "-", "–"}
+                kind = self._roman_kind(m, before[1] if before else "", noun[1] if noun else "", kind if linked else "")
+                if kind == "o":
+                    out.append(Found(m.start(), m.end(), (number, "", "", "o")))
+                elif kind and (said := self._after_noun(number, kind)):
+                    out.append(Found(m.start(), m.end(), None, said))
             elif (noun and noun[1].lower() in self.language.roman_before) or (
                 len(m["digits"]) > 1 and re.search(LETTER + r"{3,} $", text[: m.start()])
             ):
                 out.append(Found(m.start(), m.end() + dot, (number, "", "", "o")))
         return out
+
+    def _roman_kind(self, found: re.Match[str], before: str, noun: str, last: str) -> str:
+        """How to say it: "o" is an ordinal before its noun ("XXI secolo"), the rest stands after one ("Luis XIV")."""
+        language, digits = self.language, found["digits"]
+        if roman(from_roman(digits)) != digits:
+            return ""
+        if found.groupdict().get("suffix"):
+            return "o"
+        # "Francisco I. Madero" has an initial.
+        if len(digits) == 1 and re.match(rf"\.{SPACE}[^\W\d_a-z]", found.string[found.end() :]):
+            return ""
+        if known := language.roman_after.get(before.lower()) or language.rulers.get(before) or last:
+            return known
+        if noun.lower() in language.roman_before:
+            return "o"
+        if len(digits) < 2:
+            return ""
+        return "o" if noun and (not before or before.lower() in language.roman_articles) else "count"
+
+    def _after_noun(self, number: int, kind: str) -> str | None:
+        language = self.language
+        if kind != "count" and number <= language.roman_ordinals_to:
+            for table, (ordinal, gender, case, _) in language.tables.items():
+                if ordinal and gender == kind and not case and "plural" not in table:
+                    return language.say(table, number)
+        return language.say(language.first, number)
 
 
 @dataclass
