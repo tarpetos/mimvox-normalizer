@@ -38,6 +38,9 @@ folder named by its code.
 Normox does not write text. A program finds the places and reads the numbers, tables give every way to say them, and
 Normox picks the one that fits the sentence. So it can choose a wrong form, but it never makes a number up.
 
+**[Try it in the browser](https://tarpetos.github.io/mimvox-normalizer/)**: the model runs on the page, so the text stays on
+your computer.
+
 ## Use
 
 The model needs the program and the tables from
