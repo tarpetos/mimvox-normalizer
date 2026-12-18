@@ -1,12 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <defs>
-<linearGradient id="tile" x2="1" y2="1"><stop stop-color="#2b3d55"/><stop offset=".5" stop-color="#121d2c"/><stop offset="1" stop-color="#33485f"/></linearGradient>
-<linearGradient id="edge" x2="0" y2="1"><stop stop-color="#9fb6cd"/><stop offset="1" stop-color="#3d5269"/></linearGradient>
-<linearGradient id="light" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="13" y2="51"><stop stop-color="#e2f1ff"/><stop offset="1" stop-color="#62adf3"/></linearGradient>
+<linearGradient id="tile" x2=".7" y2="1"><stop stop-color="#34475f"/><stop offset=".45" stop-color="#141f2f"/><stop offset="1" stop-color="#1d2c40"/></linearGradient>
+<linearGradient id="edge" x2="0" y2="1"><stop stop-color="#c3d6ea" stop-opacity=".8"/><stop offset="1" stop-color="#c3d6ea" stop-opacity=".15"/></linearGradient>
+<linearGradient id="light" x2="0" y2="1"><stop stop-color="#eaf5ff"/><stop offset="1" stop-color="#6bb3f6"/></linearGradient>
 <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
-<path id="wave" d="M10.5 29.500v5M19.5 23v18M28 20l7-6v36M44 23v18M53.5 29.500v5" fill="none" stroke="url(#light)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="x" d="M26.8 13.5h8.29L56.2 50.5h-8.29zM47.91 13.5h8.29L35.09 50.5h-8.29z"/>
 </defs>
 <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#tile)" stroke="url(#edge)" stroke-width="1.5"/>
-<use href="#wave" filter="url(#glow)" opacity=".75"/>
-<use href="#wave"/>
+<use href="#x" fill="#6bb3f6" filter="url(#glow)" opacity=".5"/>
+<g stroke="#0e1724" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+<path d="M7.8 13.5h7.2L15 50.5h-7.2zM28 13.5h7.2L35.2 50.5h-7.2zM7.8 13.5h8.12L35.2 50.5h-8.12z" fill="#5f7d9d"/>
+<use href="#x" fill="url(#light)"/>
+</g>
 </svg>
