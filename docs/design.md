@@ -121,6 +121,6 @@ Spanish then had 2 more passes at half the rate on better pairs, and Russian 4.
 | French, 8 bits | 96 of 96 | 98.6 % | 6.1 / 3.4 ms |
 
 The numbers of the last four say less than they seem to: only 20 % (French) to 61 % (Portuguese) of the places in their
-real sentences leave a choice, against 97 % in Russian. The test sentences were written for this project, the same ones guided the corrections, and people who speak these languages
-have not yet checked them. Known weak points: "iPhone 6s" is read as seconds, and "Завтра будет 31 августа" gets a
-genitive.
+real sentences leave a choice, against 97 % in Russian. The test sentences were written for this project, the same ones
+guided the corrections, and people who speak these languages have not yet checked them. Known weak points: "iPhone 6s"
+is read as seconds, and "Завтра будет 31 августа" gets a genitive.
