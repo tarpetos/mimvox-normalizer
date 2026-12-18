@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Normox: numbers into words</title>
 <meta name="description" content="Try Normox, a 2.5 MB model that turns numbers, units, dates and abbreviations into words before speech. It runs in your browser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='8' fill='%23182638' stroke='%234a6480'/%3E%3Cpath d='M11 21V11l10 10V11' fill='none' stroke='%239cd2ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="icon.svg">
 <style>
 :root {
   color-scheme: dark;
@@ -31,7 +31,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bar { border-bottom: 1px solid var(--line); background: rgba(7, 12, 19, .6); }
 .bar .wrap { display: flex; align-items: center; gap: 22px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 700; font-size: 19px; }
-.brand svg { width: 32px; height: 32px; }
+.brand img { width: 36px; height: 36px; }
 .bar a { display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 15px; white-space: nowrap; }
 .bar a:hover { color: var(--text); text-decoration: none; }
 .bar a svg { width: 17px; height: 17px; }
@@ -96,7 +96,7 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
 <body>
 <div class="bar">
   <div class="wrap">
-    <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x='1' y='1' width='30' height='30' rx='8' fill='#182638' stroke='#4a6480'/><path d='M11 21V11l10 10V11' fill='none' stroke='#9cd2ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>Normox</span>
+    <span class="brand"><img src="icon.svg" alt="">Normox</span>
     <a href="https://huggingface.co/tarpetos/normox">Models</a>
     <a href="https://github.com/tarpetos/mimvox-normalizer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>GitHub</a>
   </div>
