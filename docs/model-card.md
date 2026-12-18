@@ -1,5 +1,6 @@
 ---
 license: mit
+thumbnail: https://tarpetos.github.io/mimvox-normalizer/preview.png
 language:
   - cs
   - de

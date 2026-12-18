@@ -14,7 +14,7 @@ MODULES = ("__init__", "east_asian", "language", "light", "pack", "rules", "tabl
 def build(models: Path, target: Path) -> None:
     shutil.rmtree(target, ignore_errors=True)
     (target / "models").mkdir(parents=True)
-    for name in ("index.html", "worker.js", "icon.svg"):
+    for name in ("index.html", "worker.js", "icon.svg", "preview.png"):
         shutil.copy(HERE / name, target)
     with zipfile.ZipFile(target / "program.zip", "w", zipfile.ZIP_DEFLATED) as program:
         for module in MODULES:
