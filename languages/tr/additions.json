@@ -17,7 +17,6 @@
   ],
   "first_table": "%spellout-cardinal",
   "bare_ordinals": "none",
-  "suffixes": true,
   "keeps_hyphen": true,
   "capitals": {
     "i": "İ"

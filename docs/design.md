@@ -22,7 +22,7 @@ so the worst mistake is a wrong case or gender.
 | `model.py` | Normox itself |
 | `text.py` | finds the places in a text and puts the words in |
 | `written.py` | signs, Roman numerals and endings as people write them |
-| `suffixes.py` | Turkish endings after an apostrophe |
+| `rules.py` | loads `languages/<code>/rules.py`, the code that only one language needs |
 | `light.py` | Normox with NumPy instead of PyTorch, for the demo |
 | `score.py` | the test sentences and the real sentences kept apart |
 | `run.py`, `server.py`, `worker.py` | training on one or several PCs |

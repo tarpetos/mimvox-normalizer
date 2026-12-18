@@ -121,7 +121,6 @@ class Language:
         # "Ke-5" is an ordinal and "90-an" the nineties.
         self.ordinal_prefix = more.get("ordinal_prefix", "")
         self.own_endings = {*more.get("own_endings", [])}
-        self.suffixes = more.get("suffixes", False)
         # "May 5" is "May fifth" and "5 May" is "the fifth of May".
         self.month_days = more.get("month_days", False)
         self.ruler_article = more.get("ruler_article", "")

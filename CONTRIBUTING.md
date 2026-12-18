@@ -9,7 +9,8 @@ collaborators only, so put a suggested change into an issue.
 - Commit and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org): `fix: a short
   summary`. Pull requests are squashed into one commit.
 - Comments only where the code cannot say it: a workaround, an outside constraint, a measured number.
-- Code about one language belongs in `languages/<code>/`, never in the program.
+- Code about one language belongs in `languages/<code>/`, never in the program: data in `additions.json`, and what data
+  cannot hold in `rules.py`, as a subclass of `Rules`.
 
 ## Release a model
 

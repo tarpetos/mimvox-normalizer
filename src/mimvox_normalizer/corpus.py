@@ -129,7 +129,8 @@ class Miner:
         short = "|".join(re.escape(s) for s in language.units["duration-year"]["short"] if len(s) < 3)
         year = rf"(?P<year>(?:1[89]|20)\d\d)(?![\d-])(?P<short> ?(?:{short})(?!\w)\.?)?"
         self.dates = re.compile(
-            r"(?:(?P<before>[^\W\d_]+) )?(?:(?P<first>\d{1,2})(?: и |[-–]| [-–] ))?(?<![\d.,:/])(?P<day>\d{1,2}) "
+            rf"(?:(?P<before>[^\W\d_]+) )?(?:(?P<first>\d{{1,2}})(?: (?:{'|'.join(language.joins)}) |[-–]| [-–] ))?"
+            r"(?<![\d.,:/])(?P<day>\d{1,2}) "
             rf"(?:{'|'.join(language.months)})\b(?: {year})?"
         )
         self.seasons = re.compile(rf"\b(?i:{'|'.join(language.year_after) or '(?!)'}) {year}")
