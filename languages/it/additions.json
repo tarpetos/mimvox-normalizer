@@ -374,7 +374,7 @@
     "t": "(?!\\s?')",
     "h": "(?!\\s?')",
     "g": "(?!\\s?')",
-    "°": "\\s+[ao]\\b|\\s*(?:[CF]\\b|all'ombra|al sole|sotto|sopra|nord\\b|sud\\b|est\\b|ovest\\b|di (?:latitudine|longitudine|temperatura|febbre|pendenza|inclinazione|differenza)|\\d+(?:[.,]\\d+)?\\s*['′]|e (?:i |gli )?\\d+°(?!\\s*\\w)|[.,;:)!?]|$)",
+    "°": "\\s+[ao]\\b|\\s*(?:[CF]\\b|all'ombra|al sole|sotto|sopra|nord\\b|sud\\b|est\\b|ovest\\b|di (?:latitudine|longitudine|temperatura|febbre|pendenza|inclinazione|differenza)|\\d+(?:[.,]\\d+)?\\s*['′]|e (?:i |gli )?\\d+°(?!\\s*\\w))|\\s*(?:[-–/x]|e|y|et|a|à)\\s*[-+]?\\d+(?:[.,]\\d+)?\\s*°|(?<=\\d\\d°)\\s*(?:[.,;:)!?]|$)|(?<=\\d\\d°)\\s+(?:per|con|in|da|dal|fino|circa|rispetto|durante|di (?:giorno|notte)|gradi)\\b",
     "′": "\\s*\\d+(?:[.,]\\d+)?\\s*″|\\s*(?:[NSEO]|nord|sud|est|ovest)\\b",
     "″": "\\s*(?:[NSEO]|nord|sud|est|ovest)\\b"
   },

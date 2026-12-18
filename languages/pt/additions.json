@@ -359,7 +359,7 @@
     "MP": "\\s*[.,;:)]|\\s*$|\\s*\\+|\\s+(?:e|ou|com|na|no)\\b",
     "ha": "\\s*[.,;:)]|\\s*$|\\s+(?:de|e|em|para|com|ou|a|no|na|por|foram|são)\\b",
     "s": "\\s*[.,;:)]|\\s*$|\\s+(?:de|e|para|em|a|ou|depois|após|antes|por|mais|com|no|na)\\b",
-    "°": "\\s*(?:[CF]\\b|de\\b|graus|norte|sul|leste|oeste|[.,;:)]|$)"
+    "°": "\\s*(?:[CF]\\b|de\\b|graus|norte|sul|leste|oeste)|\\s*(?:[-–/x]|e|y|et|a|à)\\s*[-+]?\\d+(?:[.,]\\d+)?\\s*°|(?<=\\d\\d°)\\s*(?:[.,;:)!?]|$)|(?<=\\d\\d°)\\s+(?:por|com|em|até|durante|para|cerca|ou|e)\\b"
   },
   "phrases": {
     "p. ex.": "por exemplo",

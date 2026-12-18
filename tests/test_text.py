@@ -174,3 +174,17 @@ def test_second_that_is_a_misread_pronoun():
     finder = Finder(Language("fr"))
     assert finder.prepare("II est tard. II a faim.") == "Il est tard. Il a faim."
     assert finder.prepare("Jean-Paul II est mort.") == "Jean-Paul II est mort."
+
+
+@pytest.mark.parametrize(
+    ("text", "keys"),
+    [
+        ("Il 3° e il quarto rullo.", [(3, "", "", "°")]),
+        ("Bottas è 9°.", [(9, "", "", "°")]),
+        ("Il 25° anniversario.", [(25, "", "", "°")]),
+        ("In forno a 180° per mezz'ora.", [(180, "", "angle-degree", "")]),
+        ("Ci sono 30°.", [(30, "", "angle-degree", "")]),
+    ],
+)
+def test_italian_degree_sign_is_an_ordinal_or_a_temperature(text, keys):
+    assert [place.key for place in Finder(Language("it")).find(text)] == keys

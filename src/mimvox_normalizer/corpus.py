@@ -99,7 +99,8 @@ def glued(language: Language) -> str:
     """What may stand right after the digits of an ordinal: "3ª", "1er". "20°" alone is a temperature."""
     endings = sorted(language.endings, key=len, reverse=True)
     degrees = language.short_if["°"].pattern if "°" in language.short_if else "(?!)"
-    noun = rf"(?!{degrees})(?=[ \u00a0][^\W\d_]{{2}})"
+    # What is no temperature or angle is an ordinal, so that no sign stays unread.
+    noun = rf"(?!{degrees})(?!\w)" if degrees != "(?!)" else r"(?=[ \u00a0][^\W\d_]{2})"
     each = (re.escape(e) + (noun if e.endswith("°") else r"(?!\w)") for e in endings)
     return "|".join(each) or "(?!)"
 

@@ -1,4 +1,4 @@
-"""How good a reader is: on sentences checked by a person, and on real sentences kept apart from training."""
+"""How good a reader is: on sentences written as a test, and on real sentences kept apart from training."""
 
 import itertools
 import json
