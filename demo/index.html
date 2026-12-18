@@ -55,6 +55,8 @@ h1 { margin: 52px 0 14px; text-align: center; font-size: clamp(32px, 5.2vw, 54px
 .sheet + .sheet { border-left: 1px solid var(--line); background: rgba(156, 210, 255, .035); }
 h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--faint); }
 .sheet:focus-within h2 { color: var(--accent); }
+.sheet:has(textarea:focus) { background: rgba(156, 210, 255, .06); }
+textarea:focus-visible { outline: 0; }
 textarea { flex: 1; width: 100%; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; }
 textarea, #said { font: 21px/1.65 system-ui, -apple-system, "Segoe UI", "Noto Sans", Ubuntu, Roboto, sans-serif; }
 #said { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity .15s; }
@@ -183,9 +185,9 @@ function show(lines) {
   said.replaceChildren(...lines.flatMap((pieces, i) => [
     ...(i ? ["\n"] : []),
     ...pieces.map(([words, written, options]) => {
-      if (!written) return words;
+      if (!written || !words.trim()) return words;
       const mark = Object.assign(document.createElement("mark"), { textContent: words.trim(), title: written });
-      const [before, after] = [/^\s*/.exec(words)[0], words.trim() ? /\s*$/.exec(words)[0] : ""];
+      const [before, after] = [/^\s*/.exec(words)[0], /\s*$/.exec(words)[0]];
       if (options.length < 2) return [before, mark, after];
       const button = Object.assign(document.createElement("button"), { type: "button" });
       button.append(mark);
