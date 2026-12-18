@@ -48,6 +48,12 @@ class Language:
         self.words = more.get("words", {})
         self.joins = set(more.get("and", []))
         self.not_numbers = set(more.get("not_numbers", []))
+        self.not_roman = set(more.get("not_roman", []))
+        # Czech and German say the hour of the clock as a count ("v devět třicet"), Ukrainian as an ordinal.
+        self.clock_ordinal = more.get("clock", "ordinal") == "ordinal"
+        self.clock_before = set(more.get("clock_before", []))
+        # Czech and German write an ordinal with a full stop, Polish also without one ("5 maja").
+        self.bare_ordinals = more.get("bare_ordinals", True)
         self.roman_before = {word.lower() for word in more.get("roman_before", [])}
         self.equal = {re.compile(a): b for a, b in more.get("same", {}).items()}
         self.minus = more.get("minus", "−")

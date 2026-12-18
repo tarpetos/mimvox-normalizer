@@ -192,7 +192,8 @@ class Miner:
                 if unit and (short := unit[1].rstrip(".")) in self.language.short:
                     counts.units[short] += 1
             for found in ROMAN.finditer(text):
-                counts.roman[next_word(text, found.end())] += 1
+                if found["digits"] not in self.language.not_roman:
+                    counts.roman[next_word(text, found.end())] += 1
         return counts._replace(seen=dict(counts.seen))
 
     def _learn(self, counts: Counts) -> None:
@@ -218,7 +219,9 @@ class Miner:
         for short, names in self.language.short.items():
             if counts.units[short] >= 5:
                 use[names[0]] += counts.units[short]
-                self.shorts[names[0]][short] = counts.units[short]
+                # Czech CLDR gives whole words ("let", "dny") as short forms; writing one would change the noun.
+                if short.lower() not in self.long:
+                    self.shorts[names[0]][short] = counts.units[short]
         self.unit_of = {
             form: max(names, key=lambda n: use[n]) for form, names in self.long.items() if max(use[n] for n in names)
         }
@@ -291,6 +294,8 @@ class Miner:
         edits += ranges + self._unit_words(text, taken, rng) + self._other_words(text, words, rng)
         if self.language.mark:
             edits = [e for edit in edits if (e := self._before_stop(text, edit))]
+        if not self.language.bare_ordinals:
+            edits = [edit for edit in edits if not any(self._bare_ordinal(place) for place in edit.places)]
         if not edits:
             return None
         edits.sort(key=lambda e: e[:2])
@@ -304,6 +309,16 @@ class Miner:
             length, position = length + len(edit.text), edit.end
         out.append(text[position:])
         return "".join(out), places
+
+    def _counted_hour(self, unit: str) -> bool:
+        return unit == HOUR and not self.language.clock_ordinal
+
+    def _bare_ordinal(self, place: Place) -> bool:
+        if len(place.key) != 4 or place.key[3]:
+            return False
+        number, decimals, unit, _ = place.key
+        options = {s.lower(): t for s, t in self.language.options(number, decimals, unit).items()}
+        return all(self.ordinal(options.get(right.lower(), frozenset())) for right in place.right)
 
     def _before_stop(self, text: str, edit: Edit) -> Edit | None:
         """Digits before a full stop are read with it, as the reader does: "3. Dann" ends a sentence or is "dritte"."""
@@ -344,9 +359,10 @@ class Miner:
         return bool(TIME.search(text)) or self.two_days(text)
 
     def clock(self, number: int, tables: frozenset[str]) -> bool:
-        """Whether this can be an hour of the day that is said as an ordinal, as in "о сьомій"."""
-        gender = self.language.units[HOUR]["gender"]
-        return 0 < number <= 24 and any(self.language.tables[t][:2] == (True, gender) for t in tables)
+        """Whether this can be an hour of the day: "о сьомій" in Ukrainian, "v devět" in Czech."""
+        gender, ordinal = self.language.units[HOUR]["gender"], self.language.clock_ordinal
+        kinds = [self.language.tables[t][:2] for t in tables]
+        return 0 < number <= 24 and any(kind == (True, gender) if ordinal else not kind[0] for kind in kinds)
 
     def _first_of_two(
         self, text: str, words: list[Word], one: tuple, two: tuple, rng: random.Random, *, change: bool
@@ -416,7 +432,7 @@ class Miner:
             return None
         ordinal, right, decimals = self.ordinal(tables), [said], ""
         word, group = noun.split()[0], size(number)
-        if ordinal and rng.random() < (0.8 if unit == HOUR else 0.4):
+        if (ordinal or self._counted_hour(unit)) and rng.random() < (0.8 if unit == HOUR else 0.4):
             bare, hour = [said[: -len(noun) - 1]], number
             if change and unit == HOUR and (other := self.another(number, tables, unit, word, rng)) and other[0] <= 24:
                 hour, bare = other[0], [other[2][0][: -len(noun) - 1]]
@@ -437,7 +453,7 @@ class Miner:
             # Nobody writes "2 тиж." for "другий тиждень".
             if not ending and number < 1000 and unit not in {HOUR, CENTURY}:
                 return None
-        written = self._short(digits, unit, text[end : end + 1], rng)
+        written = self._short(digits, unit, text[words[last][0] : end], rng, after=text[end : end + 1])
         return Edit(start, end, written, [Place(0, len(written), (number, decimals, unit, ending), right)])
 
     def _bare(
@@ -448,11 +464,24 @@ class Miner:
         rest = WORD.match(text, end + 1)
         if text[end + 1 : end + 2].isdigit() or (rest and rest.group().lower() in self.starts):
             return None
-        place = Place(0, len(str(number)), (number, "", "", ""), right)
         if unit == YEAR and number >= 1000:
-            return Edit(start, end, str(number), [place])
-        if unit != HOUR or not 0 < number <= 24:
+            return Edit(start, end, str(number), [Place(0, len(str(number)), (number, "", "", ""), right)])
+        before = re.search(r"([^\W\d_]+) $", text[:start])
+        counted = not self.language.clock_ordinal and (
+            not before or before[1].lower() not in self.language.clock_before
+        )
+        if unit != HOUR or not 0 < number <= 24 or counted:
             return None
+        if (
+            not self.language.clock_ordinal
+        ):  # "v deset hodin" is "v 10:00", "v deseti hodinách" is not said with the time.
+            options = self.language.options(number)
+            right = [
+                r for r in right if any(self.language.tables[t][2] in {"", "accusative"} for t in options.get(r, ()))
+            ]
+            if not right:
+                return None
+        place = Place(0, len(str(number)), (number, "", "", ""), right)
         way = rng.random()
         if way < 0.2:
             return Edit(start, end, str(number), [place])
@@ -463,7 +492,9 @@ class Miner:
         places = [place, Place(left, left + 2, (minute, "", "", ""), [said])] if said else [place]
         return Edit(start, end, f"{number}:{minute}", places)
 
-    def _short(self, digits: str, unit: str, after: str, rng: random.Random) -> str:
+    def _short(self, digits: str, unit: str, noun: str, rng: random.Random, after: str = "") -> str:
+        if not self.shorts[unit]:
+            return f"{digits} {noun}"
         short = rng.choices([*self.shorts[unit]], [*self.shorts[unit].values()])[0]
         sign = not short[0].isalpha()
         if short in SIGNS and rng.random() < 0.5:
@@ -550,11 +581,11 @@ class Miner:
             ordinal = self.ordinal(next(iter(options.values())))
             if ordinal and unit == YEAR and number >= 1000 and word in self.years:
                 continue
-            bare = ordinal and rng.random() < (0.8 if unit == HOUR else 0.4)
+            bare = (ordinal or self._counted_hour(unit)) and rng.random() < (0.8 if unit == HOUR else 0.4)
             if bare and (edit := self._bare(text, (start, stop), number, unit, right, rng)):
                 edits.append(edit)
             elif rng.random() < 0.5 and (not ordinal or number >= 1000 or unit in {HOUR, CENTURY}):
-                written = self._short(found[1], unit, text[stop : stop + 1], rng)
+                written = self._short(found[1], unit, text[end + 1 : stop], rng, after=text[stop : stop + 1])
                 right = [f"{said} {word}" for said in right]
                 edits.append(Edit(start, stop, written, [Place(0, len(written), (number, "", unit, ""), right)]))
             else:

@@ -170,6 +170,19 @@
     "ročníku"
   ],
   "not_numbers": [
-    "jednou"
+    "jednou",
+    "tisíce",
+    "tisíci",
+    "tisících"
+  ],
+  "not_roman": [
+    "V",
+    "I"
+  ],
+  "clock": "cardinal",
+  "bare_ordinals": false,
+  "clock_before": [
+    "v",
+    "ve"
   ]
 }

@@ -104,5 +104,7 @@
   "not_numbers": [
     "achten",
     "achte"
-  ]
+  ],
+  "clock": "cardinal",
+  "bare_ordinals": false
 }
