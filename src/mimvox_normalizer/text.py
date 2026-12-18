@@ -86,8 +86,9 @@ class Finder:
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
 
     def prepare(self, text: str) -> str:
+        text = self.rules.prepare(text)
         if self.rules.alone:
-            return self.rules.prepare(text)
+            return text
         text = re.sub(r"[’ʼ‘`´]", "'", text)
         text = re.sub(r"[   ]", " ", text)
         text = re.sub(rf"(?<=\d)({SPACE}?[kcdmксдм]?[mм])([23])(?!\w)", lambda m: m[1] + "²³"[int(m[2]) - 2], text)
@@ -435,9 +436,12 @@ class Finder:
         )
         sign = either(self.language.signs)
         two = re.match(rf"(?:{sign})?\W{{0,2}}(\d[\d.,]*)(?![-–\d])(?:{SPACE}({LETTER}+))?", text[place.start :])
-        if not one or not two or re.match(r"0\d", one[2]) or re.match(r"\d{3}-\d{4}(?!\d)", f"{one[2]}-{two[1]}"):
+        if not one or not two or re.match(r"0\d", one[2]) or re.match(r"0\d", two[1]):
             return False
         low, high = (amount(n.rstrip(".,")) for n in (one[2], two[1]))
+        # "555-1234" is a telephone, "900-1000" a range.
+        if re.match(r"\d{3}-\d{4}(?!\d)", f"{one[2]}-{two[1]}") and (low % 50 or high % 50):
+            return False
         score = {(one[1] or "").lower()} & self.language.scores or {(two[2] or "").lower()} & self.language.scored
         # "0-2" is mostly a score.
         return low < high and not (score and high < 200) and not (one[2] == "0" and high < 6)

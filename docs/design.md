@@ -173,17 +173,31 @@ speaks knows that "一人" is "ひとり".
 Hindi goes through the same code as the languages with spaces. Its rules add ordinals ("5वीं" is "पाँचवीं"), the time with
 "बजे", telephone numbers, and years in hundreds: "1947" is "उन्नीस सौ सैंतालीस".
 
-| | Test sentences |
-| --- | --- |
-| Chinese, no model | 89 of 89 |
-| Japanese, no model | 83 of 83 |
-| Korean, no model | 84 of 84 |
-| Hindi, no model | 81 of 81 |
+The rules were measured in three ways. The second and third use web text from FineWeb-2. One half of it served to find
+faults, and the scores below are from the other half. Nobody had read that half before, but counts of words from all of
+the text had helped to choose the first rules.
 
-The test sentences were written for this project, and the same ones guided the corrections. There is no score on real
-sentences: the writers' own words for numbers are few, and most of what looks like one in Korean is another word ("세월",
-"사건"). Where Chinese writers did write 2 as a word, the rules agree in 88 % of 6,437 places. Known weak points: "6/7" in
-Chinese is a fraction, also where it is a list, and Japanese "12/4" is a day in December.
+1. Test sentences, written for this project.
+2. Numbers that writers spelled out. A separate script turns "세 명" into "3명", the program reads that, and its answer is
+   compared with what the writer wrote.
+3. 250 random sentences with digits per language. A language model that did not know the rules read each sentence beside
+   its reading and marked every fault.
+
+| | Test sentences | Writers' own words | Sentences without a fault | Without a serious fault |
+| --- | --- | --- | --- | --- |
+| Japanese, no model | 83 of 83 | 99.9 % of 3,148 | 96 % | 98 % |
+| Korean, no model | 84 of 84 | 93.5 % of 2,135 | 94 % | 97 % |
+| Hindi, no model | 81 of 81 | 99.6 % of 15,934 | 93 % | 98 % |
+| Chinese, no model | 89 of 89 | 98.8 % of 9,444 | 90 % | 96 % |
+
+A serious fault gives the listener a wrong meaning. The last two columns were counted before the faults they showed were
+corrected, so they are a little lower than today's program. In the second column, Korean loses most where writers use
+both kinds of numbers ("2단계" is "두 단계" or "이단계") and where "열" is no number but "heat". "二百" and "两百" count as
+the same.
+
+Known weak points: numbers that are names ("91" of a website is "九一", "860棋牌"), codes without a word such as "电话"
+before them, "2" after the name of a film or a game, which is "二" and not "两", sets and steps in Korean ("4세트" is the
+fourth set or four sets), and a verse of a Hindi holy book written as "2-29", which is read as a range.
 
 ## Long texts
 

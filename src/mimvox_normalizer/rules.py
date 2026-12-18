@@ -44,7 +44,7 @@ class Rules:
         self.language = language
 
     def prepare(self, text: str) -> str:
-        """The text with its numbers written in one way. Only for rules that stand alone."""
+        """The text with its numbers written in one way."""
         return text
 
     def fixed(self, _text: str) -> list[Found]:

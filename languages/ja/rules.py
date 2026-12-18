@@ -1,9 +1,14 @@
 """Japanese: numbers in kanji, which leave the reading ("ひとり", "ついたち") to the one who speaks."""
 
 import re
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from mimvox_normalizer import east_asian
+
+if TYPE_CHECKING:
+    from mimvox_normalizer.language import Language
+
+ERAS = {"H": "平成", "S": "昭和", "R": "令和", "T": "大正"}
 
 
 class Rules(east_asian.Rules):
@@ -12,16 +17,41 @@ class Rules(east_asian.Rules):
     scales = "百千万億兆"
     scored = r"勝|敗|破|下し|スコア|引き分け|ドロー|で迎え"
     padded = r"[月日時分秒号]"
-    street = r"丁目|[町台丘]|番地"
-    parts_of_day = "午前|午後|朝|夜|翌"
+    street = r"番地?[0-9]*|丁目|[町台丘]"
+    books = (
+        r"福音書?|創世記|出エジプト記|詩篇|箴言|イザヤ書?|エレミヤ書?"
+        r"|使徒(?:行伝|の働き|言行録)|ローマ|コリント|ガラテヤ|エペソ|黙示録|ヘブル|ペテロ"
+    )
+    verse = ("章", "節")
+    parts_of_day = "午前|午後|朝|夜|翌|地上"
+    since = r"地下\d+"
+    ratio = "の?(?:比率|アスペクト)"
     slash_dates = True
+    glued = r"日(?!本)|[年月円人時分歳万億%位点]"
+    calls = r"電話|TEL|Tel|tel|FAX|ファックス|内線|郵便番号|口座番号|会員番号"
+    parts = r"ターン|サイズ|スケール|荷重|カット|世代|以上|以下|程度|の確率|インチ|カップ|[個本枚杯袋片缶株玉]"
+    about = r"約|およそ|確率|率|大さじ|小さじ|カップ|スケール"
+    cold = r"[度点円℃倍]|ポイント|パーセント|ドル|[万億兆]"
+    halves = ("午前", "午後")
+    spaced = "[年月日時分秒人個件匹本枚円台回名位歳才度階冊頭羽杯点番号代章話巻期世目つ%]|カ月|ヶ月|か月|万|億"
+    seasons = "シーズン"
+    per = "{}毎{}"
     units: ClassVar[dict[str, str]] = {
         "length-foot": "フィート",
         "temperature-celsius": "度",
         "temperature-fahrenheit": "華氏{}度",
         "volume-milliliter": "ミリリットル",
-        "speed-kilometer-per-hour": "キロメートル毎時",
+        "speed-kilometer-per-hour": "時速{}キロ",
         "speed-meter-per-second": "メートル毎秒",
+        "power-horsepower": "馬力",
+        "length-mile": "マイル",
+        "x-milliampere-hour": "ミリアンペアアワー",
+        "x-ohm": "オーム",
+        "x-pascal": "パスカル",
+        "length-inch": "インチ",
+        "x-decibel": "デシベル",
+        "x-megabit": "メガビーピーエス",
+        "x-gigabit": "ギガビーピーエス",
     }
     money: ClassVar[dict[str, str]] = {
         "¥": "円",
@@ -39,8 +69,24 @@ class Rules(east_asian.Rules):
         "HK$": "香港ドル",
     }
 
+    def __init__(self, language: Language) -> None:
+        super().__init__(language)
+        self.short = {short: name.replace("毎時間", "毎時") for short, name in self.short.items()}
+
     def prepare(self, text: str) -> str:
-        return re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?(?=\d)", "ナンバー", super().prepare(text))
+        text = re.sub(r"(時速[はが約 ]{0,3}[\d.]+ ?km)/h", r"\1", super().prepare(text))
+        text = re.sub(r"(?<![\d.])(\d{1,3})\.(\d{3})(?=円)", r"\1\2", text)
+        text = re.sub(r"(?<![A-Za-z])([HSRT])(\d{1,2})(?=年)", lambda m: ERAS[m[1]] + m[2], text)
+        text = re.sub(r"(?<!\d)36(?=協定)", "三六", text)
+        text = re.sub(r"(?<=第)0(?=[1-9](?!\d))", "", text)
+        # English numbers: "No.1" and "2ショット".
+        text = re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．,]? ?1(?![\d.,-])", "ナンバーワン", text)
+        text = re.sub(
+            r"(?<![\d.,A-Za-z-])[12](?=ショット|トップ|ストップ|ポイントアドバイス|マンセル|ウェイ|ピース)",
+            lambda m: "ワン" if m[0] == "1" else "ツー",
+            text,
+        )
+        return re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?(?=\d)", "ナンバー", text)
 
     def count(self, number: int, digits: str, _before: str, after: str) -> str:
         if not number:
