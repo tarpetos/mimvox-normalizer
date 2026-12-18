@@ -13,7 +13,7 @@ your computer.
 | English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
 | German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
-| Hindi | `hi` | वह 5वीं कक्षा में है और 8:30 बजे आती है। | वह पाँचवीं कक्षा में है और आठ बजकर तीस मिनट आती है। |
+| Hindi | `hi` | वह 5वीं कक्षा में है और 8:30 बजे आती है। | वह पाँचवीं कक्षा में है और आठ बजकर तीस मिनट पर आती है। |
 | Indonesian | `id` | Rapat pukul 08.00-17.00 di lantai 3. | Rapat pukul delapan sampai tujuh belas di lantai tiga. |
 | Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
 | Japanese | `ja` | 5月3日の気温は25℃です。 | 五月三日の気温は二十五度です。 |
