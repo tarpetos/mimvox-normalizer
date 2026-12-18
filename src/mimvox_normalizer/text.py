@@ -320,7 +320,7 @@ class Finder:
             if (
                 start
                 and text[start - 1] in "-−–"
-                and (start < 2 or (not text[start - 2].isalnum() and text[start - 2] not in ')»"'))
+                and (start < 2 or (not text[start - 2].isalnum() and text[start - 2] not in ')»"%°'))
             ):
                 out.append(Found(start - 1, start, None, language.minus + " "))
             if any(a <= start < b for a, b in scores):
@@ -570,7 +570,7 @@ class Finder:
         if re.search(rf"(?<![\d:.]){hour}(?:{SPACE}[A-Z]{{3,4}})?{SPACE}?[-–—]{SPACE}?$", ahead(text, place.start)):
             return re.match(hour, text[place.start :]) is not None
         one = re.search(
-            rf"(?:({LETTER}+)\W{{1,2}})?(?<![\d.,:/-])(\d[\d.,]*){SPACE}?(?:%|{LETTER}{{1,3}}|°)?{SPACE}?[-–]{SPACE}?$",
+            rf"(?:({LETTER}+)\W{{1,2}})?(?<![\d.,:/-])(\d[\d.,]*){SPACE}?(?:%|{LETTER}{{1,3}}|°[CF]?)?{SPACE}?[-–]{SPACE}?$",
             ahead(text, place.start),
         )
         sign = either(self.language.signs)
@@ -727,7 +727,7 @@ class Reader:
                 said += "."
             if self.language.range_word and self.finder.ranges(text, place):
                 out[-1] = Piece(out[-1].said.rstrip(" \u00a0-–") + f" {self.language.range_word} ")
-            elif re.search(r"\d[–-]$", ahead(text, place.start)):
+            elif re.search(r"\d(?:%|°[CF]?)?[–-]$", ahead(text, place.start)):
                 out[-1] = Piece(out[-1].said[:-1] + " ")
             if not place.start or re.search(r"[.!?…]\s+$", ahead(text, place.start)):
                 said = self.language.capital(said)
