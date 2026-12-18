@@ -5,107 +5,129 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Normox: numbers into words</title>
 <meta name="description" content="Try Normox, a 2.5 MB model that turns numbers, units, dates and abbreviations into words before speech. It runs in your browser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23115e4c'/%3E%3Cpath d='M9 23V9l14 14V9' fill='none' stroke='%23fff' stroke-width='3.4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='8' fill='%23182638' stroke='%234a6480'/%3E%3Cpath d='M11 21V11l10 10V11' fill='none' stroke='%239cd2ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root {
-  color-scheme: light dark;
-  --ground: light-dark(#eef2f0, #101614);
-  --sheet: light-dark(#fff, #18211e);
-  --ink: light-dark(#13201b, #e4ece8);
-  --quiet: light-dark(#52635c, #93a59d);
-  --line: light-dark(#cfd9d4, #2c3934);
-  --accent: light-dark(#115e4c, #6fd0b2);
-  --mark: light-dark(#d3ebe2, #1e4a3d);
-  --on-accent: light-dark(#fff, #0c1f19);
-  --reading: "Iowan Old Style", "Palatino Linotype", "Noto Serif", Georgia, serif;
+  color-scheme: dark;
+  --panel: rgba(22, 34, 52, .55); --line: rgba(156, 210, 255, .16);
+  --text: #eef3f9; --dim: #afbbcb; --faint: #8593a6;
+  --accent: #9cd2ff; --top: #aedaff; --bottom: #5faaf0; --on-accent: #08111b; --bad: #ff7a85;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
-main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 64px; }
-h1 { margin: 0; font: 600 clamp(2rem, 5vw, 3rem)/1.1 var(--reading); letter-spacing: -.015em; text-wrap: balance; }
-header p { margin: 12px 0 0; max-width: 62ch; color: var(--quiet); text-wrap: pretty; }
-a { color: var(--accent); text-underline-offset: 3px; }
-button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-#languages { display: flex; flex-wrap: wrap; gap: 8px; margin: 32px 0 16px; }
-#languages button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--sheet); }
-#languages button:hover { border-color: var(--accent); }
-#languages [aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-
-.sheets { display: grid; grid-template-columns: 1fr 1fr; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.sheet { display: flex; flex-direction: column; min-width: 0; min-height: 210px; padding: 18px 22px 22px; }
-.sheet + .sheet { border-left: 1px solid var(--line); }
-.sheet h2, aside h2 { margin: 0 0 10px; font: 600 .875rem/1.4 system-ui, sans-serif; color: var(--quiet); }
-textarea { flex: 1; width: 100%; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; }
-textarea, #said { font: 1.3rem/1.6 var(--reading); }
-.sheet:focus-within h2 { color: var(--accent); }
-#said { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
-#said.old { opacity: .5; }
-#said mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 1px 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-#said button { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: left; }
-#said button mark { text-decoration: underline dotted 2px var(--accent); text-underline-offset: 5px; }
-#said [aria-pressed="true"] mark { background: var(--accent); color: var(--on-accent); text-decoration: none; }
-#state { margin: 10px 0 0; min-height: 1.5em; font-size: .875rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
-#state.wrong { color: light-dark(#a3271c, #ff9b8f); }
-
-#examples { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 14px 0 0; padding: 0; list-style: none; font-size: .9375rem; }
-#examples button { padding: 4px 0; border: 0; background: none; color: var(--accent); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
-
-aside { margin-top: 36px; min-height: 210px; }
-aside p { margin: 0 0 14px; max-width: 62ch; color: var(--quiet); }
-#options { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-width: 720px; }
-#options li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 4ch; gap: 14px; align-items: center; }
-#options .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-#options .bar i { display: block; height: 100%; background: var(--accent); }
-#options .share { text-align: right; color: var(--quiet); font-size: .875rem; font-variant-numeric: tabular-nums; }
-#options li:first-child .words { font-weight: 600; }
-.words { font-family: var(--reading); overflow-wrap: anywhere; }
-
-footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: .9375rem; color: var(--quiet); }
-@media (max-width: 720px) {
-  main { padding: 28px 16px 48px; }
-  .sheets { grid-template-columns: 1fr; }
-  .sheet { min-height: 150px; padding: 16px; }
-  .sheet + .sheet { border-left: 0; border-top: 1px solid var(--line); }
-  #options li { grid-template-columns: minmax(0, 1fr) 64px 4ch; }
+body {
+  margin: 0; min-height: 100vh; color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans", Ubuntu, Roboto, sans-serif;
+  background:
+    radial-gradient(900px 500px at 15% -5%, rgba(79, 163, 245, .18), transparent 60%),
+    radial-gradient(800px 600px at 95% 10%, rgba(64, 160, 170, .12), transparent 60%),
+    linear-gradient(#0b131f, #070c13) fixed;
 }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.bar { border-bottom: 1px solid var(--line); background: rgba(7, 12, 19, .6); }
+.bar .wrap { display: flex; align-items: center; gap: 22px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 700; font-size: 19px; }
+.brand svg { width: 32px; height: 32px; }
+.bar a { display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 15px; white-space: nowrap; }
+.bar a:hover { color: var(--text); text-decoration: none; }
+.bar a svg { width: 17px; height: 17px; }
+
+h1 { margin: 52px 0 14px; text-align: center; font-size: clamp(32px, 5.2vw, 54px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.lead { max-width: 660px; margin: 0 auto; text-align: center; font-size: 18px; color: var(--dim); text-wrap: balance; }
+
+#languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 34px 0 22px; }
+#languages button, #examples button { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--dim); }
+#languages button { padding: 8px 16px; font-size: 15px; }
+#languages button:hover, #examples button:hover { border-color: var(--accent); color: var(--text); }
+#languages [aria-pressed="true"], #languages [aria-pressed="true"]:hover {
+  border-color: transparent; color: var(--on-accent); font-weight: 650;
+  background: linear-gradient(var(--top), var(--bottom)) border-box;
+  box-shadow: 0 6px 24px rgba(79, 163, 245, .4), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+.tool { border: 1px solid var(--line); border-radius: 22px; background: var(--panel); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); overflow: hidden; }
+.sheets { display: grid; grid-template-columns: 1fr 1fr; }
+.sheet { display: flex; flex-direction: column; min-width: 0; min-height: 216px; padding: 20px 24px; }
+.sheet + .sheet { border-left: 1px solid var(--line); background: rgba(156, 210, 255, .035); }
+h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--faint); }
+.sheet:focus-within h2 { color: var(--accent); }
+textarea { flex: 1; width: 100%; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; }
+textarea, #said { font: 21px/1.65 system-ui, -apple-system, "Segoe UI", "Noto Sans", Ubuntu, Roboto, sans-serif; }
+#said { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity .15s; }
+#said.old { opacity: .5; }
+#said mark { color: var(--accent); background: rgba(156, 210, 255, .12); border-radius: 7px; padding: 2px 6px; margin: 0 -1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+#said button { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: left; }
+#said button:hover mark { background: rgba(156, 210, 255, .24); }
+#said [aria-pressed="true"] mark, #said [aria-pressed="true"]:hover mark { background: var(--accent); color: var(--on-accent); }
+#state { margin: 12px 0 0; min-height: 1.55em; font-size: 14px; color: var(--faint); font-variant-numeric: tabular-nums; }
+#state.wrong { color: var(--bad); }
+
+#why { min-height: 132px; padding: 18px 24px 22px; border-top: 1px solid var(--line); }
+#why[hidden] { display: block; visibility: hidden; }
+#about { margin: 0 0 12px; color: var(--dim); }
+#about b { color: var(--text); font-weight: 650; }
+#options { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#options li { padding: 5px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--faint); font-size: 15px; overflow-wrap: anywhere; }
+#options .close { border-color: rgba(255, 210, 122, .45); color: #ffd27a; }
+
+#examples { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+#examples button { padding: 7px 15px; font-size: 14px; text-align: left; border-radius: 18px; }
+
+footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size: 14px; }
+@media (max-width: 720px) {
+  .wrap { padding: 0 16px; }
+  h1 { margin-top: 34px; }
+  .lead { font-size: 16.5px; }
+  #languages { margin: 26px 0 18px; }
+  #languages button { padding: 7px 13px; font-size: 14.5px; }
+  .sheets { grid-template-columns: 1fr; }
+  .sheet { min-height: 140px; padding: 16px 18px; }
+  .sheet + .sheet { border-left: 0; border-top: 1px solid var(--line); min-height: 190px; }
+  textarea, #said { font-size: 19px; }
+  #why { padding: 16px 18px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { #said { transition: none; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Numbers into words, in the right form</h1>
-    <p>A voice cannot read “5 km” until something turns it into words. Normox does that, and picks the case and gender that
-      the sentence needs. It is a model of 2.5 MB, and it runs here, in your browser. Your text is not sent anywhere.</p>
-  </header>
+<div class="bar">
+  <div class="wrap">
+    <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x='1' y='1' width='30' height='30' rx='8' fill='#182638' stroke='#4a6480'/><path d='M11 21V11l10 10V11' fill='none' stroke='#9cd2ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>Normox</span>
+    <a href="https://huggingface.co/tarpetos/normox">Models</a>
+    <a href="https://github.com/tarpetos/mimvox-normalizer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>GitHub</a>
+  </div>
+</div>
+
+<main class="wrap">
+  <h1>Numbers into words,<br>in the right form.</h1>
+  <p class="lead">Normox reads the sentence and picks the case and gender that each number needs. It is a 2.5 MB model that runs in your browser, so your text stays here.</p>
 
   <div id="languages" role="group" aria-label="Language"></div>
 
-  <div class="sheets">
-    <section class="sheet">
-      <h2><label for="text">Written</label></h2>
-      <textarea id="text" spellcheck="false" maxlength="3000"></textarea>
-    </section>
-    <section class="sheet">
-      <h2>Spoken</h2>
-      <div id="said" aria-live="polite"></div>
-      <p id="state" role="status"></p>
-    </section>
+  <div class="tool">
+    <div class="sheets">
+      <section class="sheet">
+        <h2><label for="text">Written</label></h2>
+        <textarea id="text" spellcheck="false" maxlength="3000"></textarea>
+      </section>
+      <section class="sheet">
+        <h2>Spoken</h2>
+        <div id="said" aria-live="polite"></div>
+        <p id="state" role="status"></p>
+      </section>
+    </div>
+    <div id="why" hidden>
+      <p id="about"></p>
+      <ul id="options"></ul>
+    </div>
   </div>
   <ul id="examples" aria-label="Examples"></ul>
 
-  <aside id="why" hidden>
-    <h2>What the model chose from</h2>
-    <p id="about"></p>
-    <ol id="options"></ol>
-  </aside>
-
-  <footer>
-    <a href="https://github.com/tarpetos/mimvox-normalizer">Code on GitHub</a>
-    <a href="https://huggingface.co/tarpetos/normox">Models on Hugging Face</a>
-    <a href="https://github.com/tarpetos/mimvox-normalizer/issues">Report a wrong form</a>
-  </footer>
+  <footer>Is a form wrong? <a href="https://github.com/tarpetos/mimvox-normalizer/issues">Report it on GitHub</a></footer>
 </main>
 
 <script type="module">
@@ -147,17 +169,13 @@ function choose(next, sample = LANGUAGES[next][1]) {
 
 function explain(button, written, options) {
   for (const other of said.querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
+  const [[words, share], ...others] = options;
+  const bold = (content) => Object.assign(document.createElement("b"), { textContent: content });
+  const unsure = share < 0.9 ? `, but the model is only ${Math.round(share * 100)}% sure` : "";
+  $("about").replaceChildren(bold(written), " is ", bold(words), ` here${unsure}. In other sentences it can be:`);
+  $("options").replaceChildren(...others.map(([other, its]) =>
+    Object.assign(document.createElement("li"), { textContent: other, className: its >= 0.1 ? "close" : "" })));
   $("why").hidden = false;
-  $("about").textContent = `“${written}” can be said in several ways. The share shows how sure the model is. Select another underlined place to see its options.`;
-  $("options").replaceChildren(...options.map(([words, share]) => {
-    const item = document.createElement("li");
-    const part = (name, content) => Object.assign(document.createElement("span"), { className: name, textContent: content });
-    const bar = part("bar", ""), fill = document.createElement("i");
-    fill.style.width = `${share * 100}%`;
-    bar.append(fill);
-    item.append(part("words", words), bar, part("share", `${Math.round(share * 100)}%`));
-    return item;
-  }));
 }
 
 function show(lines) {
