@@ -1,8 +1,21 @@
 # Mimvox normalizer
 
 Makes and trains **Normox**, the small model that turns numbers, units, dates, Roman numerals and abbreviations into
-words: "У 2014 році він проїхав 5 км" becomes "У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів".
-[Mimvox](https://github.com/tarpetos/mimvox) needs this before speech.
+words, in the form that the sentence needs. [Mimvox](https://github.com/tarpetos/mimvox) needs this before speech.
+
+| Language | Code | Text | Normox says |
+| --- | --- | --- | --- |
+| Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
+| French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
+| German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
+| Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
+| Polish | `pl` | W 2014 roku przejechał 5 km. | W dwa tysiące czternastym roku przejechał pięć kilometrów. |
+| Portuguese | `pt` | A 2ª edição custa R$ 12,50. | A segunda edição custa doze reais e cinquenta centavos. |
+| Russian | `ru` | В 2014 году он проехал 5 км. | В две тысячи четырнадцатом году он проехал пять километров. |
+| Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
+| Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
+
+Each language is data and a model of its own, so more can be [added](#add-a-language).
 
 ## How it works
 
@@ -10,11 +23,10 @@ words: "У 2014 році він проїхав 5 км" becomes "У дві тис
 2. **Tables** of [Unicode CLDR](https://cldr.unicode.org) give every way to say it: all cases, genders and unit forms.
 3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language.
 
-The training text is ordinary text from the internet. Where a writer used words ("п'ять кілометрів"), the program puts
-digits ("5 км"), and the writer's words are the right answer. Nobody labels anything by hand.
+The training text is ordinary text from the internet. Where a writer used words ("fünf Kilometer"), the program puts
+digits ("5 km"), and the writer's words are the right answer. Nobody labels anything by hand.
 
-Languages: Czech, French, German, Italian, Polish, Portuguese, Russian, Spanish and Ukrainian.
-[docs/design.md](docs/design.md) tells more, with the results so far.
+[docs/design.md](docs/design.md) tells more, with the results for each language.
 
 ## Set up
 
@@ -33,9 +45,11 @@ Then use `uv run --no-sync normalizer …`. `normalizer card` shows the card tha
 
 ## Train
 
+The examples use German, `de`. For another language, put its code there.
+
 ```bash
-uv run --no-sync normalizer prepare uk --text data/texts/uk-train.parquet --held data/texts/uk-held.parquet
-uv run --no-sync normalizer train uk
+uv run --no-sync normalizer prepare de --text data/texts/de-train.parquet --held data/texts/de-held.parquet
+uv run --no-sync normalizer train de
 ```
 
 `prepare` needs two parquet files with a column `text`. We use [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2)
@@ -48,7 +62,7 @@ from that model instead of from the beginning.
 On the main PC:
 
 ```bash
-uv run --no-sync normalizer train uk --share
+uv run --no-sync normalizer train de --share
 ```
 
 It prints the address of the page, such as `http://192.168.0.10:8765/`, which opens on any device in the local network,
@@ -60,16 +74,18 @@ or leave at any time. The main PC must be reachable on port 8765 from the local 
 
 | Command | What it does |
 | --- | --- |
-| `normalizer say runs/<name>/normox.safetensors uk "Було 5 людей"` | reads one text |
-| `normalizer check runs/<name>/normox.safetensors uk` | tests a model and shows its mistakes |
-| `normalizer speed runs/<name>/normox.safetensors uk` | measures speed on the processor |
-| `normalizer shrink runs/<name>/normox.safetensors normox-uk.safetensors --bits 8` | writes the model in 8 bits for each weight, 2.5 MB instead of 10 |
+| `normalizer say runs/<name>/normox.safetensors de "Es waren 5 Kinder"` | reads one text |
+| `normalizer check runs/<name>/normox.safetensors de` | tests a model and shows its mistakes |
+| `normalizer speed runs/<name>/normox.safetensors de` | measures speed on the processor |
+| `normalizer shrink runs/<name>/normox.safetensors normox-de.safetensors --bits 8` | writes the model in 8 bits for each weight, 2.5 MB instead of 10 |
 
 ## Add a language
 
-1. `normalizer fetch cs` writes `languages/cs/cldr.json` from Unicode's tables.
-2. `languages/cs/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. May stay `{}`.
-3. `languages/cs/test.txt` holds sentences checked by a person who speaks the language.
+With Dutch, `nl`, as the example:
+
+1. `normalizer fetch nl` writes `languages/nl/cldr.json` from Unicode's tables.
+2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. May stay `{}`.
+3. `languages/nl/test.txt` holds sentences checked by a person who speaks the language.
 4. `prepare` and `train`, as above.
 
 ## Questions and problems
