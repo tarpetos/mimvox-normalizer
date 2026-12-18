@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import torch
 
-from .corpus import SIGNS, glued, roman
+from .corpus import SIGNS, from_roman, glued, roman
 
 if TYPE_CHECKING:
     from .language import Key, Language
@@ -18,7 +18,6 @@ SPACE = "[  ]"
 ROMAN = re.compile(r"(?<![\w-])(?P<digits>[XVI]+)(?![\w-])")
 HOURS = re.compile(r"\d\d:[0-5]\d(?!\d)")
 SCORE = re.compile(r"(?<![\d:.,])\d{1,3}:\d(?![\d:])")
-ROMAN_VALUES = {"I": 1, "V": 5, "X": 10}
 
 
 class Found(NamedTuple):
@@ -37,11 +36,6 @@ class Found(NamedTuple):
 def either(texts: list[str]) -> str:
     longest_first = sorted(set(texts), key=len, reverse=True)
     return "|".join(re.escape(text).replace(r"\ ", SPACE + "?") for text in longest_first) or "(?!)"
-
-
-def from_roman(digits: str) -> int:
-    values = [ROMAN_VALUES[d] for d in digits]
-    return sum(-v if v < max(values[i:]) else v for i, v in enumerate(values))
 
 
 class Finder:
@@ -89,6 +83,8 @@ class Finder:
     def prepare(self, text: str) -> str:
         text = re.sub(r"[’ʼ‘`´]", "'", text)
         text = re.sub(r"[   ]", " ", text)
+        if self.language.not_second:
+            text = re.sub(rf"(^|[.!?…»]{SPACE})II(?={SPACE}[^\W\d_A-Z])", rf"\1{self.language.not_second}", text)
         for short, long in self.language.phrases.items():
             text = re.sub(
                 (r"(?<!\w)" if short[0].isalnum() else "")
@@ -175,6 +171,7 @@ class Finder:
                     out[-2] = hours._replace(key=None, said=said)
             elif m["joined"]:
                 said = self._joined(number)
+                end -= language.keeps_hyphen
                 out.append(Found(start, end, None, said) if said else Found(start, end, (number, "", "", "")))
             elif (digits[0] == "0" and len(digits) > 1 and not HOURS.match(text, start)) or number >= 10**12:
                 out.append(Found(start, end, None, " ".join(language.say(language.first, int(d)) or d for d in digits)))
@@ -196,7 +193,11 @@ class Finder:
                     joined = said.endswith("'")
                     out.append(Found(start, end + joined, None, said, stop=stop))
                     continue
-                out.append(Found(start, end, (number, decimals, unit, ending), stop=stop))
+                key = (number, decimals, unit, ending)
+                # "255-ФЗ" and "10-A": letters that are no ending stay as they are.
+                if m["ending"] and not language.choices(key):
+                    key, end = (number, decimals, "", ""), m.start("ending") - 1
+                out.append(Found(start, end, key, stop=stop))
         return sorted([*out, *times])
 
     def _scale_at(self, text: str, at: int) -> re.Match[str] | None:
@@ -271,7 +272,11 @@ class Finder:
                 linked = bool(out) and text[out[-1].end : m.start()].strip() in self.language.joins | {",", "-", "–"}
                 kind = self._roman_kind(m, before[1] if before else "", noun[1] if noun else "", kind if linked else "")
                 if kind == "o":
-                    out.append(Found(m.start(), m.end(), (number, "", "", "o")))
+                    suffix = m.groupdict().get("suffix") or ""
+                    key = (number, "", "", suffix)
+                    out.append(
+                        Found(m.start(), m.end(), key if suffix and self.language.choices(key) else (*key[:3], "o"))
+                    )
                 elif kind and (said := self._after_noun(number, kind)):
                     out.append(Found(m.start(), m.end(), None, said))
             elif (noun and noun[1].lower() in self.language.roman_before) or (
@@ -298,8 +303,8 @@ class Finder:
         language, digits = self.language, found["digits"]
         if roman(from_roman(digits)) != digits:
             return ""
-        if found.groupdict().get("suffix"):
-            return "o"
+        if suffix := found.groupdict().get("suffix"):
+            return "o" if language.ends_roman(from_roman(digits), suffix) else ""
         # "Francisco I. Madero" has an initial.
         if len(digits) == 1 and re.match(rf"\.{SPACE}[^\W\d_a-z]", found.string[found.end() :]):
             return ""

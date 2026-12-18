@@ -51,6 +51,7 @@
         "$",
         "US$",
         "U$",
+        "U$$",
         "USD"
       ],
       "forms": {
@@ -1045,5 +1046,6 @@
     "de",
     "entre",
     "ano"
-  ]
+  ],
+  "keeps_hyphen": true
 }

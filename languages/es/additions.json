@@ -1120,5 +1120,6 @@
     "del",
     "entre",
     "año"
-  ]
+  ],
+  "keeps_hyphen": true
 }

@@ -1082,5 +1082,7 @@
     "il",
     "anno",
     "dell'anno"
-  ]
+  ],
+  "keeps_hyphen": true,
+  "not_second": "Il"
 }

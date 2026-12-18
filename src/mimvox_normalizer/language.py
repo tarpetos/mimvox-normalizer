@@ -77,6 +77,12 @@ class Language:
         self.number_short = more.get("number_short", {})
         self.roman_after = more.get("roman_after", {})
         self.roman_suffix = more.get("roman_suffix", {})
+        # Number -> its endings, "" for all numbers: "Ier", "IInd" and "Ve", but "Vers" and "Indes" are words.
+        self.roman_endings = more.get("roman_endings", {})
+        # Scanned French and Italian texts have "II est" for "Il est".
+        self.not_second = more.get("not_second", "")
+        # "3-quarts" is "trois-quarts", but Slavic and German words grow together.
+        self.keeps_hyphen = more.get("keeps_hyphen", False)
         self.roman_ordinals_to = more.get("roman_ordinals_to", 0)
         self.rulers = {name: gender for gender, names in more.get("rulers", {}).items() for name in names}
         self.whole_decimals = more.get("whole_decimals", False)
@@ -320,6 +326,10 @@ class Language:
             return "duration-century"
         year = names[0] != "duration-year" or 1000 <= number <= 2100
         return names[0] if year or short not in self.year_or_else else names[1]
+
+    def ends_roman(self, number: int, suffix: str) -> bool:
+        """Whether these letters may follow a Roman number."""
+        return suffix in self.roman_endings.get(str(number), ()) or suffix in self.roman_endings.get("", ())
 
     def fits(self, ending: str, said: str, table: str) -> bool:
         """Whether people write this ending after the digits of this number."""

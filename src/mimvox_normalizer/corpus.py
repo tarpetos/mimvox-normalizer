@@ -41,6 +41,7 @@ TWO = re.compile(r"(?<![\d.,:])\d{1,2} [^\W\d_]+ \d{1,2} ([^\W\d_]+)")
 DASHES = {"-", "–", " - ", " – "}
 HOUR, YEAR, CENTURY = "duration-hour", "duration-year", "duration-century"
 SIGNS = "$€₴£¥"
+ROMAN_VALUES = {"I": 1, "V": 5, "X": 10}
 MOST_WORDS = 9
 LONGEST = 320
 
@@ -80,6 +81,11 @@ def size(number: int) -> int:
     return next((i for i, top in enumerate((5, 21, 100, 1000, 2101), 3) if number < top), 8)
 
 
+def from_roman(digits: str) -> int:
+    values = [ROMAN_VALUES[d] for d in digits]
+    return sum(-v if v < max(values[i:]) else v for i, v in enumerate(values))
+
+
 def roman(number: int) -> str:
     out = ""
     for value, text in ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
@@ -117,7 +123,9 @@ class Miner:
         self.glued = re.compile(rf"(?<![\w.,:/–-])(\d{{1,4}})({glued(language)})")
         suffixes = "|".join(sorted(map(re.escape, language.endings), key=len, reverse=True))
         self.roman = (
-            re.compile(ROMAN.pattern.replace("(?= ", f"(?:{suffixes})?(?= ")) if language.roman_suffix else ROMAN
+            re.compile(ROMAN.pattern.replace("(?= ", f"(?P<suffix>{suffixes})?(?= "))
+            if language.roman_suffix
+            else ROMAN
         )
         self.spoken: dict[str, tuple[int, frozenset[str]]] = {}
         numbers = [*range(1, 10_000), *(k * 1000 for k in range(10, 1000))]
@@ -221,6 +229,9 @@ class Miner:
                 if sign and sign[1] in self.language.short and sign[1][-1] in SIGNS:
                     counts.units[sign[1]] += 1
             for found in self.roman.finditer(text):
+                suffix = found.groupdict().get("suffix")
+                if suffix and not self.language.ends_roman(from_roman(found["digits"]), suffix):
+                    continue
                 if found["digits"] not in self.language.not_roman:
                     counts.roman[self.next_word(text, found.end())] += 1
             for (_, end, article), (start, _, noun) in pairwise(words if self.language.articles else ()):

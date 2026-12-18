@@ -126,7 +126,7 @@ def test_numbers_with_one_reading_are_said_by_the_code(code, text, said):
 @pytest.mark.parametrize(
     ("code", "text", "key"),
     [
-        ("fr", "Au XVIIe siècle.", (17, "", "", "o")),
+        ("fr", "Au XVIIe siècle.", (17, "", "", "e")),
         ("fr", "Le 1er mai.", (1, "", "", "er")),
         ("es", "La 2.ª edición.", (2, "", "", ".ª")),
         ("pt", "A 2ª edição.", (2, "", "", "ª")),
@@ -151,3 +151,26 @@ def test_endings_and_units_of_the_new_languages(code, text, key):
 )
 def test_roman_numbers_and_short_words_in_russian(text, keys):
     assert [place.key for place in Finder(Language("ru")).find(text)] == keys
+
+
+@pytest.mark.parametrize(
+    ("text", "keys"),
+    [
+        ("Vers midi, il part.", []),
+        ("La route des Indes est longue.", []),
+        ("François Ier a fait construire ce château.", [(1, "", "", "er")]),
+        ("La IIe République.", [(2, "", "", "e")]),
+        ("L'article 10-A du code.", [(10, "", "", "")]),
+        ("Les 3-quarts du travail.", [(3, "", "", "")]),
+    ],
+)
+def test_french_words_that_look_like_roman_numbers(text, keys):
+    found = Finder(Language("fr")).find(text)
+    assert [place.key for place in found] == keys
+    assert all(text[place.end - 1] != "-" for place in found)
+
+
+def test_second_that_is_a_misread_pronoun():
+    finder = Finder(Language("fr"))
+    assert finder.prepare("II est tard. II a faim.") == "Il est tard. Il a faim."
+    assert finder.prepare("Jean-Paul II est mort.") == "Jean-Paul II est mort."

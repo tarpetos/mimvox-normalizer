@@ -1082,5 +1082,44 @@
     "de",
     "année",
     "dès"
-  ]
+  ],
+  "roman_endings": {
+    "1": [
+      "er",
+      "ers",
+      "re",
+      "res",
+      "ère",
+      "ères",
+      "ere",
+      "eres",
+      "ière",
+      "iere",
+      "ier",
+      "ᵉʳ",
+      "ʳᵉ"
+    ],
+    "2": [
+      "nd",
+      "nds",
+      "nde",
+      "ndes"
+    ],
+    "": [
+      "e",
+      "es",
+      "è",
+      "ème",
+      "èmes",
+      "eme",
+      "emes",
+      "ième",
+      "ièmes",
+      "ieme",
+      "iemes",
+      "ᵉ"
+    ]
+  },
+  "keeps_hyphen": true,
+  "not_second": "Il"
 }
