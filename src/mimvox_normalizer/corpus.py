@@ -337,7 +337,9 @@ class Miner:
         edits += ranges + self._unit_words(text, taken, rng) + self._other_words(text, words, rng)
         if self.language.articles:
             edits += self._nouns(text, [*taken, *((e.start, e.end) for e in edits)], rng, change=change)
-        if self.language.year_table:
+        if self.language.year_before:
+            edits += self._years_after(text, [*taken, *((e.start, e.end) for e in edits)], rng, change=change)
+        elif self.language.year_table:
             edits += self._years(text, [*taken, *((e.start, e.end) for e in edits)], rng)
         if self.language.mark:
             edits = [e for edit in edits if (e := self._before_stop(text, edit))]
@@ -359,7 +361,8 @@ class Miner:
 
     def gender(self, noun: str) -> str:
         """The gender of a noun, if its articles agree: "las personas" is feminine."""
-        genders = set(self.language.articles.values())
+        if not (genders := set(self.language.articles.values())):
+            return ""
         # French articles show the gender in the singular only: "la page", "21 pages".
         for form in (noun, noun.removesuffix("s")):
             times = {gender: self.counts.genders[gender, form] for gender in genders}
@@ -421,6 +424,29 @@ class Miner:
             said = self.language.say(self.language.year_table, int(found[0]))
             if said:
                 edits.append(Edit(start, end, found[0], [Place(0, end - start, (int(found[0]), "", "", ""), [said])]))
+        return edits
+
+    def _years_after(self, text: str, taken: list[tuple[int, int]], rng: random.Random, *, change: bool) -> list[Edit]:
+        """Digits of a year after a word such as "en": "en 2019" becomes "en 2001", which is "dos mil uno"."""
+        edits = []
+        for found in re.finditer(
+            r"(?<![\w.,:/€$-])([^\W\d_]+) ((?:1[89]|20[0-3])\d{1,2})(?![\w.,:/%°-]*\d|[%°-]| ?[€$%°])", text
+        ):
+            start, end = found.span(2)
+            if found[1].lower() not in self.language.year_before or len(found[2]) != 4:
+                continue
+            if any(a < end and start < b for a, b in taken):
+                continue
+            # "De 2001 personas" counts them.
+            noun = self.next_word(text, end)
+            if noun in self.unit_of or self.gender(noun or "") or re.match(r" [^\W\d_]+s\b", text[end:]):
+                continue
+            number = int(found[2])
+            if change:
+                number = rng.choice([2001, 2001, 2021, 2011, 2031, rng.randint(180, 199) * 10 + 1])
+            said = self.language.say(self.language.year_table, number)
+            if said and said in self.language.choices((number, "", "", "")):
+                edits.append(Edit(start, end, str(number), [Place(0, 4, (number, "", "", ""), [said])]))
         return edits
 
     def _counted_hour(self, unit: str) -> bool:

@@ -109,8 +109,10 @@ class Language:
         self.articles = more.get("articles", {})
         # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.
         self.year_table = ""
+        # Words before a year that has one form: "en 2001" is always "dos mil uno", whatever follows.
+        self.year_before = set(more.get("year_before", []))
         if (years := more.get("year_table")) in self.rules:
-            self.tables[years] = (False, "", "", False)
+            self.tables.setdefault(years, (False, "", "", False))
             self.year_table = years
         # Spanish has "uno" for a lone number and for years, besides "un" and "una".
         self.more_tables = set(more.get("more_tables", []))

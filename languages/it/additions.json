@@ -1072,5 +1072,15 @@
     "p.": "pagina",
     "pp.": "pagine"
   },
-  "default_gender": "masculine"
+  "default_gender": "masculine",
+  "year_table": "%spellout-numbering",
+  "year_before": [
+    "nel",
+    "dal",
+    "del",
+    "al",
+    "il",
+    "anno",
+    "dell'anno"
+  ]
 }

@@ -1074,5 +1074,13 @@
     "le": "masculine",
     "un": "masculine",
     "ce": "masculine"
-  }
+  },
+  "year_table": "%spellout-cardinal-masculine",
+  "year_before": [
+    "en",
+    "depuis",
+    "de",
+    "année",
+    "dès"
+  ]
 }

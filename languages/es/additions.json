@@ -1110,5 +1110,15 @@
     "unos": "masculine",
     "muchas": "feminine",
     "muchos": "masculine"
-  }
+  },
+  "year_table": "%spellout-numbering",
+  "year_before": [
+    "en",
+    "desde",
+    "hasta",
+    "de",
+    "del",
+    "entre",
+    "año"
+  ]
 }

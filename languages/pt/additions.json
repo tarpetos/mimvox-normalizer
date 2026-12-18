@@ -1036,5 +1036,14 @@
     "nos": "masculine",
     "muitas": "feminine",
     "muitos": "masculine"
-  }
+  },
+  "year_table": "%spellout-cardinal-masculine",
+  "year_before": [
+    "em",
+    "desde",
+    "até",
+    "de",
+    "entre",
+    "ano"
+  ]
 }
