@@ -329,7 +329,11 @@ class Miner:
         return edits
 
     def _counted_hour(self, unit: str) -> bool:
-        return (unit == HOUR or unit in self.language.clock_units) and not self.language.clock_ordinal
+        return unit in self._clock_units() and not self.language.clock_ordinal
+
+    def _clock_units(self) -> set[str]:
+        # German says the time with "Uhr"; "zwölf Stunden" is always a length of time.
+        return self.language.clock_units or {HOUR}
 
     def _bare_ordinal(self, place: Place) -> bool:
         if len(place.key) != 4 or place.key[3]:
@@ -493,7 +497,8 @@ class Miner:
         counted = not self.language.clock_ordinal and (
             not before or before[1].lower() not in self.language.clock_before
         )
-        if (unit != HOUR and unit not in self.language.clock_units) or not 0 < number <= 24 or counted:
+        hour = unit in self._clock_units() if not self.language.clock_ordinal else unit == HOUR
+        if not hour or not 0 < number <= 24 or counted:
             return None
         if (
             not self.language.clock_ordinal
