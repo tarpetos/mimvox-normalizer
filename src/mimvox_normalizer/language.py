@@ -135,6 +135,8 @@ class Language:
             for short in self.units[name]["short"]:
                 self.short[short] = [name]
         self.short |= more.get("short", {})
+        # Only these may be a year or something else by the number: German "J" is a year and almost never a joule.
+        self.year_or_else = {short for short, names in more.get("short", {}).items() if len(names) > 1}
         for short in ["", *more.get("not_short", [])]:
             self.short.pop(short.rstrip("."), None)
         # "ha" is hectares in "5 ha de tierra" and a verb in "en 2020 ha subido": what must follow the short form.
@@ -312,7 +314,8 @@ class Language:
         names = self.short[short]
         if roman and "duration-century" in names:
             return "duration-century"
-        return names[1] if len(names) > 1 and names[0] == "duration-year" and not 1000 <= number <= 2100 else names[0]
+        year = names[0] != "duration-year" or 1000 <= number <= 2100
+        return names[0] if year or short not in self.year_or_else else names[1]
 
     def fits(self, ending: str, said: str, table: str) -> bool:
         """Whether people write this ending after the digits of this number."""

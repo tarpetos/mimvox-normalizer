@@ -132,6 +132,7 @@ def test_numbers_with_one_reading_are_said_by_the_code(code, text, said):
         ("pt", "A 2ª edição.", (2, "", "", "ª")),
         ("ru", "В 2019 г. он уехал.", (2019, "", "duration-year", "")),
         ("ru", "Вес 5 г.", (5, "", "mass-gram", "")),
+        ("de", "Seit 2 J fährt er.", (2, "", "duration-year", "")),
     ],
 )
 def test_endings_and_units_of_the_new_languages(code, text, key):
