@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import pyarrow.parquet as pq
 
 from .language import Key, Language
+from .written import SIGNS, from_roman, glued, roman
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -40,8 +41,6 @@ TIME = re.compile(r"(?<!\d)\d{1,2}:\d\d(?!\d)")
 TWO = re.compile(r"(?<![\d.,:])\d{1,2} [^\W\d_]+ \d{1,2} ([^\W\d_]+)")
 DASHES = {"-", "–", " - ", " – "}
 HOUR, YEAR, CENTURY = "duration-hour", "duration-year", "duration-century"
-SIGNS = "$€₴£¥"
-ROMAN_VALUES = {"I": 1, "V": 5, "X": 10}
 MOST_WORDS = 9
 LONGEST = 320
 
@@ -79,30 +78,6 @@ def size(number: int) -> int:
     if number < 3:
         return number
     return next((i for i, top in enumerate((5, 21, 100, 1000, 2101), 3) if number < top), 8)
-
-
-def from_roman(digits: str) -> int:
-    values = [ROMAN_VALUES[d] for d in digits]
-    return sum(-v if v < max(values[i:]) else v for i, v in enumerate(values))
-
-
-def roman(number: int) -> str:
-    out = ""
-    for value, text in ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
-        while number >= value:
-            out += text
-            number -= value
-    return out
-
-
-def glued(language: Language) -> str:
-    """What may stand right after the digits of an ordinal: "3ª", "1er". "20°" alone is a temperature."""
-    endings = sorted(language.endings, key=len, reverse=True)
-    degrees = language.short_if["°"].pattern if "°" in language.short_if else "(?!)"
-    # What is no temperature or angle is an ordinal, so that no sign stays unread.
-    noun = rf"(?!{degrees})(?!\w)" if degrees != "(?!)" else r"(?=[ \u00a0][^\W\d_]{2})"
-    each = (re.escape(e) + (noun if e.endswith("°") else r"(?!\w)") for e in endings)
-    return "|".join(each) or "(?!)"
 
 
 def word_after(text: str, words: list[Word], index: int) -> str:
