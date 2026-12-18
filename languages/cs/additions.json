@@ -184,5 +184,6 @@
   "clock_before": [
     "v",
     "ve"
-  ]
+  ],
+  "clock_table": "%spellout-cardinal-feminine-accusative"
 }

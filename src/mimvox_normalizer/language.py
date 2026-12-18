@@ -75,6 +75,9 @@ class Language:
         self.prefix = "%%prefixconjoined" if "%%prefixconjoined" in self.rules else ""
         self.first = more.get("first_table", next(iter(self.tables)))
         self.units = cldr["units"] | {name: self._unit(unit) for name, unit in more.get("units", {}).items()}
+        hour = self.units.get("duration-hour", {}).get("gender", "")
+        plain = [name for name, (ordinal, gender, case, _) in self.tables.items() if not ordinal and not case]
+        self.clock_table = more.get("clock_table") or next((n for n in plain if self.tables[n][1] == hour), self.first)
         self.short: dict[str, list[str]] = {}
         for name, unit in self.units.items():
             for short in unit["short"]:

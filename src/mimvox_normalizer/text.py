@@ -138,6 +138,10 @@ class Finder:
             hours = out[-1] if out else None
             if hours and hours.end == start - 1 and text[start - 1] == ":" and len(digits) == 2 and hours.key:
                 out.append(Found(start - 1, end, (number, "", "", ""), minutes=True))
+                # Czech and German say the hour in one form only: "v devět třicet", "um sieben Uhr fünfzehn".
+                table = language.clock_table if hours.key[0] else language.first
+                if not language.clock_ordinal and (said := language.say(table, hours.key[0])):
+                    out[-2] = hours._replace(key=None, said=said)
             elif m["joined"]:
                 said = self._joined(number)
                 out.append(Found(start, end, None, said) if said else Found(start, end, (number, "", "", "")))

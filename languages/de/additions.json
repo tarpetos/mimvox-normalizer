@@ -132,5 +132,6 @@
     "ab",
     "bis"
   ],
-  "capital_rulers": false
+  "capital_rulers": false,
+  "clock_table": "%spellout-numbering"
 }

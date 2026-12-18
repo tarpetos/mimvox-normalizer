@@ -1,6 +1,6 @@
 import pytest
 
-from mimvox_normalizer.language import plural_rule
+from mimvox_normalizer.language import Language, plural_rule
 
 
 @pytest.mark.parametrize(
@@ -58,3 +58,13 @@ def test_ending_keeps_only_forms_that_end_so(uk):
 def test_equal_wordings(uk):
     assert uk.plain("Близько однієї тисячі людей.") == uk.plain("близько тисячі людей")
     assert uk.plain("п'ять людей") != uk.plain("п'яти людей")
+
+
+def test_ordinal_with_a_full_stop_or_a_count_at_the_end_of_a_sentence():
+    options = Language("cs").choices((3, "", "", "."))
+    assert "třetí" in options
+    assert "tři." in options
+
+
+def test_german_years_have_their_own_form():
+    assert "neunzehnhunderteinundneunzig" in Language("de").choices((1991, "", "", ""))
