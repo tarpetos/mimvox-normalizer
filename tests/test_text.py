@@ -188,3 +188,20 @@ def test_second_that_is_a_misread_pronoun():
 )
 def test_italian_degree_sign_is_an_ordinal_or_a_temperature(text, keys):
     assert [place.key for place in Finder(Language("it")).find(text)] == keys
+
+
+def test_round_number_after_a_month_may_count():
+    assert Finder(Language("ru")).find("В мае 2000 рублей хватало.")[0].key == (2000, "", "", "")
+    assert Finder(Language("ru")).find("В мае 2000 года было тепло.")[0].said == "двухтысячного"
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Он родился 5 мая 1985 г. в Москве.", "тысяча девятьсот восемьдесят пятого года"),
+        ("Летом 1986 они уехали.", "тысяча девятьсот восемьдесят шестого"),
+        ("В мае 2014 года всё началось.", "две тысячи четырнадцатого"),
+    ],
+)
+def test_year_after_a_month_is_a_genitive_in_russian(text, said):
+    assert Finder(Language("ru")).find(text)[-1].said == said

@@ -97,7 +97,8 @@ wrong, about a third the sentence does not decide, and about a quarter carry a w
 
 Russian works like Ukrainian: the model picks among six cases and three genders. The hour of a time is a count in the
 case of the sentence ("до 18:00" is "до восемнадцати"), and "г." is a year after a number from 1000 to 2100 and grams after
-any other.
+any other. People almost always write dates in digits, so few pairs taught them. Now the word before a date gives its
+case: "14 октября" is "четырнадцатого", "на 14 октября" is "четырнадцатое". The year after a month is said by the program.
 
 The other four need the model less, because most of their numbers have one form. It learns "1" and the numbers that end
 in one ("21 pages" is "vingt-et-une pages"), the Spanish and Portuguese hundreds and the Portuguese two, which take the
@@ -108,4 +109,18 @@ What has one reading is said by the program: Roman numerals after a noun ("siglo
 "neuf heures trente"), money with cents ("R$ 12,50" is "doze reais e cinquenta centavos") and millions of money ("3 millones
 de €").
 
-RESULTS
+Each model was trained from zero on the same three cards, Russian in 5 passes and the others in 6, in 18 to 33 minutes.
+Spanish then had 2 more passes at half the rate on better pairs, and Russian 4.
+
+| | Test sentences | Real sentences | One sentence, 1 / 4 threads |
+| --- | --- | --- | --- |
+| Russian, 8 bits | 138 of 140 | 93.8 % | 4.5 / 2.8 ms |
+| Spanish, 8 bits | 103 of 103 | 99.0 % | 7.2 / 4.1 ms |
+| Italian, 8 bits | 97 of 97 | 98.6 % | 6.8 / 3.8 ms |
+| Portuguese, 8 bits | 99 of 100 | 98.8 % | 6.6 / 3.7 ms |
+| French, 8 bits | 96 of 96 | 98.6 % | 6.1 / 3.4 ms |
+
+The numbers of the last four say less than they seem to: only 20 % (French) to 61 % (Portuguese) of the places in their
+real sentences leave a choice, against 97 % in Russian. The test sentences were written for this project, the same ones guided the corrections, and people who speak these languages
+have not yet checked them. Known weak points: "iPhone 6s" is read as seconds, and "Завтра будет 31 августа" gets a
+genitive.

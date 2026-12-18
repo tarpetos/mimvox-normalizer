@@ -119,6 +119,7 @@ class Language:
         self.date_noun = more.get("date_noun", "")
         # Words whose year is a genitive as well: "летом 1986".
         self.year_after = more.get("year_after", [])
+        self.before_year = {*self.year_after, *self.months} if self.date_cases else set()
         # Words that tell the gender of the noun after them: "las", "los".
         self.articles = more.get("articles", {})
         # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.
@@ -334,6 +335,10 @@ class Language:
             return "duration-century"
         year = names[0] != "duration-year" or 1000 <= number <= 2100
         return names[0] if year or short not in self.year_or_else else names[1]
+
+    def ordinal(self, number: int, gender: str, case: str) -> str:
+        tables = (name for name, about in self.tables.items() if about[:3] == (True, gender, case))
+        return next((said for table in tables if (said := self.say(table, number))), "")
 
     def ends_roman(self, number: int, suffix: str) -> bool:
         """Whether these letters may follow a Roman number."""

@@ -470,14 +470,10 @@ class Miner:
                 edits.append(Edit(start, end, str(number), [Place(0, 4, (number, "", "", ""), [said])]))
         return edits
 
-    def _ordinal(self, number: int, gender: str, case: str) -> str:
-        tables = (t for t, about in self.language.tables.items() if about[:3] == (True, gender, case))
-        return next((said for t in tables if (said := self.language.say(t, number))), "")
-
     def _year_of(self, text: str, found: re.Match[str]) -> list[Edit]:
         """The year of a date is a genitive: "14 октября 2014 г.", "летом 1986"."""
         number, (start, end) = int(found["year"]), found.span("year")
-        if not (said := self._ordinal(number, "masculine", "genitive")):
+        if not (said := self.language.ordinal(number, "masculine", "genitive")):
             return []
         if found["short"]:
             end, said = found.end("short"), f"{said} {self.language.date_noun}"
@@ -501,7 +497,7 @@ class Miner:
                 if not found[name]:
                     continue
                 number = rng.randint(1, 31) if change and rng.random() < 0.5 else int(found[name])
-                if said := self._ordinal(number, "neuter", case):
+                if said := self.language.ordinal(number, "neuter", case):
                     place = Place(0, len(str(number)), (number, "", "", ""), [said])
                     edits.append(Edit(*found.span(name), str(number), [place]))
             if found["year"]:

@@ -187,6 +187,9 @@ class Finder:
                 unit, stop = language.short[m["sign"]][0] if m["sign"] else "", False
                 if not unit:
                     unit, end, stop = self._unit_at(text, end, number)
+                if said := "" if decimals or ending else self._year(text, start, end, unit):
+                    out.append(Found(start, end, None, said, stop=stop))
+                    continue
                 if said := self._cents(number, decimals, unit) or (
                     "" if unit else self._before_noun(text, end, number)
                 ):
@@ -210,6 +213,18 @@ class Finder:
         language = self.language
         noun = language.unit(language.short[sign][0], "other", "") or ""
         return f"{language.say(language.counting, number, decimals)} {big} {language.after_million(noun)}"
+
+    def _year(self, text: str, start: int, end: int, unit: str) -> str:
+        """A year after a month or a season is a genitive: "5 мая 1985 г.", "летом 1986"."""
+        language, digits = self.language, re.match(r"(?:1[89]|20)\d\d(?!\d)", text[start:end])
+        word = re.search(rf"({LETTER}+){SPACE}$", text[:start])
+        if not digits or not word or word[1].lower() not in language.before_year or unit not in {"", "duration-year"}:
+            return ""
+        # "В мае 2000 рублей" counts them.
+        if digits[0].endswith("00") and not unit and not text[end:].startswith(f" {language.date_noun}"):
+            return ""
+        said = language.ordinal(int(digits[0]), "masculine", "genitive")
+        return f"{said} {language.date_noun}" if said and unit else said
 
     def _cents(self, number: int, decimals: str, unit: str) -> str:
         """Money with two decimals: "3,50 €" is "trois euros cinquante"."""
