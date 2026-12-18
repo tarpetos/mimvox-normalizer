@@ -42,6 +42,9 @@ class Language:
         cldr = json.loads((self.folder / "cldr.json").read_text("utf-8"))
         more = json.loads((self.folder / "additions.json").read_text("utf-8"))
         self.rules = cldr["numbers"]
+        for table, changes in more.get("rules", {}).items():
+            rules = self.rules[table]["int"]
+            self.rules[table]["int"] = [[first, by, changes.get(str(first), body)] for first, by, body in rules]
         self.plurals = {c: plural_rule(r) for c, r in (cldr["plurals"] or more.get("plurals", {})).items()}
         self.corrections = more.get("corrections", {})
         self.phrases = more.get("phrases", {})
@@ -50,31 +53,96 @@ class Language:
         self.not_numbers = set(more.get("not_numbers", []))
         self.not_roman = set(more.get("not_roman", []))
         # Czech and German say the hour of the clock as a count ("v devět třicet"), Ukrainian as an ordinal.
-        self.clock_ordinal = more.get("clock", "ordinal") == "ordinal"
+        # Russian also counts the hour, but in the case of the sentence ("до восемнадцати"), so the model picks it.
+        self.clock = more.get("clock", "ordinal")
+        self.clock_ordinal = self.clock == "ordinal"
+        # {"join", "hour", "zero"}: the whole time has one form ("nove e trenta", "neuf heures trente").
+        self.clock_form: dict = self.clock if isinstance(self.clock, dict) else {}
         self.clock_before = set(more.get("clock_before", []))
         self.clock_units = set(more.get("clock_units", []))
         # German writes "der Dritte" with a capital letter, which is not a ruler's number.
-        self.capital_rulers = more.get("capital_rulers", True)
-        # Czech and German write an ordinal with a full stop, Polish also without one ("5 maja").
+        self.capital_rulers = more.get("capital_rulers", "roman_ordinals_to" not in more)
+        # Czech and German write an ordinal with a full stop, Polish also without one ("5 maja"). "one": only 1 may be
+        # an ordinal without an ending, as in "1 janvier".
         self.bare_ordinals = more.get("bare_ordinals", True)
         self.roman_before = {word.lower() for word in more.get("roman_before", [])}
+        # The gender of what people write right after the digits of an ordinal: "3ª", "1er", "2e".
+        self.endings: dict[str, str] = more.get("endings", {})
+        # Russian endings that also belong to a count: "5-ти", "2-х".
+        self.count_endings = set(more.get("count_endings", []))
+        # Russian has no letters that look like these, so "I" is a number without a word that tells it.
+        self.roman_alone = more.get("roman_alone", False)
+        self.roman_articles = set(more.get("roman_articles", []))
+        self.roman_short = more.get("roman_short", {})
+        self.number_short = more.get("number_short", {})
+        self.roman_after = more.get("roman_after", {})
+        self.roman_suffix = more.get("roman_suffix", {})
+        # Number -> its endings, "" for all numbers: "Ier", "IInd" and "Ve", but "Vers" and "Indes" are words.
+        self.roman_endings = more.get("roman_endings", {})
+        # Scanned French and Italian texts have "II est" for "Il est".
+        self.not_second = more.get("not_second", "")
+        # "3-quarts" is "trois-quarts", but Slavic and German words grow together.
+        self.keeps_hyphen = more.get("keeps_hyphen", False)
+        self.roman_ordinals_to = more.get("roman_ordinals_to", 0)
+        self.rulers = {name: gender for gender, names in more.get("rulers", {}).items() for name in names}
+        self.whole_decimals = more.get("whole_decimals", False)
+        self.million_join = more.get("million_join", {})
+        self.big_words = more.get("big_words", [])
+        # "3,50 €" is "trois euros cinquante": what stands between the euros and the cents, and after them.
+        self.cents = more.get("cents", {})
+        self.elision = more.get("elision", False)
+        # Italian: "un'ora", but "una casa".
+        self.elided = more.get("elided", "\n")
+        # Differences between spellings that do not matter when words are looked up: "vingt et un", "dezasseis".
+        self.folds = more.get("fold", {})
+        self.variants = more.get("variants", {})
         self.equal = {re.compile(a): b for a, b in more.get("same", {}).items()}
         self.minus = more.get("minus", "−")
         # "3. května": a full stop after the digits marks an ordinal.
         self.mark = more.get("ordinal_mark", "")
         self.groups = more.get("groups", " \u00a0")
         self.letters = re.compile(more["foreign_letters"]) if more.get("foreign_letters") else None
-        self.scales = cldr["scales"]
+        self.scales = cldr["scales"] | more.get("scales", {})
+        for scale in more.get("not_scales", []):
+            self.scales.pop(scale, None)
         self.months, self.date, self.decimal = cldr["months"], cldr["date"], cldr["decimal"]
         self.tables = {name: self._about(name) for name in self.rules if re.match(r"%spellout-(card|ord)inal", name)}
+        # Russian CLDR repeats the prepositional case under two more names, for which units have no forms.
+        self.tables = {n: about for n, about in self.tables.items() if about[2] not in more.get("skip_cases", [])}
+        # The cases that may follow a word before the number: "к 2006 году" is a dative, "в 2006 году" is not.
+        self.case_after = more.get("case_after", {})
+        # Word -> the case of a date after it, "" for any other word: "14 октября" is "четырнадцатого", "на 14 октября"
+        # is "четырнадцатое". None: the sentence decides.
+        self.date_cases = more.get("date_cases", {})
+        # "Сегодня 14 октября." names the day.
+        self.date_names = set(more.get("date_names", []))
+        self.date_noun = more.get("date_noun", "")
+        # Words whose year is a genitive as well: "летом 1986".
+        self.year_after = more.get("year_after", [])
+        self.before_year = {*self.year_after, *self.months} if self.date_cases else set()
+        # Words that tell the gender of the noun after them: "las", "los".
+        self.articles = more.get("articles", {})
         # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.
         self.year_table = ""
+        # Words before a year that has one form: "en 2001" is always "dos mil uno", whatever follows.
+        self.year_before = set(more.get("year_before", []))
         if (years := more.get("year_table")) in self.rules:
-            self.tables[years] = (False, "", "", False)
+            self.tables.setdefault(years, (False, "", "", False))
             self.year_table = years
+        # Spanish has "uno" for a lone number and for years, besides "un" and "una".
+        self.more_tables = set(more.get("more_tables", []))
+        self.tables |= dict.fromkeys(more.get("more_tables", []), (False, "", "", False))
         self.prefix = "%%prefixconjoined" if "%%prefixconjoined" in self.rules else ""
         self.first = more.get("first_table", next(iter(self.tables)))
+        # The masculine count, as it stands before "million".
+        self.counting = next(
+            (n for n, about in self.tables.items() if about[:3] == (False, "masculine", "")), self.first
+        )
         self.units = cldr["units"] | {name: self._unit(unit) for name, unit in more.get("units", {}).items()}
+        for unit in self.units.values():
+            unit["gender"] = unit["gender"] or more.get("default_gender", "")
+            if self.corrections:
+                unit["forms"] = {count: self.tidy(form) for count, form in unit["forms"].items()}
         hour = self.units.get("duration-hour", {}).get("gender", "")
         plain = [name for name, (ordinal, gender, case, _) in self.tables.items() if not ordinal and not case]
         self.clock_table = more.get("clock_table") or next((n for n in plain if self.tables[n][1] == hour), self.first)
@@ -86,7 +154,12 @@ class Language:
             for short in self.units[name]["short"]:
                 self.short[short] = [name]
         self.short |= more.get("short", {})
-        self.short.pop("", None)
+        # Only these may be a year or something else by the number: German "J" is a year and almost never a joule.
+        self.year_or_else = {short for short, names in more.get("short", {}).items() if len(names) > 1}
+        for short in ["", *more.get("not_short", [])]:
+            self.short.pop(short.rstrip("."), None)
+        # "ha" is hectares in "5 ha de tierra" and a verb in "en 2020 ha subido": what must follow the short form.
+        self.short_if = {short: re.compile(rule) for short, rule in more.get("short_if", {}).items()}
         # Caches belong to the object; processes that read text make millions of calls.
         self.say = lru_cache(200_000)(self._say)
         self.options = lru_cache(300_000)(self._options)
@@ -119,13 +192,20 @@ class Language:
         return {"gender": unit["gender"], "short": unit["short"], "forms": out}
 
     def plural(self, number: int, decimals: str = "") -> str:
-        values = {"n": number, "i": number, "v": len(decimals), "w": len(decimals.rstrip("0")), "f": int(decimals or 0)}
+        # A half stands for any fraction: CLDR's ranges hold whole numbers only.
+        values = {
+            "n": number + 0.5 * bool(decimals.strip("0")),
+            "i": number,
+            "v": len(decimals),
+            "w": len(decimals.rstrip("0")),
+            "f": int(decimals or 0),
+        }
         values |= {"t": int(decimals.rstrip("0") or 0), "e": 0, "c": 0}
         for count, rule in self.plurals.items():
             for conditions in rule:
                 for name, modulo, equal, ranges in conditions:
                     value = values[name] % modulo if modulo else values[name]
-                    if any(a <= value <= b for a, b in ranges) != equal:
+                    if any(a <= value <= b and value == int(value) for a, b in ranges) != equal:
                         break
                 else:
                     return count
@@ -175,9 +255,15 @@ class Language:
             rule = next((r for r in self.rules[table]["int"] if r[0] == 0), None)
             other = rule and re.fullmatch(r"=(%[\w%-]+)=", rule[2])
             return self._write_decimal(other[1], number, decimals, depth + 1) if other and depth < 5 else None
-        out = []
+        out, hidden = [], False
         for part in PART.finditer(body):
             said: str | None = part.group()
+            if said in {"[", "]"}:
+                # "[две целых ]пять десятых": the whole part goes when it is zero.
+                hidden = said == "[" and number == 0
+                continue
+            if hidden:
+                continue
             if part.group(1):
                 said = self._plural_text(part.group(2), number)
             elif part.group(3) is not None:
@@ -192,6 +278,11 @@ class Language:
         return "".join(out)
 
     def _fraction(self, table: str, decimals: str) -> str | None:
+        if not table.startswith("%%") and self.whole_decimals:
+            # "Duas vírgula dois horas": only the whole part takes the gender of the noun.
+            rest, plain = decimals.lstrip("0"), self.first
+            said = [self._write(plain, 0)] * (len(decimals) - len(rest)) + [self._write(plain, int(rest or 0))]
+            return " ".join(d for d in said if d) if rest and all(said) else None
         if not table.startswith("%%"):
             digits = [self._write(table, int(d)) for d in decimals]
             return " ".join(d for d in digits if d) if all(digits) else None
@@ -214,9 +305,16 @@ class Language:
             text = text.replace(wrong, right)
         return text
 
+    def fold(self, text: str) -> str:
+        """Lower case and one spelling, letter for letter, so that places in the text stay the same."""
+        text = text.lower()
+        for one, other in self.folds.items():
+            text = text.replace(one, other)
+        return " ".join(self.variants.get(word, word) for word in text.split(" ")) if self.variants else text
+
     def plain(self, text: str) -> str:
         """Without case, punctuation and differences that are equally right, to compare two texts."""
-        text = re.sub(r"\s+", " ", re.sub(r"[^\w' ]+", " ", clean(text).lower())).strip()
+        text = re.sub(r"\s+", " ", re.sub(r"[^\w' ]+", " ", self.fold(clean(text)))).strip()
         for pattern, one in self.equal.items():
             text = pattern.sub(one, text)
         return text
@@ -230,14 +328,38 @@ class Language:
         keys = (f"{count}|{case}", f"{count}|", f"other|{case}", "other|")
         return next((forms[key] for key in keys if key in forms), None)
 
+    def unit_of(self, short: str, number: int, *, roman: bool = False) -> str:
+        """The unit of a short form: Russian "г." is a year after 2014 and grams after 250."""
+        names = self.short[short]
+        if roman and "duration-century" in names:
+            return "duration-century"
+        year = names[0] != "duration-year" or 1000 <= number <= 2100
+        return names[0] if year or short not in self.year_or_else else names[1]
+
+    def ordinal(self, number: int, gender: str, case: str) -> str:
+        tables = (name for name, about in self.tables.items() if about[:3] == (True, gender, case))
+        return next((said for table in tables if (said := self.say(table, number))), "")
+
+    def ends_roman(self, number: int, suffix: str) -> bool:
+        """Whether these letters may follow a Roman number."""
+        return suffix in self.roman_endings.get(str(number), ()) or suffix in self.roman_endings.get("", ())
+
+    def fits(self, ending: str, said: str, table: str) -> bool:
+        """Whether people write this ending after the digits of this number."""
+        ordinal, gender, *_ = self.tables[table]
+        if ending in self.endings:
+            letters = ending.strip(".")
+            return ordinal and self.endings[ending] in {"", gender} and (letters in "ºª°" or said.endswith(letters))
+        return (ordinal or ending in self.count_endings) and said.endswith(ending)
+
     def _options(self, number: int, decimals: str = "", unit: str = "", ending: str = "") -> dict[str, frozenset[str]]:
         """Every way to say it -> the tables that say it so."""
         out: dict[str, set[str]] = {}
         for table, (ordinal, gender, case, living) in self.tables.items():
-            if (ordinal and decimals) or (ending and ending != "." and not ordinal):
+            if (ordinal and decimals) or (ending == "o" and not ordinal):
                 continue
             said = self.say(table, number, decimals)
-            if not said or (ending not in {"", "o", "."} and not said.endswith(ending)):
+            if not said or (ending not in {"", "o", "."} and not self.fits(ending, said, table)):
                 continue
             if ending == "." and not ordinal:
                 if unit or decimals:
@@ -250,17 +372,41 @@ class Language:
                 own = "masculine" if own == "inanimate" else own
                 if living or (gender not in {"", own} and not (ordinal and gender == "plural")):
                     continue
+                forms = self.units[unit]["forms"]
+                # "Veintiuno por ciento", but never "veintiuno kilómetros".
+                if table in self.more_tables and not decimals and forms.get("one|") != forms.get("other|"):
+                    continue
                 count = self.plural(number, decimals)
                 if ordinal:
                     count = "few" if gender == "plural" or "plural" in table else "one"
                 noun = self.unit(unit, count, case)
-                said = f"{said} {noun}" if noun else ""
+                if noun and not ordinal and number and not number % 10**6:
+                    noun = self.after_million(noun)
+                if noun and said.endswith(self.elided) and noun[0] in "aeiou":
+                    said, noun = said[:-1] + "'" + noun, ""
+                said = f"{said} {noun}".strip() if noun or "'" in said else ""
             if said:
                 out.setdefault(said, set()).add(table)
+        if not out and ending in self.endings:
+            # "2nd" is "deuxième": the letters differ, the number is still an ordinal.
+            return self.options(number, decimals, unit, "o")
         return {said: frozenset(tables) for said, tables in sorted(out.items())}
+
+    def after_million(self, noun: str) -> str:
+        """The noun after a round million: "un millón de euros", "un million d'euros"."""
+        vowel = "vowel" in self.million_join and noun[:1].lower() in {*"aeiouhéèêàâîôû"}
+        return self.million_join.get("vowel" if vowel else "", "") + noun
 
     def choices(self, key: Key) -> list[str]:
         """The texts the model chooses from at one place."""
         if key[0] == "w":
             return sorted(set(self.words[key[1]]["forms"]))
-        return list(self.options(*key))
+        options = self.options(*key)
+        if self.bare_ordinals != "one":
+            return list(options)
+        number, _, unit, ending = key
+        if not ending and (number != 1 or unit):
+            options = {s: t for s, t in options.items() if not all(self.tables[n][0] for n in t)} or options
+        elif ending and unit:
+            options = {s: t for s, t in options.items() if not all("plural" in n for n in t)} or options
+        return list(options)

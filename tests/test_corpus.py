@@ -1,7 +1,10 @@
 import json
+import pickle
 import random
 from collections import Counter
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from mimvox_normalizer import corpus
@@ -16,7 +19,7 @@ def test_roman():
 def test_finds_numbers_in_words(uk):
     miner = corpus.Miner(uk)
     text = "На зборах було сто двадцять п'ять людей."
-    words = corpus.words_of(text)
+    words = miner.words_of(text)
     assert [(text[words[a][0] : words[b - 1][1]], number) for a, b, number, _ in miner.find(text, words)] == [
         ("сто двадцять п'ять", 125)
     ]
@@ -125,3 +128,39 @@ def test_numbered_words_have_first(uk, miner):
     counts = miner.counts._replace(digits=miner.counts.digits + Counter({(corpus.size(5), "клас"): 90}))
     school = corpus.Miner(uk, counts)
     assert ("Він пішов у 1 клас.", ("перший",)) in made(school, "Він пішов у перший клас.")
+
+
+def test_roman_numbers_of_the_writer_are_counted(tmp_path):
+    texts = tmp_path / "texts.parquet"
+    pq.write_table(pa.table({"text": ["У XIX столітті тут було село.\nУ XX столітті тут було місто."] * 20}), texts)
+    corpus.count("uk", texts, tmp_path / "counts.pkl", processes=1)
+    counts = pickle.loads((tmp_path / "counts.pkl").read_bytes())
+    assert counts.roman["столітті"] == 40
+
+
+def test_articles_tell_the_gender_of_a_noun():
+    language = Language("es")
+    empty = [Counter() for _ in range(6)]
+    counts = corpus.Counts(*empty, {}, Counter({("feminine", "personas"): 50, ("masculine", "libros"): 50}))
+    pairs = made(corpus.Miner(language, counts), "Vinieron 200 personas y trajeron 300 libros.")
+    assert ("Vinieron 200 personas y trajeron 300 libros.", ("doscientas",), ("trescientos",)) in pairs
+
+
+def test_word_before_the_number_tells_its_case():
+    miner = corpus.Miner(Language("ru"), corpus.Counts(*[Counter() for _ in range(6)], {}))
+    text = "к 2006 году"
+    options = miner.language.options(2006)
+    said = miner._cased(text, 2, options)
+    assert "две тысячи шестому" in said
+    assert "две тысячи шестом" not in said
+
+
+def test_dates_of_the_writer_teach_their_case():
+    miner = corpus.Miner(Language("ru"), corpus.Counts(*[Counter() for _ in range(6)], {}))
+    pairs = made(miner, "Договор подписали 25 декабря 2023 г. в Москве.", 5)
+    right = ("двадцать пятого",), ("две тысячи двадцать третьего года",)
+    assert pairs == {("Договор подписали 25 декабря 2023 г. в Москве.", *right)}
+    assert made(miner, "Срок продлён на 14 октября.", 5) == {("Срок продлён на 14 октября.", ("четырнадцатое",))}
+    assert made(miner, "Летом 1986 они уехали.", 5) == {
+        ("Летом 1986 они уехали.", ("тысяча девятьсот восемьдесят шестого",))
+    }

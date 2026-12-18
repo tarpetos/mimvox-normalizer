@@ -100,3 +100,108 @@ def test_numbers_of_languages_with_a_full_stop(code, text, key):
     language = Language(code)
     finder = Finder(language)
     assert [place.key for place in finder.find(finder.prepare(text))] == [key]
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("fr", "Il est 9h30.", "neuf heures trente"),
+        ("it", "Aperto alle 9.30.", "nove e trenta"),
+        ("es", "Empieza a las 9:30.", "nueve treinta"),
+        ("fr", "Ça coûte 3,50 €.", "trois euros cinquante"),
+        ("pt", "Custa R$ 12,50.", "doze reais e cinquenta centavos"),
+        ("pt", "Custa R$ 3 milhões.", "três milhões de reais"),
+        ("es", "Cuesta 3 millones de €.", "tres millones de euros"),
+        ("fr", "La ville a 1 000 000 habitants.", "un million d'"),
+        ("es", "Es del siglo XXI.", "veintiuno"),
+        ("it", "Nel secolo XXI.", "ventunesimo"),
+        ("fr", "Louis XIV est mort.", "quatorze"),
+    ],
+)
+def test_numbers_with_one_reading_are_said_by_the_code(code, text, said):
+    finder = Finder(Language(code))
+    assert [(place.key, place.said) for place in finder.find(finder.prepare(text))] == [(None, said)]
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "key"),
+    [
+        ("fr", "Au XVIIe siècle.", (17, "", "", "e")),
+        ("fr", "Le 1er mai.", (1, "", "", "er")),
+        ("es", "La 2.ª edición.", (2, "", "", ".ª")),
+        ("pt", "A 2ª edição.", (2, "", "", "ª")),
+        ("ru", "В 2019 г. он уехал.", (2019, "", "duration-year", "")),
+        ("ru", "Вес 5 г.", (5, "", "mass-gram", "")),
+        ("de", "Seit 2 J fährt er.", (2, "", "duration-year", "")),
+    ],
+)
+def test_endings_and_units_of_the_new_languages(code, text, key):
+    finder = Finder(Language(code))
+    assert [place.key for place in finder.find(finder.prepare(text))] == [key]
+
+
+@pytest.mark.parametrize(
+    ("text", "keys"),
+    [
+        ("До II мировой войны.", [(2, "", "", "o")]),
+        ("Это был Петр I.", [(1, "", "", "o")]),
+        ("Новый iPhone X и I am.", []),
+        ("Цирк на пр-т Вернадского.", [("w", "проспект")]),
+    ],
+)
+def test_roman_numbers_and_short_words_in_russian(text, keys):
+    assert [place.key for place in Finder(Language("ru")).find(text)] == keys
+
+
+@pytest.mark.parametrize(
+    ("text", "keys"),
+    [
+        ("Vers midi, il part.", []),
+        ("La route des Indes est longue.", []),
+        ("François Ier a fait construire ce château.", [(1, "", "", "er")]),
+        ("La IIe République.", [(2, "", "", "e")]),
+        ("L'article 10-A du code.", [(10, "", "", "")]),
+        ("Les 3-quarts du travail.", [(3, "", "", "")]),
+    ],
+)
+def test_french_words_that_look_like_roman_numbers(text, keys):
+    found = Finder(Language("fr")).find(text)
+    assert [place.key for place in found] == keys
+    assert all(text[place.end - 1] != "-" for place in found)
+
+
+def test_second_that_is_a_misread_pronoun():
+    finder = Finder(Language("fr"))
+    assert finder.prepare("II est tard. II a faim.") == "Il est tard. Il a faim."
+    assert finder.prepare("Jean-Paul II est mort.") == "Jean-Paul II est mort."
+
+
+@pytest.mark.parametrize(
+    ("text", "keys"),
+    [
+        ("Il 3° e il quarto rullo.", [(3, "", "", "°")]),
+        ("Bottas è 9°.", [(9, "", "", "°")]),
+        ("Il 25° anniversario.", [(25, "", "", "°")]),
+        ("In forno a 180° per mezz'ora.", [(180, "", "angle-degree", "")]),
+        ("Ci sono 30°.", [(30, "", "angle-degree", "")]),
+    ],
+)
+def test_italian_degree_sign_is_an_ordinal_or_a_temperature(text, keys):
+    assert [place.key for place in Finder(Language("it")).find(text)] == keys
+
+
+def test_round_number_after_a_month_may_count():
+    assert Finder(Language("ru")).find("В мае 2000 рублей хватало.")[0].key == (2000, "", "", "")
+    assert Finder(Language("ru")).find("В мае 2000 года было тепло.")[0].said == "двухтысячного"
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Он родился 5 мая 1985 г. в Москве.", "тысяча девятьсот восемьдесят пятого года"),
+        ("Летом 1986 они уехали.", "тысяча девятьсот восемьдесят шестого"),
+        ("В мае 2014 года всё началось.", "две тысячи четырнадцатого"),
+    ],
+)
+def test_year_after_a_month_is_a_genitive_in_russian(text, said):
+    assert Finder(Language("ru")).find(text)[-1].said == said

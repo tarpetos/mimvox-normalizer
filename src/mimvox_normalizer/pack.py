@@ -120,11 +120,11 @@ def pack(pairs: Path, language: Language, letters: Letters) -> Pairs:
                     for said in language.choices(key)[:MOST_OPTIONS]:
                         if said not in known:
                             known[said] = len(known)
-                            lowered.append(said.lower())
+                            lowered.append(language.fold(said))
                     table.append([known[said] for said in language.choices(key)[:MOST_OPTIONS]])
                 row = table[rows[key]]
                 # German nouns of units start with a capital letter, the words found in the text are lowered.
-                wanted = {said.lower() for said in words}
+                wanted = {language.fold(said) for said in words}
                 bits = sum(1 << i for i, said in enumerate(row) if lowered[said] in wanted)
                 # A place with one option teaches nothing.
                 if not bits or len(row) < 2:
