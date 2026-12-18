@@ -54,6 +54,22 @@
         "other|dative": "Dollar",
         "other|accusative": "Dollar"
       }
+    },
+    "x-oclock": {
+      "gender": "feminine",
+      "short": [
+        "Uhr"
+      ],
+      "forms": {
+        "one|": "Uhr",
+        "one|genitive": "Uhr",
+        "one|dative": "Uhr",
+        "one|accusative": "Uhr",
+        "other|": "Uhr",
+        "other|genitive": "Uhr",
+        "other|dative": "Uhr",
+        "other|accusative": "Uhr"
+      }
     }
   },
   "short": {
@@ -106,5 +122,15 @@
     "achte"
   ],
   "clock": "cardinal",
-  "bare_ordinals": false
+  "bare_ordinals": false,
+  "clock_units": [
+    "x-oclock"
+  ],
+  "clock_before": [
+    "um",
+    "gegen",
+    "ab",
+    "bis"
+  ],
+  "capital_rulers": false
 }

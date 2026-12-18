@@ -262,6 +262,8 @@ class Miner:
                 other = int(10 ** rng.uniform(0, 2 if ordinal else 3.6))
             if not 0 < other < 10**7 or (word in self.months and other > 31):
                 continue
+            if unit in self.language.clock_units and other > 24:
+                continue
             # "2019. Sonntag": people write a full stop after the digits of a small ordinal only.
             if self.language.mark and ordinal and not unit and other >= 1000:
                 continue
@@ -292,6 +294,8 @@ class Miner:
         ranges = self._ranges(text, taken, rng)
         taken += [(e.start, e.end) for e in ranges]
         edits += ranges + self._unit_words(text, taken, rng) + self._other_words(text, words, rng)
+        if self.language.year_table:
+            edits += self._years(text, [*taken, *((e.start, e.end) for e in edits)], rng)
         if self.language.mark:
             edits = [e for edit in edits if (e := self._before_stop(text, edit))]
         if not self.language.bare_ordinals:
@@ -310,8 +314,22 @@ class Miner:
         out.append(text[position:])
         return "".join(out), places
 
+    def _years(self, text: str, taken: list[tuple[int, int]], rng: random.Random) -> list[Edit]:
+        """Digits of a year that no noun follows are said as a year: "1995" is "neunzehnhundertfünfundneunzig"."""
+        edits = []
+        for found in re.finditer(r"(?<![\w.,:/€$-])1[1-9]\d\d(?![\w.,:/%°-])", text):
+            start, end = found.span()
+            if any(a < end and start < b for a, b in taken) or rng.random() > 0.5:
+                continue
+            if re.match(r"\s*[€$%°]|\s+[^\W\d_]*[A-ZÄÖÜ]", text[end:]):
+                continue
+            said = self.language.say(self.language.year_table, int(found[0]))
+            if said:
+                edits.append(Edit(start, end, found[0], [Place(0, end - start, (int(found[0]), "", "", ""), [said])]))
+        return edits
+
     def _counted_hour(self, unit: str) -> bool:
-        return unit == HOUR and not self.language.clock_ordinal
+        return (unit == HOUR or unit in self.language.clock_units) and not self.language.clock_ordinal
 
     def _bare_ordinal(self, place: Place) -> bool:
         if len(place.key) != 4 or place.key[3]:
@@ -323,7 +341,12 @@ class Miner:
     def _before_stop(self, text: str, edit: Edit) -> Edit | None:
         """Digits before a full stop are read with it, as the reader does: "3. Dann" ends a sentence or is "dritte"."""
         last = edit.places[-1] if edit.places else None
-        if not MARKED.match(text, edit.end) or not last or last.end != len(edit.text):
+        if not last or last.end != len(edit.text):
+            return edit
+        # The reader takes "2." as an ordinal only before a word, so "Zdjęcie 2.:" would teach the wrong thing.
+        if last.key[3:] == (".",) and not re.match(r"[ \u00a0]+[^\W\d_]", text[edit.end :]):
+            return None
+        if not MARKED.match(text, edit.end):
             return edit
         number, decimals, unit, ending = last.key
         if ending:
@@ -470,7 +493,7 @@ class Miner:
         counted = not self.language.clock_ordinal and (
             not before or before[1].lower() not in self.language.clock_before
         )
-        if unit != HOUR or not 0 < number <= 24 or counted:
+        if (unit != HOUR and unit not in self.language.clock_units) or not 0 < number <= 24 or counted:
             return None
         if (
             not self.language.clock_ordinal
@@ -517,6 +540,7 @@ class Miner:
         ordinal, group, right = self.ordinal(tables), size(number), [text[start:end].lower()]
         # "Людовик Чотирнадцятий": a capital letter in the number means a ruler, and those are written "XIV".
         ruler = ordinal and number < 40 and text[start].isupper() and re.search(r"[^\W\d_] $", text[:start])
+        ruler = ruler and self.language.capital_rulers
         if ruler and rng.random() < 0.8:
             return Edit(start, end, roman(number), [Place(0, len(roman(number)), (number, "", "", "o"), right)])
         if text[start - 1 : start] == "-" or rng.random() > self.digit_rate(number, ordinal, beside(text, start, word)):

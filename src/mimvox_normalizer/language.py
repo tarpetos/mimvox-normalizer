@@ -52,6 +52,9 @@ class Language:
         # Czech and German say the hour of the clock as a count ("v devět třicet"), Ukrainian as an ordinal.
         self.clock_ordinal = more.get("clock", "ordinal") == "ordinal"
         self.clock_before = set(more.get("clock_before", []))
+        self.clock_units = set(more.get("clock_units", []))
+        # German writes "der Dritte" with a capital letter, which is not a ruler's number.
+        self.capital_rulers = more.get("capital_rulers", True)
         # Czech and German write an ordinal with a full stop, Polish also without one ("5 maja").
         self.bare_ordinals = more.get("bare_ordinals", True)
         self.roman_before = {word.lower() for word in more.get("roman_before", [])}
@@ -65,8 +68,10 @@ class Language:
         self.months, self.date, self.decimal = cldr["months"], cldr["date"], cldr["decimal"]
         self.tables = {name: self._about(name) for name in self.rules if re.match(r"%spellout-(card|ord)inal", name)}
         # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.
+        self.year_table = ""
         if (years := more.get("year_table")) in self.rules:
             self.tables[years] = (False, "", "", False)
+            self.year_table = years
         self.prefix = "%%prefixconjoined" if "%%prefixconjoined" in self.rules else ""
         self.first = more.get("first_table", next(iter(self.tables)))
         self.units = cldr["units"] | {name: self._unit(unit) for name, unit in more.get("units", {}).items()}
