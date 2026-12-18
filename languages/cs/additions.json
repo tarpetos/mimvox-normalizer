@@ -185,5 +185,13 @@
     "v",
     "ve"
   ],
-  "clock_table": "%spellout-cardinal-feminine-accusative"
+  "clock_table": "%spellout-cardinal-feminine-accusative",
+  "fractions": {
+    "1/2": "jedna polovina",
+    "1/3": "jedna třetina",
+    "2/3": "dvě třetiny",
+    "1/4": "jedna čtvrtina",
+    "3/4": "tři čtvrtiny",
+    "more": " a půl"
+  }
 }

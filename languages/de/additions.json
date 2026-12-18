@@ -1,4 +1,5 @@
 {
+  "joins_words": true,
   "ordinal_mark": ".",
   "groups": ".",
   "minus": "minus",
@@ -133,5 +134,13 @@
     "bis"
   ],
   "capital_rulers": false,
-  "clock_table": "%spellout-numbering"
+  "clock_table": "%spellout-numbering",
+  "fractions": {
+    "1/2": "ein halb",
+    "1/3": "ein Drittel",
+    "2/3": "zwei Drittel",
+    "1/4": "ein Viertel",
+    "3/4": "drei Viertel",
+    "more": " einhalb"
+  }
 }

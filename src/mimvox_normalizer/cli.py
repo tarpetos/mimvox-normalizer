@@ -24,8 +24,11 @@ from .worker import join
 
 
 def reader(path: Path, code: str) -> Reader:
+    language = Language(code)
+    if not language.needs_model:
+        return Reader(language)
     model, letters = load(path)
-    return Reader(Language(code), model, Letters(letters))
+    return Reader(language, model, Letters(letters))
 
 
 def fetch(args: argparse.Namespace) -> None:
@@ -162,7 +165,7 @@ def main() -> None:
         one = commands.add_parser(name, help=text, description=text)
         one.set_defaults(action=action)
         if model:
-            one.add_argument("model", type=Path, help="normox.safetensors")
+            one.add_argument("model", type=Path, help='normox.safetensors, or "-" for a language without a model')
         if code:
             one.add_argument("code", help="language code, for example uk")
         return one

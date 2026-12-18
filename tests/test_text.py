@@ -205,3 +205,65 @@ def test_round_number_after_a_month_may_count():
 )
 def test_year_after_a_month_is_a_genitive_in_russian(text, said):
     assert Finder(Language("ru")).find(text)[-1].said == said
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("uk", "Працює 24/7", "Працює двадцять чотири сім"),
+        ("uk", "Додайте 1/2 склянки", "Додайте одна друга склянки"),
+        ("uk", "Дивись https://example.com/5?x=10", "Дивись https://example.com/5?x=10"),
+        ("uk", "Пиши на me5@example.com", "Пиши на me5@example.com"),
+        ("uk", "Фільм у 3D", "Фільм у три D"),
+        ("pl", "Dom ma 55m2 i 40okien", "Dom ma pięćdziesiąt pięć metrów kwadratowych i czterdzieści okien"),
+        ("de", "Das 40jährige Haus", "Das vierzigjährige Haus"),
+        ("de", "Es war 12:30:15 Uhr", "Es war zwölf dreißig fünfzehn Uhr"),
+        ("id", "Anak ke-2 dari 3 bersaudara", "Anak kedua dari tiga bersaudara"),
+        ("id", "Ada 2.000.000.000 orang", "Ada dua miliar orang"),
+        (
+            "id",
+            "Telepon 0812 3456 7890",
+            "Telepon nol delapan satu dua, tiga empat lima enam, tujuh delapan sembilan nol",
+        ),
+        ("id", "Acara yang VIII untuk pihak III", "Acara yang kedelapan untuk pihak ketiga"),
+        ("id", "Rapat pukul 08.00-17.00", "Rapat pukul delapan sampai tujuh belas"),
+        ("en", "The war of 1914-1918", "The war of nineteen fourteen to nineteen eighteen"),
+        ("en", "Henry ruled from 1509 to 1547", "Henry ruled from fifteen oh-nine to fifteen forty-seven"),
+        ("en", "Between 1939 and 1945", "Between nineteen thirty-nine and nineteen forty-five"),
+        ("en", "It takes 5 mins.", "It takes five minutes."),
+        ("en", "We met on May 5, 2014", "We met on May fifth, twenty fourteen"),
+        ("tr", "1990'da 5 km'de durdu", "Bin dokuz yüz doksanda beş kilometrede durdu"),
+    ],
+)
+def test_first_option_without_a_model(code, text, said):
+    assert Reader(Language(code)).read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "prepared"),
+    [
+        ("uk", "Минуло 5½ години", "Минуло 5 з половиною години"),
+        ("uk", "Адреса 192.168.0.1", "Адреса 192, 168 0 1"),
+        ("uk", "Дзвоніть +380 44 123-45-67", "Дзвоніть +380, 44, 123, 45, 67"),
+        ("uk", "У 90х роках, 5ти людям", "У 90-х роках, 5-ти людям"),
+        ("cs", "Přišel 3.5. ráno", "Přišel 3. května ráno"),
+        ("cs", "Přišel 3.5. Potom odešel", "Přišel 3. května. Potom odešel"),
+        ("de", "Seit 1.7. Pflege", "Seit 1. Juli Pflege"),
+        ("de", "Am 2024-05-03 kam er", "Am 3. Mai 2024 kam er"),
+    ],
+)
+def test_other_ways_to_write_a_number(code, text, prepared):
+    assert Finder(Language(code)).prepare(text) == prepared
+
+
+def test_thousands_with_commas_and_a_stop_after_decimals():
+    assert [p.key for p in Finder(Language("uk")).find("Це 1,000,000 доларів")] == [(1000000, "", "", "")]
+    (place,) = Finder(Language("cs")).find("Je to 5,5. Potom přišel")
+    assert (place.end, place.key) == (9, (5, "5", "", ""))
+
+
+def test_a_long_text_is_read_in_parts_of_whole_sentences():
+    text = "Das ist ein Satz mit 5 Wörtern. " * 40
+    parts = Reader._parts(text)
+    assert "".join(text[a:b] for a, b in parts) == text
+    assert all(b - a <= 320 and text[a:b].endswith(". ") for a, b in parts)

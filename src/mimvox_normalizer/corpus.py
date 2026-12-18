@@ -110,6 +110,8 @@ class Miner:
             for said, tables in language.options(number).items():
                 if said not in language.not_numbers:
                     self.spoken.setdefault(language.fold(said), (number, tables))
+            for said in filter(None, (language.say(table, number) for table in language.heard_tables)):
+                self.spoken.setdefault(language.fold(said), (number, frozenset({language.first})))
         for cache in (language.options, language.say):
             cache.cache_clear()
         self.starts = {said.split()[0] for said in self.spoken}
@@ -173,8 +175,14 @@ class Miner:
     def sentences(self, path: Path, group: int) -> Iterator[str]:
         for document in pq.ParquetFile(path).read_row_group(group, columns=["text"])["text"].to_pylist():
             text = re.sub(r"[’ʼ‘`´]", "'", document).replace("\u0301", "")
+            before = ""
             for part in (SENTENCE_AFTER_ORDINALS if self.language.mark else SENTENCE).split(text):
-                sentence = part.strip()
+                sentence, before = f"{before}{part.strip()}", ""
+                last = self.language.mark and re.search(r" ([^\W\d_]+)\.$", sentence)
+                if last and self.language.fold(last[1]) in self.parts and len(sentence) < 150:
+                    # A number at the end is worth reading only with the next sentence: "15. Sonra" is no ordinal.
+                    before = f"{sentence} "
+                    continue
                 foreign = self.language.letters
                 if 15 <= len(sentence) <= 300 and not (foreign and foreign.search(sentence)):
                     yield sentence
@@ -438,7 +446,9 @@ class Miner:
             if noun in self.unit_of or self.gender(noun or "") or re.match(r" [^\W\d_]+s\b", text[end:]):
                 continue
             number = int(found[2])
-            if change:
+            if change and self.language.year_span:
+                number = rng.choice([number, number, rng.randint(1100, 2060), rng.randint(1800, 2030)])
+            elif change:
                 number = rng.choice([2001, 2001, 2021, 2011, 2031, rng.randint(180, 199) * 10 + 1])
             said = self.language.say(self.language.year_table, number)
             if said and said in self.language.choices((number, "", "", "")):
@@ -609,7 +619,8 @@ class Miner:
         self, text: str, words: list[Word], found: tuple, rng: random.Random, *, change: bool
     ) -> Edit | None:
         first, last, number, tables = found
-        if last >= len(words) or text[words[last - 1][1] : words[last][0]] != " " or rng.random() > 0.6:
+        gaps = {" ", "-"} if self.language.before_nouns else {" "}
+        if last >= len(words) or text[words[last - 1][1] : words[last][0]] not in gaps or rng.random() > 0.6:
             return None
         for stop in range(min(len(words), last + self.longest_unit), last, -1):
             noun = self.language.fold(text[words[last][0] : words[stop - 1][1]])
@@ -618,7 +629,7 @@ class Miner:
         else:
             return None
         unit, start, end = self.unit_of[noun], words[first][0], words[stop - 1][1]
-        said = self.language.fold(text[start : words[last - 1][1]]) + " " + noun
+        said = self.language.spelled(self.language.fold(text[start : words[last - 1][1]])) + " " + noun
         tables = self._folded(number, "", unit).get(said, frozenset())
         if not tables:
             return None
@@ -721,7 +732,8 @@ class Miner:
     def _alone(self, text: str, words: list[Word], found: tuple, rng: random.Random, *, change: bool) -> Edit | None:
         first, last, number, tables = found
         start, end, word = words[first][0], words[last - 1][1], word_after(text, words, last)
-        ordinal, group, right = self.ordinal(tables), size(number), [text[start:end].lower()]
+        ordinal, group = self.ordinal(tables), size(number)
+        right = [self.language.spelled(text[start:end].lower())]
         # "Людовик Чотирнадцятий": a capital letter in the number means a ruler, and those are written "XIV".
         ruler = ordinal and number < 40 and text[start].isupper() and re.search(r"[^\W\d_] $", text[:start])
         ruler = ruler and self.language.capital_rulers
