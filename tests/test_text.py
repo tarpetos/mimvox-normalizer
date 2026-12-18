@@ -219,6 +219,13 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
         ("de", "Das 40jährige Haus", "Das vierzigjährige Haus"),
         ("de", "Es war 12:30:15 Uhr", "Es war zwölf dreißig fünfzehn Uhr"),
         ("id", "Anak ke-2 dari 3 bersaudara", "Anak kedua dari tiga bersaudara"),
+        ("id", "Ada 2.000.000.000 orang", "Ada dua miliar orang"),
+        (
+            "id",
+            "Telepon 0812 3456 7890",
+            "Telepon nol delapan satu dua, tiga empat lima enam, tujuh delapan sembilan nol",
+        ),
+        ("id", "Acara yang VIII untuk pihak III", "Acara yang kedelapan untuk pihak ketiga"),
         ("id", "Rapat pukul 08.00-17.00", "Rapat pukul delapan sampai tujuh belas"),
         ("en", "The war of 1914-1918", "The war of nineteen fourteen to nineteen eighteen"),
         ("en", "Henry ruled from 1509 to 1547", "Henry ruled from fifteen oh-nine to fifteen forty-seven"),

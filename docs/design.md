@@ -138,7 +138,9 @@ is "bin dokuz yüz doksanda", "5 km'de" is "beş kilometrede". The model decides
 the end of a sentence. Few writers end a sentence with a number in words, so the pair builder joins such a sentence with the
 next one.
 
-Indonesian has one way to say each number. In 10,170 places of real text none had a choice, so there is no model.
+Indonesian has one way to say each number. In 10,170 places of real text none had a choice, so there is no model. Roman
+numerals are the exception, "pihak III" is "ketiga" and "tingkat II" is "dua", and rules on the word before decide it. Most
+misses on real sentences are there: the pair builder writes "kedua" as "II" also where no writer would.
 
 Both models were trained from zero on the same three cards, English in 6 passes and 4 minutes, Turkish in 10 passes and
 1.5 minutes.
@@ -147,7 +149,7 @@ Both models were trained from zero on the same three cards, English in 6 passes 
 | --- | --- | --- | --- |
 | English, 8 bits | 124 of 124 | 99.2 % | 5.8 / 3.4 ms |
 | Turkish, 8 bits | 136 of 136 | 98.1 % | 5.7 / 3.3 ms |
-| Indonesian, no model | 116 of 116 | | |
+| Indonesian, no model | 116 of 116 | 94.3 % | |
 
 Only 25 % of the places in the English real sentences leave a choice, and 5 % in the Turkish ones. The test sentences were
 written for this project, the same ones guided the corrections, and people who speak these languages have not yet checked
