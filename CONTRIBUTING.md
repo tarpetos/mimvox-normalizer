@@ -15,7 +15,11 @@ collaborators only, so put a suggested change into an issue.
 
 A release is made from `master` and carries one model for each language, in 8 bits, named
 `normox-<language>.safetensors`. Its tag appears together with them, and CI uploads each model to its language's folder
-of `tarpetos/normox` on Hugging Face if it still reads the test sentences:
+of `tarpetos/normox` on Hugging Face if it still reads the test sentences. The release
+also starts the workflow that puts the new models into the demo.
+
+Put in the models of all languages, the unchanged ones too, because the demo takes only those of the latest release. A
+language with `"needs_model": false` has none.
 
 ```bash
 uv run --no-sync normalizer shrink runs/<name>/normox.safetensors normox-uk.safetensors --bits 8

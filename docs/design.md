@@ -21,9 +21,13 @@ so the worst mistake is a wrong case or gender.
 | `pack.py` | pairs into arrays, arrays into batches |
 | `model.py` | Normox itself |
 | `text.py` | finds the places in a text and puts the words in |
+| `written.py` | signs, Roman numerals and endings as people write them |
+| `suffixes.py` | Turkish endings after an apostrophe |
+| `light.py` | Normox with NumPy instead of PyTorch, for the demo |
 | `score.py` | the test sentences and the real sentences kept apart |
 | `run.py`, `server.py`, `worker.py` | training on one or several PCs |
 | `page/index.html` | the training page |
+| `demo/` | the page that reads text in the browser |
 
 Normox reads the letters of the sentence once (2 transformer layers, width 256) and the letters of each option with a
 small convolution network. The score of an option is the dot product of the two. Options are read as letters, so a new
@@ -68,7 +72,8 @@ the two versions differ in about 120 of 3,000, half each way, and most of these 
 вміє щось робити" for the bird "сорока". So that number shows little more.
 
 A bare "1" is a count ("1 донька" is "одна"), and "1-ша" is "перша", except before words that people number: "1 вересня",
-"1 клас", "1 місце". Known weak points: fractions ("1/2 склянки"), and the case of money and percent after a verb or a
+"1 клас", "1 місце". Known weak points: fractions, which have one form only
+("1/2 склянки" is always "одна друга"), and the case of money and percent after a verb or a
 noun ("бракує 200 грн", "знижку 15 %").
 
 ## Results for Czech, Polish and German
@@ -160,3 +165,14 @@ them.
 The time for a text grows with the square of its length, and the training sentences have at most 320 letters. So the
 reader gives the model a long text in parts of whole sentences. 10,000 letters take 1.5 seconds on one thread of the
 processor, 12 before this.
+
+## What the program says without the model
+
+These are read in the same way in every language:
+
+- "1,000,000" and "1.000.000" are both a million, also where the language groups thousands with another sign.
+- "2024-05-03" is a date. "3.5.1", "192.168.0.1" and "+380 44 123 45 67" are read number by number.
+- "24/7" is two counts. "½" and "1/2" are words from the language's data.
+- Letters right after the digits stand apart ("3D", "2x"), except where the language writes such words as one, as in
+  German "40jährig".
+- Links and e-mail addresses stay as they are, and so do signs such as "+", "=" and "²" in "5+3=8" and "10²".

@@ -27,8 +27,8 @@ Each language is data and a model of its own, so more can be [added](#add-a-lang
 
 1. **Code** finds the places in the text and reads the number. Normox never makes a number up.
 2. **Tables** of [Unicode CLDR](https://cldr.unicode.org) give every way to say it: all cases, genders and unit forms.
-3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language. Indonesian
-   has one way to say each number, so it needs no model.
+3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language.
+   Indonesian has one way to say each number, so it needs no model.
 
 The training text is ordinary text from the internet. Where a writer used words ("fünf Kilometer"), the program puts
 digits ("5 km"), and the writer's words are the right answer. Nobody labels anything by hand.
@@ -60,7 +60,9 @@ uv run --no-sync normalizer train de
 ```
 
 `prepare` needs two parquet files with a column `text`. We use [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2),
-and [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) for English (both ODC-By 1.0). `train` prints the address of the training page, <http://localhost:8765>. The result is
+and [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) for English (both ODC-By 1.0).
+
+`train` prints the address of the training page, <http://localhost:8765>. The result is
 `runs/<name>/normox.safetensors`. After a change of the training pairs, `--start runs/<name>/normox.safetensors` trains on
 from that model instead of from the beginning.
 
@@ -97,7 +99,9 @@ python3 demo/build.py models demo/dist
 python3 -m http.server --directory demo/dist
 ```
 
-A change on `master` and every release publish it to GitHub Pages.
+A change on `master` and every release publish it to GitHub Pages, with the models of the latest release. The
+[Space on Hugging Face](https://huggingface.co/spaces/tarpetos/normox) shows the same page. A language appears there once
+its model is in a release.
 
 ## Add a language
 
