@@ -70,6 +70,8 @@ class Language:
         self.endings: dict[str, str] = more.get("endings", {})
         # Russian endings that also belong to a count: "5-ти", "2-х".
         self.count_endings = set(more.get("count_endings", []))
+        # Russian has no letters that look like these, so "I" is a number without a word that tells it.
+        self.roman_alone = more.get("roman_alone", False)
         self.roman_articles = set(more.get("roman_articles", []))
         self.roman_short = more.get("roman_short", {})
         self.number_short = more.get("number_short", {})

@@ -138,3 +138,16 @@ def test_numbers_with_one_reading_are_said_by_the_code(code, text, said):
 def test_endings_and_units_of_the_new_languages(code, text, key):
     finder = Finder(Language(code))
     assert [place.key for place in finder.find(finder.prepare(text))] == [key]
+
+
+@pytest.mark.parametrize(
+    ("text", "keys"),
+    [
+        ("До II мировой войны.", [(2, "", "", "o")]),
+        ("Это был Петр I.", [(1, "", "", "o")]),
+        ("Новый iPhone X и I am.", []),
+        ("Цирк на пр-т Вернадского.", [("w", "проспект")]),
+    ],
+)
+def test_roman_numbers_and_short_words_in_russian(text, keys):
+    assert [place.key for place in Finder(Language("ru")).find(text)] == keys

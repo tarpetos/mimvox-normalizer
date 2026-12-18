@@ -139,6 +139,42 @@
     "при": [
       "prepositional"
     ],
+    "января": [
+      "genitive"
+    ],
+    "февраля": [
+      "genitive"
+    ],
+    "марта": [
+      "genitive"
+    ],
+    "апреля": [
+      "genitive"
+    ],
+    "мая": [
+      "genitive"
+    ],
+    "июня": [
+      "genitive"
+    ],
+    "июля": [
+      "genitive"
+    ],
+    "августа": [
+      "genitive"
+    ],
+    "сентября": [
+      "genitive"
+    ],
+    "октября": [
+      "genitive"
+    ],
+    "ноября": [
+      "genitive"
+    ],
+    "декабря": [
+      "genitive"
+    ],
     "через": [
       "",
       "accusative"
@@ -542,6 +578,7 @@
     "им.": "имени",
     "№": "номер"
   },
+  "roman_alone": true,
   "roman_before": [
     "век",
     "века",

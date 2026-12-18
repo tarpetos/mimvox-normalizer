@@ -92,3 +92,20 @@ reader takes it as a number only before words such as "wiek" or "klasy".
 
 Training longer gives little: the held-out pairs stop improving after about 5 passes. Of the places that are still
 wrong, about a third the sentence does not decide, and about a quarter carry a wrong answer from the writer.
+
+## Results for Russian, Spanish, Italian, Portuguese and French
+
+Russian works like Ukrainian: the model picks among six cases and three genders. The hour of a time is a count in the
+case of the sentence ("до 18:00" is "до восемнадцати"), and "г." is a year after a number from 1000 to 2100 and grams after
+any other.
+
+The other four need the model less, because most of their numbers have one form. It learns "1" and the numbers that end
+in one ("21 pages" is "vingt-et-une pages"), the Spanish and Portuguese hundreds and the Portuguese two, which take the
+gender of the noun, and the ordinals ("1.º", "2ª", "1er", "3e"). Articles in the text tell the gender of a noun: a word that
+mostly follows "las" is feminine, so "200 personas" teaches "doscientas" even though the writer used digits.
+
+What has one reading is said by the program: Roman numerals after a noun ("siglo XXI", "Louis XIV"), times ("9h30" is
+"neuf heures trente"), money with cents ("R$ 12,50" is "doze reais e cinquenta centavos") and millions of money ("3 millones
+de €").
+
+RESULTS

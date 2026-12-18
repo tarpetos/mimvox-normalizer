@@ -3,7 +3,12 @@ license: mit
 language:
   - cs
   - de
+  - es
+  - fr
+  - it
   - pl
+  - pt
+  - ru
   - uk
 tags:
   - text-normalization
@@ -41,8 +46,8 @@ Take the model and the program of the same version: each commit here is named af
 
 ## Languages
 
-Czech (`cs`), German (`de`), Polish (`pl`) and Ukrainian (`uk`). Each language has its own model of 2.5 MB in a folder
-named by its code.
+Czech (`cs`), French (`fr`), German (`de`), Italian (`it`), Polish (`pl`), Portuguese (`pt`), Russian (`ru`), Spanish
+(`es`) and Ukrainian (`uk`). Each language has its own model of 2.5 MB in a folder named by its code.
 
 ## Training
 

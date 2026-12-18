@@ -78,8 +78,12 @@ class Finder:
             side: [s for s, n in self.named.items() if language.words[n]["where"] == side]
             for side in ("before", "after")
         }
-        self.before = re.compile(rf"(?<![\w.])(?P<word>{either(sides['before'])})\.{SPACE}?(?={LETTER})")
-        self.after = re.compile(rf"(?<={LETTER}{{2}} )(?P<word>{either(sides['after'])})(?P<stop>\.?)(?!\w)")
+        # "Пр-т" needs no full stop.
+        whole = either([short for short in sides["before"] if "-" in short])
+        self.before = re.compile(
+            rf"(?<![\w.])(?:(?P<word>{either(sides['before'])})\.|(?P<whole>{whole})(?={SPACE})){SPACE}?(?={LETTER})"
+        )
+        self.after = re.compile(rf"(?<={LETTER}{{2}} )(?P<word>{either(sides['after'])})(?P<whole>)(?P<stop>\.?)(?!\w)")
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
 
     def prepare(self, text: str) -> str:
@@ -123,7 +127,7 @@ class Finder:
         found = [*self._numbers(text), *self._romans(text)]
         for side in (self.before, self.after):
             for m in side.finditer(text):
-                key = ("w", self.named[m["word"]])
+                key = ("w", self.named[m["word"] or m["whole"]])
                 before = side is self.before
                 found.append(Found(m.start(), m.end(), key, stop=not before and bool(m["stop"]), space=before))
         out: list[Found] = []
@@ -271,10 +275,23 @@ class Finder:
                 elif kind and (said := self._after_noun(number, kind)):
                     out.append(Found(m.start(), m.end(), None, said))
             elif (noun and noun[1].lower() in self.language.roman_before) or (
-                len(m["digits"]) > 1 and re.search(LETTER + r"{3,} $", text[: m.start()])
+                (len(m["digits"]) > 1 and re.search(LETTER + r"{3,} $", text[: m.start()]))
+                or (self.language.roman_alone and self._alone(m))
             ):
                 out.append(Found(m.start(), m.end() + dot, (number, "", "", "o")))
         return out
+
+    @staticmethod
+    def _alone(found: re.Match[str]) -> bool:
+        """A Roman number by its letters alone, in an alphabet without them: "Петр I", but not "iPhone X" or "I am"."""
+        text = found.string
+        beside = text[max(0, found.start() - 2) : found.start()] + text[found.end() : found.end() + 2]
+        return (
+            found["digits"] != "X"
+            and roman(from_roman(found["digits"])) == found["digits"]
+            and beside.strip() != ""
+            and not re.search(r"[A-Za-z]", beside)
+        )
 
     def _roman_kind(self, found: re.Match[str], before: str, noun: str, last: str) -> str:
         """How to say it: "o" is an ordinal before its noun ("XXI secolo"), the rest stands after one ("Luis XIV")."""
