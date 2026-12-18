@@ -111,6 +111,7 @@ With Dutch, `nl`, as the example:
 2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. May stay `{}`.
    `"needs_model": false` is for a language where every number has one form: the rest of the list ends at step 3, and the
    commands take `-` in place of a model.
+   Rules that data cannot hold, such as the Turkish endings, are code in `languages/nl/rules.py`. Most languages have none.
 3. `languages/nl/test.txt` holds sentences checked by a person who speaks the language.
 4. `prepare` and `train`, as above.
 5. `LANGUAGES` in `demo/index.html` gets its name and three sentences.

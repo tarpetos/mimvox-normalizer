@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 PROGRAM = HERE.parent / "src" / "mimvox_normalizer"
-MODULES = ("__init__", "language", "light", "pack", "suffixes", "tables", "text", "written")
+MODULES = ("__init__", "language", "light", "pack", "rules", "tables", "text", "written")
 
 
 def build(models: Path, target: Path) -> None:
@@ -28,8 +28,9 @@ def build(models: Path, target: Path) -> None:
             codes[folder.name] = needs_model
             if needs_model:
                 shutil.copy(model, target / "models" / f"{folder.name}.safetensors")
-            for table in ("cldr.json", "additions.json"):
-                program.write(folder / table, f"languages/{folder.name}/{table}")
+            for part in ("cldr.json", "additions.json", "rules.py"):
+                if (folder / part).exists():
+                    program.write(folder / part, f"languages/{folder.name}/{part}")
     (target / "languages.json").write_text(json.dumps(codes))
 
 

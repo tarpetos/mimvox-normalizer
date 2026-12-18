@@ -1,6 +1,7 @@
 import pytest
 
-from mimvox_normalizer.suffixes import attach
+from mimvox_normalizer.language import Language
+from mimvox_normalizer.rules import load
 
 
 @pytest.mark.parametrize(
@@ -18,4 +19,4 @@ from mimvox_normalizer.suffixes import attach
     ],
 )
 def test_a_suffix_takes_the_sounds_of_the_word(word, suffix, said):
-    assert attach(word, suffix) == said
+    assert load(Language("tr")).attach(word, suffix) == said
