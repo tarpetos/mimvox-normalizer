@@ -13,7 +13,8 @@ words: "У 2014 році він проїхав 5 км" becomes "У дві тис
 The training text is ordinary text from the internet. Where a writer used words ("п'ять кілометрів"), the program puts
 digits ("5 км"), and the writer's words are the right answer. Nobody labels anything by hand.
 
-[docs/design.md](docs/design.md) tells more, with the results so far.
+Languages: Czech, German, Polish and Ukrainian. [docs/design.md](docs/design.md) tells more, with the results so
+far.
 
 ## Set up
 

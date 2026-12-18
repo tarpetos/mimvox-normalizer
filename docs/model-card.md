@@ -1,6 +1,9 @@
 ---
 license: mit
 language:
+  - cs
+  - de
+  - pl
   - uk
 tags:
   - text-normalization
@@ -31,16 +34,19 @@ uvx --from huggingface_hub hf download tarpetos/normox uk/normox.safetensors --l
 uv run --no-sync normalizer say uk/normox.safetensors uk "У 2014 році він проїхав 5 км"
 ```
 
+For another language, put its code in place of `uk`.
+
 Take the model and the program of the same version: each commit here is named after a
 [release](https://github.com/tarpetos/mimvox-normalizer/releases) there.
 
 ## Languages
 
-Ukrainian.
+Czech (`cs`), German (`de`), Polish (`pl`) and Ukrainian (`uk`). Each language has its own model of 2.5 MB in a folder
+named by its code.
 
 ## Training
 
-Trained from zero on Ukrainian text of [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0).
+Trained from zero on text of each language from [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (ODC-By 1.0).
 Where a writer used words, the training text has digits, and the writer's words are the right answer. The
 [design notes](https://github.com/tarpetos/mimvox-normalizer/blob/master/docs/design.md) have the details and results.
 

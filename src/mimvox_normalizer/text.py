@@ -48,10 +48,12 @@ class Finder:
     def __init__(self, language: Language) -> None:
         self.language = language
         signs = either([s for s in language.short if s in SIGNS])
+        group = "[  .]" if "." in language.groups else SPACE
+        dot = rf"|(?P<dot>\.)(?={SPACE}+{LETTER})" if language.mark else ""
         self.number = re.compile(
-            rf"(?:(?P<sign>{signs}){SPACE}?)?(?<![\w.,])(?P<digits>\d{{1,3}}(?:{SPACE}\d{{3}})+(?!\d)|\d+)"
+            rf"(?:(?P<sign>{signs}){SPACE}?)?(?<![\w.,])(?P<digits>\d{{1,3}}(?:{group}\d{{3}})+(?!\d)|\d+)"
             rf"(?:(?P<mark>[.,])(?P<decimals>\d+)(?![.,]?\d))?"
-            rf"(?:-(?P<ending>{LETTER}{{1,3}})(?![\w-])|(?P<joined>-)(?={LETTER}{{4}}))?",
+            rf"(?:-(?P<ending>{LETTER}{{1,3}})(?![\w-])|(?P<joined>-)(?={LETTER}{{4}}){dot})?",
         )
         self.scale = re.compile(rf"{SPACE}?(?P<scale>{either([*language.scales])})\.?(?!\w)")
         self.unit = re.compile(rf"{SPACE}?(?P<unit>{either([*language.short])})(?P<stop>\.?)(?![\w²³/])")
@@ -69,7 +71,9 @@ class Finder:
         text = re.sub(r"[   ]", " ", text)
         for short, long in self.language.phrases.items():
             text = re.sub(
-                re.escape(short) + (r"\s?" if not short[-1].isalnum() and short[-1] != "." else ""),
+                (r"(?<!\w)" if short[0].isalnum() else "")
+                + re.escape(short)
+                + (r"\s?" if not short[-1].isalnum() and short[-1] != "." else ""),
                 long + (" " if short == "№" else ""),
                 text,
             )
@@ -114,7 +118,8 @@ class Finder:
             start, end = m.span()
             if out and start < out[-1].end:
                 continue
-            digits, decimals, ending = re.sub(r"\D", "", m["digits"]), m["decimals"] or "", m["ending"] or ""
+            digits, decimals = re.sub(r"\D", "", m["digits"]), m["decimals"] or ""
+            ending = m["ending"] or ("." if m.groupdict().get("dot") else "")
             number = int(digits)
             # "1.500" where decimals have a comma is one thousand five hundred.
             if decimals and m["mark"] != language.decimal and len(decimals) == 3 and len(digits) < 4:
@@ -133,6 +138,10 @@ class Finder:
             hours = out[-1] if out else None
             if hours and hours.end == start - 1 and text[start - 1] == ":" and len(digits) == 2 and hours.key:
                 out.append(Found(start - 1, end, (number, "", "", ""), minutes=True))
+                # Czech and German say the hour in one form only: "v devět třicet", "um sieben Uhr fünfzehn".
+                table = language.clock_table if hours.key[0] else language.first
+                if not language.clock_ordinal and (said := language.say(table, hours.key[0])):
+                    out[-2] = hours._replace(key=None, said=said)
             elif m["joined"]:
                 said = self._joined(number)
                 out.append(Found(start, end, None, said) if said else Found(start, end, (number, "", "", "")))
@@ -159,7 +168,8 @@ class Finder:
         for m in ROMAN.finditer(text):
             number = from_roman(m["digits"])
             unit, end, stop = self._unit_at(text, m.end())
-            noun = re.match(rf"{SPACE}({LETTER}+)", text[m.end() :])
+            dot = int(bool(self.language.mark) and re.match(rf"\.{SPACE}{LETTER}", text[m.end() :]) is not None)
+            noun = re.match(rf"{SPACE}({LETTER}+)", text[m.end() + dot :])
             if unit and any(
                 len(short) > 1
                 for short in self.language.units[unit]["short"]
@@ -169,7 +179,7 @@ class Finder:
             elif (noun and noun[1].lower() in self.language.roman_before) or (
                 len(m["digits"]) > 1 and re.search(LETTER + r"{3,} $", text[: m.start()])
             ):
-                out.append(Found(m.start(), m.end(), (number, "", "", "o")))
+                out.append(Found(m.start(), m.end() + dot, (number, "", "", "o")))
         return out
 
 

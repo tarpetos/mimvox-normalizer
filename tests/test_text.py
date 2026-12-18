@@ -1,6 +1,7 @@
 import pytest
 import torch
 
+from mimvox_normalizer.language import Language
 from mimvox_normalizer.model import Normalizer, Size, load, save
 from mimvox_normalizer.pack import Letters
 from mimvox_normalizer.score import check, examples
@@ -69,3 +70,33 @@ def test_score_is_two_plain_numbers(uk):
     found = Finder(uk).find("Рахунок 3:1, початок о 9:15.")
     assert [(place.key, place.said) for place in found[:2]] == [(None, "три"), (None, " один")]
     assert [place.key and place.key[0] for place in found[2:]] == [9, 15]
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "hour"),
+    [
+        ("cs", "Sejdeme se v 9:30.", "devět"),
+        ("cs", "Přijdu ve 2:15.", "dvě"),
+        ("de", "Ich komme um 14:45.", "vierzehn"),
+    ],
+)
+def test_counted_clock_hour_is_said_by_the_code(code, text, hour):
+    found = Finder(Language(code)).find(text)
+    assert [(place.key, place.said) for place in found[:1]] == [(None, hour)]
+    assert found[1].key is not None
+    assert found[1].key[0] == int(text.split(":")[1][:2])
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "key"),
+    [
+        ("cs", "Skončil na 3. místě.", (3, "", "", ".")),
+        ("de", "Am 3. Oktober.", (3, "", "", ".")),
+        ("de", "Die Stadt hat 50.000 Einwohner.", (50000, "", "", "")),
+        ("cs", "Hrad je z XIV. století.", (14, "", "", "o")),
+    ],
+)
+def test_numbers_of_languages_with_a_full_stop(code, text, key):
+    language = Language(code)
+    finder = Finder(language)
+    assert [place.key for place in finder.find(finder.prepare(text))] == [key]

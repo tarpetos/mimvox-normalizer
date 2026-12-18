@@ -105,6 +105,7 @@ class Pairs:
 
 def pack(pairs: Path, language: Language, letters: Letters) -> Pairs:
     known: dict[str, int] = {}
+    lowered: list[str] = []
     rows: dict[tuple, int] = {}
     table: list[list[int]] = []
     texts, lengths, places, options, right = [], [], [], [], []
@@ -116,10 +117,15 @@ def pack(pairs: Path, language: Language, letters: Letters) -> Pairs:
                 key = tuple(key_list)
                 if key not in rows:
                     rows[key] = len(table)
-                    table.append([known.setdefault(said, len(known)) for said in language.choices(key)[:MOST_OPTIONS]])
+                    for said in language.choices(key)[:MOST_OPTIONS]:
+                        if said not in known:
+                            known[said] = len(known)
+                            lowered.append(said.lower())
+                    table.append([known[said] for said in language.choices(key)[:MOST_OPTIONS]])
                 row = table[rows[key]]
-                wanted = {known.get(said, -1) for said in words}
-                bits = sum(1 << i for i, said in enumerate(row) if said in wanted)
+                # German nouns of units start with a capital letter, the words found in the text are lowered.
+                wanted = {said.lower() for said in words}
+                bits = sum(1 << i for i, said in enumerate(row) if lowered[said] in wanted)
                 # A place with one option teaches nothing.
                 if not bits or len(row) < 2:
                     continue

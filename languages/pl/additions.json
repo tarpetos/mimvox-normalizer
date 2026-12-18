@@ -1,0 +1,224 @@
+{
+  "ordinal_mark": ".",
+  "minus": "minus",
+  "and": [
+    "i",
+    "oraz"
+  ],
+  "units": {
+    "x-zloty": {
+      "gender": "masculine",
+      "short": [
+        "zł"
+      ],
+      "forms": {
+        "one|": "złoty",
+        "one|genitive": "złotego",
+        "one|dative": "złotemu",
+        "one|accusative": "złoty",
+        "one|instrumental": "złotym",
+        "one|locative": "złotym",
+        "few|": "złote",
+        "few|genitive": "złotych",
+        "few|dative": "złotym",
+        "few|accusative": "złote",
+        "few|instrumental": "złotymi",
+        "few|locative": "złotych",
+        "many|": "złotych",
+        "many|genitive": "złotych",
+        "many|dative": "złotym",
+        "many|accusative": "złotych",
+        "many|instrumental": "złotymi",
+        "many|locative": "złotych",
+        "other|": "złotego",
+        "other|genitive": "złotego",
+        "other|dative": "złotego",
+        "other|accusative": "złotego",
+        "other|instrumental": "złotego",
+        "other|locative": "złotego"
+      }
+    },
+    "x-grosz": {
+      "gender": "masculine",
+      "short": [
+        "gr"
+      ],
+      "forms": {
+        "one|": "grosz",
+        "one|genitive": "grosza",
+        "one|dative": "groszowi",
+        "one|accusative": "grosz",
+        "one|instrumental": "groszem",
+        "one|locative": "groszu",
+        "few|": "grosze",
+        "few|genitive": "groszy",
+        "few|dative": "groszom",
+        "few|accusative": "grosze",
+        "few|instrumental": "groszami",
+        "few|locative": "groszach",
+        "many|": "groszy",
+        "many|genitive": "groszy",
+        "many|dative": "groszom",
+        "many|accusative": "groszy",
+        "many|instrumental": "groszami",
+        "many|locative": "groszach",
+        "other|": "grosza",
+        "other|genitive": "grosza",
+        "other|dative": "grosza",
+        "other|accusative": "grosza",
+        "other|instrumental": "grosza",
+        "other|locative": "grosza"
+      }
+    },
+    "x-euro": {
+      "gender": "neuter",
+      "short": [
+        "€"
+      ],
+      "forms": {
+        "one|": "euro",
+        "one|genitive": "euro",
+        "one|dative": "euro",
+        "one|accusative": "euro",
+        "one|instrumental": "euro",
+        "one|locative": "euro",
+        "few|": "euro",
+        "few|genitive": "euro",
+        "few|dative": "euro",
+        "few|accusative": "euro",
+        "few|instrumental": "euro",
+        "few|locative": "euro",
+        "many|": "euro",
+        "many|genitive": "euro",
+        "many|dative": "euro",
+        "many|accusative": "euro",
+        "many|instrumental": "euro",
+        "many|locative": "euro",
+        "other|": "euro",
+        "other|genitive": "euro",
+        "other|dative": "euro",
+        "other|accusative": "euro",
+        "other|instrumental": "euro",
+        "other|locative": "euro"
+      }
+    },
+    "x-dollar": {
+      "gender": "masculine",
+      "short": [
+        "$"
+      ],
+      "forms": {
+        "one|": "dolar",
+        "one|genitive": "dolara",
+        "one|dative": "dolarowi",
+        "one|accusative": "dolar",
+        "one|instrumental": "dolarem",
+        "one|locative": "dolarze",
+        "few|": "dolary",
+        "few|genitive": "dolarów",
+        "few|dative": "dolarom",
+        "few|accusative": "dolary",
+        "few|instrumental": "dolarami",
+        "few|locative": "dolarach",
+        "many|": "dolarów",
+        "many|genitive": "dolarów",
+        "many|dative": "dolarom",
+        "many|accusative": "dolarów",
+        "many|instrumental": "dolarami",
+        "many|locative": "dolarach",
+        "other|": "dolara",
+        "other|genitive": "dolara",
+        "other|dative": "dolara",
+        "other|accusative": "dolara",
+        "other|instrumental": "dolara",
+        "other|locative": "dolara"
+      }
+    }
+  },
+  "short": {
+    "godz": [
+      "duration-hour"
+    ],
+    "w": [
+      "duration-century"
+    ],
+    "sek": [
+      "duration-second"
+    ],
+    "m": [
+      "length-meter"
+    ]
+  },
+  "words": {
+    "ulica": {
+      "short": [
+        "ul."
+      ],
+      "where": "before",
+      "forms": [
+        "ulica",
+        "ulicy",
+        "ulicę",
+        "ulicą",
+        "ulice",
+        "ulic",
+        "ulicom",
+        "ulicami",
+        "ulicach"
+      ]
+    },
+    "aleja": {
+      "short": [
+        "al."
+      ],
+      "where": "before",
+      "forms": [
+        "aleja",
+        "alei",
+        "aleję",
+        "aleją",
+        "aleje",
+        "alejom",
+        "alejami",
+        "alejach"
+      ]
+    }
+  },
+  "phrases": {
+    "itd.": "i tak dalej",
+    "itp.": "i tym podobne",
+    "m.in.": "między innymi",
+    "np.": "na przykład",
+    "tzn.": "to znaczy",
+    "tj.": "to jest",
+    "№": "numer"
+  },
+  "corrections": {
+    "piętdziesi": "pięćdziesi",
+    "dziewiętdziesi": "dziewięćdziesi",
+    "szesdziesi": "sześćdziesi"
+  },
+  "first_table": "%spellout-numbering",
+  "roman_before": [
+    "wiek",
+    "wieku",
+    "wieki",
+    "wieków",
+    "w.",
+    "tysiąclecie",
+    "tysiąclecia",
+    "kwartał",
+    "kwartale",
+    "kwartału",
+    "kategorii",
+    "klasy",
+    "stopnia",
+    "zjazd",
+    "zjazdu",
+    "edycja",
+    "edycji"
+  ],
+  "not_roman": [
+    "I"
+  ]
+}

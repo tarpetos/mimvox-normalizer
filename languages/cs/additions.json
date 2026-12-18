@@ -1,0 +1,189 @@
+{
+  "ordinal_mark": ".",
+  "foreign_letters": "[äôĺŕľ]",
+  "minus": "mínus",
+  "and": [
+    "a"
+  ],
+  "units": {
+    "x-crown": {
+      "gender": "feminine",
+      "short": [
+        "Kč"
+      ],
+      "forms": {
+        "one|": "koruna",
+        "one|genitive": "koruny",
+        "one|dative": "koruně",
+        "one|accusative": "korunu",
+        "one|instrumental": "korunou",
+        "one|locative": "koruně",
+        "few|": "koruny",
+        "few|genitive": "korun",
+        "few|dative": "korunám",
+        "few|accusative": "koruny",
+        "few|instrumental": "korunami",
+        "few|locative": "korunách",
+        "many|": "koruny",
+        "many|genitive": "koruny",
+        "many|dative": "koruny",
+        "many|accusative": "koruny",
+        "many|instrumental": "koruny",
+        "many|locative": "koruny",
+        "other|": "korun",
+        "other|genitive": "korun",
+        "other|dative": "korunám",
+        "other|accusative": "korun",
+        "other|instrumental": "korunami",
+        "other|locative": "korunách"
+      }
+    },
+    "x-euro": {
+      "gender": "neuter",
+      "short": [
+        "€"
+      ],
+      "forms": {
+        "one|": "euro",
+        "one|genitive": "eura",
+        "one|dative": "euru",
+        "one|accusative": "euro",
+        "one|instrumental": "eurem",
+        "one|locative": "euru",
+        "few|": "eura",
+        "few|genitive": "eur",
+        "few|dative": "eurům",
+        "few|accusative": "eura",
+        "few|instrumental": "eury",
+        "few|locative": "eurech",
+        "many|": "eura",
+        "many|genitive": "eura",
+        "many|dative": "eura",
+        "many|accusative": "eura",
+        "many|instrumental": "eura",
+        "many|locative": "eura",
+        "other|": "eur",
+        "other|genitive": "eur",
+        "other|dative": "eurům",
+        "other|accusative": "eur",
+        "other|instrumental": "eury",
+        "other|locative": "eurech"
+      }
+    },
+    "x-dollar": {
+      "gender": "inanimate",
+      "short": [
+        "$"
+      ],
+      "forms": {
+        "one|": "dolar",
+        "one|genitive": "dolaru",
+        "one|dative": "dolaru",
+        "one|accusative": "dolar",
+        "one|instrumental": "dolarem",
+        "one|locative": "dolaru",
+        "few|": "dolary",
+        "few|genitive": "dolarů",
+        "few|dative": "dolarům",
+        "few|accusative": "dolary",
+        "few|instrumental": "dolary",
+        "few|locative": "dolarech",
+        "many|": "dolaru",
+        "many|genitive": "dolaru",
+        "many|dative": "dolaru",
+        "many|accusative": "dolaru",
+        "many|instrumental": "dolaru",
+        "many|locative": "dolaru",
+        "other|": "dolarů",
+        "other|genitive": "dolarů",
+        "other|dative": "dolarům",
+        "other|accusative": "dolarů",
+        "other|instrumental": "dolary",
+        "other|locative": "dolarech"
+      }
+    }
+  },
+  "short": {
+    "hod": [
+      "duration-hour"
+    ],
+    "stol": [
+      "duration-century"
+    ],
+    "sek": [
+      "duration-second"
+    ],
+    "m": [
+      "length-meter"
+    ]
+  },
+  "words": {
+    "ulice": {
+      "short": [
+        "ul."
+      ],
+      "where": "before",
+      "forms": [
+        "ulice",
+        "ulici",
+        "ulicí",
+        "ulic",
+        "ulicím",
+        "ulicemi",
+        "ulicích"
+      ]
+    },
+    "náměstí": {
+      "short": [
+        "nám."
+      ],
+      "where": "before",
+      "forms": [
+        "náměstí",
+        "náměstím",
+        "náměstích",
+        "náměstími"
+      ]
+    }
+  },
+  "phrases": {
+    "atd.": "a tak dále",
+    "apod.": "a podobně",
+    "např.": "například",
+    "mj.": "mimo jiné",
+    "tj.": "to jest",
+    "resp.": "respektive",
+    "№": "číslo",
+    "č.": "číslo"
+  },
+  "roman_before": [
+    "století",
+    "stol.",
+    "tisíciletí",
+    "čtvrtletí",
+    "kategorie",
+    "třídy",
+    "stupně",
+    "sjezd",
+    "sjezdu",
+    "ročník",
+    "ročníku"
+  ],
+  "not_numbers": [
+    "jednou",
+    "tisíce",
+    "tisíci",
+    "tisících"
+  ],
+  "not_roman": [
+    "V",
+    "I"
+  ],
+  "clock": "cardinal",
+  "bare_ordinals": false,
+  "clock_before": [
+    "v",
+    "ve"
+  ],
+  "clock_table": "%spellout-cardinal-feminine-accusative"
+}

@@ -23,7 +23,7 @@ def clean(text: str) -> str:
 
 def fetch(code: str, folder: Path) -> None:
     """Download the three CLDR files of a language."""
-    for part, name in (("rbnf", code), ("main", code), ("supplemental", "plurals")):
+    for part, name in (("rbnf", code), ("main", code), ("main", "root"), ("supplemental", "plurals")):
         target = folder / part / f"{name}.xml"
         if not target.exists():
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -65,31 +65,57 @@ def plural_rules(path: Path, code: str) -> dict[str, str]:
     return {}
 
 
-def units(root: ET.Element) -> dict[str, dict]:
-    """Name -> {"gender", "short": [...], "forms": {"count|case": text}}."""
-    out: dict[str, dict] = {}
+def units(root: ET.Element, base: ET.Element | None = None) -> dict[str, dict]:
+    """Name -> {"gender", "short": [...], "forms": {"count|case": text}}.
+
+    "↑↑↑" inherits: a long pattern from the long one without a case, then from the short one; a short pattern from the
+    root file. Words come only from the language's own file; the root file gives symbols such as "h".
+    """
+    long: dict[str, dict[tuple[str, str], str]] = {}
+    short: dict[str, dict[str, str]] = {}
+    gender: dict[str, str] = {}
     for length in root.iter("unitLength"):
-        long = length.get("type") == "long"
+        width = length.get("type")
         for unit in length.iter("unit"):
-            entry = out.setdefault(unit.get("type", ""), {"gender": "", "short": [], "forms": {}})
-            gender = unit.find("gender")
-            if long and gender is not None:
-                entry["gender"] = gender.text or ""
+            name = unit.get("type", "")
+            if width == "long" and (found := unit.find("gender")) is not None:
+                gender[name] = found.text or ""
             for pattern in unit.iter("unitPattern"):
-                text = pattern.text or ""
-                if long:
-                    entry["forms"][f"{pattern.get('count')}|{pattern.get('case') or ''}"] = text
-                elif "{0}" in text and (short := clean(text.replace("{0}", ""))) not in entry["short"]:
-                    entry["short"].append(short)
-    for entry in out.values():
-        forms = entry["forms"]
-        for key, text in list(forms.items()):
-            whole = forms.get(key.split("|")[0] + "|", INHERITED) if text == INHERITED else text
-            if whole.startswith("{0}"):
-                forms[key] = clean(whole.replace("{0}", ""))
-            else:
-                del forms[key]
-    return {name: entry for name, entry in sorted(out.items()) if entry["forms"] and entry["short"]}
+                if width == "long":
+                    long.setdefault(name, {})[pattern.get("count", ""), pattern.get("case") or ""] = pattern.text or ""
+                elif width == "short":
+                    short.setdefault(name, {})[pattern.get("count", "")] = pattern.text or ""
+    symbols: dict[str, dict[str, str]] = {}
+    for length in base.iter("unitLength") if base is not None else ():
+        if length.get("type") == "short":
+            for unit in length.iter("unit"):
+                for pattern in unit.iter("unitPattern"):
+                    symbols.setdefault(unit.get("type", ""), {})[pattern.get("count", "")] = pattern.text or ""
+
+    def symbol(name: str, count: str) -> str:
+        own = short.get(name, {}).get(count, INHERITED)
+        if own != INHERITED:
+            return own
+        root_forms = symbols.get(name, {})
+        return root_forms.get(count) or root_forms.get("other", "")
+
+    out: dict[str, dict] = {}
+    for name, patterns in sorted(long.items()):
+        forms = {}
+        for (count, case), own in patterns.items():
+            text = patterns.get((count, ""), INHERITED) if own == INHERITED and case else own
+            if text == INHERITED:
+                text = short.get(name, {}).get(count, "")
+            if text.startswith("{0}"):
+                forms[f"{count}|{case}"] = clean(text.replace("{0}", ""))
+        shorts = []
+        for count in short.get(name, {}) or symbols.get(name, {}):
+            text = symbol(name, count)
+            if "{0}" in text and (written := clean(text.replace("{0}", ""))) not in shorts:
+                shorts.append(written)
+        if forms and shorts:
+            out[name] = {"gender": gender.get(name, ""), "short": shorts, "forms": forms}
+    return out
 
 
 def scales(root: ET.Element) -> dict[str, int]:
@@ -135,7 +161,7 @@ def read(code: str, folder: Path) -> dict:
     return {
         "numbers": number_rules(folder / "rbnf" / f"{code}.xml"),
         "plurals": plural_rules(plurals, code) if plurals.exists() else {},
-        "units": units(root),
+        "units": units(root, ET.parse(base).getroot() if (base := folder / "main" / "root.xml").exists() else None),  # noqa: S314
         "scales": scales(root),
         "decimal": comma,
         **calendar(root),
