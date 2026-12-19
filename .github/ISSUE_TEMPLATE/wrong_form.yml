@@ -1,5 +1,5 @@
 name: Wrong words
-description: A number, unit, date or abbreviation is read in a wrong form.
+description: A number, symbol, date or abbreviation has a wrong reading.
 body:
   - type: input
     id: language
@@ -11,7 +11,7 @@ body:
     id: text
     attributes:
       label: Text
-      description: The whole sentence, because the form depends on it.
+      description: The whole sentence, because the reading depends on it.
     validations:
       required: true
   - type: textarea

@@ -1,6 +1,6 @@
 # Contributing
 
-Issues are open to everyone: questions, mistakes, wrong forms in a language, ideas. Pull requests are open to
+Issues are open to everyone: questions, mistakes, wrong readings in a language, ideas. Pull requests are open to
 collaborators only, so put a suggested change into an issue.
 
 ## For collaborators
