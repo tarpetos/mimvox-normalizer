@@ -68,8 +68,8 @@ and count as right only if every word matches the writer's.
 | | Trained on | Test sentences | Real sentences | One sentence, 1 / 4 threads |
 | --- | --- | --- | --- | --- |
 | First version, 4 layers | RTX 4070 and RX 9070 XT, 27 minutes | 230 of 267 | 92.4 % | 9.8 / 5.6 ms |
-| This version, 2 layers | RTX 4070, RX 9070 XT and GTX 1650, 37 minutes | 257 of 267 | 92.3 % | 7.9 / 3.0 ms |
-| This version in 8 bits | | 256 of 267 | 92.3 % | 7.9 / 3.0 ms |
+| This version, 2 layers | RTX 4070, RX 9070 XT and GTX 1650, 37 minutes | 258 of 267 | 92.3 % | 7.9 / 3.0 ms |
+| This version in 8 bits | | 257 of 267 | 92.3 % | 7.9 / 3.0 ms |
 
 The new pairs brought times (21 to 31 of 31), years (24 to 33 of 34) and ranges (11 to 15 of 16). On the real sentences
 the two versions differ in about 120 of 3,000, half each way, and most of these are the writer's own slips, such as "40
@@ -92,12 +92,13 @@ same three cards, about 9 minutes each.
 | | Test sentences | Real sentences | One sentence, 1 / 4 threads |
 | --- | --- | --- | --- |
 | Czech, 8 bits | 84 of 86 | 91.2 % | 5.1 / 2.8 ms |
-| Polish, 8 bits | 79 of 82 | 87.1 % | 4.8 / 2.7 ms |
+| Polish, 8 bits | 79 of 82 | 88.0 % | 4.8 / 2.7 ms |
 | German, 8 bits | 76 of 78 | 94.9 % | 5.4 / 3.0 ms |
 
 The test sentences were written for this project and have not yet been checked by people who speak these languages.
-About a third of the Polish misses are a lone "I" that the program leaves as it is, because "I" is also a word; the
-reader takes it as a number only before words such as "wiek" or "klasy".
+A lone "I" is also the Polish word "and". `languages/pl/rules.py` takes it as a number by the words beside it ("I wojna
+światowa", "klasa I", "Jan Paweł I", "I i II etap") and leaves it as it is at the start of "I poszedł" and in names such
+as "Tom I Jerry". Where neither side tells, it stays unread.
 
 Training longer gives little: the held-out pairs stop improving after about 5 passes. Of the places that are still
 wrong, about a third the sentence does not decide, and about a quarter carry a wrong answer from the writer.
@@ -123,7 +124,7 @@ Spanish then had 2 more passes at half the rate on better pairs, and Russian 4.
 
 | | Test sentences | Real sentences | One sentence, 1 / 4 threads |
 | --- | --- | --- | --- |
-| Russian, 8 bits | 138 of 140 | 93.8 % | 4.5 / 2.8 ms |
+| Russian, 8 bits | 139 of 140 | 93.8 % | 4.5 / 2.8 ms |
 | Spanish, 8 bits | 103 of 103 | 99.0 % | 7.2 / 4.1 ms |
 | Italian, 8 bits | 97 of 97 | 98.6 % | 6.8 / 3.8 ms |
 | Portuguese, 8 bits | 99 of 100 | 98.8 % | 6.6 / 3.7 ms |
@@ -131,8 +132,8 @@ Spanish then had 2 more passes at half the rate on better pairs, and Russian 4.
 
 The numbers of the last four say less than they seem to: only 20 % (French) to 61 % (Portuguese) of the places in their
 real sentences leave a choice, against 97 % in Russian. The test sentences were written for this project, the same ones
-guided the corrections, and people who speak these languages have not yet checked them. Known weak points: "iPhone 6s"
-is read as seconds, and "Завтра будет 31 августа" gets a genitive.
+guided the corrections, and people who speak these languages have not yet checked them. "Завтра будет 31
+августа." names the day and gets a nominative, and "Встреча будет 31 августа" says when and gets a genitive.
 
 ## Results for English, Turkish and Indonesian
 
@@ -217,6 +218,9 @@ These are read in the same way in every language:
 - "24/7" is two counts. "½" and "1/2" are words from the language's data.
 - Letters right after the digits stand apart ("3D", "2x"), except where the language writes such words as one, as in
   German "40jährig".
+- A lone letter after the digits is a unit only where people write that unit so. "6s" is six seconds, but "iPhone 6s",
+  "5G", "4K" and "§ 2a" keep their letter. Czech "2017 s rodinou" and Polish "2016 w sieci" have the words "with" and
+  "in", not seconds and a century, and "2015 V. Klaus" has a first name.
 - "&" is the language's word for "and": "Tom & Jerry" is "Tom and Jerry" and "Q&A" is "Q and A". The word after it may
   change it: Russian, Ukrainian and Hindi say the English "and" in their own letters before a Latin letter ("H&M" is
   "H энд M"), Spanish has "e" before an "i", and Italian "ed" before an "e". Japanese and Korean always say the English word.

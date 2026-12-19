@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from . import rules
 from .rules import Found, ahead
-from .written import chapter
+from .written import DEVICE, chapter
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -576,6 +576,8 @@ class Rules(rules.Rules):
             # A name such as "3Dmax" and "25th".
             return m[0]
         if not m["b"]:
+            if unit_a == "s" and DEVICE.search(ahead(text, m.start())):
+                return self.amount(m["a"], "", before, "") + m[0][-1]
             said = self.amount(m["a"], m["big_a"], before, self._counted(unit_a) if unit_a else after)
             said = self.with_unit(said, unit_a)
             said = self.below_zero(said, unit_a) if minus else said

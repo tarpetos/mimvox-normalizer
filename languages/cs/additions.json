@@ -159,6 +159,10 @@
     "№": "číslo",
     "č.": "číslo"
   },
+  "short_if": {
+    "G": "(?!)",
+    "s": "(?<=\\ds)|\\.?\\s*(?:$|[,;:)!?/–-])|\\.|\\s+(?:a|i|nebo|až|od|do|na|v|ve|je|za|po|pak|poté|před|při|by|se|jsem|později|k|z|to|mezi|\\d+)(?!\\w)"
+  },
   "roman_before": [
     "století",
     "stol.",

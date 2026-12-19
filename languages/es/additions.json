@@ -404,6 +404,20 @@
     "tc",
     "de Hg"
   ],
+  "patterns": [
+    [
+      "(?<![\\w.,\\\\])(\\d{1,3})o(?=\\.? ?(?:[CF]\\b|grados?\\b))",
+      "\\1°"
+    ],
+    [
+      "(?<![\\w.,\\\\])(\\d{1,2})o(?!\\w)",
+      "\\1º"
+    ],
+    [
+      "(?<=\\b[Ll]a \\d)a(?!\\w)",
+      "ª"
+    ]
+  ],
   "short_if": {
     "ha": "\\s+de\\s+(?:olivar|pinar|encinar|robledal|palmar|manglar|mar|viña)\\b|\\s+de\\s+(?!\\w*(?:[aeií]r)(?:me|te|se|nos|l[aeo]s?|sel[ao]s?)?\\b)\\w|\\s+(?:y|o|en|para|del|cada)\\b|\\s+\\w+[aeiou]das\\b|\\s*[.,;:)/]|\\s*$",
     "M": "\\s*[€$£]|\\s+(?:de|d')"
