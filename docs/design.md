@@ -6,6 +6,9 @@ Whether "5" is "п'ять", "п'яти", "п'ятьма", "п'ятий" or "п'�
 common cases of one language; 70 languages would need 70 sets of them. Here a language is data: Unicode's tables plus a
 short file of additions.
 
+Rules are enough where the word next to a number decides its form. Chinese, Hindi, Indonesian, Japanese and Korean are
+such languages, so they have no model.
+
 ## Why not a model that writes the answer
 
 A model that writes text sometimes writes another number. This one only picks from options that all say the right number,
@@ -214,4 +217,5 @@ These are read in the same way in every language:
 - "24/7" is two counts. "½" and "1/2" are words from the language's data.
 - Letters right after the digits stand apart ("3D", "2x"), except where the language writes such words as one, as in
   German "40jährig".
-- Links and e-mail addresses stay as they are, and so do signs such as "+", "=" and "²" in "5+3=8" and "10²".
+- Links and e-mail addresses stay as they are, and so do signs such as "+", "=", "²" and "&" in "5+3=8", "10²" and
+  "Tom & Jerry".
