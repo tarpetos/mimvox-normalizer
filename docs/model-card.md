@@ -28,10 +28,10 @@ datasets:
 
 # Normox
 
-A small model that helps to turn numbers, units, dates, Roman numerals and abbreviations into words before speech
-synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters, 2.5 MB, in a
-folder named by its code. In Chinese, Hindi, Indonesian, Japanese and Korean the word next to a number tells how to say
-it, so they need the program and the tables only.
+A small model that helps to turn numbers, symbols, units, dates, Roman numerals and abbreviations into words before
+speech synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters,
+2.5 MB, in a folder named by its code. In Chinese, Hindi, Indonesian, Japanese and Korean the word next to a number tells
+how to say it, so they need the program and the tables only.
 
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |

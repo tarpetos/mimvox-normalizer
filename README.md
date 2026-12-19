@@ -1,7 +1,7 @@
 # Mimvox normalizer
 
-Makes and trains **Normox**, the small model that turns numbers, units, dates, Roman numerals and abbreviations into
-words, in the form that the sentence needs. [Mimvox](https://github.com/tarpetos/mimvox) needs this before speech.
+Makes and trains **Normox**, the small model that turns numbers, symbols, units, dates, Roman numerals and abbreviations
+into words, in the form that the sentence needs. [Mimvox](https://github.com/tarpetos/mimvox) needs this before speech.
 
 **[Try it in the browser](https://tarpetos.github.io/mimvox-normalizer/)**: the model runs on the page, so the text stays on
 your computer.
@@ -115,8 +115,8 @@ python3 -m http.server --directory demo/dist
 ```
 
 A change on `master` and every release publish it to GitHub Pages, with the models of the latest release. The
-[Space on Hugging Face](https://huggingface.co/spaces/tarpetos/normox) shows the same page. A language appears there once
-its model is in a release.
+[Space on Hugging Face](https://huggingface.co/spaces/tarpetos/normox) shows the same page. A language with a model
+appears there once that model is in a release.
 
 ## Add a language
 
@@ -124,12 +124,15 @@ With Dutch, `nl`, as the example:
 
 1. `normalizer fetch nl` writes `languages/nl/cldr.json` from Unicode's tables.
 2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. May stay `{}`.
-   `"needs_model": false` is for a language where rules can tell every form: the rest of the list ends at step 3, and the
-   commands take `-` in place of a model.
+   `"needs_model": false` is for a language where rules can tell every form: it skips step 4, and the commands take `-` in
+   place of a model.
    Rules that data cannot hold, such as the Turkish endings, are code in `languages/nl/rules.py`. Most languages have few or none.
-3. `languages/nl/test.txt` holds sentences checked by a person who speaks the language.
+3. `languages/nl/test.txt` holds test sentences with the right reading. Best is a check by a person who speaks the
+   language.
 4. `prepare` and `train`, as above.
 5. `LANGUAGES` in `demo/index.html` gets its name and three sentences.
+6. The table above and `docs/model-card.md` get an example, the list at the top of the model card gets the code, and
+   `docs/texts.tsv` gets the addresses of the texts. The tests fail if one of them is missing.
 
 ## Questions and problems
 
