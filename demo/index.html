@@ -116,7 +116,7 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
 
 <main class="wrap">
   <h1>Numbers, symbols and abbreviations<br>into words</h1>
-  <p class="lead">Normox reads the sentence and picks the case and gender that each number needs. It is a 2.5 MB model that runs in your browser, so your text stays here.</p>
+  <p class="lead">Normox reads the sentence and picks the reading that each short form needs. It is a 2.5 MB model that runs in your browser, so your text stays here.</p>
 
   <div id="languages" role="group" aria-label="Language"></div>
 
@@ -139,7 +139,7 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
   </div>
   <ul id="examples" aria-label="Examples"></ul>
 
-  <footer>Is a form wrong? <a href="https://github.com/tarpetos/mimvox-normalizer/issues">Report it on GitHub</a></footer>
+  <footer>Is a reading wrong? <a href="https://github.com/tarpetos/mimvox-normalizer/issues">Report it on GitHub</a></footer>
 </main>
 
 <script type="module">
@@ -218,7 +218,7 @@ function show(lines) {
   if (first) return first.click();
   const marks = said.querySelectorAll("mark").length;
   $("options").replaceChildren();
-  $("about").textContent = marks ? "Every number here has only one form." : "There are no numbers here.";
+  $("about").textContent = marks ? "Every short form here has only one reading." : "There are no short forms here.";
   $("why").hidden = !text.value.trim();
 }
 

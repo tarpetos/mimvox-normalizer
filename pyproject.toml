@@ -1,7 +1,7 @@
 [project]
 name = "mimvox-normalizer"
 version = "0.1.0"
-description = "Makes and trains Normox, the small model that turns numbers, units, dates and abbreviations into words for Mimvox"
+description = "Makes and trains Normox, the small model that turns numbers, symbols, units, dates and abbreviations into words for Mimvox"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]

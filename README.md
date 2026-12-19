@@ -29,7 +29,7 @@ Each language is data and a model of its own, so more can be [added](#add-a-lang
 
 ## How it works
 
-1. **Code** finds the places in the text and reads the number. Normox never makes a number up.
+1. **Code** finds the short forms in the text, such as "5 km", and reads them. Normox never makes a reading up.
 2. **Tables** of [Unicode CLDR](https://cldr.unicode.org) give every way to say it: all cases, genders and unit forms.
 3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language.
    Chinese, Hindi, Indonesian, Japanese and Korean need no model: there the word next to a number tells how to say it.
@@ -123,8 +123,8 @@ appears there once that model is in a release.
 With Dutch, `nl`, as the example:
 
 1. `normalizer fetch nl` writes `languages/nl/cldr.json` from Unicode's tables.
-2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. It needs at
-   least the word for "&": `{"ampersand": {"": "en"}}`.
+2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short names of units, abbreviations. It
+   needs at least the word for "&": `{"ampersand": {"": "en"}}`.
    `"needs_model": false` is for a language where rules can tell every form: it skips step 4, and the commands take `-` in
    place of a model.
    Rules that data cannot hold, such as the Turkish endings, are code in `languages/nl/rules.py`. Most languages have few or none.
@@ -137,8 +137,8 @@ With Dutch, `nl`, as the example:
 
 ## Questions and problems
 
-[Open an issue](https://github.com/tarpetos/mimvox-normalizer/issues). Wrong forms in a language you speak are the most
-useful reports. Pull requests are open to collaborators only, see [CONTRIBUTING.md](CONTRIBUTING.md).
+[Open an issue](https://github.com/tarpetos/mimvox-normalizer/issues). Wrong readings in a language you speak are the
+most useful reports. Pull requests are open to collaborators only, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

@@ -52,8 +52,8 @@ how to say it, so they need the program and the tables only.
 | Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
 
-Normox does not write text. A program finds the places and reads the numbers, tables give every way to say them, and
-Normox picks the one that fits the sentence. So it can choose a wrong form, but it never makes a number up.
+Normox does not write text. A program finds the short forms, such as "5 km", and tables give every way to read them.
+Normox picks the reading that fits the sentence. So it can choose a wrong one, but it never makes a reading up.
 
 **[Try it in the browser](https://tarpetos.github.io/mimvox-normalizer/)**: the model runs on the page, so the text stays on
 your computer.
@@ -87,7 +87,7 @@ Where a writer used words, the training text has digits, and the writer's words 
 ## Limits
 
 It makes mistakes, mostly in the case or gender of a number where the sentence leaves more than one reading open. Please
-[report wrong forms](https://github.com/tarpetos/mimvox-normalizer/issues).
+[report wrong readings](https://github.com/tarpetos/mimvox-normalizer/issues).
 
 ## Licence
 
