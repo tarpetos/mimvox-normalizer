@@ -388,6 +388,7 @@ def test_first_option_without_a_model(code, text, said):
         ("uk", "У 90х роках, 5ти людям", "У 90-х роках, 5-ти людям"),
         ("cs", "Přišel 3.5. ráno", "Přišel 3. května ráno"),
         ("cs", "Přišel 3.5. Potom odešel", "Přišel 3. května. Potom odešel"),
+        ("pl", "Od 2016r. w Łodzi, 3.10.2014 r. Potem", "Od 2016 roku w Łodzi, 3 października 2014 roku. Potem"),
         ("de", "Seit 1.7. Pflege", "Seit 1. Juli Pflege"),
         ("de", "Am 2024-05-03 kam er", "Am 3. Mai 2024 kam er"),
     ],
@@ -407,3 +408,87 @@ def test_a_long_text_is_read_in_parts_of_whole_sentences():
     parts = Reader._parts(text)
     assert "".join(text[a:b] for a, b in parts) == text
     assert all(b - a <= 320 and text[a:b].endswith(". ") for a, b in parts)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("en", "The iPhone 6s is old.", "The iPhone six s is old."),
+        ("en", "It took 6s.", "It took six seconds."),
+        ("en", "Apartment 5c", "Apartment five c"),
+        ("cs", "Síť 5G", "Síť pět G"),
+        ("cs", "iPhonu 5c", "iPhonu pět c"),
+        ("de", "Ein Video in 4K, iPhone 5s, 6s", "Ein Video in vier K, iPhone fünf s, sechs s"),
+        ("it", "Il Pixel 3a, la 3a volta", "Il Pixel tre a, la terza volta"),
+        ("es", "El iPhone 6s a 180o C", "El iPhone seis s a ciento ochenta grados Celsius"),
+        ("pt", "O 2o dia, minha 2a vez", "O segundo dia, minha segunda vez"),
+        ("ru", "У айфона 6s", "У айфона шесть s"),
+        ("uk", "Будинок 5а, 9В клас", "Будинок п'ять а, дев'ять В клас"),
+        ("ja", "60s、iPhone 6s", "六十秒、iPhone 六s"),
+        ("ko", "아이폰6s", "아이폰육s"),
+    ],
+)
+def test_a_letter_after_a_number_is_not_always_a_unit(code, text, said):
+    assert Reader(Language(code)).read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "units"),
+    [
+        ("cs", "V roce 2017 s rodinou", [""]),
+        ("cs", "Za 12 s a 5 s.", ["duration-second"] * 2),
+        ("pl", "Sieć 5 G", [""]),
+        ("cs", "Roku 2015 V. Klaus a 230 V", ["", "electric-volt"]),
+        ("pl", "Euro 2016 w sieci", [""]),
+        ("pl", "Na początku XX w. i w XIX w powstał", ["duration-century"] * 2),
+        ("uk", "У 2017 В Україні", [""]),
+    ],
+)
+def test_a_short_word_after_a_number_is_not_a_unit(code, text, units):
+    assert [place.key[2] for place in Finder(Language(code)).find(text)] == units
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("ru", "Завтра будет 31 августа.", "тридцать первое"),
+        ("ru", "Послезавтра будет 5 мая 2020 года.", "пятое"),
+        ("ru", "Завтра будет 31 августа проведён концерт.", ""),
+        ("ru", "Встреча будет 31 августа.", ""),
+        ("uk", "Вчора було 14 жовтня.", "чотирнадцяте"),
+        ("uk", "Завтра вже 1 вересня, друзі", "перше"),
+    ],
+)
+def test_day_that_tomorrow_is(code, text, said):
+    assert Finder(Language(code)).find(text)[0].said == said
+
+
+@pytest.mark.parametrize(
+    ("text", "numbers"),
+    [
+        ("I poszedł do domu. I część z nich też.", 0),
+        ("Tom I Jerry, Karol I Anna", 0),
+        ("NIEDZIELE I ŚWIĘTA", 0),
+        ("Port I/O, klasy I–III", 0),
+        ("But I think so", 0),
+        ("I wojna światowa, I miejsce", 2),
+        ("Po I wojnie, w I połowie roku, I LO", 3),
+        ("I, II i III etap", 3),
+        ("Część I, liga I i II", 3),
+    ],
+)
+def test_lone_roman_one_in_polish(text, numbers):
+    assert len(Finder(Language("pl")).find(text)) == numbers
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Jan Paweł I był papieżem", "pierwszy"),
+        ("Za Mieszka I", "pierwszego"),
+        ("O Janie Pawle I", "pierwszym"),
+        ("Za Elżbiety I", "pierwszej"),
+    ],
+)
+def test_polish_name_of_a_ruler_gives_the_case(text, said):
+    assert Finder(Language("pl")).find(text)[0].said == said

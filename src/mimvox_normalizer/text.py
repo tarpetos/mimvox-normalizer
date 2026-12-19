@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol
 import numpy as np
 
 from .rules import LETTER, SPACE, Found, ahead, either, load
-from .written import SIGNS, from_roman, glued, roman
+from .written import DEVICE, SIGNS, from_roman, glued, roman
 
 if TYPE_CHECKING:
     from .language import Key, Language
@@ -30,6 +30,27 @@ LONGEST = 320
 # Nobody says these, and Python refuses to read more than 4,300 digits.
 GIANT = re.compile(r"\d{1000,}|\d{1,3}(?:[., \u00a0\u202f]\d{3}){300,}")
 SCORE = re.compile(r"(?<![\d:.,])\d{1,3}:\d(?![\d:])")
+MODEL_LETTER = re.compile(r"[sScCaAtTxXrReEiI](?!\w)")
+# "Класс 9В" and "§ 2a" have a letter after the number, not volts and not a year.
+LABEL = re.compile(
+    r"(?i)(?:[§№]|(?<!\w)(?:art|ust|odst|abs|nr|no|kl|ст|кв|кл|буд|д)\."
+    r"|(?<!\w)(?:клас|klas|class|tříd|дом|будин)\w*) ?\d+$"
+)
+# Right after the digits a lone letter is hardly ever one of these: "5G", "4K", "iPhone 5c", "10b".
+NEVER_GLUED = {
+    "acceleration-g-force",
+    "digital-bit",
+    "duration-century",
+    "electric-coulomb",
+    "electric-farad",
+    "electric-henry",
+    "electric-siemens",
+    "length-point",
+    "magnetic-tesla",
+    "speed-beaufort",
+    "temperature-kelvin",
+    "volume-cup",
+}
 
 
 def in_word(letter: str) -> bool:
@@ -193,7 +214,20 @@ class Finder:
             return "", at, False
         if (rule := self.language.short_if.get(short)) and not rule.match(text, found.end("unit")):
             return "", at, False
-        return self.language.unit_of(short, number, roman=roman), found.end(), bool(found["stop"])
+        unit = self.language.unit_of(short, number, roman=roman)
+        if not roman and len(short) == 1 and short.isalpha() and self._no_unit(text, found, unit, number):
+            return "", at, False
+        return unit, found.end(), bool(found["stop"])
+
+    @staticmethod
+    def _no_unit(text: str, found: re.Match[str], unit: str, number: int) -> bool:
+        """Whether a lone letter after a number is only a letter: "5G", "класс 9В", "2015 V. Klaus", "2017 В Москве"."""
+        rest = text[found.end("unit") :]
+        if found.start() == found.start("unit"):
+            labelled = LABEL.search(ahead(text, found.start())) or re.match(r" (?:клас|klas|class|tříd)", rest)
+            return unit in NEVER_GLUED or (found["unit"] in "abcdABCDабвгАБВГ" and labelled is not None)
+        year = 1900 <= number < 2100 and number % 50
+        return bool(year) and found["unit"].isupper() and re.match(r"\.? [^\W\d_a-zа-яґєії]", rest) is not None
 
     def find(self, text: str) -> list[Found]:
         if self.rules.alone:
@@ -224,6 +258,10 @@ class Finder:
             for m in self.ordinals.finditer(text):
                 number = from_roman(m["roman"].upper()) if m["roman"] else int(m["digits"].replace(".", ""))
                 out.append(Found(m.start(), m.end(), None, language.ordinal(number, "", "")))
+        if language.day_named:
+            for m in language.day_named.finditer(text):
+                if said := language.ordinal(int(m["day"]), "neuter", ""):
+                    out.append(Found(*m.span("day"), None, said))
         out += self.rules.fixed(text)
         kept: list[Found] = []
         for place in sorted(out):
@@ -247,6 +285,10 @@ class Finder:
                 decimals = ""
             ending = m["glued"] or m["ending"] or ("." if m.groupdict().get("dot") else "")
             number = int(digits)
+            if MODEL_LETTER.match(text, m.end("digits")) and DEVICE.search(ahead(text, start)):
+                said = language.say(language.first, number) or digits
+                out.append(Found(start, m.end("digits"), None, said + " "))
+                continue
             # "1.500" where decimals have a comma is one thousand five hundred.
             if decimals and m["mark"] != language.decimal and len(decimals) == 3 and len(digits) < 4:
                 number, decimals = number * 1000 + int(decimals), ""
@@ -327,12 +369,12 @@ class Finder:
         return sorted([*out, *times])
 
     def _stands_before(self, text: str, at: int) -> bool:
-        """Whether letters that follow the digits at once are a word of their own: "3D", "2x", French "21ans"."""
+        """Whether letters that follow the digits at once are a word of their own: "3D", "5c", French "21ans"."""
         letters = re.compile(rf"{LETTER}+").match(text, at)
         if not letters:
             return False
         latin = letters[0][0].isascii()
-        if letters[0] in {"x", "х"} or (latin and (letters[0][0].isupper() or self.language.cyrillic)):
+        if len(letters[0]) == 1 or (latin and (letters[0][0].isupper() or self.language.cyrillic)):
             return True
         return len(letters[0]) > 1 and not self.language.joins_words
 

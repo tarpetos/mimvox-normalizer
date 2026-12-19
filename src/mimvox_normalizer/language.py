@@ -148,6 +148,8 @@ class Language:
         self.date_cases = more.get("date_cases", {})
         # "Сегодня 14 октября." names the day.
         self.date_names = set(more.get("date_names", []))
+        # "Завтра будет 31 августа." names the day too, but "Встреча будет 31 августа" says when.
+        self.day_named = re.compile(more["day_named"]) if more.get("day_named") else None
         self.date_noun = more.get("date_noun", "")
         # Words whose year is a genitive as well: "летом 1986".
         self.year_after = more.get("year_after", [])
