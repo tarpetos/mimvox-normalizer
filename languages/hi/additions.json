@@ -3,6 +3,10 @@
   "first_table": "%spellout-cardinal",
   "groups": ",",
   "minus": "माइनस",
+  "ampersand": {
+    "[A-Za-z]": "एंड",
+    "": "और"
+  },
   "bare_ordinals": "none",
   "and": [
     "और",

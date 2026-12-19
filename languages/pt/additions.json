@@ -2,6 +2,9 @@
   "first_table": "%spellout-cardinal-masculine",
   "groups": ".",
   "minus": "menos",
+  "ampersand": {
+    "": "e"
+  },
   "and": [
     "e",
     "a",

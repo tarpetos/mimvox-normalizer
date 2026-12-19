@@ -17,6 +17,13 @@ ROMAN = re.compile(r"(?<![\w-])(?P<digits>[XVI]+)(?![\w-])")
 HOURS = re.compile(r"\d\d:[0-5]\d(?!\d)")
 # Chinese, Japanese and Korean go on right after a link, without a space.
 LINK = re.compile(r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# Links keep theirs, and so do "&nbsp;", "&#8230;" and "a=1&b=2", and what is left of such codes in broken web pages.
+# "&amp;" is a plain "&".
+AMPERSAND = re.compile(
+    rf"{LINK.pattern}|(?<![&＆])(?P<sign>&amp;|[&＆](?![A-Za-z][a-z]+\d*;|\w+="
+    r"|\s?(?:nbsp|quot|hellip|[mn]dash|[lr][ads]quo)))"
+    r"(?=(?P<gap>\s*)[\"'(\[«„“‘$€£¥₴₹]*(?P<next>\w{1,3}))"
+)
 FRACTIONS = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4"}
 # The training sentences are not longer than this, and the time grows with the square of the length.
 LONGEST = 320
@@ -88,6 +95,8 @@ class Finder:
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
 
     def prepare(self, text: str) -> str:
+        if "&" in text or "＆" in text:
+            text = AMPERSAND.sub(self._ampersand, text)
         text = self.rules.prepare(text)
         if self.rules.alone:
             return text
@@ -127,6 +136,15 @@ class Finder:
         text = re.sub(r"(?<!\w)\+\d{1,3}(?:[ -]?\(?\d{2,4}\)?){3,5}(?!\w)", self._phone, text)
         # A version such as 3.5.1 is read number by number.
         return re.sub(r"(?<![\d.])(?:\b[vV])?\d{1,3}(?:\.\d{1,3}){2,}(?!\.?\d)", self._version, text)
+
+    def _ampersand(self, found: re.Match[str]) -> str:
+        word = next((word for what, word in self.language.ampersand if what.match(found["next"] or "")), "")
+        if not found["sign"] or not word:
+            return found[0]
+        if self.rules.alone:
+            return word
+        before = found.string[found.start() - 1 : found.start()] if found.start() else ""
+        return " " * bool(re.match(r"[^\s(\[\"'«„“‘]", before)) + word + " " * (not found["gap"])
 
     def _fraction(self, found: re.Match[str]) -> str:
         fractions = self.language.fractions

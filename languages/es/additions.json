@@ -1,6 +1,10 @@
 {
   "groups": ".",
   "minus": "menos",
+  "ampersand": {
+    "[Hh]?[IiÍí](?![aeo])": "e",
+    "": "y"
+  },
   "and": [
     "y"
   ],

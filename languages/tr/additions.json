@@ -10,6 +10,9 @@
   ],
   "groups": ".",
   "minus": "eksi",
+  "ampersand": {
+    "": "ve"
+  },
   "and": [
     "ve",
     "ile",

@@ -2,6 +2,9 @@
   "ordinal_mark": ".",
   "foreign_letters": "[äôĺŕľ]",
   "minus": "mínus",
+  "ampersand": {
+    "": "a"
+  },
   "and": [
     "a"
   ],

@@ -2,6 +2,10 @@
   "joins_words": true,
   "groups": ".",
   "minus": "meno",
+  "ampersand": {
+    "[EeÈèÉé]": "ed",
+    "": "e"
+  },
   "and": [
     "e"
   ],

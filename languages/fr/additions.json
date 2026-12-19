@@ -1,6 +1,9 @@
 {
   "groups": "  ",
   "minus": "moins",
+  "ampersand": {
+    "": "et"
+  },
   "and": [
     "et",
     "ou",

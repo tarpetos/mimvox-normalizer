@@ -123,7 +123,8 @@ appears there once that model is in a release.
 With Dutch, `nl`, as the example:
 
 1. `normalizer fetch nl` writes `languages/nl/cldr.json` from Unicode's tables.
-2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. May stay `{}`.
+2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short forms, abbreviations. It needs at
+   least the word for "&": `{"ampersand": {"": "en"}}`.
    `"needs_model": false` is for a language where rules can tell every form: it skips step 4, and the commands take `-` in
    place of a model.
    Rules that data cannot hold, such as the Turkish endings, are code in `languages/nl/rules.py`. Most languages have few or none.
