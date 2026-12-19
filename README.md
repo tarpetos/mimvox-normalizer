@@ -65,6 +65,17 @@ uv run --no-sync normalizer train de
 
 `prepare` needs two parquet files with a column `text`. We use [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2),
 and [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) for English (both ODC-By 1.0).
+[`docs/texts.tsv`](docs/texts.tsv) lists the exact files of every language with their checksums. This downloads those of
+German, 5 GB, and checks them:
+
+```bash
+grep "^de" docs/texts.tsv | while read -r code use bytes sum address; do
+  file="data/texts/$code-$use.parquet"
+  curl -fL --create-dirs -o "$file" "$address" && echo "$sum  $file" | sha256sum --check
+done
+```
+
+A language without a model has only `held`, the text that its rules are tested on.
 
 `train` prints the address of the training page, <http://localhost:8765>. The result is
 `runs/<name>/normox.safetensors`. After a change of the training pairs, `--start runs/<name>/normox.safetensors` trains on
