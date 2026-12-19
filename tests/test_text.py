@@ -153,6 +153,49 @@ def test_a_giant_number_does_not_stop_the_reader(code, number):
     assert not said.endswith("8.")
 
 
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("cs", "Tom & Jerry", "Tom a Jerry"),
+        ("de", "Beim Anbieter 1&1", "Beim Anbieter eins und eins"),
+        ("en", "Q&A with Foo & Co.", "Q and A with Foo and Co."),
+        ("es", "padres & hijos, frío & hielo", "padres e hijos, frío y hielo"),
+        ("fr", "Golf&Spa", "Golf et Spa"),
+        ("hi", "चाय & नाश्ता, H&M", "चाय और नाश्ता, H एंड M"),
+        ("id", "Tom & Jerry", "Tom dan Jerry"),
+        ("it", "Sale&Pepe, Anna & Elena", "Sale e Pepe, Anna ed Elena"),
+        ("ja", "Q&A、トム＆ジェリー", "QアンドA、トムアンドジェリー"),
+        ("ko", "Q&A, 커피 & 디저트", "Q앤A, 커피 앤 디저트"),
+        ("pl", "Dolce & Gabbana", "Dolce i Gabbana"),
+        ("pt", "Frost&Sullivan", "Frost e Sullivan"),
+        ("ru", "Том & Джерри, H&M", "Том и Джерри, H энд M"),
+        ("tr", "Tom & Jerry", "Tom ve Jerry"),
+        ("uk", "Том & Джеррі, H&M", "Том і Джеррі, H енд M"),
+        ("zh", "汤姆&杰瑞", "汤姆和杰瑞"),
+    ],
+)
+def test_every_language_says_the_ampersand(code, text, said):
+    assert Reader(Language(code)).read(text) == said
+
+
+def test_there_is_a_word_for_the_ampersand_in_every_language():
+    for folder in LANGUAGES.iterdir():
+        assert any(what.match("") for what, _ in Language(folder.name).ampersand), folder.name
+
+
+@pytest.mark.parametrize("code", ["en", "ja"])
+@pytest.mark.parametrize(
+    "text",
+    ["https://a.com/?a=b&c=d", "?a=b&c=d", "a&nbsp;b", "a &ldquo b", "a &#x2026; b", "a && b", "a &", "a &, b"],
+)
+def test_an_ampersand_of_a_link_or_a_code_stays(code, text):
+    assert Finder(Language(code)).prepare(text) == text
+
+
+def test_ampersand_of_a_web_page():
+    assert Finder(Language("en")).prepare('Tom &amp; Jerry (& "friends")') == 'Tom and Jerry (and "friends")'
+
+
 def test_hour_with_a_zero_is_a_number(uk):
     found = Finder(uk).find("Початок о 09:30.")
     assert [place.key for place in found] == [(9, "", "", ""), (30, "", "", "")]

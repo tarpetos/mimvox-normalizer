@@ -2,6 +2,9 @@
   "needs_model": false,
   "groups": ".",
   "minus": "minus",
+  "ampersand": {
+    "": "dan"
+  },
   "and": [
     "dan",
     "atau"

@@ -3,6 +3,15 @@
   "ordinal_mark": ".",
   "groups": ".",
   "minus": "minus",
+  "ampersand": {
+    "": "und"
+  },
+  "patterns": [
+    [
+      "(?<![\\w.,])1 und 1(?![\\w.,]\\d|\\w)",
+      "eins und eins"
+    ]
+  ],
   "and": [
     "und"
   ],

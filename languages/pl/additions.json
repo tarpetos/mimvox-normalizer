@@ -1,6 +1,9 @@
 {
   "ordinal_mark": ".",
   "minus": "minus",
+  "ampersand": {
+    "": "i"
+  },
   "and": [
     "i",
     "oraz"

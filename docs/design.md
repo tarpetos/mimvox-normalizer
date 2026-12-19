@@ -217,5 +217,8 @@ These are read in the same way in every language:
 - "24/7" is two counts. "½" and "1/2" are words from the language's data.
 - Letters right after the digits stand apart ("3D", "2x"), except where the language writes such words as one, as in
   German "40jährig".
-- Links and e-mail addresses stay as they are, and so do signs such as "+", "=", "²" and "&" in "5+3=8", "10²" and
-  "Tom & Jerry".
+- "&" is the language's word for "and": "Tom & Jerry" is "Tom and Jerry" and "Q&A" is "Q and A". The word after it may
+  change it: Russian, Ukrainian and Hindi say the English "and" in their own letters before a Latin letter ("H&M" is
+  "H энд M"), Spanish has "e" before an "i", and Italian "ed" before an "e". Japanese and Korean always say the English word.
+- Links and e-mail addresses stay as they are, also with "&" in them, and so do codes of web pages such as "&nbsp;" and
+  signs such as "+", "=" and "²" in "5+3=8" and "10²".

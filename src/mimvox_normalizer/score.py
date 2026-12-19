@@ -73,7 +73,8 @@ def held_out(pairs: Path, shorts: set[str], most: int = 3000) -> list[tuple[str,
             if original and not written.search(original):
                 out.append((text, original))
     random.Random(5).shuffle(out)
-    return out[:most]
+    # Left out after the choice, so that the scores stay comparable with earlier ones.
+    return [(text, original) for text, original in out[:most] if "&" not in original]
 
 
 def compare(read: Read, sentences: list[tuple[str, str]], plain: Read) -> tuple[int, list[tuple[str, str, str]]]:

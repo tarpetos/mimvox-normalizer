@@ -104,6 +104,8 @@ class Language:
         self.variants = more.get("variants", {})
         self.equal = {re.compile(a): b for a, b in more.get("same", {}).items()}
         self.minus = more.get("minus", "−")
+        # What "&" is by the word after it, "" for any other word: Russian "энд" in "H&M", but "и" in "Том & Джерри".
+        self.ampersand = [(re.compile(what), word) for what, word in more.get("ampersand", {}).items()]
         # "3. května": a full stop after the digits marks an ordinal.
         self.mark = more.get("ordinal_mark", "")
         self.groups = more.get("groups", " \u00a0")
