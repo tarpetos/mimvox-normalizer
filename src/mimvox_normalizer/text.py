@@ -184,10 +184,32 @@ class Finder:
                 text = re.sub(rf"(?<!\w){re.escape(short)}{SPACE}?(?={number})", long + " ", text)
         text = self.shapes.signs(text)
         text = re.sub(r"(?<=\d)[xх×](?=\d)", " x ", text)
+        if self.language.times:
+            text = re.sub(r"(?<![\w.,/-])(\d{1,3})[xX×](?!\w)", self._often, text)
         # The commas keep "44 123" in a phone number and "192.168" in an address apart.
         text = re.sub(r"(?<!\w)\+\d{1,3}(?:[ -]?\(?\d{2,4}\)?){3,5}(?!\w)", self._phone, text)
         # A version such as 3.5.1 is read number by number.
         return re.sub(r"(?<![\d.])(?:\b[vV])?\d{1,3}(?:\.\d{1,3}){2,}(?!\.?\d)", self._version, text)
+
+    def _numbered(self, text: str, start: int, after_slash: re.Match[str] | None) -> bool:
+        """The second part of a number of a law: "70/2016", "nº 39/93". "2016/17" and "24/7" are no such numbers."""
+        language = self.language
+        if not after_slash or not language.slash:
+            return False
+        first = re.search(r"(\d+)/$", ahead(text, start))
+        year = re.match(r"(?:19|20)\d\d(?!\d)", text[start:])
+        if first and year and not re.fullmatch(r"(?:19|20)\d\d", first[1]):
+            return True
+        word = re.escape(language.number_word)
+        return bool(first and re.search(rf"(?i)(?:{word}|n[º°o]\.?) ?{first[1]}/$", ahead(text, start)))
+
+    def _often(self, found: re.Match[str]) -> str:
+        """Say "3x" as "tres veces", "1x" as "una vez" and German "1x" as "einmal"."""
+        language, number = self.language, int(found[1])
+        times = language.times
+        word = times["one"] if number == 1 and "one" in times else times["other"]
+        said = language.say(language.clock_table, number) or found[1]
+        return f"{said}{times.get('join', ' ')}{word}"
 
     def _ampersand(self, found: re.Match[str]) -> str:
         word = next((word for what, word in self.language.ampersand if what.match(found["next"] or "")), "")
@@ -204,6 +226,14 @@ class Finder:
             return found[0]
         if not found[1]:
             said = fractions[found[2]]
+            # "1/2 xícara" is "meia", but "1/2 dia" is "meio".
+            rest = found.string[found.end() :]
+            if (
+                found[2] == "1/2"
+                and "feminine" in fractions
+                and re.match(rf"{SPACE}{LETTER}*a(?<!dia)(?<!día)(?<!ma)(?!\w)", rest)
+            ):
+                said = fractions["feminine"]
             return said if found.start() else self.language.capital(said)
         return found[1].rstrip() + (fractions["more"] if found[2] == "1/2" else f" {fractions[found[2]]}")
 
@@ -211,12 +241,23 @@ class Finder:
     def _phone(found: re.Match[str]) -> str:
         return "+" + ", ".join(re.findall(r"\d+", found[0]))
 
-    @staticmethod
-    def _version(found: re.Match[str]) -> str:
+    def _version(self, found: re.Match[str]) -> str:
         if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", found[0]):
             return found[0]
+        language, version = self.language, found[0][0] in "vV"
+        if language.dot:
+            # "1.5.0" is "uno punto cinco punto cero", and an address is said digit by digit.
+            parts = found[0].lstrip("vV").split(".")
+            address = len(parts) == 4 and not version and all(int(part) < 256 for part in parts)
+            say = language.say
+            words = (
+                [" ".join(say(language.first, int(d)) or d for d in part) for part in parts]
+                if address
+                else [say(language.first, int(part)) or part for part in parts]
+            )
+            return ("v " if version else "") + f" {language.dot} ".join(words)
         text = re.sub(r"\.(?=\d{3})", ", ", found[0]).replace(".", " ")
-        return f"{text[0]} {text[1:]}" if text[0] in "vV" else text
+        return f"{text[0]} {text[1:]}" if version else text
 
     def _unit_at(self, text: str, at: int, number: int, *, roman: bool = False) -> tuple[str, int, bool]:
         found = self.unit.match(text, at)
@@ -363,13 +404,20 @@ class Finder:
                 decimals = ""
             if any(a <= start < b for a, b in scores):
                 second = text[start - 1 : start] == ":"
-                said = " " * second + (language.say(language.first, number) or digits)
+                # "8:1" is "acht zu eins".
+                said = (f" {language.ratio} " if language.ratio else " ") * second + (
+                    language.say(language.first, number) or digits
+                )
                 out.append(Found(start - second, m.end("digits"), None, said))
                 continue
             after_slash = re.search(r"(?<![\w/])\d+/$", ahead(text, start))
             if after_slash or re.match(r"/\d+(?![\w/])", text[end:]):
+                # "0001/2023" keeps its zeros, and "70/2016" says the slash where the language has a word for it.
                 said = language.say(language.first, number) or digits
-                out.append(Found(start - 1, end, None, " " + said) if after_slash else Found(start, end, None, said))
+                if digits[0] == "0" and len(digits) > 2 and not after_slash:
+                    said = " ".join(language.say(language.first, int(d)) or d for d in digits)
+                join = f" {language.slash} " if self._numbered(text, start, after_slash) else " "
+                out.append(Found(start - 1, end, None, join + said) if after_slash else Found(start, end, None, said))
                 continue
             hours = out[-1] if out else None
             if (
@@ -401,11 +449,19 @@ class Finder:
                     else self._joined(number)
                 )
                 # "Ein 2,5-Liter-Motor"
-                kept = language.keeps_hyphen or bool(decimals and text[end : end + 1].isupper())
+                word = re.match(f"{LETTER}+", text[end:])
+                # "30-Jährige" grows together, "30-Tage" does not.
+                apart = language.joined_words and word and not language.joined_words.fullmatch(word[0].lower())
+                kept = language.keeps_hyphen or (text[end : end + 1].isupper() and bool(decimals or apart))
                 said += " " * bool(decimals and not kept)
                 end -= kept
                 out.append(Found(start, end, None, said) if said else Found(start, end, (number, "", "", "")))
-            elif (digits[0] == "0" and len(digits) > 1 and not HOURS.match(text, start)) or number >= 10**12:
+            elif (
+                digits[0] == "0"
+                and len(digits) > 1
+                and not HOURS.match(text, start)
+                and not re.match(r"[hH](?!\w)", text[end:])
+            ) or number >= 10**12:
                 said = " ".join(language.say(language.first, int(d)) or d for d in digits + decimals)
                 out.append(Found(start, end, None, said))
             else:
@@ -432,6 +488,12 @@ class Finder:
                     out.append(Found(start, stop_at, None, said, stop=stop))
                     continue
                 if not ending and (scale := self._scale_at(text, end)):
+                    word = language.scale_words.get(scale["scale"])
+                    if word and decimals.strip("0") and not m["sign"]:
+                        # "1,3 Mio" is "eins Komma drei Millionen".
+                        said = f"{language.say(language.first, number, decimals) or digits} {word}"
+                        out.append(Found(start, scale.end(), None, said))
+                        continue
                     value = int(str(number) + decimals) * language.scales[scale["scale"]]
                     if value % 10 ** len(decimals) == 0:
                         number, decimals, end = value // 10 ** len(decimals), "", scale.end()
@@ -591,7 +653,8 @@ class Finder:
         latin = letters[0][0].isascii()
         if len(letters[0]) == 1 or (latin and (letters[0][0].isupper() or self.language.cyrillic)):
             return True
-        return len(letters[0]) > 1 and not self.language.joins_words
+        joined = self.language.joined_words
+        return len(letters[0]) > 1 and not (self.language.joins_words and (not joined or joined.fullmatch(letters[0])))
 
     def _scale_at(self, text: str, at: int) -> re.Match[str] | None:
         scale = self.scale.match(text, at)
@@ -663,7 +726,8 @@ class Finder:
                 less = f"{zero if isinstance(zero, str) else language.say(language.first, 0)} "
                 less = less if zero and minute < 10 else ""
                 said += f"{join}{less}{language.say(language.clock_form.get('minutes', language.first), minute)}"
-            said += f" {half.upper()}" if half else ""
+            # The same in every spelling: "5pm", "5 PM" and "5 p.m." are "five p.m".
+            said += f" {'.'.join(half)}" if half else ""
             out.append(Found(start, m.end(), None, said, stop=(m["half"] or "").endswith(".")))
         return out
 
@@ -859,6 +923,7 @@ class Reader:
         out, position, word = [], 0, ("", "")
         for place, options in zip(found, lists, strict=True):
             out.append(Piece(text[position : place.start]))
+            touches = position == place.start and len(out) > 1 and out[-2].said[-1:].isalpha()
             position, written = place.end, text[place.start : place.end]
             said = (options[0][0] if options else written) if place.key else place.said
             if place.key and place.key[0] == "w":
@@ -878,6 +943,17 @@ class Reader:
             before = ahead(text, place.start)
             if not place.start or (re.search(r"[.!?…]\s+$", before) and not NUMBERED.search(before)):
                 said = self.language.capital(said)
+            spaced = not self.finder.rules.alone
+            if spaced and said[:1].isalpha() and (touches or (place.start and text[place.start - 1].isalpha())):
+                # "CapuccinoR$ 810,41R$ 491,83": the words of the money stand apart from the letters beside them.
+                said = " " + said
+            if (
+                spaced
+                and said[-1:].isalpha()
+                and any(sign in written for sign in SIGNS)
+                and text[place.end : place.end + 1].isalpha()
+            ):
+                said += " "
             out.append(Piece(said, written, tuple(options)))
         return [piece for piece in [*out, Piece(text[position:])] if piece.said or piece.written]
 

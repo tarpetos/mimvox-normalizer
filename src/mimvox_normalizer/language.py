@@ -51,6 +51,19 @@ class Language:
         self.fractions = more.get("fractions", {})
         # German and Italian write a number and a word as one: "40jährig", "22enne".
         self.joins_words = more.get("joins_words", False)
+        # German "40jährig" grows together, "24auto.de" and "40mehr" do not: what may grow, when there is a list.
+        self.joined_words = re.compile(more["joined_words"]) if more.get("joined_words") else None
+        # "2x" is "zweimal", "dos veces": the word, and the word for one.
+        self.times = more.get("times", {})
+        # "8:1" is "acht zu eins".
+        self.ratio = more.get("ratio", "")
+        # What a dot between the numbers of "1.5.0" is called, and "/" in "294/20".
+        self.dot, self.slash = more.get("dot", ""), more.get("slash", "")
+        # "279,8 Mrd." is "zweihundertneunundsiebzig Komma acht Milliarden", not a number of its own.
+        self.scale_words = more.get("scale_words", {})
+        # "6:16:20" is "six hours sixteen minutes twenty seconds".
+        # Codes of money besides EUR, USD, CHF, GBP, PLN and CZK that stand before the number: "INR 50".
+        self.money_codes = more.get("money_codes", [])
         self.words = more.get("words", {})
         self.joins = set(more.get("and", []))
         self.not_numbers = set(more.get("not_numbers", []))

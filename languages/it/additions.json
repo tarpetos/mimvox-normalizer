@@ -21,10 +21,10 @@
   },
   "elision": true,
   "endings": {
-    "°": "masculine",
-    "º": "masculine",
-    ".º": "masculine",
-    ".°": "masculine",
+    "°": "",
+    "º": "",
+    ".º": "",
+    ".°": "",
     "ª": "feminine",
     ".ª": "feminine",
     "a": "feminine",
@@ -63,7 +63,8 @@
       "short": [
         "$",
         "US$",
-        "USD"
+        "USD",
+        "US $"
       ],
       "forms": {
         "one|": "dollaro",
@@ -341,6 +342,51 @@
     ],
     "ora": [
       "duration-hour"
+    ],
+    "Tb": [
+      "digital-terabyte"
+    ],
+    "tb": [
+      "digital-terabyte"
+    ],
+    "Gb": [
+      "digital-gigabyte"
+    ],
+    "gb": [
+      "digital-gigabyte"
+    ],
+    "Mb": [
+      "digital-megabyte"
+    ],
+    "mb": [
+      "digital-megabyte"
+    ],
+    "Kb": [
+      "digital-kilobyte"
+    ],
+    "kb": [
+      "digital-kilobyte"
+    ],
+    "MBytes": [
+      "digital-megabyte"
+    ],
+    "Mbytes": [
+      "digital-megabyte"
+    ],
+    "GBytes": [
+      "digital-gigabyte"
+    ],
+    "Gbytes": [
+      "digital-gigabyte"
+    ],
+    "KBytes": [
+      "digital-kilobyte"
+    ],
+    "Kbytes": [
+      "digital-kilobyte"
+    ],
+    "TBytes": [
+      "digital-terabyte"
     ]
   },
   "not_short": [
@@ -418,8 +464,6 @@
     "c",
     "goccia",
     "gocce",
-    "Ml",
-    "ML",
     "mpt",
     "pizzico",
     "pizzichi",
@@ -1153,7 +1197,10 @@
     "Ep.": "episodio",
     "ep.": "episodio",
     "vel.": "velocità",
-    "Vel.": "velocità"
+    "Vel.": "velocità",
+    "Art": "articolo",
+    "§": "paragrafo",
+    "§§": "paragrafi"
   },
   "default_gender": "masculine",
   "year_table": "%spellout-numbering",
@@ -1174,7 +1221,8 @@
     "2/3": "due terzi",
     "1/4": "un quarto",
     "3/4": "tre quarti",
-    "more": " e mezzo"
+    "more": " e mezzo",
+    "feminine": "mezza"
   },
   "between": {
     "x": "per",
@@ -1208,6 +1256,25 @@
     [
       "(?<![\\w.,])0 ?[°º](?! ?[CFK\\w])",
       "0 gradi"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3})′(?![\\w])",
+      "\\1° minuto"
+    ],
+    [
+      "(?<![\\w\"“«])(\\d{1,3}(?:[.,]\\d+)?)\"(?![\\w\"])",
+      "\\1 pollici"
+    ],
+    [
+      "(?<=\\d)'s(?!\\w)",
+      ""
     ]
-  ]
+  ],
+  "dot": "punto",
+  "slash": "barra",
+  "hms": true,
+  "times": {
+    "one": "volta",
+    "other": "volte"
+  }
 }
