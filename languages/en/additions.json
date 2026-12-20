@@ -1398,19 +1398,22 @@
   "dot": "dot",
   "slash": "slash",
   "hms": [
-    "time",
     "ran",
-    "run",
-    "running",
-    "race",
     "marathon",
-    "finish",
-    "lap",
     "took",
     "lasted",
     "duration",
-    "length",
     "runtime"
+  ],
+  "hms_weak": [
+    "time",
+    "run",
+    "running",
+    "race",
+    "finish",
+    "finished",
+    "length",
+    "lap"
   ],
   "per": {
     "mo": "a month",
@@ -1423,5 +1426,6 @@
     "person": "per person",
     "hr": "an hour",
     "hour": "an hour"
-  }
+  },
+  "hms_join": "and"
 }

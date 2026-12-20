@@ -808,14 +808,26 @@
     "d": "de"
   },
   "hms": [
-    "czas",
     "bieg",
+    "biegu",
+    "biegiem",
     "maraton",
-    "wynik",
+    "maratonu",
     "trwa",
-    "dług",
+    "trwał",
+    "trwanie",
+    "trwania",
     "pokonał",
-    "przebiegł"
+    "przebiegł",
+    "długość",
+    "długości"
+  ],
+  "hms_weak": [
+    "czas",
+    "czasie",
+    "czasu",
+    "wynik",
+    "wyniku"
   ],
   "plain_alone": true
 }
