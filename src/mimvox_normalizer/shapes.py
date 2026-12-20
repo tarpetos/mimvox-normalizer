@@ -55,6 +55,19 @@ class Shapes:
             rf"(?<![\w.,:/])(\d{{1,2}})\.([0-5][05])({SPACE}?[-–—]{SPACE}?)(\d{{1,2}})\.([0-5][05])(?![\w:]|[.,-]\d)"
             rf"{self.unit}"
         )
+        self.month_abbr = None
+        if language.month_abbr:
+            names = {a.lower(): i + 1 for i, abbrs in enumerate(language.month_abbr) for a in abbrs}
+            self.abbr_months = names
+            short = either(sorted(names, key=len, reverse=True))
+            self.month_abbr = re.compile(
+                rf"(?<![\w.,/:-])(0?[1-9]|[12]\d|3[01]){SPACE}({short})(?![\w²³%°/])", re.IGNORECASE
+            )
+        self.clock_noun = None
+        if language.clock_nouns:
+            self.clock_noun = re.compile(
+                rf"(?<![\w.,:])(\d{{1,2}}:[0-5]\d(?::[0-5]\d)?){SPACE}?({either(sorted(language.clock_nouns))})(?!\w)\.?"
+            )
         self.slash_word = re.compile(rf"(?<!\w)(?:{either(language.slash_dates)}) $", re.IGNORECASE)
         self.per = re.compile(
             rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?({either([*language.per])})(?![\w/²³])"
@@ -71,10 +84,10 @@ class Shapes:
         text = re.sub(r"(?<=\d)(?=[Ee]uros?(?!\w))", " ", text)
         if money := self.language.dash_money:
             named = rf"{SPACE}?(?:[$€£]|K[čČ]|z[łl]|[A-Z]{{3}}(?!\w)|Euro)"
-            dash = rf"(?<![\w,$€£])(?<![$€£] )(?<![A-Z]{{3}} )(\d[\d.]*),[-–—]{{1,2}}(?![\w-]|{named})"
+            dash = rf"(?<![\w,$€£])(?<![$€£] )(?<![A-Z]{{3}} )(\d[\d.]*),[-–—−]{{1,2}}(?![\w-]|{named})"
             text = re.sub(dash, rf"\1 {money}", text)
-        text = re.sub(r"(?<=\d)[,.][-–—]{1,2}(?![\w-])", "", text)
-        text = re.sub(r"(?<=\d),[-–—]{1,2}(?=[^\W\d_])", " ", text)
+        text = re.sub(r"(?<=\d)[,.][-–—−]{1,2}(?![\w-])", "", text)
+        text = re.sub(r"(?<=\d),[-–—−]{1,2}(?=[^\W\d_])", " ", text)
         # "EUR 15": the money stands after its number, as it is said.
         text = self.money.sub(r"\2 \1", text)
         if self.language.decimal == ".":
@@ -88,6 +101,13 @@ class Shapes:
 
     def _times(self, text: str) -> str:
         """Times with a full stop, where the words beside them or a second time tell that they are times."""
+        if hms := self.language.hms:
+            # "01:11:35" is "1 час 11 минут 35 секунд", with the hours of a duration as long as they are.
+            text = re.sub(
+                r"(?<![\d:.,])(\d{1,2}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d)",
+                lambda m: f"{int(m[1])} {hms[0]} {int(m[2])} {hms[1]} {int(m[3])} {hms[2]}",
+                text,
+            )
         text = re.sub(r"(?<![\d:.,])(\d\d:[0-5]\d):00(?![\d:.,])", r"\1", text)
         if self.language.decimal == ".":
             return text
@@ -104,6 +124,9 @@ class Shapes:
         text = self.clock_range.sub(self._time_range, text)
         if self.language.clock_before or self.language.clock_after:
             text = self.full_hour.sub(lambda m: f"{m[1]}:00" if int(m[1]) <= 24 else m[0], text)
+        if self.clock_noun:
+            # "14:00 год." is "чотирнадцятої години": the word is no abbreviation of a unit here.
+            text = self.clock_noun.sub(lambda m: f"{m[1]} {self.language.clock_nouns[m[2]]}", text)
         return text
 
     @staticmethod
@@ -154,6 +177,13 @@ class Shapes:
         text = re.sub(r"(?<![\w./-])(\d{1,2})(-)(\d{1,2})-((?:19|20)\d\d)(?![\w/-])", self._day, text)
         text = re.sub(r"(?<![\w./])(?<!\d-)(\d\d)(\.)(\d\d)\.(\d\d)(?!\d|[./:-]\w)", self._day, text)
         text = re.sub(r"(?<![\w./-])(\d{1,2})(/)(\d{1,2})/(\d\d)(?![\d%]|[./:-]\w)", self._day, text)
+        # "08 06 2015" with nothing but spaces: both numbers have two digits, so it is no list of numbers.
+        text = re.sub(
+            rf"(?<![\w./:,-])(?<!\d )(0[1-9]|[12]\d|3[01])( )(0[1-9]|1[0-2]) ({YEAR})(?![\d%]|[.,]\d)", self._day, text
+        )
+        if self.month_abbr:
+            # "3 дек" and "25 lis" are a day and a month.
+            text = self.month_abbr.sub(self._abbr, text)
         if language.mark:
             # "17.listopadu" has no space.
             text = re.sub(rf"(?<![\w.,])(\d{{1,2}}\.)(?=(?:{either(language.months)})(?!\w))", r"\1 ", text)
@@ -176,6 +206,9 @@ class Shapes:
         if len(year) == 2:
             year = ("20" if int(year) <= CENTURY_ENDS else "19") + year
         return self._full(found, day, month, year)
+
+    def _abbr(self, found: re.Match[str]) -> str:
+        return self._apart(found, self.day_of(int(found[1]), self.abbr_months[found[2].lower()], ""))
 
     def _slash_day(self, found: re.Match[str]) -> str:
         """Say "le 18/10" and "22/02" are days, "18/10" alone is not."""
@@ -259,6 +292,8 @@ class Shapes:
             text = re.sub(rf"(?<=\d){SPACE}?\+(?=\w)", f" {plus} ", text)
             text = re.sub(r"(?<=\d)\+(?!\w)", f" {plus}", text)
             text = re.sub(r"(?<=[^\W\d_])\+(?=\d{1,2}(?!\d))", f" {plus} ", text)
+            # "+15 °C" and "+557,5": a plus before a number is "plus", unless it starts a phone number.
+            text = re.sub(r"(?<![\w+.,-])\+ ?(?=\d{1,3}(?:[.,]\d+)?(?![\d.,]\d)(?!\s?[-(]?\d))", f"{plus} ", text)
         return text
 
     def _chains(self, text: str) -> str:

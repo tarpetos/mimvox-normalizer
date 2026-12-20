@@ -66,6 +66,16 @@ class Language:
         self.clock_cases = more.get("clock_cases", [])
         # Words after a time with a full stop: "19.30 Uhr".
         self.clock_after = more.get("clock_after", [])
+        # The short form of "hours" after a time, with the word it stands for: "14:00 год." is "14:00 години".
+        self.clock_nouns = more.get("clock_nouns", {})
+        # The name of a letter right after a number: "3D" is "три дэ".
+        self.letter_names = more.get("letter_names", {})
+        # The short forms of hours, minutes and seconds for "01:11:35".
+        self.hms = more.get("hms", [])
+        # "2,7 млн" is not 2,700,000 but "две целых семь десятых миллиона": the big word with the genitive.
+        self.scale_words = more.get("scale_words", {})
+        # "3,5-дюймового" is "три с половиной дюймового".
+        self.half_joined = more.get("half_joined", False)
         # Words before a day and a month: "le 18/10". With this list, "22/02" is a day without them too.
         self.slash_dates = more.get("slash_dates", [])
         # What signs between two numbers are called: "x" in "30 x 40", "+" in "1+1", "/" in "294/20".
@@ -165,7 +175,10 @@ class Language:
         self.scales = cldr["scales"] | more.get("scales", {})
         for scale in more.get("not_scales", []):
             self.scales.pop(scale, None)
-        self.months, self.date, self.decimal = cldr["months"], cldr["date"], cldr["decimal"]
+        # Polish says "dwa tysiące dziewiętnastego roku" for "2019-04-29" too, so its shape ends with "r.".
+        self.months, self.date, self.decimal = cldr["months"], more.get("date", cldr["date"]), cldr["decimal"]
+        # "3 дек", "25 lis": the short names of the months, as lists in the order of the months.
+        self.month_abbr = more.get("month_abbr", [])
         self.cyrillic = "а" <= self.months[0][0].lower() <= "ґ"
         self.tables = {name: self._about(name) for name in self.rules if re.match(r"%spellout-(card|ord)inal", name)}
         # Russian CLDR repeats the prepositional case under two more names, for which units have no forms.
@@ -465,6 +478,12 @@ class Language:
     def ordinal(self, number: int, gender: str, case: str) -> str:
         tables = (name for name, about in self.tables.items() if about[:3] == (True, gender, case))
         return next((said for table in tables if (said := self.say(table, number))), "")
+
+    def ordinal_of_word(self, name: str, form: str, number: int) -> str:
+        """The number of "статті 26" is "двадцять шостої": it has the case and gender of the word before it."""
+        about = self.words[name]["ordinal"]
+        forms = self.words[name]["forms"]
+        return self.ordinal(number, about["gender"], about["cases"][forms.index(form)]) if form in forms else ""
 
     def ends_roman(self, number: int, suffix: str) -> bool:
         """Whether these letters may follow a Roman number."""

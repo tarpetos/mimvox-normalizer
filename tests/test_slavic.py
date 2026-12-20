@@ -1,0 +1,78 @@
+"""Ukrainian, Russian, Polish and Czech: places where the right reading was not offered at all."""
+
+import pytest
+
+from mimvox_normalizer.language import Language
+from mimvox_normalizer.text import Finder, Reader
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "written"),
+    [
+        # A date in digits has the word for the year, like a date with "r." has it.
+        ("pl", "Data: 2019-04-29 oraz 28.06.2016 r.", "Data: 29 kwietnia 2019 roku oraz 28 czerwca 2016 roku."),
+        ("ru", "Вчера 08 06 2015 было", "Вчера 8 июня 2015 г. было"),
+        # The short name of a month after the day.
+        ("ru", "МОСКВА, 3 дек — РИА", "МОСКВА, 3 декабря — РИА"),
+        ("pl", "Mamy 25 lis w kalendarzu", "Mamy 25 listopada w kalendarzu"),
+        # A short word before a number may stand without a space.
+        ("pl", "Mieszka ul.3-go Maja", "Mieszka ul. 3-go Maja"),
+        # Hours, minutes and seconds.
+        ("ru", "Время 34:24:00", "Время 34 ч 24 мин 0 сек"),
+        ("uk", "Працюємо до 14.00 год. сьогодні", "Працюємо до 14:00 години сьогодні"),
+        ("cs", "Otevřeno do 17:00 hod.", "Otevřeno do 17:00 hodin"),
+        # A plus before a number, but not in a phone number.
+        ("cs", "Změna +557,5", "Změna plus 557,5"),
+        ("ru", "Воздух +15 °C", "Воздух плюс 15°C"),
+        ("ru", "звоните +7 495 123 45 67", "звоните +7, 495, 123, 45, 67"),
+    ],
+)
+def test_written(code, text, written):
+    assert Finder(Language(code)).prepare(text) == written
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # The name of the letter after a number.
+        ("ru", "Кто эксперты? 3D и 3Д", "Кто эксперты? Три дэ и три дэ"),
+        ("pl", "USG 3D", "USG trzy de"),
+        ("cs", "je 3D", "je tři dé"),
+        ("uk", "Це 3D", "Це три де"),
+        # One word with a number: "3-х литровую" is "трёхлитровую", and 3,5 is "три с половиной".
+        ("ru", "в 3-х литровую банку", "в трёхлитровую банку"),
+        ("ru", "диск 3,5-дюймового", "диск три с половиной дюймового"),
+        # A decimal before "млн" stays a decimal of the million.
+        ("uk", "сплатить 2,7 млн грн штрафу", "сплатить дві цілих сім десятих мільйона гривень штрафу"),
+        ("ru", "3,8 млн т", "Три целых восемь десятых миллиона тонн"),
+        # "100%" is an adjective after a word of the genitive, and a count elsewhere.
+        ("cs", "ze 100% kašmíru", "ze stoprocentního kašmíru"),
+        ("cs", "15% měsíčně", "Patnáct procent měsíčně"),
+        # A sign right before the next word.
+        ("uk", "7 500 ₴Немає", "Семи тисяч п'ятисот гривень Немає"),
+        # Pieces.
+        ("cs", "5ks", "Pět kusů"),
+        ("pl", "7 szt.", "Siedem sztuk."),
+    ],
+)
+def test_said(code, text, said):
+    assert Reader(Language(code)).read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("code", "word", "form", "number", "said"),
+    [
+        ("uk", "стаття", "статті", 26, "двадцять шостої"),
+        ("uk", "частина", "частину", 5, "п'яту"),
+        ("ru", "статья", "статье", 291, "двести девяносто первой"),
+        ("ru", "часть", "части", 2, "второй"),
+    ],
+)
+def test_article_agrees(code, word, form, number, said):
+    """The number after "ст." and "ч." has the case and the gender of the word before it."""
+    language = Language(code)
+    assert language.ordinal_of_word(word, form, number) == said
+    finder = Finder(language)
+    short = language.words[word]["short"][0]
+    place = finder.find(finder.prepare(f"{short} {number}"))[-1]
+    assert place.agrees == (word, number)

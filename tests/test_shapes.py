@@ -77,7 +77,7 @@ def test_shapes(code, text, prepared):
         ("ko", "혜택 4+2개월", "혜택 사 플러스 이개월"),
         ("tr", "Endüstri 4.0'a uygun.", "Endüstri dört nokta sıfıra uygun."),
         ("de", "Für 10,- CHF.", "Für zehn Franken."),
-        ("ru", "Нет 3,5-дюймового диска.", "Нет три целых пять десятых дюймового диска."),
+        ("ru", "Нет 3,5-дюймового диска.", "Нет три с половиной дюймового диска."),
         ("de", "Ein 2,5-Liter-Motor.", "Ein zwei Komma fünf-Liter-Motor."),
         ("en", "A 0.25-inch-thick foam.", "A zero point two five-inch-thick foam."),
         (
