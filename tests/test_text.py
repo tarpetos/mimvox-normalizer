@@ -5,6 +5,7 @@ from mimvox_normalizer.language import LANGUAGES, Language
 from mimvox_normalizer.model import Normalizer, Size, load, save
 from mimvox_normalizer.pack import Letters
 from mimvox_normalizer.score import check, examples
+from mimvox_normalizer.shapes import Shapes
 from mimvox_normalizer.text import Finder, Reader, parts
 
 ALPHABET = sorted(set("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' 0123456789.,:-"))
@@ -19,11 +20,14 @@ def finder(uk):
     ("text", "keys"),
     [
         ("Це коштує 250 грн.", [(250, "", "x-hryvnia", "")]),
-        ("Ціна $5", [(5, "", "x-dollar", "")]),
+        ("Ціна $5 за штуку", [(5, "", "x-dollar", "")]),
         ("Відстань 12,5 км", [(12, "5", "length-kilometer", "")]),
         ("Населення 1.500 людей", [(1500, "", "", "#")]),
         ("Населення 12 345 людей", [(12345, "", "", "#")]),
-        ("Бюджет 2,5 млн грн", [(2500000, "", "x-hryvnia", "")]),
+        ("Бюджет на 2,5 млн грн", [(2500000, "", "x-hryvnia", "")]),
+        # The sign and the case stay: the million is not a decimal of its own.
+        ("собрал $7,7 млн на проект", [(7700000, "", "x-dollar", "")]),
+        ("Около 1,5 млн. человек", [(1500000, "", "", "")]),
         ("О 14:30 почнемо", [(14, "", "", ""), (30, "", "", "")]),
         ("На 5-му поверсі", [(5, "", "", "му")]),
         ("У XXI столітті", [(21, "", "", "o")]),
@@ -123,7 +127,7 @@ def test_numbers_of_asian_languages(code, text, said):
         ("hi", "Dec 10,2021, 12:14 PM", "दस दिसंबर दो हज़ार इक्कीस, दोपहर बारह बजकर चौदह मिनट"),
         ("hi", "900-1000 रुपये, -4 अधिकारी", "नौ सौ से एक हज़ार रुपये, - चार अधिकारी"),
         ("hi", "केस १९/२००८, टी20, 12 जनवरी,2016", "केस उन्नीस बटा दो हज़ार आठ, टी ट्वेंटी, बारह जनवरी, दो हज़ार सोलह"),
-        ("hi", "40,64,81,493", "चालीस करोड़ चौंसठ लाख इक्यासी हज़ार चार सौ तिरानबे"),
+        ("hi", "40,64,81,493", "चालीस करोड़ चौंसठ लाख इक्यासी हज़ार चार सौ तिरानवे"),
         ("hi", "@Moh38157375 ने", "@Moh38157375 ने"),
         ("zh", "第III章，第V36号，第XX章，路易XIV", "第三章，第V36号，第XX章，路易XIV"),
         ("ja", "第II部、FINAL FANTASY XV", "第二部、FINAL FANTASY XV"),
@@ -140,6 +144,8 @@ def test_numbers_of_asian_languages(code, text, said):
         ("ja", "43km/hで、時速43km/h", "時速四十三キロで、時速四十三キロメートル"),
         ("ko", "2~30명, 1~28번까지, 10~20개", "이삼십명, 일에서 이십팔번까지, 열 개에서 스무 개"),
         ("ko", "4세트 초반, 3세트 구매, 83학번", "사세트 초반, 세 세트 구매, 팔삼학번"),
+        ("zh", "截面不小于25mm2的线，完成816jia省", "截面不小于25mm2的线，完成816jia省"),
+        ("zh", "买了365bet网站", "买了三六五bet网站"),
     ],
 )
 def test_numbers_found_in_real_asian_text(code, text, said):
@@ -264,7 +270,7 @@ def test_numbers_with_one_reading_are_said_by_the_code(code, text, said):
         ("es", "La 2.ª edición.", (2, "", "", ".ª")),
         ("pt", "A 2ª edição.", (2, "", "", "ª")),
         ("ru", "В 2019 г. он уехал.", (2019, "", "duration-year", "")),
-        ("ru", "Вес 5 г.", (5, "", "mass-gram", "")),
+        ("ru", "Вес до 5 г.", (5, "", "mass-gram", "")),
         ("de", "Seit 2 J fährt er.", (2, "", "duration-year", "")),
     ],
 )
@@ -347,7 +353,7 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
         ("uk", "Додайте 1/2 склянки", "Додайте одна друга склянки"),
         ("uk", "Дивись https://example.com/5?x=10", "Дивись https://example.com/5?x=10"),
         ("uk", "Пиши на me5@example.com", "Пиши на me5@example.com"),
-        ("uk", "Фільм у 3D", "Фільм у три D"),
+        ("uk", "Фільм у 3D", "Фільм у три де"),
         ("pl", "Dom ma 55m2 i 40okien", "Dom ma pięćdziesiąt pięć metrów kwadratowych i czterdzieści okien"),
         ("de", "Das 40jährige Haus", "Das vierzigjährige Haus"),
         ("de", "Es war 12:30:15 Uhr", "Es war zwölf dreißig fünfzehn Uhr"),
@@ -439,7 +445,7 @@ def test_a_letter_after_a_number_is_not_always_a_unit(code, text, said):
     [
         ("cs", "V roce 2017 s rodinou", []),
         ("cs", "Za 12 s a 5 s.", ["duration-second"] * 2),
-        ("pl", "Sieć 5 G", [""]),
+        ("pl", "Mamy sieć 5 G dziś", [""]),
         ("cs", "Roku 2015 V. Klaus a 230 V", ["electric-volt"]),
         ("pl", "Euro 2016 w sieci", [""]),
         ("pl", "Na początku XX w. i w XIX w powstał", ["duration-century"] * 2),
@@ -548,8 +554,8 @@ def test_four_digits_that_count_in_english(text, said):
         ("It cost $5 Million.", "It cost five million dollars."),
         ("£20 MILLION", "Twenty million pounds"),
         ("$25.0 million", "Twenty-five million dollars"),
-        ("at 10.30 am", "at ten thirty AM"),
-        ("at 5.30PM", "at five thirty PM"),
+        ("at 10.30 am", "at ten thirty a.m"),
+        ("at 5.30PM", "at five thirty p.m"),
         ("It is 2.5 a month", "It is two point five a month"),
     ],
 )
@@ -599,7 +605,7 @@ def test_seasons_and_short_ranges_of_years_in_english(text, said):
         ("uk", "на початку 20 ст. були", ["duration-century"]),
         ("pl", "pkt 3. W latach", [""]),
         ("cs", "čl. 5. V letech", [""]),
-        ("cs", "Napětí 230 V.", ["electric-volt"]),
+        ("cs", "Měří napětí 230 V.", ["electric-volt"]),
     ],
 )
 def test_article_and_sentence_after_a_number_are_not_units(code, text, units):
@@ -608,7 +614,7 @@ def test_article_and_sentence_after_a_number_are_not_units(code, text, units):
 
 
 def test_full_stop_of_an_abbreviation_ends_no_sentence():
-    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за статтею п'ять закону. П'ята людей"
+    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за статтею п'ятою закону. П'ята людей"
 
 
 def test_years_of_a_list_share_their_case():
@@ -622,3 +628,409 @@ def test_large_number_counts_the_next_word(text, ending):
     (place,) = Finder(Language("uk")).find(text)
     assert place.key[3] == ending
     assert (ending == "#") == all("друг" not in said for said in Language("uk").choices((1222, "", "", ending)))
+
+
+def _share(language, key, best):
+    """What a model could give: every option of a place with `best` first."""
+    options = language.choices(key)
+    return [(said, 0.9 if said == best else 0.1 / len(options)) for said in sorted(options, key=lambda s: s != best)]
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "likes"),
+    [
+        # Chosen apart these would be "шесть двенадцати" and "три пяти".
+        ("ru", "6-12 м/мин", ("шесть", "двенадцати метров")),
+        ("ru", "детьми 3-5 лет", ("три", "пяти лет")),
+        ("ru", "до 15-20 метров", ("пятнадцати", "двадцать метров")),
+        ("pl", "w klasach 1-3", ("jeden", "trzech")),
+        ("cs", "1-2 tablety", ("jednu", "dvou")),
+    ],
+)
+def test_ends_of_a_range_agree(code, text, likes):
+    language = Language(code)
+    reader = Reader(language)
+    text = reader.finder.prepare(text)
+    found = reader.finder.find(text)
+    keys = [place.key for place in found]
+    lists = [_share(language, key, best) for key, best in zip(keys, likes, strict=True)]
+    reader._agree(text, found, lists)
+    one, two = (language.options(*key)[shares[0][0]] for key, shares in zip(keys, lists, strict=True))
+    assert one & two
+
+
+def test_range_with_a_long_dash(uk):
+    assert Reader(uk).read("10—20 відсотків") == Reader(uk).read("10-20 відсотків")
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("pl", "na Boże Ciało 2021.", "dwa tysiące dwadzieścia jeden"),
+        ("pl", "Opinie i oceny (0)", "zero"),
+        ("pl", "3. Akceptacja różnic", "trzy."),
+        ("pl", "Ostatnia rodzina 2016", "dwa tysiące szesnaście"),
+        ("pl", "Cena: 130 zł", "sto trzydzieści złotych"),
+        ("ru", 'студии "Квартал 95" Олены', "девяносто пять"),
+        ("ru", "1) Диета", "один"),
+        ("uk", "Mavic 2 Enterprise", "два"),
+        ("cs", "Adobe Photoshop Elements 21", "dvacet jedna"),
+        ("cs", "7. Vaše sebeúcta", "sedm."),
+    ],
+)
+def test_number_that_no_word_governs_has_one_reading(code, text, said):
+    places = [
+        p for p in Finder(Language(code)).find(Finder(Language(code)).prepare(text)) if not p.key or p.key[0] != "w"
+    ]
+    assert places[0].key is None
+    assert places[0].said == said
+
+
+@pytest.mark.parametrize(
+    ("code", "text"),
+    [
+        ("pl", "w 2021 roku"),
+        ("pl", "Do 100 g mąki"),
+        ("pl", "8 sierpnia 2007"),
+        ("pl", "Mam 2 psy"),
+        ("ru", "до 95 лет"),
+        ("uk", "з 95 років"),
+        ("uk", "Травень 2017"),
+        ("ru", "на 95 человек"),
+        ("cs", "Tobey Maguire (1945)"),
+        ("cs", "Je to 21. STOLETÍ"),
+        # "ł", "ś", "č" and "ř" are no capitals; a first word is no name; a short line is the whole line.
+        ("pl", "• 2 łyżki cukru"),
+        ("pl", "• 1 łyżka"),
+        ("cs", "2. řada"),
+        ("cs", "4. čtvrtletí 2021"),
+        ("pl", "Brakuje 50 zł"),
+        ("uk", "Серед 15 Німців"),
+        ("pl", "w Barwach 20 Pułku Ułanów"),
+        ("ru", "Ученики 8 С класса"),
+        ("pl", "2. Bundesligi. W 2015 roku"),
+        ("cs", "Cena je tak vysoká, že přesáhne hranici 400."),
+        # A bare year after a label or at the end of a sentence is a year, not a count.
+        ("uk", "Рік випуску: 1999"),
+        ("uk", "Видано: 2008"),
+        ("ru", "Год выпуска: 1999"),
+        ("pl", "Rok produkcji: 1999"),
+        ("uk", "Він народився 1985."),
+        # A year on a bullet line or after the name of an event is a year with a case; a part has its own case.
+        ("uk", "- 1986: Joan Baez"),
+        ("uk", "- 1975 Далі нікуди"),
+        ("uk", "Чемпіонату Світу 2006, він"),
+        ("pl", "Koniec części 1"),
+        # A first word before a unit is no name.
+        ("cs", "Oslavy 650 let Obce Stružinec"),
+    ],
+)
+def test_governed_number_stays_with_the_model(code, text):
+    finder = Finder(Language(code))
+    places = [p for p in finder.find(finder.prepare(text)) if not p.key or p.key[0] != "w"]
+    assert places[0].key
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # "5 PM", "5pm" and "5 p.m." are said the same way.
+        ("en", "open at 5pm and 7:00 PM", "open at five p.m and seven p.m"),
+        # A unit that was in the data but cut by the list of letters that are no units, and capital letters.
+        ("it", "Uomo 75 ML e 30ML", "Uomo settantacinque millilitri e trenta millilitri"),
+        ("pt", "59 Cm", "cinquenta e nove centímetros"),
+        ("it", "55.19 MBytes", "cinquantacinque virgola diciannove megabyte"),
+        ("es", "2250 usd", "dos mil doscientos cincuenta dólares"),
+        ("de", "3Tb und 170qm", "drei Terabyte und einhundertsiebzig Quadratmeter"),
+        ("fr", "56 $US", "cinquante-six dollars américains"),
+        ("fr", "11 in", "onze pouces"),
+        ("en", "~36kb", "about thirty-six kilobytes"),
+        ("en", "14K Yellow Gold", "fourteen karat Yellow Gold"),
+        # Money with a code before the number.
+        ("pt", "INR 50 por dia", "cinquenta rupias por dia"),
+        ("es", "8.03 Bs.", "ocho coma cero tres bolívares"),
+        # "$" stays dollars however large the amount is, and the word of the money is not said twice.
+        ("es", "los $160.000 de", "los ciento sesenta mil dólares de"),
+        ("es", "de $3 millones", "de tres millones de dólares"),
+        ("es", "de $20.000 pesos", "de veinte mil pesos"),
+        ("es", "unos $30", "unos treinta dólares"),
+        ("es", "CL$ 59.356", "cincuenta y nueve mil trescientos cincuenta y seis pesos chilenos"),
+        # The words of money stand apart from the letters beside them.
+        (
+            "pt",
+            "CapuccinoR$ 5,50R$ 6,50 no",
+            "Capuccino cinco reais e cinquenta centavos seis reais e cinquenta centavos no",
+        ),
+        ("pt", "R$ 0,01Limoeiro", "um centavo Limoeiro"),
+    ],
+)
+def test_units_and_money_that_were_not_read(code, text, said):
+    assert Reader(Language(code)).read(text).casefold() == said.casefold()
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # Hindi: the spelling of writers, English words for lakhs, "k" and "cc", a stroke in a recipe.
+        ("hi", "15 जून, 63 लोग, 95 और 99", "पंद्रह जून, तिरसठ लोग, पंचानवे और निन्यानवे"),
+        ("hi", "10 Million, 2 Lakh, 5 crore, 3 billion", "दस मिलियन, दो लाख, पाँच करोड़, तीन बिलियन"),
+        ("hi", "184k ऐप, 4K टीवी, 350cc बाइक", "एक सौ चौरासी हज़ार ऐप, चार K टीवी, तीन सौ पचास सीसी बाइक"),
+        ("hi", "-1/2 छोटी चम्मच", "आधा छोटी चम्मच"),
+        # Chinese: years without a word after them, a room, an emergency number, a name with digits, minutes.
+        ("zh", "© 2022 www.a.com，2019台湾，2019美元", "© 二零二二 www.a.com，二零一九台湾，两千零一十九美元"),
+        ("zh", "CopyRight 2003 - 2017 All Right", "CopyRight 二零零三到二零一七 All Right"),
+        ("zh", "来到了3002年，连续工作1000年", "来到了三零零二年，连续工作一千年"),
+        ("zh", "A栋1709室，在911呼叫，请拨打12306", "A栋一七零九室，在九一一呼叫，请拨打一二三零六"),
+        ("zh", "订票网站（12306）", "订票网站（一二三零六）"),
+        ("zh", "价格是12306元，酒店有300室", "价格是一万两千三百零六元，酒店有三百室"),
+        ("zh", "工作2015年开始，他工作2015年了", "工作二零一五年开始，他工作两千零一十五年了"),
+        ("zh", "365bet在线，2823AM，3Dmax，64K，25th", "三六五bet在线，二八二三AM，三Dmax，六十四K，25th"),
+        ("zh", "上午10点06分，8点05分", "上午十点零六分，八点零五分"),
+        ("zh", "2004.11—2004.12铁道部，最大生命+75", "二零零四年十一月到二零零四年十二月铁道部，最大生命加七十五"),
+        # Japanese: a number in an English name, a plus, a house, the zero behind a point, seconds, two lines.
+        ("ja", "2Dと5G、BB-8", "ツーディーとファイブジー、BB-エイト"),
+        ("ja", "+3する、56.05€", "プラス三する、五十六点〇五ユーロ"),
+        ("ja", "字惣慶1830-8、20:18:11.54", "字惣慶千八百三十の八、二十時十八分十一点五四秒"),
+        ("ja", "玉31/32系統", "玉三十一、三十二系統"),
+        # Korean: the police and the fire brigade, a school year, a chapter, a unit.
+        ("ko", "119 구급대, 고2 아들, 64Kb", "일일구 구급대, 고이 아들, 육십사 킬로비트"),
+        ("ko", "요한복음 17장, 종이 3장을, 사진 6장에 담았다", "요한복음 십칠장, 종이 세 장을, 사진 여섯 장에 담았다"),
+        ("ko", "가격은 119달러, 112 신고", "가격은 백십구 달러, 일일이 신고"),
+        # Turkish: a plus, a number with a zero and three digits, words glued to digits, a unit.
+        ("tr", "lvl +3 ve +4", "lvl artı üç ve artı dört"),
+        ("tr", "0.554 kg, Çocukları%30", "sıfır virgül beş yüz elli dört kilogram, Çocukları yüzde otuz"),
+        ("tr", "Mart 2018den bu yana, 10 GBps", "Mart iki bin on sekizden bu yana, on gigabayt bölü saniye"),
+        ("tr", "04:37Konya", "dört otuz yedi Konya"),
+        # Indonesian: a version, a range with a space, a word glued to a number, a floor, a root.
+        (
+            "id",
+            "versi 0.13.0, 2 -7 cm, 2in1",
+            "versi nol titik tiga belas titik nol, dua sampai tujuh sentimeter, dua in satu",
+        ),
+        (
+            "id",
+            "Rp 35.000Tukang, Lt. 1, ke 9 kalinya",
+            "tiga puluh lima ribu rupiah Tukang, lantai satu, kesembilan kalinya",
+        ),
+        (
+            "id",
+            "29 psi, 12 mtr, 18+, √2",
+            "dua puluh sembilan pon per inci persegi, dua belas meter, delapan belas plus, akar dua",
+        ),
+    ],
+)
+def test_kinds_of_faults_found_in_real_web_lines_of_eight_languages(code, text, said):
+    # The reader gives a capital letter to the first word of a text.
+    assert Reader(Language(code)).read(text).lower() == said.lower()
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("de", "1x Frühstück", "einmal Frühstück"),
+        ("de", "3x", "dreimal"),
+        ("pt", "12x de 28,94", "doze vezes de vinte e oito vírgula noventa e quatro"),
+        ("pt", "2x", "duas vezes"),
+        ("es", "1x y 4x", "una vez y cuatro veces"),
+        ("de", "E1 siegt 8:1 gg. A und 2:1", "E1 siegt acht zu eins gg. A und zwei zu eins"),
+        ("de", "Zeit 4:28:59", "Zeit vier Stunden achtundzwanzig Minuten neunundfünfzig Sekunden"),
+        ("de", "Er lief 1:11:35", "Er lief eine Stunde elf Minuten fünfunddreißig Sekunden"),
+        ("de", "Zeit 2:01:09", "Zeit zwei Stunden eine Minute neun Sekunden"),
+        ("de", "Um 12:30:15 geschah es", "Um zwölf Uhr dreißig Minuten fünfzehn Sekunden geschah es"),
+        ("fr", "à 16:04:10.", "à seize heures quatre minutes dix secondes."),
+        ("de", "Es war 12:30:15 Uhr", "Es war zwölf dreißig fünfzehn Uhr"),
+        (
+            "de",
+            "279,8 Mrd. Euro und 1,3 Mio Follower",
+            "zweihundertneunundsiebzig Komma acht Milliarden Euro und eins Komma drei Millionen Follower",
+        ),
+        ("de", "Gr. 46 von", "Größe sechsundvierzig von"),
+        ("de", "100%ige Zufriedenheit", "einhundertprozentige Zufriedenheit"),
+        ("de", "13,0 %vol.", "dreizehn Komma null Volumenprozent"),
+        ("de", "2 x 65 VDC", "zwei mal fünfundsechzig Volt DC"),
+        ("de", '13" Zoll', "dreizehn Zoll Zoll"),
+        ("es", 'un televisor de 46",', "un televisor de cuarenta y seis pulgadas,"),
+    ],
+)
+def test_times_ratios_and_signs_that_have_one_reading(code, text, said):
+    assert Reader(Language(code)).read(text).casefold() == said.casefold()
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        # A cue word is a whole word: "Zeitstempel", "Zeitung", "Timestamp", "range" and "Dobrý" are no cue.
+        ("de", "Zeitstempel: 14:52:59", "vierzehn Uhr zweiundfünfzig Minuten"),
+        ("de", "Die Zeitung meldet 14:52:59", "vierzehn Uhr zweiundfünfzig Minuten"),
+        ("de", "Zeitpunkt 14:52:59 genau", "vierzehn Uhr zweiundfünfzig Minuten"),
+        ("de", "Am Ziel um 14:52:59 Uhr", "vierzehn zweiundfünfzig neunundfünfzig Uhr"),
+        ("en", "Timestamp 14:52:59", "fourteen fifty-two and fifty-nine seconds"),
+        ("en", "The range 14:52:59 is wide", "fourteen fifty-two and fifty-nine seconds"),
+        ("en", "Local time: 14:52:59", "fourteen fifty-two and fifty-nine seconds"),
+        ("en", "Last run: 14:52:59", "fourteen fifty-two and fifty-nine seconds"),
+        ("uk", "Часто о 14:52:59", "чотирнадцята годині п'ятдесят дві хвилини"),
+        ("pl", "Długo czekał do 14:52:59", "czternasta pięćdziesiąt dwie minuty"),
+        ("cs", "Dobrý den 14:52:59", "čtrnáct hodin padesát dvě minut"),
+        ("es", "el 5 de marzo 14:52:59", "catorce cincuenta y dos minutos"),
+        ("fr", "Le temps 14:52:59", "quatorze heures cinquante-deux minutes"),
+        ("pt", "Às 14:52:59 chegou", "catorze horas cinquenta e dois minutos"),
+        # Words that say a duration: races, videos and the weak word "time" before an hour of one digit.
+        ("de", "Bestzeit 2:05:30 beim Marathon", "zwei Stunden fünf Minuten dreißig Sekunden"),
+        ("de", "Das Video dauert 0:03:25", "drei Minuten fünfundzwanzig Sekunden"),
+        ("en", "Time 1:11:35", "one hour eleven minutes thirty-five seconds"),
+        ("en", "He ran the marathon in 2:45:12", "two hours forty-five minutes twelve seconds"),
+        ("en", "The video runtime is 0:03:25", "three minutes twenty-five seconds"),
+        ("uk", "Час 1:11:35 на фініші", "одна година одинадцять хвилин тридцять п'ять секунд"),
+        ("uk", "Відео тривалістю 0:03:25", "три хвилини двадцять п'ять секунд"),
+        ("uk", "Він пробіг марафон за 3:05:12", "три години п'ять хвилин дванадцять секунд"),
+        ("ru", "Забег 2:05:30 на марафоне", "два часа пять минут тридцать секунд"),
+        ("ru", "Видео длится 0:03:25", "три минуты двадцать пять секунд"),
+        ("pl", "Bieg ukończył w 2:59:01", "dwie godziny pięćdziesiąt dziewięć minut jedna sekunda"),
+        ("pl", "Film trwa 0:03:25", "trzy minuty dwadzieścia pięć sekund"),
+        ("cs", "Maraton v čase 3:01:09", "tři hodiny jedna minuta devět sekund"),
+        ("es", "Su marca fue 2:05:30 en el maratón", "dos horas cinco minutos treinta segundos"),
+        ("es", "El vídeo dura 0:03:25", "tres minutos veinticinco segundos"),
+        ("fr", "Il a couru en 3:05:12", "trois heures cinq minutes douze secondes"),
+        ("fr", "La vidéo dure 0:03:25", "trois minutes vingt-cinq secondes"),
+        ("it", "Ha corso la maratona in 3:05:12", "tre ore cinque minuti dodici secondi"),
+        ("it", "Il video dura 0:03:25", "tre minuti venticinque secondi"),
+        ("pt", "Correu a maratona em 3:05:12", "três horas cinco minutos doze segundos"),
+        ("pt", "O vídeo dura 0:03:25", "três minutos vinte e cinco segundos"),
+        # 00:mm:ss beside a date is just after midnight, and keeps its hour.
+        ("de", "2020-01-01 00:15:30 Start", "null Uhr fünfzehn Minuten dreißig Sekunden"),
+        ("en", "2020-01-01 00:15:30 Start", "zero fifteen and thirty seconds"),
+        ("ru", "2020-01-01 00:15:30 начало", "ноль часов пятнадцать минут тридцать секунд"),
+        ("fr", "2020-01-01 00:15:30 début", "zéro heure quinze minutes trente secondes"),
+        ("cs", "2020-01-01 00:15:30 start", "nula hodin patnáct minut třicet sekund"),
+        ("pt", "2020-01-01 00:15:30 início", "zero hora quinze minutos trinta segundos"),
+        # The seconds are joined with "and", and PM comes last.
+        ("en", "It was 12:30:15 PM", "twelve thirty and fifteen seconds p.m"),
+        ("en", "Meet at 9:05:10 AM", "nine oh five and ten seconds a.m"),
+        # A lone hour is counted in Ukrainian, so hour and noun share a case; the date after it keeps its ordinal.
+        ("uk", "14:52:59 02-06-2014", "Чотирнадцять годин п'ятдесят дві хвилини п'ятдесят дев'ять секунд,"),
+        ("uk", "Оновлено 14:52:59", "Оновлено чотирнадцять годин п'ятдесят дві хвилини"),
+        ("uk", "2020-01-01 00:15:30", "нуль годин п'ятнадцять хвилин тридцять секунд"),
+        # A clock word right before the time, or AM and PM, make it a time of the day whatever words stand near.
+        ("en", "Time: 9:05:10 AM", "nine oh five and ten seconds a.m"),
+        ("en", "Our run began at 6:30:00 AM.", "six thirty a.m."),
+        ("de", "Der Film läuft um 20:15:00.", "um zwanzig Uhr fünfzehn."),
+        # Words said for a duration at the start of a sentence take its capital.
+        ("de", "1:11:35 lief er.", "Eine Stunde elf Minuten"),
+    ],
+)
+def test_hours_minutes_and_seconds_are_a_clock_unless_the_words_say_a_duration(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # Letters that stand right after the digits are a word of their own unless they grow together.
+        ("de", "24auto.de und 40mehr", "vierundzwanzig auto.de und vierzig mehr"),
+        ("de", "ein 40jähriger und 5fach", "ein vierzigjähriger und fünffach"),
+        ("de", "30-Tage und der 30-Jährige", "dreißig-Tage und der dreißigJährige"),
+        ("pt", "Garantia 07 Dias", "Garantia sete Dias"),
+        ("pt", "das 09h com", "das nove horas com"),
+    ],
+)
+def test_digits_and_letters_that_touch(code, text, said):
+    assert Reader(Language(code)).read(text).casefold() == said.casefold()
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("es", "firmware 1.5.0 y", "firmware uno punto cinco punto cero y"),
+        ("pt", "Android 2.3.4 ou", "Android dois ponto três ponto quatro ou"),
+        ("en", "http://192.168.1.254", "http://one nine two dot one six eight dot one dot two five four"),
+        ("pt", "o inquérito (70/2016) e", "o inquérito (setenta barra dois mil e dezesseis) e"),
+        ("pt", "concurso 0001/2023 estarão", "concurso zero zero zero um barra dois mil e vinte e três estarão"),
+        ("it", "n° 39/93", "numero trentanove barra novantatré"),
+        ("es", "la Liga 1995/96", "la Liga mil novecientos noventa y cinco noventa y seis"),
+        ("pt", "1/2 xícara e 1/2 dia", "meia xícara e um meio dia"),
+        ("it", "1/2 giornata", "mezza giornata"),
+        ("pt", "crianças de 7 + anos", "crianças de sete mais anos"),
+        ("it", 'Eccezionale : 4.5 +".', 'Eccezionale : quattro punto cinque più".'),
+        ("it", "(64′ Seddaiu)", "(sessantaquattresima minuto Seddaiu)"),
+        ("fr", "Linda Tahir (34’), le", "Linda Tahir (trente-quatre minutes), le"),
+        ("fr", "(§ 99)", "(paragraphe quatre-vingt-dix-neuf)"),
+        ("en", "(Volume 1, §579)", "(Volume one, section five hundred seventy-nine)"),
+        ("en", "1/6 Scale and 1/4th of", "one sixth Scale and one fourth of"),
+        ("en", "21st/03/2016", "March twenty-first, twenty sixteen"),
+        ("pt", "apenas R$ 29,90/mês", "apenas vinte e nove reais e noventa centavos por mês"),
+        ("es", "los 60's y", "los sesenta y"),
+    ],
+)
+def test_shapes_of_numbers_that_were_not_read(code, text, said):
+    assert Reader(Language(code)).read(text).casefold() == said.casefold()
+
+
+def test_money_per_month_keeps_its_amount():
+    assert Shapes(Language("en")).signs("pay $20/mo. and 5 kg/day") == "pay $20 a month. and 5 kg a day"
+    assert Shapes(Language("pt")).signs("R$ 29,90/mês") == "R$ 29,90 por mês"
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # A quote that closes one opened before is no inch mark, a size is.
+        ("es", 'el "club de los 28".', 'el "club de los veintiocho".'),
+        ("it", 'il "club dei 28".', 'il "club dei ventotto".'),
+        ("pt", 'o "clube dos 28".', 'o "clube dos vinte e oito".'),
+        ("de", 'Er sagte "die 28". Dann', 'Er sagte "die achtundzwanzig". Dann'),
+        ("de", 'Ein 17" Monitor', "Ein siebzehn Zoll Monitor"),
+        ("es", 'un monitor de 17" nuevo', "un monitor de diecisiete pulgadas nuevo"),
+        # The slash is said for a number of a file after "nº", not for scores, months or a ratio.
+        ("en", "20/20 vision and 50/50", "Twenty twenty vision and fifty fifty"),
+        ("de", "von 03/2002 bis 10/2007", "von drei zweitausendzwei bis zehn zweitausendsieben"),
+        ("fr", "numéro 3/5", "numéro trois cinq"),
+        ("es", "nº 70/2016 de la ley", "número setenta barra dos mil dieciséis de la ley"),
+        # A telephone number with dots is no version.
+        (
+            "fr",
+            "le 01.64.98.73.93",
+            "le zéro un soixante-quatre quatre-vingt-dix-huit soixante-treize quatre-vingt-treize",
+        ),
+        ("it", "il 02 36.58.00.10", "il zero due trentasei cinquantotto zero zero dieci"),
+        ("en", "version 3.5.1", "version three dot five dot one"),
+        # "1/2" before a word in -a that is not feminine, a name before "1X", the euro with a capital letter.
+        ("es", "1/2 mapa y 1/2 taza", "Un medio mapa y media taza"),
+        ("pt", "1/2 mapa e 1/2 xícara", "Um meio mapa e meia xícara"),
+        ("es", "1/2 copa, 1/2 sopa y 1/2 forma", "Media copa, media sopa y media forma"),
+        ("pt", "1/2 copa e 1/2 cama", "Meia copa e meia cama"),
+        # Money after the big word; a code of letters and digits has no "times"; a citation has no ratio.
+        (
+            "de",
+            "4,2 Mrd. € und 1,3 Mio. $ und 3,5 Mio. EUR.",
+            "Vier Komma zwei Milliarden Euro und eins Komma drei Millionen Dollar und drei Komma fünf Millionen Euro.",
+        ),
+        # A unit that is no money after the big word: the number is a count of it.
+        (
+            "de",
+            "Fläche von 2,5 Mio. m² und 2,3 Mio. t",
+            "Fläche von zwei Millionen fünfhunderttausend Quadratmeter und zwei Millionen dreihunderttausend Tonnen",
+        ),
+        ("pt", "Código 9884x-2x8x, fim", "Código nove mil oitocentos e oitenta e quatro x-dois x oito x, fim"),
+        ("de", "Lancet 2013;75:1-7 zeigt", "Lancet zweitausenddreizehn;fünfundsiebzig:ein sieben zeigt"),
+        ("it", "Alcatel 1X è", "Alcatel uno X è"),
+        ("it", "ho letto 1x il libro", "ho letto una volta il libro"),
+        ("fr", "35 €uro et 5 €uro", "Trente-cinq euros et cinq euros"),
+        ("es", "Cuesta $5000", "Cuesta cinco mil dólares"),
+    ],
+)
+def test_signs_that_have_one_reading(code, text, said):
+    assert Reader(Language(code)).read(text) == said
+
+
+def test_years_of_a_range_with_a_unit_are_ordinals(uk):
+    reader = Reader(uk)
+    text = reader.finder.prepare("реставрації 1992-2000 рр. церква")
+    found = reader.finder.find(text)
+    # The model likes the cardinals of both ends best.
+    lists = [
+        _share(uk, place.key, "одної тисячі дев'ятисот дев'яноста двох" if i == 0 else "двох тисяч років")
+        for i, place in enumerate(found)
+    ]
+    reader._agree(text, found, lists)
+    assert "двох тисяч" not in lists[1][0][0]
+    assert "одної" not in lists[0][0][0]

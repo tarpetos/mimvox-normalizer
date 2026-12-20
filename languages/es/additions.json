@@ -90,7 +90,12 @@
       "short": [
         "$",
         "USD",
-        "US$"
+        "US$",
+        "usd",
+        "Usd",
+        "U$S",
+        "u$s",
+        "US $"
       ],
       "forms": {
         "one|": "dólar",
@@ -187,6 +192,73 @@
       "forms": {
         "one|": "miliamperio hora",
         "other|": "miliamperios hora"
+      }
+    },
+    "x-peso-cl": {
+      "gender": "masculine",
+      "short": [
+        "CL$",
+        "CLP"
+      ],
+      "forms": {
+        "one|": "peso chileno",
+        "other|": "pesos chilenos"
+      }
+    },
+    "x-peso-mx": {
+      "gender": "masculine",
+      "short": [
+        "MX$",
+        "MXN",
+        "MN$"
+      ],
+      "forms": {
+        "one|": "peso mexicano",
+        "other|": "pesos mexicanos"
+      }
+    },
+    "x-peso-ar": {
+      "gender": "masculine",
+      "short": [
+        "AR$",
+        "ARS"
+      ],
+      "forms": {
+        "one|": "peso argentino",
+        "other|": "pesos argentinos"
+      }
+    },
+    "x-peso-co": {
+      "gender": "masculine",
+      "short": [
+        "COL$",
+        "COP"
+      ],
+      "forms": {
+        "one|": "peso colombiano",
+        "other|": "pesos colombianos"
+      }
+    },
+    "bolivar": {
+      "gender": "masculine",
+      "short": [
+        "Bs",
+        "Bs."
+      ],
+      "forms": {
+        "one|": "bolívar",
+        "other|": "bolívares"
+      }
+    },
+    "x-peso": {
+      "gender": "masculine",
+      "short": [
+        "peso",
+        "pesos"
+      ],
+      "forms": {
+        "one|": "peso",
+        "other|": "pesos"
       }
     }
   },
@@ -415,6 +487,36 @@
     ],
     "ºF": [
       "temperature-fahrenheit"
+    ],
+    "Tb": [
+      "digital-terabyte"
+    ],
+    "tb": [
+      "digital-terabyte"
+    ],
+    "Gb": [
+      "digital-gigabyte"
+    ],
+    "gb": [
+      "digital-gigabyte"
+    ],
+    "Mb": [
+      "digital-megabyte"
+    ],
+    "mb": [
+      "digital-megabyte"
+    ],
+    "Kb": [
+      "digital-kilobyte"
+    ],
+    "kb": [
+      "digital-kilobyte"
+    ],
+    "cuch": [
+      "volume-tablespoon"
+    ],
+    "cucharadas": [
+      "volume-tablespoon"
     ]
   },
   "not_short": [
@@ -460,8 +562,6 @@
     "medidor",
     "medidores",
     "mi",
-    "ML",
-    "Ml",
     "p",
     "pc",
     "pinch",
@@ -486,6 +586,22 @@
     [
       "(?<=\\b[Ll]a \\d)a(?!\\w)",
       "ª"
+    ],
+    [
+      "(?<![\\w$])\\$ ?(\\d[\\d.]*)(?= (?:pesos|dólares|dolares)(?!\\w))",
+      "\\1"
+    ],
+    [
+      "(?<![\\w\"“«])(\\d{1,3}(?:[.,]\\d+)?)\"(?![\\w\"])",
+      "\\1 pulgadas"
+    ],
+    [
+      "(?<![\\w$,.])(\\d\\d)[kK](?= (?:de )?oro(?!\\w))|(?<=oro de )(\\d\\d)[kK](?!\\w)",
+      "\\1\\2 quilates"
+    ],
+    [
+      "(?<=\\d)'s(?!\\w)",
+      ""
     ]
   ],
   "short_if": {
@@ -1183,7 +1299,10 @@
     "n.": "número",
     "N.": "número",
     "p.": "página",
-    "pp.": "páginas"
+    "pp.": "páginas",
+    "Art": "artículo",
+    "§": "párrafo",
+    "§§": "párrafos"
   },
   "default_gender": "masculine",
   "rules": {
@@ -1216,7 +1335,8 @@
     "2/3": "dos tercios",
     "1/4": "un cuarto",
     "3/4": "tres cuartos",
-    "more": " y medio"
+    "more": " y medio",
+    "feminine": "media"
   },
   "between": {
     "x": "por",
@@ -1244,5 +1364,33 @@
     "persona": "por persona",
     "noche": "por noche",
     "unidad": "por unidad"
-  }
+  },
+  "dot": "punto",
+  "slash": "barra",
+  "hms": [
+    "duración",
+    "maratón",
+    "corrió",
+    "dura",
+    "duró",
+    "crono"
+  ],
+  "hms_weak": [
+    "tiempo",
+    "carrera",
+    "marca"
+  ],
+  "times": {
+    "one": "vez",
+    "other": "veces"
+  },
+  "money_codes": [
+    "MXN",
+    "COP",
+    "ARS",
+    "CLP"
+  ],
+  "hms_at": [
+    "a"
+  ]
 }

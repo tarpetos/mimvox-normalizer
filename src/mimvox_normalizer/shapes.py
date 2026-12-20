@@ -22,6 +22,15 @@ DAYS = 31
 CODE = re.compile(
     r"(?i)(?<!\w)(?:спеціальн\w*|специальн\w*|код\w*|шифр\w*|верс\w*|номер\w*|rt|rw|ver\w*|no|nr)[.:]? ?$"
 )
+# A date of numbers right before a time ("2020-01-01 ", "01.01.2020, ") or right after it.
+DATE = re.compile(rf"(?:\d{{4}}-\d\d-\d\d|\d\d?[./-]\d\d?[./-]\d{{2,4}})[T,]?{SPACE}?$")
+DATE_AFTER = re.compile(rf"{SPACE}?\(?(?:[^\W\d]{{1,3}} )?(?:\d{{4}}-\d\d-\d\d|\d\d?[./-]\d\d?[./-]\d{{2,4}})(?![\d:])")
+
+
+def codes_of(language: Language) -> list[str]:
+    """Money that has a code of three capital letters: "USD", and "INR" where the language lists it."""
+    known = ("EUR", "USD", "CHF", "GBP", "PLN", "CZK", *language.money_codes)
+    return [s for s in known if s in language.short]
 
 
 class Shapes:
@@ -39,7 +48,8 @@ class Shapes:
             rf"(?<![\w.,:/-])(0?[1-9]|[12]\d|3[01]) {of}({short})\.? {of}((?:19|20)\d\d)(?!\d)", re.IGNORECASE
         )
         self.unit = rf"(?!{SPACE}?(?:{either([s for s in language.short if s != '.'])})(?!\w)|{SPACE}?[%°$€£])"
-        codes = either([s for s in ("EUR", "USD", "CHF", "GBP", "PLN", "CZK") if s in language.short] or ["EUR"])
+        # "EUR 15" and "INR 50" stand before the number.
+        codes = either(codes_of(language) or ["EUR"])
         self.money = re.compile(rf"(?<!\w)({codes}){SPACE}?(\d+(?:[., ]\d{{3}})*(?:[.,]\d{{1,2}})?)(?![\w.,]*\d)")
         before = either(sorted(language.clock_before))
         self.clock = re.compile(
@@ -51,15 +61,46 @@ class Shapes:
         self.full_hour = re.compile(
             rf"(?<![\w.,:/$€£*-])(?<![$€£xх×] )(\d\d)\.00(?!{SPACE}?[xх×*]|[\w:/-]|[.,]\d){self.unit}"
         )
+        # A date right before or after a time: "2020-01-01 00:15:30", "14:52:59 02-06-2014", "5 de marzo 00:15:30".
+        self.month_before = re.compile(rf"(?:{months})\.?,?{SPACE}?(?:\d{{4}},?{SPACE}?)?$", re.IGNORECASE)
         self.clock_range = re.compile(
             rf"(?<![\w.,:/])(\d{{1,2}})\.([0-5][05])({SPACE}?[-–—]{SPACE}?)(\d{{1,2}})\.([0-5][05])(?![\w:]|[.,-]\d)"
             rf"{self.unit}"
         )
+        self.month_abbr = None
+        if language.month_abbr:
+            names = {a.lower(): i + 1 for i, abbrs in enumerate(language.month_abbr) for a in abbrs}
+            self.abbr_months = names
+            short = either(sorted(names, key=len, reverse=True))
+            self.month_abbr = re.compile(
+                rf"(?<![\w.,/:-])(0?[1-9]|[12]\d|3[01]){SPACE}({short})(?![\w²³%°/])", re.IGNORECASE
+            )
+            # "5 лип" alone is "planted 5 lip(s)"; with a year, a full stop or another date beside it, it is a date.
+            joint = rf"\.?{SPACE}?(?:[,;]|[-–—]|і|й|и|та|a|až|do|oraz)?{SPACE}?"
+            day = rf"(?:0?[1-9]|[12]\d|3[01]){SPACE}(?:{short})(?![\w²³%°/])"
+            self.abbr_clear = re.compile(rf"(?:\.|\.?{SPACE}?{YEAR}(?!\d)|{joint}{day})", re.IGNORECASE)
+            self.abbr_before = re.compile(rf"{day}{joint}$", re.IGNORECASE)
+            # A dateline: "МОСКВА, 21 янв — РАПСИ".
+            self.abbr_line = re.compile(rf"(?<![^\W\d_a-zа-яёґєії])[^\W\d_a-zа-яёґєії]{{3,}},{SPACE}$")
+        self.clock_noun = None
+        if language.clock_nouns:
+            self.clock_noun = re.compile(
+                rf"(?<![\w.,:])(\d{{1,2}}:[0-5]\d(?::[0-5]\d)?){SPACE}?({either(sorted(language.clock_nouns))})(?!\w)\.?"
+            )
         self.slash_word = re.compile(rf"(?<!\w)(?:{either(language.slash_dates)}) $", re.IGNORECASE)
         self.per = re.compile(
             rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?({either([*language.per])})(?![\w/²³])"
         )
         self.per_known = {s.replace(" ", "") for s in language.short if "/" in s}
+        # "R$ 29,90/mês" and "$20/mo": the money before the slash.
+        money = [
+            s
+            for s, names in language.short.items()
+            if (names[0].startswith("x-") and not s.isalpha()) or s in codes_of(language)
+        ]
+        self.per_money = re.compile(
+            rf"((?:{either(money)}){SPACE}?\d[\d.,]*|\d[\d.,]*{SPACE}?(?:{either(money)}))/({either([*language.per])})(?![\w/²³])"
+        )
 
     def dates(self, text: str) -> str:
         return self._dates(self._times(self._numbers(text)))
@@ -71,10 +112,10 @@ class Shapes:
         text = re.sub(r"(?<=\d)(?=[Ee]uros?(?!\w))", " ", text)
         if money := self.language.dash_money:
             named = rf"{SPACE}?(?:[$€£]|K[čČ]|z[łl]|[A-Z]{{3}}(?!\w)|Euro)"
-            dash = rf"(?<![\w,$€£])(?<![$€£] )(?<![A-Z]{{3}} )(\d[\d.]*),[-–—]{{1,2}}(?![\w-]|{named})"
+            dash = rf"(?<![\w,$€£])(?<![$€£] )(?<![A-Z]{{3}} )(\d[\d.]*),[-–—−]{{1,2}}(?![\w-]|{named})"
             text = re.sub(dash, rf"\1 {money}", text)
-        text = re.sub(r"(?<=\d)[,.][-–—]{1,2}(?![\w-])", "", text)
-        text = re.sub(r"(?<=\d),[-–—]{1,2}(?=[^\W\d_])", " ", text)
+        text = re.sub(r"(?<=\d)[,.][-–—−]{1,2}(?![\w-])", "", text)
+        text = re.sub(r"(?<=\d),[-–—−]{1,2}(?=[^\W\d_])", " ", text)
         # "EUR 15": the money stands after its number, as it is said.
         text = self.money.sub(r"\2 \1", text)
         if self.language.decimal == ".":
@@ -88,6 +129,15 @@ class Shapes:
 
     def _times(self, text: str) -> str:
         """Times with a full stop, where the words beside them or a second time tell that they are times."""
+        # "2019-01-17T16:42:25" is a date and a time.
+        text = re.sub(r"(?<=\d)T(?=[0-2]\d:[0-5]\d)", " ", text)
+        if self.language.hms or self.language.hms_weak:
+            # "Zeit 1:11:35" is a duration; "um 10:00:26" and "12:30:15 Uhr" are times of the day.
+            clock = rf"(?!{SPACE}?(?:{either(self.language.clock_after)})(?!\w))" if self.language.clock_after else ""
+            # "12:30:15 PM" keeps its "PM".
+            marker = rf"(?:{SPACE}?([AaPp]\.?[Mm]\.?)(?!\w))?" if self.language.hms_join else ""
+            hms = rf"(?<![\d:.,])(\d{{1,2}}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d){clock}{marker}"
+            text = re.sub(hms, self._hms, text)
         text = re.sub(r"(?<![\d:.,])(\d\d:[0-5]\d):00(?![\d:.,])", r"\1", text)
         if self.language.decimal == ".":
             return text
@@ -104,7 +154,77 @@ class Shapes:
         text = self.clock_range.sub(self._time_range, text)
         if self.language.clock_before or self.language.clock_after:
             text = self.full_hour.sub(lambda m: f"{m[1]}:00" if int(m[1]) <= 24 else m[0], text)
+        if self.clock_noun:
+            # "14:00 год." is "чотирнадцятої години": the word is no abbreviation of a unit here.
+            # After "о" it is "о дев'ятій годині", the locative.
+            at = self.language.clock_at
+
+            def noun(m: re.Match[str]) -> str:
+                word = re.search(rf"({LETTER}+){SPACE}$", m.string[: m.start()])
+                return f"{m[1]} {(word and at.get(word[1].lower())) or self.language.clock_nouns[m[2]]}"
+
+            text = self.clock_noun.sub(noun, text)
         return text
+
+    def _hms(self, found: re.Match[str]) -> str:
+        """Say "4:28:59", the time of a race, as "vier Stunden achtundzwanzig Minuten neunundfünfzig Sekunden"."""
+        language, text = self.language, found.string
+        before, after = text[max(0, found.start() - 40) : found.start()], text[found.end() : found.end() + 30]
+        near = " ".join(before.split()[-4:] + after.split()[:3])
+        hours, minutes, seconds = (int(part) for part in found.groups()[:3])
+        # "00:02:27" is no time of the day: a video of two minutes; but "2020-01-01 00:15:30" is just after midnight.
+        dated = DATE.search(before) or DATE_AFTER.match(after) or self.month_before.search(before)
+        # "um 20:15:00", "at 9:05:10" and "12:30:15 PM" are a time of the day, whatever words stand near.
+        word = re.search(rf"({LETTER}+){SPACE}?$", before)
+        at = (word and word[1].lower() in language.clock_before | language.hms_at) or (language.hms_join and found[4])
+        duration = hours >= 24 or (not at and not hours and minutes + seconds > 0 and not dated)
+        # "Zeit 1:11:35" is a race; "Local time: 14:52:59" is a clock: the weak words ask for an hour of one digit.
+        duration = duration or (not at and language.hms and language.hms.search(near))
+        duration = duration or (not at and language.hms_weak and len(found[1]) == 1 and language.hms_weak.search(near))
+        if duration:
+            parts = (("hour", hours), ("minute", minutes), ("second", seconds))
+            return self._first(before, " ".join(self._counted(u, n) for u, n in parts if n)) or found[0]
+        # The clock reads "PM" only right after the minutes: away from them it is said here, as "p.m" is elsewhere.
+        # A full stop that the pattern took with "PM." stays: it may end the sentence.
+        mark = f" {found[4][0].lower()}.m" + "." * found[4].endswith(".") if language.hms_join and found[4] else ""
+        if language.hms_join:
+            # "12:30 and fifteen seconds PM": the seconds come before the half of the day, as people say it.
+            more = f" {language.hms_join} {self._counted('second', seconds)}" if seconds else ""
+            return f"{found[1]}:{found[2]}{more}{mark}" + ("," if DATE_AFTER.match(after) else "")
+        # A time of the day has its hour read by the clock, the rest counted: "10:00:26" is "10:00", "zero minutes"
+        # and "26 seconds" (a clock alone would lose the zero, or read "04" and "10" as two bare numbers).
+        if not seconds:
+            return f"{found[1]}:{found[2]}"
+        # Where the hour has a word after it ("15:00 ч", "о 10:00 год."), it keeps that word: "пятнадцать часов".
+        noun = next(iter(language.clock_nouns), "")
+        hour = (f"{found[1]}:00 " + noun).strip()
+        if language.clock_nominative and not (word and word[1].lower() in language.clock_before):
+            # Without "о" before it, "14:52:59" is "чотирнадцять годин": a count, so the hour and its noun share a case.
+            hour = self._first(before, self._counted("hour", hours))
+        said = [
+            hour,
+            self._counted("minute", minutes) if minutes or seconds else "",
+            self._counted("second", seconds),
+        ]
+        return " ".join(part for part in said if part) + ("," if DATE_AFTER.match(after) else "")
+
+    def _first(self, before: str, said: str) -> str:
+        """Words said here, not by the reader, take the capital of a sentence start ("2016 р. 14" has none)."""
+        start = not before.strip() or re.search(r"(?:[!?…]|\w{3,}\.)\s+$", before)
+        return self.language.capital(said) if start and said else said
+
+    def _counted(self, unit: str, number: int) -> str:
+        """A number in the nominative with the gender of its unit: "eine Minute", "elf Minuten"."""
+        language, name = self.language, f"duration-{unit}"
+        table = next(
+            (
+                n
+                for n, (ordinal, gender, case, _) in language.tables.items()
+                if not ordinal and not case and gender == language.units[name]["gender"]
+            ),
+            language.first,
+        )
+        return f"{language.say(table, number) or number} {language.unit(name, language.plural(number or 5), '')}"
 
     @staticmethod
     def _time(found: re.Match[str]) -> str:
@@ -147,13 +267,20 @@ class Shapes:
         )
         gap = f"{SPACE}?"
         text = re.sub(
-            rf"(?<![\d./])(?<!\d-)(\d{{1,2}}){gap}([./]){gap}(\d{{1,2}}){gap}\2{gap}({YEAR})(?!\d|[./]\d)",
+            rf"(?<![\d./])(?<!\d-)(\d{{1,2}})(?:st|nd|rd|th)?{gap}([./]){gap}(\d{{1,2}}){gap}\2{gap}({YEAR})(?!\d|[./]\d)",
             self._day,
             text,
         )
         text = re.sub(r"(?<![\w./-])(\d{1,2})(-)(\d{1,2})-((?:19|20)\d\d)(?![\w/-])", self._day, text)
         text = re.sub(r"(?<![\w./])(?<!\d-)(\d\d)(\.)(\d\d)\.(\d\d)(?!\d|[./:-]\w)", self._day, text)
         text = re.sub(r"(?<![\w./-])(\d{1,2})(/)(\d{1,2})/(\d\d)(?![\d%]|[./:-]\w)", self._day, text)
+        # "08 06 2015" with nothing but spaces: both numbers have two digits, so it is no list of numbers.
+        text = re.sub(
+            rf"(?<![\w./:,-])(?<!\d )(0[1-9]|[12]\d|3[01])( )(0[1-9]|1[0-2]) ({YEAR})(?![\d%]|[.,]\d)", self._day, text
+        )
+        if self.month_abbr:
+            # "3 дек" and "25 lis" are a day and a month.
+            text = self.month_abbr.sub(self._abbr, text)
         if language.mark:
             # "17.listopadu" has no space.
             text = re.sub(rf"(?<![\w.,])(\d{{1,2}}\.)(?=(?:{either(language.months)})(?!\w))", r"\1 ", text)
@@ -177,6 +304,16 @@ class Shapes:
             year = ("20" if int(year) <= CENTURY_ENDS else "19") + year
         return self._full(found, day, month, year)
 
+    def _abbr(self, found: re.Match[str]) -> str:
+        text = found.string
+        if not (
+            self.abbr_clear.match(text, found.end())
+            or self.abbr_before.search(text[max(0, found.start() - 40) : found.start()])
+            or self.abbr_line.search(text[max(0, found.start() - 40) : found.start()])
+        ):
+            return found[0]
+        return self._apart(found, self.day_of(int(found[1]), self.abbr_months[found[2].lower()], ""))
+
     def _slash_day(self, found: re.Match[str]) -> str:
         """Say "le 18/10" and "22/02" are days, "18/10" alone is not."""
         if found[2][0] != "0" and not self.slash_word.search(ahead(found.string, found.start())):
@@ -194,9 +331,9 @@ class Shapes:
     def _apart(found: re.Match[str], said: str) -> str:
         """A date right after or before a letter gets a space."""
         text = found.string
-        # "24.03.16р." has the word for the year already.
-        noun = re.search(r" [^\W\d_]\.$", said)
-        if noun and re.match(rf"\s?{re.escape(noun[0].strip())}", text[found.end() :]):
+        # "24.03.16р." has the word for the year already, and so has Polish "20.05.2017 roku" or "... rok".
+        noun = re.search(r" ([^\W\d_])\.$", said)
+        if noun and re.match(rf"\s?{noun[1]}(?:\.|ok(?:u|iem)?(?!\w))", text[found.end() :]):
             said = said[: noun.start()]
         left = found.start() > 0 and text[found.start() - 1].isalpha()
         right = text[found.end() : found.end() + 1].isalpha()
@@ -244,6 +381,7 @@ class Shapes:
         language = self.language
         text = re.sub(rf"(?<=\d){SPACE}?[°º]{SPACE}?([CFСK])(?!\w)", lambda m: "°" + m[1].replace("С", "C"), text)
         if language.per:
+            text = self.per_money.sub(lambda m: f"{m[1]} {language.per[m[2]]}", text)
             text = self.per.sub(self._per, text)
         if language.number_word:
             text = re.sub(rf"(?<![\w&#])#{SPACE}?(?=\d{{1,3}}(?!\d))", f"{language.number_word} ", text)
@@ -258,7 +396,12 @@ class Shapes:
         if plus := language.between.get("+"):
             text = re.sub(rf"(?<=\d){SPACE}?\+(?=\w)", f" {plus} ", text)
             text = re.sub(r"(?<=\d)\+(?!\w)", f" {plus}", text)
+            # "4.5 +" and "7 + anos", but not "2 + 2".
+            text = re.sub(r"(?<=\d) \+(?=[\"')\]]|[.,;:!?](?:\s|$)|\s*$)", f" {plus}", text)
+            text = re.sub(r"(?<=\d) \+ (?=[^\W\d_])", f" {plus} ", text)
             text = re.sub(r"(?<=[^\W\d_])\+(?=\d{1,2}(?!\d))", f" {plus} ", text)
+            # "+15 °C" and "+557,5": a plus before a number is "plus", unless it starts a phone number.
+            text = re.sub(r"(?<![\w+.,-])\+ ?(?=\d{1,3}(?:[.,]\d+)?(?![\d.,]\d)(?!\s?[-(]?\d))", f"{plus} ", text)
         return text
 
     def _chains(self, text: str) -> str:

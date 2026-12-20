@@ -1,0 +1,99 @@
+"""Ukrainian, Russian, Polish and Czech: places where the right reading was not offered at all."""
+
+import pytest
+
+from mimvox_normalizer.language import Language
+from mimvox_normalizer.text import Finder, Reader
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "written"),
+    [
+        # A date in digits has the word for the year, like a date with "r." has it.
+        ("pl", "Data: 2019-04-29 oraz 28.06.2016 r.", "Data: 29 kwietnia 2019 roku oraz 28 czerwca 2016 roku."),
+        ("ru", "Вчера 08 06 2015 было", "Вчера 8 июня 2015 г. было"),
+        # The short name of a month after the day.
+        ("ru", "МОСКВА, 3 дек — РИА", "МОСКВА, 3 декабря — РИА"),
+        ("pl", "Mamy 25 lis. w kalendarzu", "Mamy 25 listopada. w kalendarzu"),
+        ("pl", "Mamy 25 lis w kalendarzu", "Mamy 25 lis w kalendarzu"),
+        ("uk", "посадили 5 лип", "посадили 5 лип"),
+        ("uk", "посадили 5 лип 2020 року", "посадили 5 липня 2020 року"),
+        ("cs", "přišel 5 led", "přišel 5 led"),
+        ("ru", "5 дек - 7 дек", "5 декабря - 7 декабря"),
+        ("pl", "w dniu 20.05.2017 roku jest", "w dniu 20 maja 2017 roku jest"),
+        ("pl", "w dniu 20.05.2017 r. jest", "w dniu 20 maja 2017 roku jest"),
+        # A short word before a number may stand without a space.
+        ("pl", "Mieszka ul.3-go Maja", "Mieszka ul. 3-go Maja"),
+        # Hours, minutes and seconds.
+        ("ru", "Время 34:24:00", "Время тридцать четыре часа двадцать четыре минуты"),
+        ("uk", "Працюємо до 14.00 год. сьогодні", "Працюємо до 14:00 години сьогодні"),
+        # After "о" the hour is a locative.
+        ("uk", "о 09.00 год. почнемо", "о 09:00 годині почнемо"),
+        # A time of the day keeps its clock with the minutes and seconds counted; a duration is counted.
+        ("uk", "Початок о 10:00:26.", "Початок о 10:00 годині нуль хвилин двадцять шість секунд."),
+        (
+            "pl",
+            "Czas biegу 1:11:35.".replace("у", "u"),
+            "Czas biegu jedna godzina jedenaście minut trzydzieści pięć sekund.",
+        ),
+        ("ru", "Время 1:11:35 на финише.", "Время один час одиннадцать минут тридцать пять секунд на финише."),
+        (
+            "pl",
+            "2019-01-17T16:42:25 koniec",
+            "17 stycznia 2019 roku 16:00 czterdzieści dwie minuty dwadzieścia pięć sekund koniec",
+        ),
+        ("cs", "Otevřeno do 17:00 hod.", "Otevřeno do 17:00 hodin"),
+        # A plus before a number, but not in a phone number.
+        ("cs", "Změna +557,5", "Změna plus 557,5"),
+        ("ru", "Воздух +15 °C", "Воздух плюс 15°C"),
+        ("ru", "звоните +7 495 123 45 67", "звоните +7, 495, 123, 45, 67"),
+    ],
+)
+def test_written(code, text, written):
+    assert Finder(Language(code)).prepare(text) == written
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # The name of the letter after a number.
+        ("ru", "Кто эксперты? 3D и 3Д", "Кто эксперты? Три дэ и три дэ"),
+        ("pl", "USG 3D", "USG trzy de"),
+        ("cs", "je 3D", "je tři dé"),
+        ("uk", "Це 3D", "Це три де"),
+        # One word with a number: "3-х литровую" is "трёхлитровую", and 3,5 is "три с половиной".
+        ("ru", "в 3-х литровую банку", "в трёхлитровую банку"),
+        ("ru", "диск 3,5-дюймового", "диск трёх с половиной дюймового"),
+        # A decimal before "млн" is a number: the code says it where the sentence needs no case.
+        ("uk", "Бюджет 2,5 млн грн", "Бюджет два мільйони п'ятсот тисяч гривень"),
+        ("uk", "сплатить 2,7 млн грн штрафу", "сплатить два мільйони сімсот тисяч гривень штрафу"),
+        # "15%" before a word stays a count.
+        ("cs", "15% měsíčně", "Patnáct procent měsíčně"),
+        # A sign right before the next word.
+        ("uk", "7 500 ₴Немає", "Семи тисяч п'ятисот гривень Немає"),
+        # Pieces.
+        ("cs", "5ks", "Pět kusů"),
+        ("pl", "7 szt.", "Siedem sztuk."),
+    ],
+)
+def test_said(code, text, said):
+    assert Reader(Language(code)).read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("code", "word", "form", "number", "said"),
+    [
+        ("uk", "стаття", "статті", 26, "двадцять шостої"),
+        ("uk", "частина", "частину", 5, "п'яту"),
+        ("ru", "статья", "статье", 291, "двести девяносто первой"),
+        ("ru", "часть", "части", 2, "второй"),
+    ],
+)
+def test_article_agrees(code, word, form, number, said):
+    """The number after "ст." and "ч." has the case and the gender of the word before it."""
+    language = Language(code)
+    assert language.ordinal_of_word(word, form, number) == said
+    finder = Finder(language)
+    short = language.words[word]["short"][0]
+    place = finder.find(finder.prepare(f"{short} {number}"))[-1]
+    assert place.agrees == (word, number)

@@ -56,7 +56,9 @@ A number that is a part of a name ("CO2", "MP3") stays as it is. The speech prog
 - A number is swapped for another only where grammar leaves exactly one way to say it.
 - The writer's own digits teach too: in "у 2014 році" the word "році" gives the case of the number.
 - Sometimes that word goes after it has given the case: "у 2014 році" becomes "у 2014", "о сьомій годині" becomes "о 7:00".
-- Two numbers that share a noun share its form: "2-3 години", "між 1939 і 1945 роками".
+- Two numbers that share a noun share its form: "2-3 години", "між 1939 і 1945 роками". The reader keeps to it: the model
+  picks for each end, and then the pair gets the one form (table) that both ends can have, the best of the two shares
+  together (`Reader._agree`), so "6-12 м/мин" is never "шесть двенадцати".
 - Nobody writes a page, a section or the cell of a table in words, so these come from digits (`digits.py`). What stands
   beside the number tells how to read it: "ст. 332", "2.1. Вступ", "вул. Тургенівська, 28", "Windows 10". The reader finds
   these places itself, so the model learns them as it will see them.

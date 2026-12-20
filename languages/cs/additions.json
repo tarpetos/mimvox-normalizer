@@ -241,6 +241,38 @@
         "other|instrumental": "kilonewtonu",
         "other|locative": "kilonewtonu"
       }
+    },
+    "x-piece": {
+      "gender": "inanimate",
+      "short": [
+        "ks"
+      ],
+      "forms": {
+        "one|": "kus",
+        "few|": "kusy",
+        "many|": "kusu",
+        "other|": "kusů",
+        "one|genitive": "kusu",
+        "few|genitive": "kusů",
+        "many|genitive": "kusu",
+        "other|genitive": "kusů",
+        "one|dative": "kusu",
+        "few|dative": "kusům",
+        "many|dative": "kusu",
+        "other|dative": "kusům",
+        "one|accusative": "kus",
+        "few|accusative": "kusy",
+        "many|accusative": "kusu",
+        "other|accusative": "kusů",
+        "one|instrumental": "kusem",
+        "few|instrumental": "kusy",
+        "many|instrumental": "kusu",
+        "other|instrumental": "kusy",
+        "one|locative": "kusu",
+        "few|locative": "kusech",
+        "many|locative": "kusu",
+        "other|locative": "kusech"
+      }
     }
   },
   "short": {
@@ -759,5 +791,75 @@
     "při": [
       "locative"
     ]
-  }
+  },
+  "month_abbr": [
+    [
+      "led"
+    ],
+    [
+      "úno"
+    ],
+    [
+      "bře"
+    ],
+    [
+      "dub"
+    ],
+    [
+      "kvě"
+    ],
+    [
+      "čvn"
+    ],
+    [
+      "čvc"
+    ],
+    [
+      "srp"
+    ],
+    [
+      "zář"
+    ],
+    [
+      "říj"
+    ],
+    [
+      "lis"
+    ],
+    []
+  ],
+  "clock_nouns": {
+    "hod": "hodin"
+  },
+  "letter_names": {
+    "D": "dé",
+    "d": "dé"
+  },
+  "hms": [
+    "běh",
+    "běhu",
+    "běhy",
+    "maraton",
+    "maratonu",
+    "trvá",
+    "trvání",
+    "trval",
+    "trvala",
+    "délka",
+    "délky",
+    "délce",
+    "doba",
+    "dobu",
+    "době",
+    "výkon",
+    "výkonu",
+    "výkonem"
+  ],
+  "hms_weak": [
+    "čas",
+    "čase",
+    "času",
+    "časem"
+  ],
+  "plain_alone": true
 }

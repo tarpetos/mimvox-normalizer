@@ -17,6 +17,42 @@ if TYPE_CHECKING:
 ROMAN = re.compile(r"(?<![\w-])(?P<digits>[XVI]+)(?![\w-])")
 HOURS = re.compile(r"\d\d:[0-5]\d(?!\d)")
 # Chinese, Japanese and Korean go on right after a link, without a space.
+# Words in -a that are masculine or both: "1/2 mapa" is "un medio mapa", not "media".
+MASCULINE_A = {
+    *(
+        "dia",
+        "día",
+        "mapa",
+        "planeta",
+        "cometa",
+        "poeta",
+        "atleta",
+        "pirata",
+        "problema",
+        "programa",
+        "sistema",
+        "tema",
+    ),
+    *(
+        "idioma",
+        "clima",
+        "drama",
+        "diploma",
+        "poema",
+        "lema",
+        "esquema",
+        "síntoma",
+        "diagrama",
+        "grama",
+        "telegrama",
+        "panorama",
+    ),
+    *("sofá", "monarca", "patriarca", "colega", "nómada", "psicópata", "cineasta", "pediatra"),
+}
+# Stands for a closing straight quote while the inch patterns run; it comes back as `"`.
+CLOSED = "\ue000"
+# The languages whose patterns read 17" as inches.
+INCH_LANGUAGES = {"de", "es", "it", "pt"}
 LINK = re.compile(r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # Links keep theirs, and so do "&nbsp;", "&#8230;" and "a=1&b=2", and what is left of such codes in broken web pages.
 # "&amp;" is a plain "&".
@@ -30,8 +66,8 @@ FRACTIONS = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4"}
 LONGEST = 320
 # Nobody says these, and Python refuses to read more than 4,300 digits.
 GIANT = re.compile(r"\d{1000,}|\d{1,3}(?:[., \u00a0\u202f]\d{3}){300,}")
-# "3:1", and "31:17", which is no time of the day.
-SCORE = re.compile(r"(?<![\d:.,])(?:\d{1,3}:\d|(?:2[5-9]|[3-9]\d|1\d\d):\d\d)(?![\d:])")
+# "3:1", and "31:17", which is no time of the day. No score follows ";" ("2013;75:1-7" is a citation).
+SCORE = re.compile(r"(?<![\d:.,;])(?:\d{1,3}:\d|(?:2[5-9]|[3-9]\d|1\d\d):\d\d)(?![\d:])")
 MODEL_LETTER = re.compile(r"[sScCaAtTxXrReEiI](?!\w)")
 # "Класс 9В" and "§ 2a" have a letter after the number, not volts and not a year.
 LABEL = re.compile(
@@ -41,7 +77,7 @@ LABEL = re.compile(
 # These stand before a number, so their full stop ends no sentence: "ст. 10", "art. 5", "Abs. 2".
 NUMBERED = re.compile(
     r"(?i)(?<![\w.])(?:ст|п|пп|ч|гл|розд|разд|с|стр|рис|табл|кв|godz|буд|вип|вып|[Aa]rt|ust|pkt|poz|str|rys|tab|ul|odst|čl|písm|obr|kap"
-    r"|Abs|Nr|Abb|Kap|Bd|[Ff]ig|vol|cap|[Pp]ágs?|núm|pp|pag|chap|ca)\. $"
+    r"|Abs|Nr|Abb|Kap|Bd|[Ff]ig|vol|cap|[Pp]ágs?|núm|pp|pag|chap|ca|рр?|гг?|r)\. $"
 )
 # Right after the digits a lone letter is hardly ever one of these: "5G", "4K", "iPhone 5c", "10b".
 NEVER_GLUED = {
@@ -58,6 +94,22 @@ NEVER_GLUED = {
     "temperature-kelvin",
     "volume-cup",
 }
+
+
+# Nouns of a part of a whole and of an event: "Koniec części 1", "Чемпіонату Світу 2006" (the model gives the case).
+PARTS = re.compile(
+    r"(?i:\b(?:część|części|częścią|częściach|část|části|částí|частина|частини|частині|частину|часть|части)) ?$"
+)
+EVENTS = re.compile(
+    r"(?i:\b(?:чемпіонат|чемпионат|олімпіад|олимпиад|мундіал|кубок|кубка|турнір|турнир|mistrzostw|igrzysk|mistrovství)\w*)"
+    r"[^\n.!?]{0,30}$"
+)
+
+
+def _capital(text: str, lead: str) -> bool:
+    """Whether the first letter after `lead` is a capital: "Ł" is, "ł" is not."""
+    letter = re.match(rf"{lead}([^\W\d_])", text)
+    return bool(letter) and letter[1].isupper()
 
 
 def in_word(letter: str) -> bool:
@@ -106,7 +158,10 @@ class Finder:
         )
         self.scale = re.compile(rf"{SPACE}?(?P<scale>{either([*language.scales])})\.?(?!\w)")
         self.money_scale = re.compile(rf"{SPACE}?(?P<scale>{either([*language.money_scales])})\b")
-        self.unit = re.compile(rf"{SPACE}?(?P<unit>{either([*language.short])})(?P<stop>\.?)(?![\w²³/])")
+        # "7 500 ₴Немає": a sign that is no letter may stand right before the next word.
+        self.unit = re.compile(
+            rf"{SPACE}?(?P<unit>{either([*language.short])})(?P<stop>\.?)(?:(?![\w²³/])|(?<=[$€£¥₴₽₹%‰°])(?![²³/]))"
+        )
         self.roman = re.compile(
             rf"(?<![\w-])(?P<digits>[XVI]+)(?:(?P<suffix>{either([*language.endings])})(?!\w)|(?![\w-]))"
             if language.roman_suffix
@@ -138,6 +193,8 @@ class Finder:
         self.before_number = re.compile(
             rf"(?<![\w.])(?<![XVIХІ] )(?P<word>(?i:{either(sides['number'])}))\.(?P<whole>){SPACE}?(?=\d)"
         )
+        # "ul.3-go Maja" has no space between the word and its number.
+        self.glued_before = re.compile(rf"(?<![\w.])(?i:{either(sides['before'])})\.(?=\d)")
         self.listed = re.compile(rf"(?<!\w)(?i:{either(sides['number'])})\.{SPACE}?\d+$")
         self.after = re.compile(rf"(?<={LETTER}{{2}} )(?P<word>{either(sides['after'])})(?P<whole>)(?P<stop>\.?)(?!\w)")
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
@@ -152,9 +209,14 @@ class Finder:
         text = re.sub(r"[   ]", " ", text)
         text = re.sub(rf"(?<=\d)({SPACE}?[kcdmксдм]?[mм])([23])(?!\w)", lambda m: m[1] + "²³"[int(m[2]) - 2], text)
         text = self.before_number.sub(lambda m: f"{m[0].rstrip()} ", text)
+        text = self.glued_before.sub(lambda m: f"{m[0]} ", text)
         text = self.shapes.dates(text)
+        # A quote that closes one opened before is no inch mark: 'el "club de los 28".'
+        if self.language.code in INCH_LANGUAGES:
+            text = re.sub(r"(?<=\d)\"(?=\W|$)", self._closing, text)
         for what, by in self.language.patterns:
             text = what.sub(by, text)
+        text = text.replace(CLOSED, '"')
         if self.language.not_second:
             text = re.sub(rf"(^|[.!?…»]{SPACE})II(?={SPACE}[^\W\d_A-Z])", rf"\1{self.language.not_second}", text)
         for short, long in self.language.phrases.items():
@@ -177,11 +239,49 @@ class Finder:
             for short, long in shorts.items():
                 text = re.sub(rf"(?<!\w){re.escape(short)}{SPACE}?(?={number})", long + " ", text)
         text = self.shapes.signs(text)
+        if self.language.times:
+            # Before "2x8" is split: the "8x" of a code such as "9884x-2x8x" is no "eight times".
+            text = re.sub(r"(?<![\w.,/-])(\d{1,3})[xX×](?!\w)", self._often, text)
         text = re.sub(r"(?<=\d)[xх×](?=\d)", " x ", text)
         # The commas keep "44 123" in a phone number and "192.168" in an address apart.
         text = re.sub(r"(?<!\w)\+\d{1,3}(?:[ -]?\(?\d{2,4}\)?){3,5}(?!\w)", self._phone, text)
         # A version such as 3.5.1 is read number by number.
         return re.sub(r"(?<![\d.])(?:\b[vV])?\d{1,3}(?:\.\d{1,3}){2,}(?!\.?\d)", self._version, text)
+
+    def _numbered(self, text: str, start: int, after_slash: re.Match[str] | None) -> bool:
+        """The second part of a number of a law: "70/2016", "nº 39/93". "2016/17" and "24/7" are no such numbers."""
+        language = self.language
+        if not after_slash or not language.slash:
+            return False
+        first = re.search(r"(\d+)/$", ahead(text, start))
+        if not first or not language.number_word:
+            return False
+        year = re.match(r"(?:19|20)\d\d(?!\d)", text[start:])
+        # "03/2002" is a month and a year, "20/20" and "50/50" are no numbers at all.
+        if year and (len(first[1]) > 2 or int(first[1]) > 12) and not re.fullmatch(r"(?:19|20)\d\d", first[1]):
+            return True
+        if not re.match(r"\d{2}", text[start:]):
+            return False
+        word = re.escape(language.number_word)
+        return bool(re.search(rf"(?i)(?:{word}|n[º°o]\.?) ?{first[1]}/$", ahead(text, start)))
+
+    @staticmethod
+    def _closing(found: re.Match[str]) -> str:
+        before = found.string[max(0, found.start() - 200) : found.start()]
+        opened = re.search(r"(?:^|[\s(\[])\"(?=\S)[^\"]*$", before)
+        return CLOSED if opened else found[0]
+
+    def _often(self, found: re.Match[str]) -> str:
+        """Say "3x" as "tres veces", "1x" as "una vez" and German "1x" as "einmal"."""
+        language, number = self.language, int(found[1])
+        before = re.search(r"([^\W\d_]+) $", found.string[: found.start()])
+        if before and before[1][0].isupper() and (found[0][-1] == "X" or before.start() > 0):
+            # "Alcatel 1X" is a name.
+            return found[0]
+        times = language.times
+        word = times["one"] if number == 1 and "one" in times else times["other"]
+        said = language.say(language.clock_table, number) or found[1]
+        return f"{said}{times.get('join', ' ')}{word}"
 
     def _ampersand(self, found: re.Match[str]) -> str:
         word = next((word for what, word in self.language.ampersand if what.match(found["next"] or "")), "")
@@ -198,6 +298,16 @@ class Finder:
             return found[0]
         if not found[1]:
             said = fractions[found[2]]
+            # "1/2 xícara" is "meia", but "1/2 dia" is "meio".
+            word = re.match(rf"{SPACE}({LETTER}*a)(?!\w)", found.string[found.end() :])
+            if (
+                found[2] == "1/2"
+                and "feminine" in fractions
+                and word
+                and word[1].lower() not in MASCULINE_A
+                and not word[1].lower().endswith("ista")
+            ):
+                said = fractions["feminine"]
             return said if found.start() else self.language.capital(said)
         return found[1].rstrip() + (fractions["more"] if found[2] == "1/2" else f" {fractions[found[2]]}")
 
@@ -205,12 +315,27 @@ class Finder:
     def _phone(found: re.Match[str]) -> str:
         return "+" + ", ".join(re.findall(r"\d+", found[0]))
 
-    @staticmethod
-    def _version(found: re.Match[str]) -> str:
+    def _version(self, found: re.Match[str]) -> str:
         if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", found[0]):
             return found[0]
+        language, version = self.language, found[0][0] in "vV"
+        parts = found[0].lstrip("vV").split(".")
+        pairs = all(len(part) == 2 for part in parts)
+        # "01.64.98.73.93" and "02 36.58.00.10" are telephone numbers: a version has few and short parts.
+        if not version and (len(parts) > 4 or (len(parts) > 3 and pairs) or (parts[0][0] == "0" and pairs)):
+            return found[0].replace(".", " ")
+        if language.dot:
+            # "1.5.0" is "uno punto cinco punto cero", and an address is said digit by digit.
+            address = len(parts) == 4 and not version and all(int(part) < 256 for part in parts)
+            say = language.say
+            words = (
+                [" ".join(say(language.first, int(d)) or d for d in part) for part in parts]
+                if address
+                else [say(language.first, int(part)) or part for part in parts]
+            )
+            return ("v " if version else "") + f" {language.dot} ".join(words)
         text = re.sub(r"\.(?=\d{3})", ", ", found[0]).replace(".", " ")
-        return f"{text[0]} {text[1:]}" if text[0] in "vV" else text
+        return f"{text[0]} {text[1:]}" if version else text
 
     def _unit_at(self, text: str, at: int, number: int, *, roman: bool = False) -> tuple[str, int, bool]:
         found = self.unit.match(text, at)
@@ -265,7 +390,9 @@ class Finder:
                     # "Рис. 5" is named by its number, which has one form.
                     number, decimals, unit, ending = place.key
                     if not (unit or decimals or ending):
-                        place = place._replace(key=None, said=self.language.say(self.language.first, number) or "")  # noqa: PLW2901
+                        said = self.language.say(self.language.first, number) or ""
+                        agrees = (out[-1].key[1], number) if "ordinal" in self.language.words[out[-1].key[1]] else ()
+                        place = place._replace(key=None, said=said, agrees=agrees)  # noqa: PLW2901
                 out.append(self.rules.finish(text, place))
         return out
 
@@ -355,13 +482,20 @@ class Finder:
                 decimals = ""
             if any(a <= start < b for a, b in scores):
                 second = text[start - 1 : start] == ":"
-                said = " " * second + (language.say(language.first, number) or digits)
+                # "8:1" is "acht zu eins".
+                said = (f" {language.ratio} " if language.ratio else " ") * second + (
+                    language.say(language.first, number) or digits
+                )
                 out.append(Found(start - second, m.end("digits"), None, said))
                 continue
             after_slash = re.search(r"(?<![\w/])\d+/$", ahead(text, start))
             if after_slash or re.match(r"/\d+(?![\w/])", text[end:]):
+                # "0001/2023" keeps its zeros, and "70/2016" says the slash where the language has a word for it.
                 said = language.say(language.first, number) or digits
-                out.append(Found(start - 1, end, None, " " + said) if after_slash else Found(start, end, None, said))
+                if digits[0] == "0" and len(digits) > 2 and not after_slash:
+                    said = " ".join(language.say(language.first, int(d)) or d for d in digits)
+                join = f" {language.slash} " if self._numbered(text, start, after_slash) else " "
+                out.append(Found(start - 1, end, None, join + said) if after_slash else Found(start, end, None, said))
                 continue
             hours = out[-1] if out else None
             if (
@@ -384,13 +518,29 @@ class Finder:
                     out[-1] = Found(start - 1, end, None, minutes, minutes=True)
             elif m["joined"]:
                 # "3,5-дюймовый" has no form that grows together with the word.
-                said = language.unbent(number, decimals) if decimals else self._joined(number)
+                half = decimals == "5" and language.half_joined and language.fractions.get("more")
+                # The stem is a genitive: "3,5-дюймового" is "трёх с половиной дюймового".
+                stem = next((n for n, a in language.tables.items() if a[:3] == (False, "masculine", "genitive")), "")
+                if half:
+                    said = ((language.say(stem, number) if stem else "") or language.unbent(number)) + half
+                elif decimals:
+                    said = language.unbent(number, decimals)
+                else:
+                    said = self._joined(number)
                 # "Ein 2,5-Liter-Motor"
-                kept = language.keeps_hyphen or bool(decimals and text[end : end + 1].isupper())
+                word = re.match(f"{LETTER}+", text[end:])
+                # "30-Jährige" grows together, "30-Tage" does not.
+                apart = language.joined_words and word and not language.joined_words.fullmatch(word[0].lower())
+                kept = language.keeps_hyphen or (text[end : end + 1].isupper() and bool(decimals or apart))
                 said += " " * bool(decimals and not kept)
                 end -= kept
                 out.append(Found(start, end, None, said) if said else Found(start, end, (number, "", "", "")))
-            elif (digits[0] == "0" and len(digits) > 1 and not HOURS.match(text, start)) or number >= 10**12:
+            elif (
+                digits[0] == "0"
+                and len(digits) > 1
+                and not HOURS.match(text, start)
+                and not re.match(r"[hH](?!\w)", text[end:])
+            ) or number >= 10**12:
                 said = " ".join(language.say(language.first, int(d)) or d for d in digits + decimals)
                 out.append(Found(start, end, None, said))
             else:
@@ -409,6 +559,18 @@ class Finder:
                     )
                     continue
                 if not ending and (scale := self._scale_at(text, end)):
+                    word = language.scale_words.get(scale["scale"])
+                    # "2,5 Mio. m²" has a unit that is no money: the number is read as on master, as a count.
+                    unit, after, stop = self._unit_at(text, scale.end(), number) if word else ("", 0, False)
+                    if word and decimals.strip("0") and not m["sign"] and (not unit or unit.startswith("x-")):
+                        # "1,3 Mio" is "eins Komma drei Millionen".
+                        said = f"{language.say(language.first, number, decimals) or digits} {word}"
+                        # "4,2 Mrd. €" goes on: "... Milliarden Euro".
+                        noun = unit.startswith("x-") and language.unit(unit, "other", "")
+                        if noun:
+                            said = f"{said} {noun}"
+                        out.append(Found(start, after if noun else scale.end(), None, said, stop=stop and bool(noun)))
+                        continue
                     value = int(str(number) + decimals) * language.scales[scale["scale"]]
                     if value % 10 ** len(decimals) == 0:
                         number, decimals, end = value // 10 ** len(decimals), "", scale.end()
@@ -458,15 +620,133 @@ class Finder:
                     continue
                 if not ending and end == m.end() and self._stands_before(text, end):
                     # "3D" and "5G".
-                    said = language.say(language.first, number, decimals) or digits
+                    said = self._year(text, start, end, "") or language.say(language.first, number, decimals) or digits
+                    letter = re.compile(rf"{LETTER}(?![\w-]|{LETTER})").match(text, end)
+                    if letter and not decimals and letter[0] in language.letter_names:
+                        # "3D" is "три дэ".
+                        out.append(Found(start, letter.end(), None, f"{said} {language.letter_names[letter[0]]}"))
+                        continue
                     out.append(Found(start, end, None, said + " "))
                     continue
                 # "255-ФЗ" and "10-A": letters that are no ending stay as they are, and so does the stop in "5,5. Dann".
                 if ending and not language.choices(key):
                     end = m.start("ending") - 1 if m["ending"] else m.start("glued") if m["glued"] else end - 1
                     key = (number, decimals, "", "")
-                out.append(Found(start, end, key, stop=stop))
+                if said := self._plain(text, start, end, key):
+                    out.append(Found(start, end, None, said, stop=stop))
+                    continue
+                # "7 500 ₴Немає" needs a space after the unit.
+                space = key[2] != "" and not text[end - 1].isalnum() and text[end : end + 1].isalpha()
+                out.append(Found(start, end, key, stop=stop, space=space))
         return sorted([*out, *times])
+
+    def _plain(self, text: str, start: int, end: int, key: Key) -> str:
+        """The plain reading of a number that nothing governs: "Boże Ciało 2021", "Квартал 95", "Opinie (0)".
+
+        A name before it, a bracket round it, the start of a line or the end of a short one leave the model no case to
+        find, so it gets none. "w 2021 roku", "з 95 років" and "do 100 g" have a word that governs.
+        """
+        language = self.language
+        number, decimals, unit, ending = key
+        if not language.plain_alone or decimals or ending not in {"", "."} or (ending and unit):
+            return ""
+        before, after = ahead(text, start), text[end : end + 60]
+        word = re.search(rf"({LETTER}+)[.:]?{SPACE}$", before)
+        # Governing words, and nouns that are numbered by a number of their own: "ст. 41", "ул. Мира 5".
+        numbered = language.numbered and re.search(rf"(?:{language.numbered}|{language.streets}){SPACE}?$", before)
+        # "Koniec części 1" is "pierwszej": a part of a whole has its own case and kind.
+        if numbered or PARTS.search(before) or re.search(r"[\d,]\s?$", before) or re.match(r"\s?[\d%°/]", after):
+            return ""
+        segment = re.split(r"[\n|•;:!?(\[,]|\.\s|\s[-–—]\s", before)[-1]
+        words = [w.lower() for w in re.findall(rf"{LETTER}+", segment)]
+        # A date has its own case: "8 sierpnia 2007", "Травень 2017", "20 серпня 2017 року".
+        dated = {*language.months, *language.year_after, *language.plain_years, language.date_noun, "rok", "roku"}
+        nearby = re.match(rf"\s?({LETTER}+)", after)
+        # A short word before it is mostly a preposition: "w 2021", "у 2008", "na 5".
+        short = word and (len(word[1]) < 3 or (len(word[1]) == 3 and word[1].islower()))
+        if (
+            (word and word[1].lower() in {*language.case_after, *language.joins, *dated})
+            or short
+            or (nearby and nearby[1].lower() in dated)
+        ):
+            return ""
+        if word and re.search(rf"\d\.?{SPACE}{LETTER}+\.?{SPACE}$", before):
+            return ""
+        # What follows: nothing, a closing sign, a capital letter, or a dash and a word of its own.
+        # A capital is tested by the letter, not by a class of characters: "ł", "ś" and "č" are lower case.
+        closed = re.match(r"[\s”»\"')\]]*(?:[.!?…:;,]*\s*$|\s[-–—]\s|[,;:]\s+[^\W\d])", after) or _capital(
+            after, r"[\s”»\"')\]]*[.!?…:;,]*\s*[-–—]?\s*"
+        )
+        opened = re.search(r"(?:^|[\n|•])\s*[-–—•*·]?\s*$", before)
+        year = not unit and 1000 <= number <= 2100
+        if before.endswith("(") and after.startswith(")"):
+            # "(1945)" after a film is a year with a case of its own.
+            ok = not unit and not year
+        elif year and (opened or EVENTS.search(before)):
+            # "- 1986: Joan" is a year of its own, and so is "Чемпіонату Світу 2006,": the model gives it a case.
+            ok = False
+        elif opened:
+            # A number that starts a line is a list number: "3. Akceptacja", "1) Диета", "- 8 Beata".
+            # But not "2. Bundesligi." (one word and a full stop is a sentence).
+            bullet = bool(re.search(r"[-–—•*·]\s*$", before)) or after.startswith(")")
+            rest = after if ending != "." else " " + after.lstrip()
+            ok = (
+                not unit
+                and _capital(rest, r"\)?\s?\)?[.:]?\s*")
+                and not re.match(rf"\)?\s?\)?[.:]?\s*{LETTER}+[.!?]", rest)
+                and bool(ending or bullet)
+            )
+        elif not closed or not word:
+            ok = False
+        else:
+            ok = bool(self._named(text, end, before, after, word, words, unit)) and not ending
+            # A year after a label is a year, not a count: "Рік випуску: 1999", "Видано: 2008".
+            ok = ok and not (
+                year and (word[0].rstrip().endswith(":") or (word[1][0].islower() and after.lstrip().startswith(".")))
+            )
+            # A verb before a unit is no name: "коштує 250 грн".
+            ok = ok and not (unit and word[1][0].islower())
+        if not ok:
+            return ""
+        if unit:
+            plain = {
+                said
+                for said, tables in language.options(number, "", unit, "").items()
+                if any(not language.tables[t][0] and not language.tables[t][2] for t in tables)
+            }
+            return plain.pop() if len(plain) == 1 and number % 10 not in {1, 2, 3, 4} else ""
+        said = language.unbent(number)
+        return said + "." * bool(ending and said)
+
+    def _named(
+        self, text: str, end: int, before: str, after: str, word: re.Match[str], words: list[str], unit: str = ""
+    ) -> bool:
+        """A name or a title before the number: "Boże Ciało 2021", "Mavic 2 Enterprise", "Cena: 130 zł"."""
+        language = self.language
+        line = re.split(r"[\n|•]", before)[-1]
+        first = len(words) == 1
+        # Another word of the line in front, lowercase and short or governing, takes the capital away: "w Barwach 20".
+        back = re.findall(rf"{LETTER}+", re.split(r"[\n|•;:!?(\[,]|\.\s|\s[-–—]\s", before)[-1])
+        gov = len(back) > 1 and back[-2][0].islower() and (len(back[-2]) < 3 or back[-2].lower() in language.case_after)
+        if word[0].rstrip().endswith(":") and first:
+            return True  # a label: "Cena: 130 zł"
+        if first and unit:
+            return False  # "Oslavy 650 let": a unit makes the word before it no name
+        if first:
+            # A first word is a name only with capitalised words after it and nothing else: "Mavic 2 Enterprise".
+            tail = re.split(r"[\n|•]", text[end:])[0].split()
+            return (
+                word[1][0].isupper()
+                and bool(tail)
+                and tail[-1][-1] not in ".!?"
+                and all(w[0].isupper() or w[0].isdigit() for w in tail)
+            )
+        if word[1][0].isupper():
+            return not gov
+        # A plain word before it only in a short line (the whole line, not a clause of it).
+        alone = re.match(r"[\s”»\"')\]]*[.!?…:;,]*\s*(?:$|\|)", after)
+        lone = [w.lower() for w in re.findall(rf"{LETTER}+", line)]
+        return bool(alone and len(lone) <= 5 and not any(w in language.case_after for w in lone))
 
     def _point(self, text: str, end: int, number: int, decimals: str) -> str:
         """Say the full stop of "LibreOffice 5.2" where decimals have a comma, unless a unit makes it a number."""
@@ -490,7 +770,8 @@ class Finder:
         latin = letters[0][0].isascii()
         if len(letters[0]) == 1 or (latin and (letters[0][0].isupper() or self.language.cyrillic)):
             return True
-        return len(letters[0]) > 1 and not self.language.joins_words
+        joined = self.language.joined_words
+        return len(letters[0]) > 1 and not (self.language.joins_words and (not joined or joined.fullmatch(letters[0])))
 
     def _scale_at(self, text: str, at: int) -> re.Match[str] | None:
         scale = self.scale.match(text, at)
@@ -562,7 +843,8 @@ class Finder:
                 less = f"{zero if isinstance(zero, str) else language.say(language.first, 0)} "
                 less = less if zero and minute < 10 else ""
                 said += f"{join}{less}{language.say(language.clock_form.get('minutes', language.first), minute)}"
-            said += f" {half.upper()}" if half else ""
+            # The same in every spelling: "5pm", "5 PM" and "5 p.m." are "five p.m".
+            said += f" {'.'.join(half)}" if half else ""
             out.append(Found(start, m.end(), None, said, stop=(m["half"] or "").endswith(".")))
         return out
 
@@ -620,11 +902,11 @@ class Finder:
         if re.search(rf"(?<![\d:.]){hour}(?:{SPACE}[A-Z]{{3,4}})?{SPACE}?[-–—]{SPACE}?$", ahead(text, place.start)):
             return re.match(hour, text[place.start :]) is not None
         one = re.search(
-            rf"(?:({LETTER}+)\W{{1,2}})?(?<![\d.,:/-])(\d[\d.,]*){SPACE}?(?:%|{LETTER}{{1,3}}|°[CF]?)?{SPACE}?[-–]{SPACE}?$",
+            rf"(?:({LETTER}+)\W{{1,2}})?(?<![\d.,:/-])(\d[\d.,]*){SPACE}?(?:%|{LETTER}{{1,3}}|°[CF]?)?{SPACE}?[-–—]{SPACE}?$",
             ahead(text, place.start),
         )
         sign = either(self.language.signs)
-        two = re.match(rf"(?:{sign})?\W{{0,2}}(\d[\d.,]*)(?![-–\d])(?:{SPACE}({LETTER}+))?", text[place.start :])
+        two = re.match(rf"(?:{sign})?\W{{0,2}}(\d[\d.,]*)(?![-–—\d])(?:{SPACE}({LETTER}+))?", text[place.start :])
         if not one or not two or re.match(r"0\d", one[2]) or re.match(r"0\d", two[1]):
             return False
         low, high = (amount(n.rstrip(".,")) for n in (one[2], two[1]))
@@ -753,12 +1035,18 @@ class Reader:
         found = self.finder.find(text)
         asked = [(p.start + p.minutes, p.end, p.key) for p in found if p.key]
         picked = iter(self._pick(text, asked) if asked else [])
-        out, position = [], 0
-        for place in found:
+        lists = [next(picked) if place.key else [] for place in found]
+        self._agree(text, found, lists)
+        out, position, word = [], 0, ("", "")
+        for place, options in zip(found, lists, strict=True):
             out.append(Piece(text[position : place.start]))
+            touches = position == place.start and len(out) > 1 and out[-2].said[-1:].isalpha()
             position, written = place.end, text[place.start : place.end]
-            options = next(picked) if place.key else []
             said = (options[0][0] if options else written) if place.key else place.said
+            if place.key and place.key[0] == "w":
+                word = (place.key[1], said)
+            elif place.agrees and place.agrees[0] == word[0]:
+                said = self.language.ordinal_of_word(*word, place.agrees[1]) or said
             if place.minutes and place.key:
                 said = self._minutes(place.key[0], said)
             elif place.space:
@@ -766,14 +1054,58 @@ class Reader:
             elif place.stop and re.match(r"\s*$|\s+[^\W\d_a-z]", text[place.end :]) and self._ends(text, place.end):
                 said += "."
             if self.language.range_word and self.finder.ranges(text, place):
-                out[-1] = Piece(out[-1].said.rstrip(" \u00a0-–") + f" {self.language.range_word} ")
-            elif not self.finder.rules.alone and re.search(r"\d(?:%|°[CF]?)?[–-]$", ahead(text, place.start)):
+                out[-1] = Piece(out[-1].said.rstrip(" \u00a0-–—") + f" {self.language.range_word} ")
+            elif not self.finder.rules.alone and re.search(r"\d(?:%|°[CF]?)?[–—-]$", ahead(text, place.start)):
                 out[-1] = Piece(out[-1].said[:-1] + " ")
             before = ahead(text, place.start)
             if not place.start or (re.search(r"[.!?…]\s+$", before) and not NUMBERED.search(before)):
                 said = self.language.capital(said)
+            spaced = not self.finder.rules.alone
+            if spaced and said[:1].isalpha() and (touches or (place.start and text[place.start - 1].isalpha())):
+                # "CapuccinoR$ 810,41R$ 491,83": the words of the money stand apart from the letters beside them.
+                said = " " + said
+            if (
+                spaced
+                and said[-1:].isalpha()
+                and any(sign in written for sign in SIGNS)
+                and text[place.end : place.end + 1].isalpha()
+            ):
+                said += " "
             out.append(Piece(said, written, tuple(options)))
         return [piece for piece in [*out, Piece(text[position:])] if piece.said or piece.written]
+
+    def _agree(self, text: str, found: list[Found], lists: list[list[tuple[str, float]]]) -> None:
+        """The two ends of a range are one choice: "6-12 м/мин" is never "шесть двенадцати".
+
+        The model picks for each end; here the pair is picked by the form both ends can have together, the one with the
+        best shares of the two. The best option of each end that has that form goes first.
+        """
+        for i in range(1, len(found)):
+            one, two = found[i - 1], found[i]
+            if not (one.key and two.key and "w" not in {one.key[0], two.key[0]} and lists[i - 1] and lists[i]):
+                continue
+            if not re.fullmatch(rf"{SPACE}?[-–—]{SPACE}?", text[one.end : two.start]) or one.minutes or two.minutes:
+                continue
+            if not self.finder.ranges(text, two):
+                continue
+            tables = [self.language.options(*place.key) for place in (one, two)]
+            best: tuple[float, str, str] | None = None
+            # "1992-2000 рр." are years, said with ordinals: never "одної тисячі дев'ятисот дев'яноста двох".
+            years = (one.key[2], two.key[2]) == ("", "duration-year") and all(
+                1000 <= place.key[0] <= 2100 for place in (one, two)
+            )
+            for table in set.intersection(*(set().union(*t.values()) for t in tables)):
+                if years and not self.language.tables[table][0]:
+                    continue
+                pair = [
+                    max((o for o in lists[j] if table in tables[k].get(o[0], ())), key=lambda o: o[1], default=None)
+                    for k, j in enumerate((i - 1, i))
+                ]
+                if all(pair) and (not best or pair[0][1] * pair[1][1] > best[0]):
+                    best = (pair[0][1] * pair[1][1], pair[0][0], pair[1][0])
+            if best:
+                for j, said in ((i - 1, best[1]), (i, best[2])):
+                    lists[j].sort(key=lambda o: o[0] != said)
 
     @staticmethod
     def _ends(text: str, at: int) -> bool:

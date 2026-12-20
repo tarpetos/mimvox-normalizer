@@ -51,6 +51,18 @@ class Language:
         self.fractions = more.get("fractions", {})
         # German and Italian write a number and a word as one: "40jährig", "22enne".
         self.joins_words = more.get("joins_words", False)
+        # German "40jährig" grows together, "24auto.de" and "40mehr" do not: what may grow, when there is a list.
+        self.joined_words = re.compile(more["joined_words"]) if more.get("joined_words") else None
+        # "2x" is "zweimal", "dos veces": the word, and the word for one.
+        self.times = more.get("times", {})
+        # "8:1" is "acht zu eins".
+        self.ratio = more.get("ratio", "")
+        # What a dot between the numbers of "1.5.0" is called, and "/" in "294/20".
+        self.dot, self.slash = more.get("dot", ""), more.get("slash", "")
+        # "279,8 Mrd." is "zweihundertneunundsiebzig Komma acht Milliarden", not a number of its own.
+        self.scale_words = more.get("scale_words", {})
+        # Codes of money besides EUR, USD, CHF, GBP, PLN and CZK that stand before the number: "INR 50".
+        self.money_codes = more.get("money_codes", [])
         self.words = more.get("words", {})
         self.joins = set(more.get("and", []))
         self.not_numbers = set(more.get("not_numbers", []))
@@ -66,6 +78,24 @@ class Language:
         self.clock_cases = more.get("clock_cases", [])
         # Words after a time with a full stop: "19.30 Uhr".
         self.clock_after = more.get("clock_after", [])
+        # The short form of "hours" after a time, with the word it stands for: "14:00 год." is "14:00 години".
+        self.clock_nouns = more.get("clock_nouns", {})
+        # The noun of an hour that stands alone, "14:52:59" at the start of a clause: "чотирнадцята година".
+        self.clock_nominative = more.get("clock_nominative", "")
+        # Words right before a time that make it a time of the day ("um", "at"), where "clock_before" has none.
+        self.hms_at = set(more.get("hms_at", []))
+        # The word for hours after a word that asks for the locative: "о 09.00 год." is "о 9:00 годині".
+        self.clock_at = more.get("clock_at", {})
+        # The name of a letter right after a number: "3D" is "три дэ".
+        self.letter_names = more.get("letter_names", {})
+        # Whole words that make "1:11:35" a duration ("Zeit 1:11:35"), and weaker ones ("time", "Zeit") that count only
+        # when the hour has one digit: "Local time: 14:52:59" is a clock. A word of the list is a pattern.
+        self.hms = self._words(more.get("hms"))
+        self.hms_weak = self._words(more.get("hms_weak"))
+        # "12:30:15 PM" is "twelve thirty p.m. and fifteen seconds": the word that joins the seconds to the clock.
+        self.hms_join = more.get("hms_join", "")
+        # "3,5-дюймового" is "три с половиной дюймового".
+        self.half_joined = more.get("half_joined", False)
         # Words before a day and a month: "le 18/10". With this list, "22/02" is a day without them too.
         self.slash_dates = more.get("slash_dates", [])
         # What signs between two numbers are called: "x" in "30 x 40", "+" in "1+1", "/" in "294/20".
@@ -165,7 +195,10 @@ class Language:
         self.scales = cldr["scales"] | more.get("scales", {})
         for scale in more.get("not_scales", []):
             self.scales.pop(scale, None)
-        self.months, self.date, self.decimal = cldr["months"], cldr["date"], cldr["decimal"]
+        # Polish says "dwa tysiące dziewiętnastego roku" for "2019-04-29" too, so its shape ends with "r.".
+        self.months, self.date, self.decimal = cldr["months"], more.get("date", cldr["date"]), cldr["decimal"]
+        # "3 дек", "25 lis": the short names of the months, as lists in the order of the months.
+        self.month_abbr = more.get("month_abbr", [])
         self.cyrillic = "а" <= self.months[0][0].lower() <= "ґ"
         self.tables = {name: self._about(name) for name in self.rules if re.match(r"%spellout-(card|ord)inal", name)}
         # Russian CLDR repeats the prepositional case under two more names, for which units have no forms.
@@ -188,6 +221,8 @@ class Language:
         self.counts_next = re.compile(more["counts_next"]) if more.get("counts_next") else None
         # What a number only names, so that it stays as it is: "стаття 332", and a house after the name of its street.
         self.numbered, self.streets = more.get("numbered", ""), more.get("streets", "")
+        # Where nothing asks for a case ("Boże Ciało 2021", "Opinie (0)", "3. Akceptacja") the plain number is said.
+        self.plain_alone = more.get("plain_alone", False)
         # "2.1" may be a section, "два один", where decimals have a comma.
         self.sections = more.get("sections", False)
         # Words whose year is a genitive as well: "летом 1986".
@@ -246,6 +281,10 @@ class Language:
         self.say = lru_cache(200_000)(self._say)
         self.options = lru_cache(300_000)(self._options)
         self._write = lru_cache(400_000)(self._write_once)
+
+    @staticmethod
+    def _words(words: list[str] | None) -> re.Pattern[str] | None:
+        return re.compile(rf"(?<!\w)(?:{'|'.join(words)})(?!\w)", re.IGNORECASE) if words else None
 
     @staticmethod
     def _about(table: str) -> tuple[bool, str, str, bool]:
@@ -463,6 +502,12 @@ class Language:
     def ordinal(self, number: int, gender: str, case: str) -> str:
         tables = (name for name, about in self.tables.items() if about[:3] == (True, gender, case))
         return next((said for table in tables if (said := self.say(table, number))), "")
+
+    def ordinal_of_word(self, name: str, form: str, number: int) -> str:
+        """The number of "статті 26" is "двадцять шостої": it has the case and gender of the word before it."""
+        about = self.words[name]["ordinal"]
+        forms = self.words[name]["forms"]
+        return self.ordinal(number, about["gender"], about["cases"][forms.index(form)]) if form in forms else ""
 
     def ends_roman(self, number: int, suffix: str) -> bool:
         """Whether these letters may follow a Roman number."""

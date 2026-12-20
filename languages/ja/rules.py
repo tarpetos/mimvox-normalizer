@@ -9,11 +9,16 @@ if TYPE_CHECKING:
     from mimvox_normalizer.language import Language
 
 ERAS = {"H": "平成", "S": "昭和", "R": "令和", "T": "大正"}
+# A digit in an English name is said in English: "2D", "BB-8".
+ENGLISH = ["ゼロ", "ワン", "ツー", "スリー", "フォー", "ファイブ", "シックス", "セブン", "エイト", "ナイン"]
+LETTERS = {"D": "ディー", "G": "ジー", "K": "ケー"}
 
 
 class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause = "から", "対", "かける", "マイナス", "点", "ゼロ", "、"
     hyphen = "の"
+    zero_after_point = "〇"
+    fractions_of_second = True
     scales = "百千万億兆"
     scored = r"勝|敗|破|下し|スコア|引き分け|ドロー|で迎え"
     padded = r"[月日時分秒号]"
@@ -86,6 +91,8 @@ class Rules(east_asian.Rules):
         text = re.sub(r"(?<![A-Za-z])[Vv](?:ol|OL)\.? ?(?=\d)", "ボリューム", text)
         text = re.sub(r"(?<=\d)[Pp](?![\w])", "ポイント", text, flags=re.ASCII)
         text = re.sub(r"(?<=\d)\+(?=\d)", "プラス", text)
+        # Two bus lines: "玉31/32系統"
+        text = re.sub(r"(?<![\d/])(\d{1,3})/(\d{1,3})(?=系統)", r"\1、\2", text)
         # A lone "w" after a small number is a laugh.
         text = re.sub(r"(?<=\d{3})w(?!\w)", "W", text, flags=re.ASCII)
         # English numbers: "No.1" and "2ショット".
@@ -95,7 +102,20 @@ class Rules(east_asian.Rules):
             lambda m: "ワン" if m[0] == "1" else "ツー",
             text,
         )
+        text = re.sub(
+            r"(?<![\w.,/-])([1-9])([DGK])(?![A-Za-z])",
+            lambda m: ENGLISH[int(m[1])] + LETTERS[m[2]],
+            text,
+            flags=re.ASCII,
+        )
+        text = re.sub(r"(?<=[A-Z]{2}-)([1-9])(?![\d.,A-Za-z])", lambda m: ENGLISH[int(m[1])], text, flags=re.ASCII)
+        # "+3" in a game, but "090+" is not.
+        text = re.sub(r"(?<![A-Za-z\d+])\+(?=\d{1,3}(?:\.\d+)?(?!\d|[ -]\d))", "プラス", text)
         return re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?(?=\d)", "ナンバー", text)
+
+    def address(self, low: float, high: float, before: str) -> bool:
+        # A place and two numbers, the first one big and no year: "崎本部4684-1".
+        return low >= 200 and high < low and not 1900 <= low < 2100 and re.search(r"[一-鿿々]$", before) is not None
 
     def count(self, number: int, digits: str, _before: str, after: str) -> str:
         if not number:
@@ -111,7 +131,13 @@ class Rules(east_asian.Rules):
         said = f"{self.count(hour, '', '', '時')}時"
         if minute or second:
             said += f"{self.count(minute, '', '', '分')}分"
-        return said + (f"{self.count(int(second), '', '', '秒')}秒" if second else "")
+        if second:
+            # Seconds with decimals: 11.54
+            whole, _, decimals = second.partition(".")
+            said += (
+                f"{self.count(int(whole), '', '', '秒')}" + (f"点{self.digits(decimals)}" if decimals else "") + "秒"
+            )
+        return said
 
     def fraction(self, a: int, b: int) -> str:
         return f"{self.count(b, '', '', '')}分の{self.count(a, '', '', '')}"

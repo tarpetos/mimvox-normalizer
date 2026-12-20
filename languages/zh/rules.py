@@ -21,11 +21,16 @@ NAMED = re.compile(
     r"|永[乐樂]|[贞貞][观觀]|[开開]元|昭和|平成|令和|明治|大正|[民建][国國]))$"
 )
 # After these words a number such as 2014 is a count, elsewhere a year: "2014人", but "2014世界杯".
-COUNTED = re.compile(
-    r" ?(?:[个個人名位元块塊家辆輛次条條只隻件吨噸米斤克天日月小分秒号號平公"
+# "2019台湾" and "2019美国" are a year and a country, but "2019美元" is money.
+WORDS = (
+    r" ?(?:[个個人名位元块塊家辆輛次条條只隻件吨噸米斤克天月小分秒号號平公"
     r"厘毫里亩畝倍票场場部套户戶所座张張本篇字度点點多余餘万萬亿億股"
-    r"支片台间間层層岁歲例宗起项項港美欧歐英日韩韓]|[A-Za-z%°])"
+    r"支片间間层層岁歲例宗起项項]|台(?![湾灣北])|日(?![本语語])|[港美欧歐英日韩韓](?=[元币幣镑鎊]))"
 )
+COUNTED = re.compile(WORDS + r"|[A-Za-z%°]")
+NAMED_COUNT = re.compile(WORDS)
+# "© 2022", "Copyright 2003 - 2017"
+COPY = re.compile(r"(?:©|\(c\)|copyright|版权所有|版權所有)\W*$", re.IGNORECASE)
 # Letters that only traditional Chinese has.
 TRADITIONAL = re.compile(
     "[個歲號萬億點兩們這來時為與說對會學國開後發過還進長間問題車東見養隻貓門關電話書買賣錢將當從樣實際應該讓沒給經濟業務員報導變體聽"
@@ -55,6 +60,8 @@ class Rules(east_asian.Rules):
     ratio = r"的?(?:比例|[宽寬][高屏]|[画畫]面)"
     numbered = r"号|號|[歼轰运直辽苏图]|米格|[东東][风風]"
     short_years = True
+    zero_of_minutes = True
+    names_by_digits = True
     per = "{}每{}"
     glued = r"[点點]|[周週]年|小[时時]|平[米方]|年(?![级級])|月|日(?!本)|[元岁歲%]|分[钟鐘]|[万亿萬億]"
     scales = "百千万亿萬億"
@@ -121,6 +128,8 @@ class Rules(east_asian.Rules):
         # "9·11事件", "5·12地震"
         text = re.sub(r"(?<![\d·])([1-9])[·•](\d\d)(?![\d·%])", lambda m: self.digits(m[1] + m[2]), text)
         text = re.sub(r"第[(（]?(\d+)/(\d+)[)）]?([页頁])", r"第\1\3，共\2\3", text)
+        # "最大生命+75"; but "+86 138 0000 0000" is a telephone and "T+0" a name.
+        text = re.sub(r"(?<![A-Za-z\d+])\+(?=\d{1,3}(?:\.\d+)?(?!\d|[ -]\d))", "加", text)
         text = re.sub(r"(?<=\d)\+(?=[位例家人个個名种種款件台项項篇])", "多", text)
         # "280元/人", "100公里/小时"
         return re.sub(
@@ -176,12 +185,28 @@ class Rules(east_asian.Rules):
             return True
         if len(digits) in {3, 4} and re.match(r"[pP](?![A-Za-z])", after):
             return True
+        # A room: "1709室"; an alarm number: "911呼叫".
+        # (but "酒店有300室" is a count: a building, floor or letter must stand before it.)
+        if len(digits) in {3, 4} and re.match(r"室|号房|號房", after):
+            return bool(re.search(r"[栋棟幢座楼樓层層元厦廈院区區]$|[A-Za-z][- ]?$|\d-$", before)) or after[0] != "室"
+        if digits == "911" and re.match(r"呼叫|报警|報警|事件|恐[怖袭襲]", after):
+            return True
+        if len(digits) == 4 and COPY.search(before) and 1900 <= number <= 2100:
+            return True
+        if len(digits) == 4 and 2100 < number < 5000 and number % 100 and YEARS.match(after):
+            # A year of the future: "来到了3002年的高科技时代".
+            return True
         if len(digits) == 4 and 1000 <= number <= 2100:
             if after.startswith("年"):
                 year = not re.match(r"年[级級]", after) and (
                     (number > 1900 and number != 2000) or bool(YEARS.match(after))
                 )
-                return year and not (number % 1000 == 0 and not YEARS.match(after))
+                # How long something takes is a count: "连续工作1000年".
+                last = re.search(r"[工作活等待熬]$", before)
+                # "工作2015年开始" is a year, "工作2015年了" is how long.
+                if last and 1900 <= number <= 2100 and not re.match(r"年[了多个個]", after):
+                    last = None
+                return year and not last and not (number % 1000 == 0 and not YEARS.match(after))
             return number >= 1900 and bool(
                 re.match(r"[款版届屆]|[赛賽]季|[财財]年|[-–—~～至到/] ?(?:19|20)?\d\d(?:年|[赛賽]季)", after)
                 or (number % 100 and not COUNTED.match(after))
@@ -194,7 +219,13 @@ class Rules(east_asian.Rules):
             return True
         if len(digits) == 2 and re.match(r"(?:[、和与與/]\d[05])*[后後](?!来|來|天|年)", after):
             return digits[1] in "05" and (number >= 50 or number < 20)
-        return digits in {"110", "119", "120", "122", "12306", "12315", "12345"} and bool(
+        # 12306 needs a word of calling near it, or brackets alone: "价格是12306元" is a count.
+        if digits == "12306":
+            return bool(
+                re.search(r"[电電][话話]|[热熱][线線]|[拨撥]打?|打|[网網]站|客服|[报報]警$", before[-8:] + after[:6])
+                or (re.search(r"[(（\[【]$", before) and re.match(r"[)）\]】]", after))
+            )
+        return digits in {"110", "119", "120", "122", "12315", "12345"} and bool(
             re.search(r"[拨撥]打?|打|[报報]警|[热熱][线線]|[电電][话話]", before)
         )
 
@@ -209,7 +240,7 @@ class Rules(east_asian.Rules):
     def _range(self, m: re.Match[str], before: str, after: str, first: str, last: str) -> str:
         a, b = m["a"], m["b"]
         if (
-            not (first or last or COUNTED.match(after))
+            not (first or last or NAMED_COUNT.match(after))
             and all(re.fullmatch(r"19\d\d|20[0-4]\d", n) for n in (a, b))
             and a < b
         ):

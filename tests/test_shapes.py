@@ -77,7 +77,7 @@ def test_shapes(code, text, prepared):
         ("ko", "혜택 4+2개월", "혜택 사 플러스 이개월"),
         ("tr", "Endüstri 4.0'a uygun.", "Endüstri dört nokta sıfıra uygun."),
         ("de", "Für 10,- CHF.", "Für zehn Franken."),
-        ("ru", "Нет 3,5-дюймового диска.", "Нет три целых пять десятых дюймового диска."),
+        ("ru", "Нет 3,5-дюймового диска.", "Нет трёх с половиной дюймового диска."),
         ("de", "Ein 2,5-Liter-Motor.", "Ein zwei Komma fünf-Liter-Motor."),
         ("en", "A 0.25-inch-thick foam.", "A zero point two five-inch-thick foam."),
         (
@@ -105,3 +105,10 @@ def test_part_of_a_law_is_no_unit():
         "duration-hour",
         "duration-minute",
     ]
+
+
+@pytest.mark.parametrize(
+    "code", ["uk", "ru", "pl", "cs", "de", "es", "pt", "it", "fr", "en", "tr", "hi", "id", "ja", "ko", "zh"]
+)
+def test_hours_minutes_and_seconds_never_stop_the_reader(code):
+    assert "12:30:15" not in Reader(Language(code)).read("Koniec 12:30:15 i 01:11:35.")
