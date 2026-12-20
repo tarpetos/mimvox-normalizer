@@ -151,6 +151,10 @@ class Language:
         # "Завтра будет 31 августа." names the day too, but "Встреча будет 31 августа" says when.
         self.day_named = re.compile(more["day_named"]) if more.get("day_named") else None
         self.date_noun = more.get("date_noun", "")
+        # "Выборов 1976, 1980 и 1984 годов": the word after a list of years gives the case of all of them.
+        self.year_lists = more.get("year_lists", {})
+        # After these words a number above a thousand is a year without its noun, elsewhere it counts the next word.
+        self.counts_next = re.compile(more["counts_next"]) if more.get("counts_next") else None
         # Words whose year is a genitive as well: "летом 1986".
         self.year_after = more.get("year_after", [])
         self.before_year = {*self.year_after, *self.months} if self.date_cases else set()
@@ -408,14 +412,14 @@ class Language:
         """Every way to say it -> the tables that say it so."""
         out: dict[str, set[str]] = {}
         for table, (ordinal, gender, case, living) in self.tables.items():
-            if (ordinal and decimals) or (ending == "o" and not ordinal):
+            if (ordinal and (decimals or ending == "#")) or (ending == "o" and not ordinal):
                 continue
             if self.year_span and table == self.year_table:
                 first, last = self.year_span
                 if unit or decimals or not first <= number <= last:
                     continue
             said = self.say(table, number, decimals)
-            if not said or (ending not in {"", "o", "."} and not self.fits(ending, said, table)):
+            if not said or (ending not in {"", "o", ".", "#"} and not self.fits(ending, said, table)):
                 continue
             if ending == "." and not ordinal:
                 if unit or decimals:

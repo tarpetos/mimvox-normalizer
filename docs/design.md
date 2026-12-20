@@ -143,6 +143,12 @@ English has two questions for the model. "1995" is "nineteen ninety-five" as a y
 ninety-five" as a count, and a unit before a noun stays singular: "a five kilometer run". The program says dates ("May 5"
 is "May fifth"), decades, money and ranges of years.
 
+The training pairs have years only after words such as "in" and "since", so the model read "The 1982 election" as a count.
+Now `languages/en/rules.py` decides it. Four digits from 1100 to 2099 without a comma are a year, except before a unit or
+before what people count ("1250 votes", "1500 new jobs"). Between 1901 and 2060 only clear counts are left, such as "1995
+people", because web text hardly has others without a comma. The model is asked only where code or signs stand beside the
+number. A season such as "2014-15" is "twenty fourteen fifteen", and "1914-18" is "nineteen fourteen to eighteen".
+
 Turkish puts the ending of a number after an apostrophe, and the program gives it the sounds of the last word: "1990'da"
 is "bin dokuz yüz doksanda", "5 km'de" is "beş kilometrede". The model decides one thing only: whether "5." is "beşinci" or
 the end of a sentence. Few writers end a sentence with a number in words, so the pair builder joins such a sentence with the
@@ -157,7 +163,7 @@ Both models were trained from zero on the same three cards, English in 6 passes 
 
 | | Test sentences | Real sentences | One sentence, 1 / 4 threads |
 | --- | --- | --- | --- |
-| English, 8 bits | 124 of 124 | 99.2 % | 5.8 / 3.4 ms |
+| English, 8 bits | 130 of 130 | 99.2 % | 5.8 / 3.4 ms |
 | Turkish, 8 bits | 136 of 136 | 98.1 % | 5.7 / 3.3 ms |
 | Indonesian, no model | 116 of 116 | 94.3 % | |
 
@@ -220,7 +226,8 @@ These are read in the same way in every language:
   German "40jährig".
 - A lone letter after the digits is a unit only where people write that unit so. "6s" is six seconds, but "iPhone 6s",
   "5G", "4K" and "§ 2a" keep their letter. Czech "2017 s rodinou" and Polish "2016 w sieci" have the words "with" and
-  "in", not seconds and a century, and "2015 V. Klaus" has a first name.
+  "in", not seconds and a century, and "2015 V. Klaus" has a first name. In Polish "pkt 3. W latach" a new sentence starts.
+- The full stop of "ст. 10" or "art. 5" ends no sentence, so the number after it has no capital letter.
 - "&" is the language's word for "and": "Tom & Jerry" is "Tom and Jerry" and "Q&A" is "Q and A". The word after it may
   change it: Russian, Ukrainian and Hindi say the English "and" in their own letters before a Latin letter ("H&M" is
   "H энд M"), Spanish has "e" before an "i", and Italian "ed" before an "e". Japanese and Korean always say the English word.

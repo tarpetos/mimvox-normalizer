@@ -36,6 +36,11 @@ LABEL = re.compile(
     r"(?i)(?:[§№]|(?<!\w)(?:art|ust|odst|abs|nr|no|kl|ст|кв|кл|буд|д)\."
     r"|(?<!\w)(?:клас|klas|class|tříd|дом|будин)\w*) ?\d+$"
 )
+# These stand before a number, so their full stop ends no sentence: "ст. 10", "art. 5", "Abs. 2".
+NUMBERED = re.compile(
+    r"(?<![\w.])(?:ст|п|пп|ч|гл|розд|разд|с|стр|рис|табл|кв|буд|вип|вып|[Aa]rt|ust|pkt|poz|str|rys|tab|ul|odst|čl|písm|obr|kap"
+    r"|Abs|Nr|Abb|Kap|Bd|[Ff]ig|vol|cap|[Pp]ágs?|núm|pp|pag|chap)\. $"
+)
 # Right after the digits a lone letter is hardly ever one of these: "5G", "4K", "iPhone 5c", "10b".
 NEVER_GLUED = {
     "acceleration-g-force",
@@ -215,6 +220,9 @@ class Finder:
         if (rule := self.language.short_if.get(short)) and not rule.match(text, found.end("unit")):
             return "", at, False
         unit = self.language.unit_of(short, number, roman=roman)
+        if text[at - 1] == "." and len(short) == 1 and short.isupper() and unit != "duration-year":
+            # Polish "pkt 3. W latach" has the word "in", not watts.
+            return "", at, False
         if not roman and len(short) == 1 and short.isalpha() and self._no_unit(text, found, unit, number):
             return "", at, False
         return unit, found.end(), bool(found["stop"])
@@ -262,12 +270,34 @@ class Finder:
             for m in language.day_named.finditer(text):
                 if said := language.ordinal(int(m["day"]), "neuter", ""):
                     out.append(Found(*m.span("day"), None, said))
+        if language.year_lists:
+            out += self._year_lists(text)
         out += self.rules.fixed(text)
         kept: list[Found] = []
         for place in sorted(out):
             if not kept or place.start >= kept[-1].end:
                 kept.append(place)
         return kept
+
+    def _year_lists(self, text: str) -> list[Found]:
+        """Each year of "1976, 1980 и 1984 годов" is said like a single one, in the case of the word after them."""
+        language, out = self.language, []
+        year, words = r"(?:1[89]|20)\d\d", either(sorted(language.year_lists))
+        joins = "|".join(sorted(language.joins))
+        for m in re.finditer(
+            rf"(?<![\w.,-]){year}(?:, {year})*,? (?:{joins}) {year}(?= (?P<word>{words})(?!\w))",
+            text,
+        ):
+            years = list(re.finditer(r"\d{4}", m[0]))
+            if all(y[0].endswith("00") for y in years):
+                continue
+            case = language.year_lists[m["word"]]
+            out += [
+                Found(m.start() + y.start(), m.start() + y.end(), None, said)
+                for y in years
+                if (said := language.ordinal(int(y[0]), "masculine", case))
+            ]
+        return out
 
     def _numbers(self, text: str) -> list[Found]:
         out: list[Found] = []
@@ -356,6 +386,16 @@ class Finder:
                     out.append(Found(start, end, None, said, stop=stop))
                     continue
                 key = (number, decimals, unit, ending)
+                if (
+                    language.counts_next
+                    and key == (number, "", "", "")
+                    and number > 1000
+                    and number % 1000
+                    and not 1800 <= number < 2100
+                    and language.counts_next.search(f"{ahead(text, start)}#{text[end : end + 30]}")
+                ):
+                    # "1222 спортсмени" are a thousand two hundred and twenty-two, not the last one of them.
+                    key = (number, "", "", "#")
                 if not ending and end == m.end() and self._stands_before(text, end):
                     # "3D" and "5G".
                     said = language.say(language.first, number, decimals) or digits
@@ -657,7 +697,8 @@ class Reader:
                 out[-1] = Piece(out[-1].said.rstrip(" \u00a0-–") + f" {self.language.range_word} ")
             elif not self.finder.rules.alone and re.search(r"\d(?:%|°[CF]?)?[–-]$", ahead(text, place.start)):
                 out[-1] = Piece(out[-1].said[:-1] + " ")
-            if not place.start or re.search(r"[.!?…]\s+$", ahead(text, place.start)):
+            before = ahead(text, place.start)
+            if not place.start or (re.search(r"[.!?…]\s+$", before) and not NUMBERED.search(before)):
                 said = self.language.capital(said)
             out.append(Piece(said, written, tuple(options)))
         return [piece for piece in [*out, Piece(text[position:])] if piece.said or piece.written]
