@@ -18,9 +18,38 @@ ROMAN = re.compile(r"(?<![\w-])(?P<digits>[XVI]+)(?![\w-])")
 HOURS = re.compile(r"\d\d:[0-5]\d(?!\d)")
 # Chinese, Japanese and Korean go on right after a link, without a space.
 # Words in -a that are masculine or both: "1/2 mapa" is "un medio mapa", not "media".
-MASCULINE_A = "".join(
-    f"(?<!{w})" for w in ("dia", "día", "ma", "pa", "ista", "planeta", "cometa", "poeta", "atleta", "pirata")
-)
+MASCULINE_A = {
+    *(
+        "dia",
+        "día",
+        "mapa",
+        "planeta",
+        "cometa",
+        "poeta",
+        "atleta",
+        "pirata",
+        "problema",
+        "programa",
+        "sistema",
+        "tema",
+    ),
+    *(
+        "idioma",
+        "clima",
+        "drama",
+        "diploma",
+        "poema",
+        "lema",
+        "esquema",
+        "síntoma",
+        "diagrama",
+        "telegrama",
+        "panorama",
+    ),
+    *("sofá", "monarca", "patriarca", "colega", "nómada", "psicópata", "cineasta", "pediatra"),
+}
+# Stands for a closing straight quote while the inch patterns run; it comes back as `"`.
+CLOSED = "\ue000"
 # The languages whose patterns read 17" as inches.
 INCH_LANGUAGES = {"de", "es", "it", "pt"}
 LINK = re.compile(r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -36,8 +65,8 @@ FRACTIONS = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4"}
 LONGEST = 320
 # Nobody says these, and Python refuses to read more than 4,300 digits.
 GIANT = re.compile(r"\d{1000,}|\d{1,3}(?:[., \u00a0\u202f]\d{3}){300,}")
-# "3:1", and "31:17", which is no time of the day.
-SCORE = re.compile(r"(?<![\d:.,])(?:\d{1,3}:\d|(?:2[5-9]|[3-9]\d|1\d\d):\d\d)(?![\d:])")
+# "3:1", and "31:17", which is no time of the day. No score follows ";" ("2013;75:1-7" is a citation).
+SCORE = re.compile(r"(?<![\d:.,;])(?:\d{1,3}:\d|(?:2[5-9]|[3-9]\d|1\d\d):\d\d)(?![\d:])")
 MODEL_LETTER = re.compile(r"[sScCaAtTxXrReEiI](?!\w)")
 # "Класс 9В" and "§ 2a" have a letter after the number, not volts and not a year.
 LABEL = re.compile(
@@ -186,6 +215,7 @@ class Finder:
             text = re.sub(r"(?<=\d)\"(?=\W|$)", self._closing, text)
         for what, by in self.language.patterns:
             text = what.sub(by, text)
+        text = text.replace(CLOSED, '"')
         if self.language.not_second:
             text = re.sub(rf"(^|[.!?…»]{SPACE})II(?={SPACE}[^\W\d_A-Z])", rf"\1{self.language.not_second}", text)
         for short, long in self.language.phrases.items():
@@ -208,9 +238,10 @@ class Finder:
             for short, long in shorts.items():
                 text = re.sub(rf"(?<!\w){re.escape(short)}{SPACE}?(?={number})", long + " ", text)
         text = self.shapes.signs(text)
-        text = re.sub(r"(?<=\d)[xх×](?=\d)", " x ", text)
         if self.language.times:
+            # Before "2x8" is split: the "8x" of a code such as "9884x-2x8x" is no "eight times".
             text = re.sub(r"(?<![\w.,/-])(\d{1,3})[xX×](?!\w)", self._often, text)
+        text = re.sub(r"(?<=\d)[xх×](?=\d)", " x ", text)
         # The commas keep "44 123" in a phone number and "192.168" in an address apart.
         text = re.sub(r"(?<!\w)\+\d{1,3}(?:[ -]?\(?\d{2,4}\)?){3,5}(?!\w)", self._phone, text)
         # A version such as 3.5.1 is read number by number.
@@ -237,7 +268,7 @@ class Finder:
     def _closing(found: re.Match[str]) -> str:
         before = found.string[max(0, found.start() - 200) : found.start()]
         opened = re.search(r"(?:^|[\s(\[])\"(?=\S)[^\"]*$", before)
-        return "”" if opened else found[0]
+        return CLOSED if opened else found[0]
 
     def _often(self, found: re.Match[str]) -> str:
         """Say "3x" as "tres veces", "1x" as "una vez" and German "1x" as "einmal"."""
@@ -267,11 +298,13 @@ class Finder:
         if not found[1]:
             said = fractions[found[2]]
             # "1/2 xícara" is "meia", but "1/2 dia" is "meio".
-            rest = found.string[found.end() :]
+            word = re.match(rf"{SPACE}({LETTER}*a)(?!\w)", found.string[found.end() :])
             if (
                 found[2] == "1/2"
                 and "feminine" in fractions
-                and re.match(rf"{SPACE}{LETTER}*a{MASCULINE_A}(?!\w)", rest)
+                and word
+                and word[1].lower() not in MASCULINE_A
+                and not word[1].lower().endswith("ista")
             ):
                 said = fractions["feminine"]
             return said if found.start() else self.language.capital(said)
@@ -485,13 +518,14 @@ class Finder:
             elif m["joined"]:
                 # "3,5-дюймовый" has no form that grows together with the word.
                 half = decimals == "5" and language.half_joined and language.fractions.get("more")
-                said = (
-                    language.unbent(number) + half
-                    if half
-                    else language.unbent(number, decimals)
-                    if decimals
-                    else self._joined(number)
-                )
+                # The stem is a genitive: "3,5-дюймового" is "трёх с половиной дюймового".
+                stem = next((n for n, a in language.tables.items() if a[:3] == (False, "masculine", "genitive")), "")
+                if half:
+                    said = ((language.say(stem, number) if stem else "") or language.unbent(number)) + half
+                elif decimals:
+                    said = language.unbent(number, decimals)
+                else:
+                    said = self._joined(number)
                 # "Ein 2,5-Liter-Motor"
                 word = re.match(f"{LETTER}+", text[end:])
                 # "30-Jährige" grows together, "30-Tage" does not.
@@ -528,7 +562,12 @@ class Finder:
                     if word and decimals.strip("0") and not m["sign"]:
                         # "1,3 Mio" is "eins Komma drei Millionen".
                         said = f"{language.say(language.first, number, decimals) or digits} {word}"
-                        out.append(Found(start, scale.end(), None, said))
+                        # "4,2 Mrd. €" goes on: "... Milliarden Euro".
+                        unit, after, stop = self._unit_at(text, scale.end(), number)
+                        noun = unit.startswith("x-") and language.unit(unit, "other", "")
+                        if noun:
+                            said = f"{said} {noun}"
+                        out.append(Found(start, after if noun else scale.end(), None, said, stop=stop and bool(noun)))
                         continue
                     value = int(str(number) + decimals) * language.scales[scale["scale"]]
                     if value % 10 ** len(decimals) == 0:

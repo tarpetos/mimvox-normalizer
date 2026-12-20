@@ -144,6 +144,8 @@ def test_numbers_of_asian_languages(code, text, said):
         ("ja", "43km/hで、時速43km/h", "時速四十三キロで、時速四十三キロメートル"),
         ("ko", "2~30명, 1~28번까지, 10~20개", "이삼십명, 일에서 이십팔번까지, 열 개에서 스무 개"),
         ("ko", "4세트 초반, 3세트 구매, 83학번", "사세트 초반, 세 세트 구매, 팔삼학번"),
+        ("zh", "截面不小于25mm2的线，完成816jia省", "截面不小于25mm2的线，完成816jia省"),
+        ("zh", "买了365bet网站", "买了三六五bet网站"),
     ],
 )
 def test_numbers_found_in_real_asian_text(code, text, said):
@@ -964,10 +966,10 @@ def test_money_per_month_keeps_its_amount():
     ("code", "text", "said"),
     [
         # A quote that closes one opened before is no inch mark, a size is.
-        ("es", 'el "club de los 28".', 'el "club de los veintiocho”.'),
-        ("it", 'il "club dei 28".', 'il "club dei ventotto”.'),
-        ("pt", 'o "clube dos 28".', 'o "clube dos vinte e oito”.'),
-        ("de", 'Er sagte "die 28". Dann', 'Er sagte "die achtundzwanzig”. Dann'),
+        ("es", 'el "club de los 28".', 'el "club de los veintiocho".'),
+        ("it", 'il "club dei 28".', 'il "club dei ventotto".'),
+        ("pt", 'o "clube dos 28".', 'o "clube dos vinte e oito".'),
+        ("de", 'Er sagte "die 28". Dann', 'Er sagte "die achtundzwanzig". Dann'),
         ("de", 'Ein 17" Monitor', "Ein siebzehn Zoll Monitor"),
         ("es", 'un monitor de 17" nuevo', "un monitor de diecisiete pulgadas nuevo"),
         # The slash is said for a number of a file after "nº", not for scores, months or a ratio.
@@ -986,6 +988,16 @@ def test_money_per_month_keeps_its_amount():
         # "1/2" before a word in -a that is not feminine, a name before "1X", the euro with a capital letter.
         ("es", "1/2 mapa y 1/2 taza", "Un medio mapa y media taza"),
         ("pt", "1/2 mapa e 1/2 xícara", "Um meio mapa e meia xícara"),
+        ("es", "1/2 copa, 1/2 sopa y 1/2 forma", "Media copa, media sopa y media forma"),
+        ("pt", "1/2 copa e 1/2 cama", "Meia copa e meia cama"),
+        # Money after the big word; a code of letters and digits has no "times"; a citation has no ratio.
+        (
+            "de",
+            "4,2 Mrd. € und 1,3 Mio. $ und 3,5 Mio. EUR.",
+            "Vier Komma zwei Milliarden Euro und eins Komma drei Millionen Dollar und drei Komma fünf Millionen Euro.",
+        ),
+        ("pt", "Código 9884x-2x8x, fim", "Código nove mil oitocentos e oitenta e quatro x-dois x oito x, fim"),
+        ("de", "Lancet 2013;75:1-7 zeigt", "Lancet zweitausenddreizehn;fünfundsiebzig:ein sieben zeigt"),
         ("it", "Alcatel 1X è", "Alcatel uno X è"),
         ("it", "ho letto 1x il libro", "ho letto una volta il libro"),
         ("fr", "35 €uro et 5 €uro", "Trente-cinq euros et cinq euros"),

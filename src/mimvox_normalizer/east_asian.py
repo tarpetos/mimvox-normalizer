@@ -590,9 +590,11 @@ class Rules(rules.Rules):
             )
         )
         if not unit_a and not unit_b and not m["b"] and self.names_by_digits and len(m["a"]) >= 2:
-            # "365bet" and "2823AM" are a name: digit by digit, but "3Dmax" and "25th" stay.
+            # "365bet" and "2823AM" are a name: digit by digit, but "3Dmax" and "25th" stay. Other lowercase letters
+            # are a quantity: "816jia" (pinyin), "25mm2".
             rest = re.match(
-                r"(?!(?i:[kmgt]b|[kmg]?hz|fps|rpm|min|pcs|bit|bpm|ppm|view|px|dpi|mah|mm|cm|kg|ml)\b)[A-Za-z]{2,}|[A-Z]{2,3}(?![a-z])",
+                r"(?!(?i:[kmgt]b|[kmg]?hz|fps|rpm|min|pcs|bit|bpm|ppm|view|px|dpi|mah|mm|cm|kg|ml)(?![A-Za-z]))"
+                r"(?:(?:bet|vip|app|game|live|com|net|org|cc|tv|x{2,})(?![a-z])|(?=[A-Za-z]{2})[a-z]*[A-Z][A-Za-z]*)|[A-Z]{2,3}(?![a-z])",
                 after,
             )
             if rest and not re.match(r"(?:st|nd|rd|th|TH)(?![A-Za-z])|x[\da-fA-F]", after) and not m["minus"]:
