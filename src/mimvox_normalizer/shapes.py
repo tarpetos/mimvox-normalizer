@@ -70,6 +70,13 @@ class Shapes:
             self.month_abbr = re.compile(
                 rf"(?<![\w.,/:-])(0?[1-9]|[12]\d|3[01]){SPACE}({short})(?![\w²³%°/])", re.IGNORECASE
             )
+            # "5 лип" alone is "planted 5 lip(s)"; with a year, a full stop or another date beside it, it is a date.
+            joint = rf"\.?{SPACE}?(?:[,;]|[-–—]|і|й|и|та|a|až|do|oraz)?{SPACE}?"
+            day = rf"(?:0?[1-9]|[12]\d|3[01]){SPACE}(?:{short})(?![\w²³%°/])"
+            self.abbr_clear = re.compile(rf"(?:\.|\.?{SPACE}?{YEAR}(?!\d)|{joint}{day})", re.IGNORECASE)
+            self.abbr_before = re.compile(rf"{day}{joint}$", re.IGNORECASE)
+            # A dateline: "МОСКВА, 21 янв — РАПСИ".
+            self.abbr_line = re.compile(rf"(?<![^\W\d_a-zа-яёґєії])[^\W\d_a-zа-яёґєії]{{3,}},{SPACE}$")
         self.clock_noun = None
         if language.clock_nouns:
             self.clock_noun = re.compile(
@@ -238,6 +245,13 @@ class Shapes:
         return self._full(found, day, month, year)
 
     def _abbr(self, found: re.Match[str]) -> str:
+        text = found.string
+        if not (
+            self.abbr_clear.match(text, found.end())
+            or self.abbr_before.search(text[max(0, found.start() - 40) : found.start()])
+            or self.abbr_line.search(text[max(0, found.start() - 40) : found.start()])
+        ):
+            return found[0]
         return self._apart(found, self.day_of(int(found[1]), self.abbr_months[found[2].lower()], ""))
 
     def _slash_day(self, found: re.Match[str]) -> str:
@@ -257,9 +271,9 @@ class Shapes:
     def _apart(found: re.Match[str], said: str) -> str:
         """A date right after or before a letter gets a space."""
         text = found.string
-        # "24.03.16р." has the word for the year already.
-        noun = re.search(r" [^\W\d_]\.$", said)
-        if noun and re.match(rf"\s?{re.escape(noun[0].strip())}", text[found.end() :]):
+        # "24.03.16р." has the word for the year already, and so has Polish "20.05.2017 roku" or "... rok".
+        noun = re.search(r" ([^\W\d_])\.$", said)
+        if noun and re.match(rf"\s?{noun[1]}(?:\.|ok(?:u|iem)?(?!\w))", text[found.end() :]):
             said = said[: noun.start()]
         left = found.start() > 0 and text[found.start() - 1].isalpha()
         right = text[found.end() : found.end() + 1].isalpha()
