@@ -1305,12 +1305,15 @@
   "dot": "point",
   "slash": "barre",
   "hms": [
-    "temps",
     "durée",
     "marathon",
-    "course",
-    "chrono",
-    "couru"
+    "couru",
+    "dure",
+    "chrono"
+  ],
+  "hms_weak": [
+    "temps",
+    "course"
   ],
   "times": {
     "one": "fois",

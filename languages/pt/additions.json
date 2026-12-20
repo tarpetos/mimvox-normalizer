@@ -1230,12 +1230,15 @@
   "dot": "ponto",
   "slash": "barra",
   "hms": [
-    "tempo",
     "duração",
     "maratona",
+    "correu",
+    "dura"
+  ],
+  "hms_weak": [
+    "tempo",
     "corrida",
-    "marca",
-    "correu"
+    "marca"
   ],
   "times": {
     "one": "vez",

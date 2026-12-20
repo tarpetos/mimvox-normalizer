@@ -836,13 +836,30 @@
     "d": "dé"
   },
   "hms": [
-    "čas",
     "běh",
+    "běhu",
+    "běhy",
     "maraton",
-    "trv",
-    "délk",
-    "dob",
-    "výkon"
+    "maratonu",
+    "trvá",
+    "trvání",
+    "trval",
+    "trvala",
+    "délka",
+    "délky",
+    "délce",
+    "doba",
+    "dobu",
+    "době",
+    "výkon",
+    "výkonu",
+    "výkonem"
+  ],
+  "hms_weak": [
+    "čas",
+    "čase",
+    "času",
+    "časem"
   ],
   "plain_alone": true
 }

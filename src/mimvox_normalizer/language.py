@@ -80,12 +80,18 @@ class Language:
         self.clock_after = more.get("clock_after", [])
         # The short form of "hours" after a time, with the word it stands for: "14:00 год." is "14:00 години".
         self.clock_nouns = more.get("clock_nouns", {})
+        # The noun of an hour that stands alone, "14:52:59" at the start of a clause: "чотирнадцята година".
+        self.clock_nominative = more.get("clock_nominative", "")
         # The word for hours after a word that asks for the locative: "о 09.00 год." is "о 9:00 годині".
         self.clock_at = more.get("clock_at", {})
         # The name of a letter right after a number: "3D" is "три дэ".
         self.letter_names = more.get("letter_names", {})
-        # Words that make "1:11:35" a duration ("Zeit 1:11:35") and not a time of day: stems, as a pattern.
-        self.hms = re.compile(rf"\b(?:{'|'.join(more['hms'])})", re.IGNORECASE) if more.get("hms") else None
+        # Whole words that make "1:11:35" a duration ("Zeit 1:11:35"), and weaker ones ("time", "Zeit") that count only
+        # when the hour has one digit: "Local time: 14:52:59" is a clock. A word of the list is a pattern.
+        self.hms = self._words(more.get("hms"))
+        self.hms_weak = self._words(more.get("hms_weak"))
+        # "12:30:15 PM" is "twelve thirty p.m. and fifteen seconds": the word that joins the seconds to the clock.
+        self.hms_join = more.get("hms_join", "")
         # "3,5-дюймового" is "три с половиной дюймового".
         self.half_joined = more.get("half_joined", False)
         # Words before a day and a month: "le 18/10". With this list, "22/02" is a day without them too.
@@ -273,6 +279,10 @@ class Language:
         self.say = lru_cache(200_000)(self._say)
         self.options = lru_cache(300_000)(self._options)
         self._write = lru_cache(400_000)(self._write_once)
+
+    @staticmethod
+    def _words(words: list[str] | None) -> re.Pattern[str] | None:
+        return re.compile(rf"(?<!\w)(?:{'|'.join(words)})(?!\w)", re.IGNORECASE) if words else None
 
     @staticmethod
     def _about(table: str) -> tuple[bool, str, str, bool]:

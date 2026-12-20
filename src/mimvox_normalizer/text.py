@@ -47,7 +47,7 @@ LABEL = re.compile(
 # These stand before a number, so their full stop ends no sentence: "ст. 10", "art. 5", "Abs. 2".
 NUMBERED = re.compile(
     r"(?i)(?<![\w.])(?:ст|п|пп|ч|гл|розд|разд|с|стр|рис|табл|кв|godz|буд|вип|вып|[Aa]rt|ust|pkt|poz|str|rys|tab|ul|odst|čl|písm|obr|kap"
-    r"|Abs|Nr|Abb|Kap|Bd|[Ff]ig|vol|cap|[Pp]ágs?|núm|pp|pag|chap|ca)\. $"
+    r"|Abs|Nr|Abb|Kap|Bd|[Ff]ig|vol|cap|[Pp]ágs?|núm|pp|pag|chap|ca|рр?|гг?|r)\. $"
 )
 # Right after the digits a lone letter is hardly ever one of these: "5G", "4K", "iPhone 5c", "10b".
 NEVER_GLUED = {

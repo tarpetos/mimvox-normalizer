@@ -402,16 +402,24 @@
   "dot": "Punkt",
   "slash": "Schrägstrich",
   "hms": [
-    "zeit",
     "lief",
     "lauf",
+    "läuft",
     "marathon",
     "rennen",
     "dauer",
-    "bestzeit",
     "dauert",
+    "bestzeit",
     "länge",
     "spielzeit",
+    "laufzeit",
+    "gesamtzeit",
+    "endzeit",
+    "nettozeit",
+    "bruttozeit"
+  ],
+  "hms_weak": [
+    "zeit",
     "ziel"
   ],
   "times": {

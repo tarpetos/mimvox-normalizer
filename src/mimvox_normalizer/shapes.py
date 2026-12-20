@@ -22,6 +22,9 @@ DAYS = 31
 CODE = re.compile(
     r"(?i)(?<!\w)(?:спеціальн\w*|специальн\w*|код\w*|шифр\w*|верс\w*|номер\w*|rt|rw|ver\w*|no|nr)[.:]? ?$"
 )
+# A date of numbers right before a time ("2020-01-01 ", "01.01.2020, ") or right after it.
+DATE = re.compile(rf"(?:\d{{4}}-\d\d-\d\d|\d\d?[./-]\d\d?[./-]\d{{2,4}})[T,]?{SPACE}?$")
+DATE_AFTER = re.compile(rf"{SPACE}?\(?(?:[^\W\d]{{1,3}} )?(?:\d{{4}}-\d\d-\d\d|\d\d?[./-]\d\d?[./-]\d{{2,4}})(?![\d:])")
 
 
 def codes_of(language: Language) -> list[str]:
@@ -58,6 +61,8 @@ class Shapes:
         self.full_hour = re.compile(
             rf"(?<![\w.,:/$€£*-])(?<![$€£xх×] )(\d\d)\.00(?!{SPACE}?[xх×*]|[\w:/-]|[.,]\d){self.unit}"
         )
+        # A date right before or after a time: "2020-01-01 00:15:30", "14:52:59 02-06-2014", "5 de marzo 00:15:30".
+        self.month_before = re.compile(rf"(?:{months})\.?,?{SPACE}?(?:\d{{4}},?{SPACE}?)?$", re.IGNORECASE)
         self.clock_range = re.compile(
             rf"(?<![\w.,:/])(\d{{1,2}})\.([0-5][05])({SPACE}?[-–—]{SPACE}?)(\d{{1,2}})\.([0-5][05])(?![\w:]|[.,-]\d)"
             rf"{self.unit}"
@@ -126,10 +131,13 @@ class Shapes:
         """Times with a full stop, where the words beside them or a second time tell that they are times."""
         # "2019-01-17T16:42:25" is a date and a time.
         text = re.sub(r"(?<=\d)T(?=[0-2]\d:[0-5]\d)", " ", text)
-        if self.language.hms:
+        if self.language.hms or self.language.hms_weak:
             # "Zeit 1:11:35" is a duration; "um 10:00:26" and "12:30:15 Uhr" are times of the day.
-            clock = rf"(?!{SPACE}?(?:{either(self.language.clock_after)})(?!\w))"
-            text = re.sub(rf"(?<![\d:.,])(\d{{1,2}}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d){clock}", self._hms, text)
+            clock = rf"(?!{SPACE}?(?:{either(self.language.clock_after)})(?!\w))" if self.language.clock_after else ""
+            # "12:30:15 PM" keeps its "PM".
+            marker = rf"(?:{SPACE}?([AaPp]\.?[Mm]\.?)(?!\w))?" if self.language.hms_join else ""
+            hms = rf"(?<![\d:.,])(\d{{1,2}}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d){clock}{marker}"
+            text = re.sub(hms, self._hms, text)
         text = re.sub(r"(?<![\d:.,])(\d\d:[0-5]\d):00(?![\d:.,])", r"\1", text)
         if self.language.decimal == ".":
             return text
@@ -163,23 +171,36 @@ class Shapes:
         language, text = self.language, found.string
         before, after = text[max(0, found.start() - 40) : found.start()], text[found.end() : found.end() + 30]
         near = " ".join(before.split()[-4:] + after.split()[:3])
-        hours, minutes, seconds = (int(part) for part in found.groups())
-        # "00:02:27" is no time of the day: a video of two minutes.
-        duration = hours >= 24 or (not hours and minutes + seconds > 0) or language.hms.search(near)
+        hours, minutes, seconds = (int(part) for part in found.groups()[:3])
+        # "00:02:27" is no time of the day: a video of two minutes; but "2020-01-01 00:15:30" is just after midnight.
+        dated = DATE.search(before) or DATE_AFTER.match(after) or self.month_before.search(before)
+        duration = hours >= 24 or (not hours and minutes + seconds > 0 and not dated)
+        # "Zeit 1:11:35" is a race; "Local time: 14:52:59" is a clock: the weak words ask for an hour of one digit.
+        duration = duration or (language.hms and language.hms.search(near))
+        duration = duration or (language.hms_weak and len(found[1]) == 1 and language.hms_weak.search(near))
         if duration:
             parts = (("hour", hours), ("minute", minutes), ("second", seconds))
             return " ".join(self._counted(unit, number) for unit, number in parts if number) or found[0]
+        mark = f" {found[4]}" if language.hms_join and found[4] else ""
+        if language.hms_join:
+            # "12:30 PM and fifteen seconds".
+            more = f" {language.hms_join} {self._counted('second', seconds)}" if seconds else ""
+            return f"{found[1]}:{found[2]}{mark}{more}" + ("," if DATE_AFTER.match(after) else "")
         # A time of the day has its hour read by the clock, the rest counted: "10:00:26" is "10:00", "zero minutes"
         # and "26 seconds" (a clock alone would lose the zero, or read "04" and "10" as two bare numbers).
         if not seconds:
             return f"{found[1]}:{found[2]}"
         # Where the hour has a word after it ("15:00 ч", "о 10:00 год."), it keeps that word: "пятнадцать часов".
+        noun = next(iter(language.clock_nouns), "")
+        word = re.search(rf"({LETTER}+){SPACE}?$", before)
+        if language.clock_nominative and not (word and word[1].lower() in language.clock_before):
+            noun = language.clock_nominative
         said = [
-            (f"{hours}:00 " + next(iter(language.clock_nouns), "")).strip(),
+            (f"{found[1]}:00 " + noun).strip(),
             self._counted("minute", minutes) if minutes or seconds else "",
             self._counted("second", seconds),
         ]
-        return " ".join(part for part in said if part)
+        return " ".join(part for part in said if part) + ("," if DATE_AFTER.match(after) else "")
 
     def _counted(self, unit: str, number: int) -> str:
         """A number in the nominative with the gender of its unit: "eine Minute", "elf Minuten"."""

@@ -855,6 +855,64 @@ def test_times_ratios_and_signs_that_have_one_reading(code, text, said):
 
 
 @pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        # A cue word is a whole word: "Zeitstempel", "Zeitung", "Timestamp", "range" and "Dobrý" are no cue.
+        ("de", "Zeitstempel: 14:52:59", "vierzehn Uhr zweiundfünfzig Minuten"),
+        ("de", "Die Zeitung meldet 14:52:59", "vierzehn Uhr zweiundfünfzig Minuten"),
+        ("de", "Zeitpunkt 14:52:59 genau", "vierzehn Uhr zweiundfünfzig Minuten"),
+        ("de", "Am Ziel um 14:52:59 Uhr", "vierzehn zweiundfünfzig neunundfünfzig Uhr"),
+        ("en", "Timestamp 14:52:59", "fourteen fifty-two and fifty-nine seconds"),
+        ("en", "The range 14:52:59 is wide", "fourteen fifty-two and fifty-nine seconds"),
+        ("en", "Local time: 14:52:59", "fourteen fifty-two and fifty-nine seconds"),
+        ("en", "Last run: 14:52:59", "fourteen fifty-two and fifty-nine seconds"),
+        ("uk", "Часто о 14:52:59", "чотирнадцята годині п'ятдесят дві хвилини"),
+        ("pl", "Długo czekał do 14:52:59", "czternasta pięćdziesiąt dwie minuty"),
+        ("cs", "Dobrý den 14:52:59", "čtrnáct hodin padesát dvě minut"),
+        ("es", "el 5 de marzo 14:52:59", "catorce cincuenta y dos minutos"),
+        ("fr", "Le temps 14:52:59", "quatorze heures cinquante-deux minutes"),
+        ("pt", "Às 14:52:59 chegou", "catorze horas cinquenta e dois minutos"),
+        # Words that say a duration: races, videos and the weak word "time" before an hour of one digit.
+        ("de", "Bestzeit 2:05:30 beim Marathon", "zwei Stunden fünf Minuten dreißig Sekunden"),
+        ("de", "Das Video dauert 0:03:25", "drei Minuten fünfundzwanzig Sekunden"),
+        ("en", "Time 1:11:35", "one hour eleven minutes thirty-five seconds"),
+        ("en", "He ran the marathon in 2:45:12", "two hours forty-five minutes twelve seconds"),
+        ("en", "The video runtime is 0:03:25", "three minutes twenty-five seconds"),
+        ("uk", "Час 1:11:35 на фініші", "одна година одинадцять хвилин тридцять п'ять секунд"),
+        ("uk", "Відео тривалістю 0:03:25", "три хвилини двадцять п'ять секунд"),
+        ("uk", "Він пробіг марафон за 3:05:12", "три години п'ять хвилин дванадцять секунд"),
+        ("ru", "Забег 2:05:30 на марафоне", "два часа пять минут тридцать секунд"),
+        ("ru", "Видео длится 0:03:25", "три минуты двадцать пять секунд"),
+        ("pl", "Bieg ukończył w 2:59:01", "dwie godziny pięćdziesiąt dziewięć minut jedna sekunda"),
+        ("pl", "Film trwa 0:03:25", "trzy minuty dwadzieścia pięć sekund"),
+        ("cs", "Maraton v čase 3:01:09", "tři hodiny jedna minuta devět sekund"),
+        ("es", "Su marca fue 2:05:30 en el maratón", "dos horas cinco minutos treinta segundos"),
+        ("es", "El vídeo dura 0:03:25", "tres minutos veinticinco segundos"),
+        ("fr", "Il a couru en 3:05:12", "trois heures cinq minutes douze secondes"),
+        ("fr", "La vidéo dure 0:03:25", "trois minutes vingt-cinq secondes"),
+        ("it", "Ha corso la maratona in 3:05:12", "tre ore cinque minuti dodici secondi"),
+        ("it", "Il video dura 0:03:25", "tre minuti venticinque secondi"),
+        ("pt", "Correu a maratona em 3:05:12", "três horas cinco minutos doze segundos"),
+        ("pt", "O vídeo dura 0:03:25", "três minutos vinte e cinco segundos"),
+        # 00:mm:ss beside a date is just after midnight, and keeps its hour.
+        ("de", "2020-01-01 00:15:30 Start", "null Uhr fünfzehn Minuten dreißig Sekunden"),
+        ("en", "2020-01-01 00:15:30 Start", "zero fifteen and thirty seconds"),
+        ("ru", "2020-01-01 00:15:30 начало", "ноль часов пятнадцать минут тридцать секунд"),
+        ("fr", "2020-01-01 00:15:30 début", "zéro heure quinze minutes trente secondes"),
+        ("cs", "2020-01-01 00:15:30 start", "nula hodin patnáct minut třicet sekund"),
+        ("pt", "2020-01-01 00:15:30 início", "zero hora quinze minutos trinta segundos"),
+        # PM stays with the clock, and the seconds are joined with "and".
+        ("en", "It was 12:30:15 PM", "twelve thirty p.m and fifteen seconds"),
+        ("en", "Meet at 9:05:10 AM", "nine oh five a.m and ten seconds"),
+        # A lone hour is a nominative in Ukrainian, and the date after it keeps its ordinal.
+        ("uk", "14:52:59 02-06-2014", "Чотирнадцята година п'ятдесят дві хвилини п'ятдесят дев'ять секунд,"),
+    ],
+)
+def test_hours_minutes_and_seconds_are_a_clock_unless_the_words_say_a_duration(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
     ("code", "text", "said"),
     [
         # Letters that stand right after the digits are a word of their own unless they grow together.

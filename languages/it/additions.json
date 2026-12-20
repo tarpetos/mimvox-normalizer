@@ -1273,13 +1273,16 @@
   "dot": "punto",
   "slash": "barra",
   "hms": [
-    "tempo",
     "durata",
     "maratona",
-    "gara",
-    "corsa",
     "cronometro",
-    "correndo"
+    "correndo",
+    "dura"
+  ],
+  "hms_weak": [
+    "tempo",
+    "gara",
+    "corsa"
   ],
   "times": {
     "one": "volta",
