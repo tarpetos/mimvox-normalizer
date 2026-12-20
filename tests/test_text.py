@@ -737,10 +737,9 @@ def test_governed_number_stays_with_the_model(code, text):
         # Money with a code before the number.
         ("pt", "INR 50 por dia", "cinquenta rupias por dia"),
         ("es", "8.03 Bs.", "ocho coma cero tres bolívares"),
-        # A sign for pesos where the amount is large, and the word of the money is not said twice.
-        ("es", "los $160.000 de", "los ciento sesenta mil pesos de"),
-        ("es", "$500 mil", "quinientos mil pesos"),
-        ("es", "de $3 millones", "de tres millones de pesos"),
+        # "$" stays dollars however large the amount is, and the word of the money is not said twice.
+        ("es", "los $160.000 de", "los ciento sesenta mil dólares de"),
+        ("es", "de $3 millones", "de tres millones de dólares"),
         ("es", "de $20.000 pesos", "de veinte mil pesos"),
         ("es", "unos $30", "unos treinta dólares"),
         ("es", "CL$ 59.356", "cincuenta y nueve mil trescientos cincuenta y seis pesos chilenos"),
@@ -888,3 +887,39 @@ def test_shapes_of_numbers_that_were_not_read(code, text, said):
 def test_money_per_month_keeps_its_amount():
     assert Shapes(Language("en")).signs("pay $20/mo. and 5 kg/day") == "pay $20 a month. and 5 kg a day"
     assert Shapes(Language("pt")).signs("R$ 29,90/mês") == "R$ 29,90 por mês"
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # A quote that closes one opened before is no inch mark, a size is.
+        ("es", 'el "club de los 28".', 'el "club de los veintiocho”.'),
+        ("it", 'il "club dei 28".', 'il "club dei ventotto”.'),
+        ("pt", 'o "clube dos 28".', 'o "clube dos vinte e oito”.'),
+        ("de", 'Er sagte "die 28". Dann', 'Er sagte "die achtundzwanzig”. Dann'),
+        ("de", 'Ein 17" Monitor', "Ein siebzehn Zoll Monitor"),
+        ("es", 'un monitor de 17" nuevo', "un monitor de diecisiete pulgadas nuevo"),
+        # The slash is said for a number of a file after "nº", not for scores, months or a ratio.
+        ("en", "20/20 vision and 50/50", "Twenty twenty vision and fifty fifty"),
+        ("de", "von 03/2002 bis 10/2007", "von drei zweitausendzwei bis zehn zweitausendsieben"),
+        ("fr", "numéro 3/5", "numéro trois cinq"),
+        ("es", "nº 70/2016 de la ley", "número setenta barra dos mil dieciséis de la ley"),
+        # A telephone number with dots is no version.
+        (
+            "fr",
+            "le 01.64.98.73.93",
+            "le zéro un soixante-quatre quatre-vingt-dix-huit soixante-treize quatre-vingt-treize",
+        ),
+        ("it", "il 02 36.58.00.10", "il zero due trentasei cinquantotto zero zero dieci"),
+        ("en", "version 3.5.1", "version three dot five dot one"),
+        # "1/2" before a word in -a that is not feminine, a name before "1X", the euro with a capital letter.
+        ("es", "1/2 mapa y 1/2 taza", "Un medio mapa y media taza"),
+        ("pt", "1/2 mapa e 1/2 xícara", "Um meio mapa e meia xícara"),
+        ("it", "Alcatel 1X è", "Alcatel uno X è"),
+        ("it", "ho letto 1x il libro", "ho letto una volta il libro"),
+        ("fr", "35 €uro et 5 €uro", "Trente-cinq euros et cinq euros"),
+        ("es", "Cuesta $5000", "Cuesta cinco mil dólares"),
+    ],
+)
+def test_signs_that_have_one_reading(code, text, said):
+    assert Reader(Language(code)).read(text) == said
