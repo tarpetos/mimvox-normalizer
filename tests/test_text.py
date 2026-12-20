@@ -665,7 +665,7 @@ def test_range_with_a_long_dash(uk):
         ("pl", "Opinie i oceny (0)", "zero"),
         ("pl", "3. Akceptacja różnic", "trzy."),
         ("pl", "Ostatnia rodzina 2016", "dwa tysiące szesnaście"),
-        ("pl", "Cena 130 zł", "sto trzydzieści złotych"),
+        ("pl", "Cena: 130 zł", "sto trzydzieści złotych"),
         ("ru", 'студии "Квартал 95" Олены', "девяносто пять"),
         ("ru", "1) Диета", "один"),
         ("uk", "Mavic 2 Enterprise", "два"),
@@ -694,6 +694,23 @@ def test_number_that_no_word_governs_has_one_reading(code, text, said):
         ("ru", "на 95 человек"),
         ("cs", "Tobey Maguire (1945)"),
         ("cs", "Je to 21. STOLETÍ"),
+        # "ł", "ś", "č" and "ř" are no capitals; a first word is no name; a short line is the whole line.
+        ("pl", "• 2 łyżki cukru"),
+        ("pl", "• 1 łyżka"),
+        ("cs", "2. řada"),
+        ("cs", "4. čtvrtletí 2021"),
+        ("pl", "Brakuje 50 zł"),
+        ("uk", "Серед 15 Німців"),
+        ("pl", "w Barwach 20 Pułku Ułanów"),
+        ("ru", "Ученики 8 С класса"),
+        ("pl", "2. Bundesligi. W 2015 roku"),
+        ("cs", "Cena je tak vysoká, že přesáhne hranici 400."),
+        # A bare year after a label or at the end of a sentence is a year, not a count.
+        ("uk", "Рік випуску: 1999"),
+        ("uk", "Видано: 2008"),
+        ("ru", "Год выпуска: 1999"),
+        ("pl", "Rok produkcji: 1999"),
+        ("uk", "Він народився 1985."),
     ],
 )
 def test_governed_number_stays_with_the_model(code, text):

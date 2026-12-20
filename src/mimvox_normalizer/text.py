@@ -60,6 +60,12 @@ NEVER_GLUED = {
 }
 
 
+def _capital(text: str, lead: str) -> bool:
+    """Whether the first letter after `lead` is a capital: "Ł" is, "ł" is not."""
+    letter = re.match(rf"{lead}([^\W\d_])", text)
+    return bool(letter) and letter[1].isupper()
+
+
 def in_word(letter: str) -> bool:
     """Also for the vowel signs of Devanagari, which are marks and no letters."""
     return letter.isalnum() or unicodedata.category(letter)[0] == "M"
@@ -595,30 +601,36 @@ class Finder:
         if word and re.search(rf"\d\.?{SPACE}{LETTER}+\.?{SPACE}$", before):
             return ""
         # What follows: nothing, a closing sign, a capital letter, or a dash and a word of its own.
-        capital = r"[^\W\d_a-zа-яёґєії]"
-        closed = re.match(
-            rf"[\s”»\"')\]]*(?:[.!?…:;,]*\s*$|[.!?…:;,]*\s*[-–—]?\s*{capital}|\s[-–—]\s|[,;:]\s+[^\W\d])", after
+        # A capital is tested by the letter, not by a class of characters: "ł", "ś" and "č" are lower case.
+        closed = re.match(r"[\s”»\"')\]]*(?:[.!?…:;,]*\s*$|\s[-–—]\s|[,;:]\s+[^\W\d])", after) or _capital(
+            after, r"[\s”»\"')\]]*[.!?…:;,]*\s*[-–—]?\s*"
         )
         opened = re.search(r"(?:^|[\n|•])\s*[-–—•*·]?\s*$", before)
+        year = not unit and 1000 <= number <= 2100
         if before.endswith("(") and after.startswith(")"):
             # "(1945)" after a film is a year with a case of its own.
-            ok = not unit and not 1900 <= number <= 2100
+            ok = not unit and not year
         elif opened:
             # A number that starts a line is a list number: "3. Akceptacja", "1) Диета", "- 8 Beata".
+            # But not "2. Bundesligi." (one word and a full stop is a sentence).
             bullet = bool(re.search(r"[-–—•*·]\s*$", before)) or after.startswith(")")
+            rest = after if ending != "." else " " + after.lstrip()
             ok = (
                 not unit
-                and bool(re.match(rf"\)?\s?\)?[.:]?\s*{capital}", after if ending != "." else " " + after.lstrip()))
+                and _capital(rest, r"\)?\s?\)?[.:]?\s*")
+                and not re.match(rf"\)?\s?\)?[.:]?\s*{LETTER}+[.!?]", rest)
                 and bool(ending or bullet)
             )
         elif not closed or not word:
             ok = False
         else:
-            # A name or a title before it: "Boże Ciało 2021". A plain word before it only in a short line.
-            line = re.match(r"[\s”»\"')\]]*[.!?…:;,]*\s*(?:$|\|)", after) and len(words) <= 5
-            named = word[1][0].isupper() or (line and not any(w in language.case_after for w in words))
+            ok = bool(self._named(text, end, before, after, word, words)) and not ending
+            # A year after a label is a year, not a count: "Рік випуску: 1999", "Видано: 2008".
+            ok = ok and not (
+                year and (word[0].rstrip().endswith(":") or (word[1][0].islower() and after.lstrip().startswith(".")))
+            )
             # A verb before a unit is no name: "коштує 250 грн".
-            ok = bool(named) and not ending and not (unit and word[1][0].islower())
+            ok = ok and not (unit and word[1][0].islower())
         if not ok:
             return ""
         if unit:
@@ -630,6 +642,32 @@ class Finder:
             return plain.pop() if len(plain) == 1 and number % 10 not in {1, 2, 3, 4} else ""
         said = language.unbent(number)
         return said + "." * bool(ending and said)
+
+    def _named(self, text: str, end: int, before: str, after: str, word: re.Match[str], words: list[str]) -> bool:
+        """A name or a title before the number: "Boże Ciało 2021", "Mavic 2 Enterprise", "Cena: 130 zł"."""
+        language = self.language
+        line = re.split(r"[\n|•]", before)[-1]
+        first = len(words) == 1
+        # Another word of the line in front, lowercase and short or governing, takes the capital away: "w Barwach 20".
+        back = re.findall(rf"{LETTER}+", re.split(r"[\n|•;:!?(\[,]|\.\s|\s[-–—]\s", before)[-1])
+        gov = len(back) > 1 and back[-2][0].islower() and (len(back[-2]) < 3 or back[-2].lower() in language.case_after)
+        if word[0].rstrip().endswith(":") and first:
+            return True  # a label: "Cena: 130 zł"
+        if first:
+            # A first word is a name only with capitalised words after it and nothing else: "Mavic 2 Enterprise".
+            tail = re.split(r"[\n|•]", text[end:])[0].split()
+            return (
+                word[1][0].isupper()
+                and bool(tail)
+                and tail[-1][-1] not in ".!?"
+                and all(w[0].isupper() or w[0].isdigit() for w in tail)
+            )
+        if word[1][0].isupper():
+            return not gov
+        # A plain word before it only in a short line (the whole line, not a clause of it).
+        alone = re.match(r"[\s”»\"')\]]*[.!?…:;,]*\s*(?:$|\|)", after)
+        lone = [w.lower() for w in re.findall(rf"{LETTER}+", line)]
+        return bool(alone and len(lone) <= 5 and not any(w in language.case_after for w in lone))
 
     def _point(self, text: str, end: int, number: int, decimals: str) -> str:
         """Say the full stop of "LibreOffice 5.2" where decimals have a comma, unless a unit makes it a number."""
