@@ -17,6 +17,12 @@ if TYPE_CHECKING:
 ROMAN = re.compile(r"(?<![\w-])(?P<digits>[XVI]+)(?![\w-])")
 HOURS = re.compile(r"\d\d:[0-5]\d(?!\d)")
 # Chinese, Japanese and Korean go on right after a link, without a space.
+# Words in -a that are masculine or both: "1/2 mapa" is "un medio mapa", not "media".
+MASCULINE_A = "".join(
+    f"(?<!{w})" for w in ("dia", "día", "ma", "pa", "ista", "planeta", "cometa", "poeta", "atleta", "pirata")
+)
+# The languages whose patterns read 17" as inches.
+INCH_LANGUAGES = {"de", "es", "it", "pt"}
 LINK = re.compile(r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # Links keep theirs, and so do "&nbsp;", "&#8230;" and "a=1&b=2", and what is left of such codes in broken web pages.
 # "&amp;" is a plain "&".
@@ -159,6 +165,9 @@ class Finder:
         text = self.before_number.sub(lambda m: f"{m[0].rstrip()} ", text)
         text = self.glued_before.sub(lambda m: f"{m[0]} ", text)
         text = self.shapes.dates(text)
+        # A quote that closes one opened before is no inch mark: 'el "club de los 28".'
+        if self.language.code in INCH_LANGUAGES:
+            text = re.sub(r"(?<=\d)\"(?=\W|$)", self._closing, text)
         for what, by in self.language.patterns:
             text = what.sub(by, text)
         if self.language.not_second:
@@ -197,15 +206,30 @@ class Finder:
         if not after_slash or not language.slash:
             return False
         first = re.search(r"(\d+)/$", ahead(text, start))
+        if not first or not language.number_word:
+            return False
         year = re.match(r"(?:19|20)\d\d(?!\d)", text[start:])
-        if first and year and not re.fullmatch(r"(?:19|20)\d\d", first[1]):
+        # "03/2002" is a month and a year, "20/20" and "50/50" are no numbers at all.
+        if year and (len(first[1]) > 2 or int(first[1]) > 12) and not re.fullmatch(r"(?:19|20)\d\d", first[1]):
             return True
+        if not re.match(r"\d{2}", text[start:]):
+            return False
         word = re.escape(language.number_word)
-        return bool(first and re.search(rf"(?i)(?:{word}|n[º°o]\.?) ?{first[1]}/$", ahead(text, start)))
+        return bool(re.search(rf"(?i)(?:{word}|n[º°o]\.?) ?{first[1]}/$", ahead(text, start)))
+
+    @staticmethod
+    def _closing(found: re.Match[str]) -> str:
+        before = found.string[max(0, found.start() - 200) : found.start()]
+        opened = re.search(r"(?:^|[\s(\[])\"(?=\S)[^\"]*$", before)
+        return "”" if opened else found[0]
 
     def _often(self, found: re.Match[str]) -> str:
         """Say "3x" as "tres veces", "1x" as "una vez" and German "1x" as "einmal"."""
         language, number = self.language, int(found[1])
+        before = re.search(r"([^\W\d_]+) $", found.string[: found.start()])
+        if before and before[1][0].isupper() and (found[0][-1] == "X" or before.start() > 0):
+            # "Alcatel 1X" is a name.
+            return found[0]
         times = language.times
         word = times["one"] if number == 1 and "one" in times else times["other"]
         said = language.say(language.clock_table, number) or found[1]
@@ -231,7 +255,7 @@ class Finder:
             if (
                 found[2] == "1/2"
                 and "feminine" in fractions
-                and re.match(rf"{SPACE}{LETTER}*a(?<!dia)(?<!día)(?<!ma)(?!\w)", rest)
+                and re.match(rf"{SPACE}{LETTER}*a{MASCULINE_A}(?!\w)", rest)
             ):
                 said = fractions["feminine"]
             return said if found.start() else self.language.capital(said)
@@ -245,9 +269,13 @@ class Finder:
         if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", found[0]):
             return found[0]
         language, version = self.language, found[0][0] in "vV"
+        parts = found[0].lstrip("vV").split(".")
+        pairs = all(len(part) == 2 for part in parts)
+        # "01.64.98.73.93" and "02 36.58.00.10" are telephone numbers: a version has few and short parts.
+        if not version and (len(parts) > 4 or (len(parts) > 3 and pairs) or (parts[0][0] == "0" and pairs)):
+            return found[0].replace(".", " ")
         if language.dot:
             # "1.5.0" is "uno punto cinco punto cero", and an address is said digit by digit.
-            parts = found[0].lstrip("vV").split(".")
             address = len(parts) == 4 and not version and all(int(part) < 256 for part in parts)
             say = language.say
             words = (
