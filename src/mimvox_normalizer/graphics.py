@@ -6,6 +6,9 @@ from pathlib import Path
 
 import torch
 
+# On Windows a full card goes on in the PC's memory, 4 times slower, instead of reporting an error.
+MEMORY_SHARE = {"win32": 0.9, "linux": 0.85}
+
 
 def device() -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -17,9 +20,8 @@ def short_numbers() -> bool:
 
 
 def stay_in_memory() -> None:
-    # On Windows a full card goes on in the PC's memory, 4 times slower, instead of reporting an error.
-    if sys.platform == "win32" and torch.cuda.is_available():
-        torch.cuda.set_per_process_memory_fraction(0.9)
+    if torch.cuda.is_available():
+        torch.cuda.set_per_process_memory_fraction(MEMORY_SHARE[sys.platform])
 
 
 def name() -> str:
