@@ -66,6 +66,16 @@ NEVER_GLUED = {
 }
 
 
+# Nouns of a part of a whole and of an event: "Koniec części 1", "Чемпіонату Світу 2006" (the model gives the case).
+PARTS = re.compile(
+    r"(?i:\b(?:część|części|częścią|częściach|část|části|částí|частина|частини|частині|частину|часть|части)) ?$"
+)
+EVENTS = re.compile(
+    r"(?i:\b(?:чемпіонат|чемпионат|олімпіад|олимпиад|мундіал|кубок|кубка|турнір|турнир|mistrzostw|igrzysk|mistrovství)\w*)"
+    r"[^\n.!?]{0,30}$"
+)
+
+
 def _capital(text: str, lead: str) -> bool:
     """Whether the first letter after `lead` is a capital: "Ł" is, "ł" is not."""
     letter = re.match(rf"{lead}([^\W\d_])", text)
@@ -603,7 +613,8 @@ class Finder:
         word = re.search(rf"({LETTER}+)[.:]?{SPACE}$", before)
         # Governing words, and nouns that are numbered by a number of their own: "ст. 41", "ул. Мира 5".
         numbered = language.numbered and re.search(rf"(?:{language.numbered}|{language.streets}){SPACE}?$", before)
-        if numbered or re.search(r"[\d,]\s?$", before) or re.match(r"\s?[\d%°/]", after):
+        # "Koniec części 1" is "pierwszej": a part of a whole has its own case and kind.
+        if numbered or PARTS.search(before) or re.search(r"[\d,]\s?$", before) or re.match(r"\s?[\d%°/]", after):
             return ""
         segment = re.split(r"[\n|•;:!?(\[,]|\.\s|\s[-–—]\s", before)[-1]
         words = [w.lower() for w in re.findall(rf"{LETTER}+", segment)]
@@ -630,6 +641,9 @@ class Finder:
         if before.endswith("(") and after.startswith(")"):
             # "(1945)" after a film is a year with a case of its own.
             ok = not unit and not year
+        elif year and (opened or EVENTS.search(before)):
+            # "- 1986: Joan" is a year of its own, and so is "Чемпіонату Світу 2006,": the model gives it a case.
+            ok = False
         elif opened:
             # A number that starts a line is a list number: "3. Akceptacja", "1) Диета", "- 8 Beata".
             # But not "2. Bundesligi." (one word and a full stop is a sentence).
@@ -644,7 +658,7 @@ class Finder:
         elif not closed or not word:
             ok = False
         else:
-            ok = bool(self._named(text, end, before, after, word, words)) and not ending
+            ok = bool(self._named(text, end, before, after, word, words, unit)) and not ending
             # A year after a label is a year, not a count: "Рік випуску: 1999", "Видано: 2008".
             ok = ok and not (
                 year and (word[0].rstrip().endswith(":") or (word[1][0].islower() and after.lstrip().startswith(".")))
@@ -663,7 +677,9 @@ class Finder:
         said = language.unbent(number)
         return said + "." * bool(ending and said)
 
-    def _named(self, text: str, end: int, before: str, after: str, word: re.Match[str], words: list[str]) -> bool:
+    def _named(
+        self, text: str, end: int, before: str, after: str, word: re.Match[str], words: list[str], unit: str = ""
+    ) -> bool:
         """A name or a title before the number: "Boże Ciało 2021", "Mavic 2 Enterprise", "Cena: 130 zł"."""
         language = self.language
         line = re.split(r"[\n|•]", before)[-1]
@@ -673,6 +689,8 @@ class Finder:
         gov = len(back) > 1 and back[-2][0].islower() and (len(back[-2]) < 3 or back[-2].lower() in language.case_after)
         if word[0].rstrip().endswith(":") and first:
             return True  # a label: "Cena: 130 zł"
+        if first and unit:
+            return False  # "Oslavy 650 let": a unit makes the word before it no name
         if first:
             # A first word is a name only with capitalised words after it and nothing else: "Mavic 2 Enterprise".
             tail = re.split(r"[\n|•]", text[end:])[0].split()
@@ -1031,7 +1049,13 @@ class Reader:
                 continue
             tables = [self.language.options(*place.key) for place in (one, two)]
             best: tuple[float, str, str] | None = None
+            # "1992-2000 рр." are years, said with ordinals: never "одної тисячі дев'ятисот дев'яноста двох".
+            years = (one.key[2], two.key[2]) == ("", "duration-year") and all(
+                1000 <= place.key[0] <= 2100 for place in (one, two)
+            )
             for table in set.intersection(*(set().union(*t.values()) for t in tables)):
+                if years and not self.language.tables[table][0]:
+                    continue
                 pair = [
                     max((o for o in lists[j] if table in tables[k].get(o[0], ())), key=lambda o: o[1], default=None)
                     for k, j in enumerate((i - 1, i))

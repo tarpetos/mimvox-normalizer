@@ -714,6 +714,13 @@ def test_number_that_no_word_governs_has_one_reading(code, text, said):
         ("ru", "Год выпуска: 1999"),
         ("pl", "Rok produkcji: 1999"),
         ("uk", "Він народився 1985."),
+        # A year on a bullet line or after the name of an event is a year with a case; a part has its own case.
+        ("uk", "- 1986: Joan Baez"),
+        ("uk", "- 1975 Далі нікуди"),
+        ("uk", "Чемпіонату Світу 2006, він"),
+        ("pl", "Koniec części 1"),
+        # A first word before a unit is no name.
+        ("cs", "Oslavy 650 let Obce Stružinec"),
     ],
 )
 def test_governed_number_stays_with_the_model(code, text):
@@ -929,3 +936,17 @@ def test_money_per_month_keeps_its_amount():
 )
 def test_signs_that_have_one_reading(code, text, said):
     assert Reader(Language(code)).read(text) == said
+
+
+def test_years_of_a_range_with_a_unit_are_ordinals(uk):
+    reader = Reader(uk)
+    text = reader.finder.prepare("реставрації 1992-2000 рр. церква")
+    found = reader.finder.find(text)
+    # The model likes the cardinals of both ends best.
+    lists = [
+        _share(uk, place.key, "одної тисячі дев'ятисот дев'яноста двох" if i == 0 else "двох тисяч років")
+        for i, place in enumerate(found)
+    ]
+    reader._agree(text, found, lists)
+    assert "двох тисяч" not in lists[1][0][0]
+    assert "одної" not in lists[0][0][0]
