@@ -117,7 +117,7 @@ class Shapes:
 
     def _times(self, text: str) -> str:
         """Times with a full stop, where the words beside them or a second time tell that they are times."""
-        if isinstance(hms := self.language.hms, list):
+        if (hms := self.language.hms) and isinstance(hms, list):
             # "01:11:35" is "1 час 11 минут 35 секунд", with the hours of a duration as long as they are.
             text = re.sub(
                 r"(?<![\d:.,])(\d{1,2}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d)",

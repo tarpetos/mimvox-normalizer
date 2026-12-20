@@ -105,3 +105,10 @@ def test_part_of_a_law_is_no_unit():
         "duration-hour",
         "duration-minute",
     ]
+
+
+@pytest.mark.parametrize(
+    "code", ["uk", "ru", "pl", "cs", "de", "es", "pt", "it", "fr", "en", "tr", "hi", "id", "ja", "ko", "zh"]
+)
+def test_hours_minutes_and_seconds_never_stop_the_reader(code):
+    assert "12:30:15" not in Reader(Language(code)).read("Koniec 12:30:15 i 01:11:35.")
