@@ -1397,7 +1397,21 @@
   },
   "dot": "dot",
   "slash": "slash",
-  "hms": true,
+  "hms": [
+    "time",
+    "ran",
+    "run",
+    "running",
+    "race",
+    "marathon",
+    "finish",
+    "lap",
+    "took",
+    "lasted",
+    "duration",
+    "length",
+    "runtime"
+  ],
   "per": {
     "mo": "a month",
     "month": "a month",

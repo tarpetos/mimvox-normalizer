@@ -836,9 +836,13 @@
     "d": "dé"
   },
   "hms": [
-    "hod",
-    "min",
-    "sek"
+    "čas",
+    "běh",
+    "maraton",
+    "trv",
+    "délk",
+    "dob",
+    "výkon"
   ],
   "plain_alone": true
 }

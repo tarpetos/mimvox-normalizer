@@ -1272,7 +1272,15 @@
   ],
   "dot": "punto",
   "slash": "barra",
-  "hms": true,
+  "hms": [
+    "tempo",
+    "durata",
+    "maratona",
+    "gara",
+    "corsa",
+    "cronometro",
+    "correndo"
+  ],
   "times": {
     "one": "volta",
     "other": "volte"
