@@ -23,7 +23,7 @@ def finder(uk):
         ("Відстань 12,5 км", [(12, "5", "length-kilometer", "")]),
         ("Населення 1.500 людей", [(1500, "", "", "#")]),
         ("Населення 12 345 людей", [(12345, "", "", "#")]),
-        ("Бюджет 2,5 млн грн", [(2500000, "", "x-hryvnia", "")]),
+        ("Бюджет 2 млн грн", [(2000000, "", "x-hryvnia", "")]),
         ("О 14:30 почнемо", [(14, "", "", ""), (30, "", "", "")]),
         ("На 5-му поверсі", [(5, "", "", "му")]),
         ("У XXI столітті", [(21, "", "", "o")]),
@@ -347,7 +347,7 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
         ("uk", "Додайте 1/2 склянки", "Додайте одна друга склянки"),
         ("uk", "Дивись https://example.com/5?x=10", "Дивись https://example.com/5?x=10"),
         ("uk", "Пиши на me5@example.com", "Пиши на me5@example.com"),
-        ("uk", "Фільм у 3D", "Фільм у три D"),
+        ("uk", "Фільм у 3D", "Фільм у три де"),
         ("pl", "Dom ma 55m2 i 40okien", "Dom ma pięćdziesiąt pięć metrów kwadratowych i czterdzieści okien"),
         ("de", "Das 40jährige Haus", "Das vierzigjährige Haus"),
         ("de", "Es war 12:30:15 Uhr", "Es war zwölf dreißig fünfzehn Uhr"),
@@ -608,7 +608,7 @@ def test_article_and_sentence_after_a_number_are_not_units(code, text, units):
 
 
 def test_full_stop_of_an_abbreviation_ends_no_sentence():
-    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за статтею п'ять закону. П'ята людей"
+    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за статтею п'ятою закону. П'ята людей"
 
 
 def test_years_of_a_list_share_their_case():

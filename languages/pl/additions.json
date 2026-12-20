@@ -14,7 +14,8 @@
       "short": [
         "zł",
         "PLN",
-        "pln"
+        "pln",
+        "zl"
       ],
       "forms": {
         "one|": "złoty",
@@ -272,6 +273,34 @@
         "other|instrumental": "kiloniutona",
         "other|locative": "kiloniutona"
       }
+    },
+    "x-piece": {
+      "gender": "feminine",
+      "short": [
+        "szt"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "sztuka",
+        "sztuki",
+        "sztuce",
+        "sztukę",
+        "sztuką",
+        "sztuce",
+        "sztuki",
+        "sztuk",
+        "sztukom",
+        "sztuki",
+        "sztukami",
+        "sztukach"
+      ]
     }
   },
   "short": {
@@ -357,6 +386,42 @@
         "stronie",
         "stronę",
         "stroną"
+      ]
+    },
+    "artykuł": {
+      "short": [
+        "art."
+      ],
+      "where": "number",
+      "forms": [
+        "artykuł",
+        "artykułu",
+        "artykułowi",
+        "artykułem",
+        "artykule",
+        "artykuły",
+        "artykułów",
+        "artykułom",
+        "artykułami",
+        "artykułach"
+      ]
+    },
+    "ustęp": {
+      "short": [
+        "ust."
+      ],
+      "where": "number",
+      "forms": [
+        "ustęp",
+        "ustępu",
+        "ustępowi",
+        "ustępem",
+        "ustępie",
+        "ustępy",
+        "ustępów",
+        "ustępom",
+        "ustępami",
+        "ustępach"
       ]
     }
   },
@@ -696,5 +761,55 @@
       "accusative",
       ""
     ]
-  }
+  },
+  "month_abbr": [
+    [
+      "sty"
+    ],
+    [
+      "lut"
+    ],
+    [
+      "mar"
+    ],
+    [
+      "kwi"
+    ],
+    [],
+    [
+      "cze"
+    ],
+    [
+      "lip"
+    ],
+    [
+      "sie"
+    ],
+    [
+      "wrz"
+    ],
+    [
+      "paź"
+    ],
+    [
+      "lis"
+    ],
+    [
+      "gru"
+    ]
+  ],
+  "date": "d MMMM y r.",
+  "clock_after": [
+    "godz",
+    "h"
+  ],
+  "letter_names": {
+    "D": "de",
+    "d": "de"
+  },
+  "hms": [
+    "godz",
+    "min",
+    "sek"
+  ]
 }

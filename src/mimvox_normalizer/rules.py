@@ -22,6 +22,8 @@ class Found(NamedTuple):
     # A full stop that may belong to the sentence, and a space that the short form ate.
     stop: bool = False
     space: bool = False
+    # The word and the number after it that agree: "ч. 5" is "частину п'яту", with the number in the case of the word.
+    agrees: tuple = ()
 
 
 def ahead(text: str, at: int) -> str:

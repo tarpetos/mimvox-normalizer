@@ -106,7 +106,10 @@ class Finder:
         )
         self.scale = re.compile(rf"{SPACE}?(?P<scale>{either([*language.scales])})\.?(?!\w)")
         self.money_scale = re.compile(rf"{SPACE}?(?P<scale>{either([*language.money_scales])})\b")
-        self.unit = re.compile(rf"{SPACE}?(?P<unit>{either([*language.short])})(?P<stop>\.?)(?![\w²³/])")
+        # "7 500 ₴Немає": a sign that is no letter may stand right before the next word.
+        self.unit = re.compile(
+            rf"{SPACE}?(?P<unit>{either([*language.short])})(?P<stop>\.?)(?:(?![\w²³/])|(?<=[$€£¥₴₽₹%‰°])(?![²³/]))"
+        )
         self.roman = re.compile(
             rf"(?<![\w-])(?P<digits>[XVI]+)(?:(?P<suffix>{either([*language.endings])})(?!\w)|(?![\w-]))"
             if language.roman_suffix
@@ -138,6 +141,8 @@ class Finder:
         self.before_number = re.compile(
             rf"(?<![\w.])(?<![XVIХІ] )(?P<word>(?i:{either(sides['number'])}))\.(?P<whole>){SPACE}?(?=\d)"
         )
+        # "ul.3-go Maja" has no space between the word and its number.
+        self.glued_before = re.compile(rf"(?<![\w.])(?i:{either(sides['before'])})\.(?=\d)")
         self.listed = re.compile(rf"(?<!\w)(?i:{either(sides['number'])})\.{SPACE}?\d+$")
         self.after = re.compile(rf"(?<={LETTER}{{2}} )(?P<word>{either(sides['after'])})(?P<whole>)(?P<stop>\.?)(?!\w)")
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
@@ -152,6 +157,7 @@ class Finder:
         text = re.sub(r"[   ]", " ", text)
         text = re.sub(rf"(?<=\d)({SPACE}?[kcdmксдм]?[mм])([23])(?!\w)", lambda m: m[1] + "²³"[int(m[2]) - 2], text)
         text = self.before_number.sub(lambda m: f"{m[0].rstrip()} ", text)
+        text = self.glued_before.sub(lambda m: f"{m[0]} ", text)
         text = self.shapes.dates(text)
         for what, by in self.language.patterns:
             text = what.sub(by, text)
@@ -265,7 +271,9 @@ class Finder:
                     # "Рис. 5" is named by its number, which has one form.
                     number, decimals, unit, ending = place.key
                     if not (unit or decimals or ending):
-                        place = place._replace(key=None, said=self.language.say(self.language.first, number) or "")  # noqa: PLW2901
+                        said = self.language.say(self.language.first, number) or ""
+                        agrees = (out[-1].key[1], number) if "ordinal" in self.language.words[out[-1].key[1]] else ()
+                        place = place._replace(key=None, said=said, agrees=agrees)  # noqa: PLW2901
                 out.append(self.rules.finish(text, place))
         return out
 
@@ -384,7 +392,14 @@ class Finder:
                     out[-1] = Found(start - 1, end, None, minutes, minutes=True)
             elif m["joined"]:
                 # "3,5-дюймовый" has no form that grows together with the word.
-                said = language.unbent(number, decimals) if decimals else self._joined(number)
+                half = decimals == "5" and language.half_joined and language.fractions.get("more")
+                said = (
+                    language.unbent(number) + half
+                    if half
+                    else language.unbent(number, decimals)
+                    if decimals
+                    else self._joined(number)
+                )
                 # "Ein 2,5-Liter-Motor"
                 kept = language.keeps_hyphen or bool(decimals and text[end : end + 1].isupper())
                 said += " " * bool(decimals and not kept)
@@ -407,6 +422,14 @@ class Finder:
                     out.append(
                         Found(start, scale.end(), None, self._big_money(number, decimals, word, m["sign"], noun))
                     )
+                    continue
+                scale = None if ending or not decimals.strip("0") else self._scale_at(text, end)
+                if scale and (word := language.scale_words.get(scale["scale"])):
+                    # "2,7 млн грн" is "две целых семь десятых миллиона гривен": the big word has the genitive.
+                    unit, stop_at, stop = self._unit_at(text, scale.end(), number)
+                    noun = language.unit(unit, "many", "genitive") if unit else ""
+                    said = f"{language.unbent(number, decimals)} {word}" + f" {noun}" * bool(noun)
+                    out.append(Found(start, stop_at, None, said, stop=stop))
                     continue
                 if not ending and (scale := self._scale_at(text, end)):
                     value = int(str(number) + decimals) * language.scales[scale["scale"]]
@@ -458,14 +481,21 @@ class Finder:
                     continue
                 if not ending and end == m.end() and self._stands_before(text, end):
                     # "3D" and "5G".
-                    said = language.say(language.first, number, decimals) or digits
+                    said = self._year(text, start, end, "") or language.say(language.first, number, decimals) or digits
+                    letter = re.compile(rf"{LETTER}(?![\w-]|{LETTER})").match(text, end)
+                    if letter and not decimals and letter[0] in language.letter_names:
+                        # "3D" is "три дэ".
+                        out.append(Found(start, letter.end(), None, f"{said} {language.letter_names[letter[0]]}"))
+                        continue
                     out.append(Found(start, end, None, said + " "))
                     continue
                 # "255-ФЗ" and "10-A": letters that are no ending stay as they are, and so does the stop in "5,5. Dann".
                 if ending and not language.choices(key):
                     end = m.start("ending") - 1 if m["ending"] else m.start("glued") if m["glued"] else end - 1
                     key = (number, decimals, "", "")
-                out.append(Found(start, end, key, stop=stop))
+                # "7 500 ₴Немає" needs a space after the unit.
+                space = key[2] != "" and not text[end - 1].isalnum() and text[end : end + 1].isalpha()
+                out.append(Found(start, end, key, stop=stop, space=space))
         return sorted([*out, *times])
 
     def _point(self, text: str, end: int, number: int, decimals: str) -> str:
@@ -753,12 +783,16 @@ class Reader:
         found = self.finder.find(text)
         asked = [(p.start + p.minutes, p.end, p.key) for p in found if p.key]
         picked = iter(self._pick(text, asked) if asked else [])
-        out, position = [], 0
+        out, position, word = [], 0, ("", "")
         for place in found:
             out.append(Piece(text[position : place.start]))
             position, written = place.end, text[place.start : place.end]
             options = next(picked) if place.key else []
             said = (options[0][0] if options else written) if place.key else place.said
+            if place.key and place.key[0] == "w":
+                word = (place.key[1], said)
+            elif place.agrees and place.agrees[0] == word[0]:
+                said = self.language.ordinal_of_word(*word, place.agrees[1]) or said
             if place.minutes and place.key:
                 said = self._minutes(place.key[0], said)
             elif place.space:
