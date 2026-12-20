@@ -622,3 +622,36 @@ def test_large_number_counts_the_next_word(text, ending):
     (place,) = Finder(Language("uk")).find(text)
     assert place.key[3] == ending
     assert (ending == "#") == all("друг" not in said for said in Language("uk").choices((1222, "", "", ending)))
+
+
+def _share(language, key, best):
+    """What a model could give: every option of a place with `best` first."""
+    options = language.choices(key)
+    return [(said, 0.9 if said == best else 0.1 / len(options)) for said in sorted(options, key=lambda s: s != best)]
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "likes"),
+    [
+        # Chosen apart these would be "шесть двенадцати" and "три пяти".
+        ("ru", "6-12 м/мин", ("шесть", "двенадцати метров")),
+        ("ru", "детьми 3-5 лет", ("три", "пяти лет")),
+        ("ru", "до 15-20 метров", ("пятнадцати", "двадцать метров")),
+        ("pl", "w klasach 1-3", ("jeden", "trzech")),
+        ("cs", "1-2 tablety", ("jednu", "dvou")),
+    ],
+)
+def test_ends_of_a_range_agree(code, text, likes):
+    language = Language(code)
+    reader = Reader(language)
+    text = reader.finder.prepare(text)
+    found = reader.finder.find(text)
+    keys = [place.key for place in found]
+    lists = [_share(language, key, best) for key, best in zip(keys, likes, strict=True)]
+    reader._agree(text, found, lists)
+    one, two = (language.options(*key)[shares[0][0]] for key, shares in zip(keys, lists, strict=True))
+    assert one & two
+
+
+def test_range_with_a_long_dash(uk):
+    assert Reader(uk).read("10—20 відсотків") == Reader(uk).read("10-20 відсотків")

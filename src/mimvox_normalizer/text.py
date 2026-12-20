@@ -620,11 +620,11 @@ class Finder:
         if re.search(rf"(?<![\d:.]){hour}(?:{SPACE}[A-Z]{{3,4}})?{SPACE}?[-–—]{SPACE}?$", ahead(text, place.start)):
             return re.match(hour, text[place.start :]) is not None
         one = re.search(
-            rf"(?:({LETTER}+)\W{{1,2}})?(?<![\d.,:/-])(\d[\d.,]*){SPACE}?(?:%|{LETTER}{{1,3}}|°[CF]?)?{SPACE}?[-–]{SPACE}?$",
+            rf"(?:({LETTER}+)\W{{1,2}})?(?<![\d.,:/-])(\d[\d.,]*){SPACE}?(?:%|{LETTER}{{1,3}}|°[CF]?)?{SPACE}?[-–—]{SPACE}?$",
             ahead(text, place.start),
         )
         sign = either(self.language.signs)
-        two = re.match(rf"(?:{sign})?\W{{0,2}}(\d[\d.,]*)(?![-–\d])(?:{SPACE}({LETTER}+))?", text[place.start :])
+        two = re.match(rf"(?:{sign})?\W{{0,2}}(\d[\d.,]*)(?![-–—\d])(?:{SPACE}({LETTER}+))?", text[place.start :])
         if not one or not two or re.match(r"0\d", one[2]) or re.match(r"0\d", two[1]):
             return False
         low, high = (amount(n.rstrip(".,")) for n in (one[2], two[1]))
@@ -753,11 +753,12 @@ class Reader:
         found = self.finder.find(text)
         asked = [(p.start + p.minutes, p.end, p.key) for p in found if p.key]
         picked = iter(self._pick(text, asked) if asked else [])
+        lists = [next(picked) if place.key else [] for place in found]
+        self._agree(text, found, lists)
         out, position = [], 0
-        for place in found:
+        for place, options in zip(found, lists, strict=True):
             out.append(Piece(text[position : place.start]))
             position, written = place.end, text[place.start : place.end]
-            options = next(picked) if place.key else []
             said = (options[0][0] if options else written) if place.key else place.said
             if place.minutes and place.key:
                 said = self._minutes(place.key[0], said)
@@ -766,14 +767,41 @@ class Reader:
             elif place.stop and re.match(r"\s*$|\s+[^\W\d_a-z]", text[place.end :]) and self._ends(text, place.end):
                 said += "."
             if self.language.range_word and self.finder.ranges(text, place):
-                out[-1] = Piece(out[-1].said.rstrip(" \u00a0-–") + f" {self.language.range_word} ")
-            elif not self.finder.rules.alone and re.search(r"\d(?:%|°[CF]?)?[–-]$", ahead(text, place.start)):
+                out[-1] = Piece(out[-1].said.rstrip(" \u00a0-–—") + f" {self.language.range_word} ")
+            elif not self.finder.rules.alone and re.search(r"\d(?:%|°[CF]?)?[–—-]$", ahead(text, place.start)):
                 out[-1] = Piece(out[-1].said[:-1] + " ")
             before = ahead(text, place.start)
             if not place.start or (re.search(r"[.!?…]\s+$", before) and not NUMBERED.search(before)):
                 said = self.language.capital(said)
             out.append(Piece(said, written, tuple(options)))
         return [piece for piece in [*out, Piece(text[position:])] if piece.said or piece.written]
+
+    def _agree(self, text: str, found: list[Found], lists: list[list[tuple[str, float]]]) -> None:
+        """The two ends of a range are one choice: "6-12 м/мин" is never "шесть двенадцати".
+
+        The model picks for each end; here the pair is picked by the form both ends can have together, the one with the
+        best shares of the two. The best option of each end that has that form goes first.
+        """
+        for i in range(1, len(found)):
+            one, two = found[i - 1], found[i]
+            if not (one.key and two.key and "w" not in {one.key[0], two.key[0]} and lists[i - 1] and lists[i]):
+                continue
+            if not re.fullmatch(rf"{SPACE}?[-–—]{SPACE}?", text[one.end : two.start]) or one.minutes or two.minutes:
+                continue
+            if not self.finder.ranges(text, two):
+                continue
+            tables = [self.language.options(*place.key) for place in (one, two)]
+            best: tuple[float, str, str] | None = None
+            for table in set.intersection(*(set().union(*t.values()) for t in tables)):
+                pair = [
+                    max((o for o in lists[j] if table in tables[k].get(o[0], ())), key=lambda o: o[1], default=None)
+                    for k, j in enumerate((i - 1, i))
+                ]
+                if all(pair) and (not best or pair[0][1] * pair[1][1] > best[0]):
+                    best = (pair[0][1] * pair[1][1], pair[0][0], pair[1][0])
+            if best:
+                for j, said in ((i - 1, best[1]), (i, best[2])):
+                    lists[j].sort(key=lambda o: o[0] != said)
 
     @staticmethod
     def _ends(text: str, at: int) -> bool:
