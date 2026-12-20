@@ -24,6 +24,12 @@ CODE = re.compile(
 )
 
 
+def codes_of(language: Language) -> list[str]:
+    """Money that has a code of three capital letters: "USD", and "INR" where the language lists it."""
+    known = ("EUR", "USD", "CHF", "GBP", "PLN", "CZK", *language.money_codes)
+    return [s for s in known if s in language.short]
+
+
 class Shapes:
     def __init__(self, language: Language) -> None:
         self.language = language
@@ -39,7 +45,8 @@ class Shapes:
             rf"(?<![\w.,:/-])(0?[1-9]|[12]\d|3[01]) {of}({short})\.? {of}((?:19|20)\d\d)(?!\d)", re.IGNORECASE
         )
         self.unit = rf"(?!{SPACE}?(?:{either([s for s in language.short if s != '.'])})(?!\w)|{SPACE}?[%°$€£])"
-        codes = either([s for s in ("EUR", "USD", "CHF", "GBP", "PLN", "CZK") if s in language.short] or ["EUR"])
+        # "EUR 15" and "INR 50" stand before the number.
+        codes = either(codes_of(language) or ["EUR"])
         self.money = re.compile(rf"(?<!\w)({codes}){SPACE}?(\d+(?:[., ]\d{{3}})*(?:[.,]\d{{1,2}})?)(?![\w.,]*\d)")
         before = either(sorted(language.clock_before))
         self.clock = re.compile(
@@ -60,6 +67,15 @@ class Shapes:
             rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?({either([*language.per])})(?![\w/²³])"
         )
         self.per_known = {s.replace(" ", "") for s in language.short if "/" in s}
+        # "R$ 29,90/mês" and "$20/mo": the money before the slash.
+        money = [
+            s
+            for s, names in language.short.items()
+            if (names[0].startswith("x-") and not s.isalpha()) or s in codes_of(language)
+        ]
+        self.per_money = re.compile(
+            rf"((?:{either(money)}){SPACE}?\d[\d.,]*|\d[\d.,]*{SPACE}?(?:{either(money)}))/({either([*language.per])})(?![\w/²³])"
+        )
 
     def dates(self, text: str) -> str:
         return self._dates(self._times(self._numbers(text)))
@@ -88,6 +104,10 @@ class Shapes:
 
     def _times(self, text: str) -> str:
         """Times with a full stop, where the words beside them or a second time tell that they are times."""
+        if self.language.hms:
+            # "12:30:15 Uhr" is a time of the day.
+            clock = rf"(?!{SPACE}?(?:{either(self.language.clock_after)})(?!\w))"
+            text = re.sub(rf"(?<![\d:.,])(\d{{1,2}}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d){clock}", self._hms, text)
         text = re.sub(r"(?<![\d:.,])(\d\d:[0-5]\d):00(?![\d:.,])", r"\1", text)
         if self.language.decimal == ".":
             return text
@@ -105,6 +125,16 @@ class Shapes:
         if self.language.clock_before or self.language.clock_after:
             text = self.full_hour.sub(lambda m: f"{m[1]}:00" if int(m[1]) <= 24 else m[0], text)
         return text
+
+    def _hms(self, found: re.Match[str]) -> str:
+        """Say "4:28:59", the time of a race, as "vier Stunden achtundzwanzig Minuten neunundfünfzig Sekunden"."""
+        language, out = self.language, []
+        for digits, unit in zip(found.groups(), ("hour", "minute", "second"), strict=True):
+            number = int(digits)
+            if number:
+                noun = language.unit(f"duration-{unit}", language.plural(number), "")
+                out.append(f"{language.say(language.clock_table, number) or digits} {noun}")
+        return " ".join(out)
 
     @staticmethod
     def _time(found: re.Match[str]) -> str:
@@ -147,7 +177,7 @@ class Shapes:
         )
         gap = f"{SPACE}?"
         text = re.sub(
-            rf"(?<![\d./])(?<!\d-)(\d{{1,2}}){gap}([./]){gap}(\d{{1,2}}){gap}\2{gap}({YEAR})(?!\d|[./]\d)",
+            rf"(?<![\d./])(?<!\d-)(\d{{1,2}})(?:st|nd|rd|th)?{gap}([./]){gap}(\d{{1,2}}){gap}\2{gap}({YEAR})(?!\d|[./]\d)",
             self._day,
             text,
         )
@@ -244,6 +274,7 @@ class Shapes:
         language = self.language
         text = re.sub(rf"(?<=\d){SPACE}?[°º]{SPACE}?([CFСK])(?!\w)", lambda m: "°" + m[1].replace("С", "C"), text)
         if language.per:
+            text = self.per_money.sub(lambda m: f"{m[1]} {language.per[m[2]]}", text)
             text = self.per.sub(self._per, text)
         if language.number_word:
             text = re.sub(rf"(?<![\w&#])#{SPACE}?(?=\d{{1,3}}(?!\d))", f"{language.number_word} ", text)
@@ -258,6 +289,9 @@ class Shapes:
         if plus := language.between.get("+"):
             text = re.sub(rf"(?<=\d){SPACE}?\+(?=\w)", f" {plus} ", text)
             text = re.sub(r"(?<=\d)\+(?!\w)", f" {plus}", text)
+            # "4.5 +" and "7 + anos", but not "2 + 2".
+            text = re.sub(r"(?<=\d) \+(?=[\"')\]]|[.,;:!?](?:\s|$)|\s*$)", f" {plus}", text)
+            text = re.sub(r"(?<=\d) \+ (?=[^\W\d_])", f" {plus} ", text)
             text = re.sub(r"(?<=[^\W\d_])\+(?=\d{1,2}(?!\d))", f" {plus} ", text)
         return text
 

@@ -363,7 +363,9 @@
     "Art.": "Article",
     "ca.": "circa",
     "c.": "circa",
-    "~": "about"
+    "~": "about",
+    "§": "section",
+    "§§": "sections"
   },
   "roman_short": {
     "Vol.": "Volume",
@@ -471,8 +473,8 @@
         "a.m"
       ],
       "forms": {
-        "one|": "AM",
-        "other|": "AM"
+        "one|": "a.m",
+        "other|": "a.m"
       }
     },
     "x-pm": {
@@ -483,8 +485,8 @@
         "p.m"
       ],
       "forms": {
-        "one|": "PM",
-        "other|": "PM"
+        "one|": "p.m",
+        "other|": "p.m"
       }
     },
     "x-mbps": {
@@ -559,6 +561,20 @@
       "forms": {
         "one|": "page",
         "other|": "pages"
+      }
+    },
+    "x-kbps": {
+      "gender": "",
+      "short": [
+        "kbps",
+        "Kbps",
+        "KBPs",
+        "KBps",
+        "kbit/s"
+      ],
+      "forms": {
+        "one|": "kilobit per second",
+        "other|": "kilobits per second"
       }
     }
   },
@@ -688,6 +704,30 @@
     ],
     "m3": [
       "volume-cubic-meter"
+    ],
+    "Tb": [
+      "digital-terabyte"
+    ],
+    "tb": [
+      "digital-terabyte"
+    ],
+    "Gb": [
+      "digital-gigabyte"
+    ],
+    "gb": [
+      "digital-gigabyte"
+    ],
+    "Mb": [
+      "digital-megabyte"
+    ],
+    "mb": [
+      "digital-megabyte"
+    ],
+    "Kb": [
+      "digital-kilobyte"
+    ],
+    "kb": [
+      "digital-kilobyte"
     ]
   },
   "not_short": [
@@ -1139,6 +1179,10 @@
       "9 11"
     ],
     [
+      "(?<![\\w.,])(\\d\\d?)[Kk](?= (?:\\w+ )?[Gg]old(?!\\w))",
+      "\\1 karat"
+    ],
+    [
       "(?<![\\w$£€,.])(\\d{2,})[kK](?!\\w)",
       "\\1 thousand"
     ],
@@ -1307,10 +1351,6 @@
       "\\1 \\2 \\3 inches"
     ],
     [
-      "(?<![\\w.,])(\\d\\d?)[Kk](?= (?:\\w+ )?[Gg]old(?!\\w))",
-      "\\1 karat"
-    ],
-    [
       "401\\(k\\)",
       "four oh one k"
     ],
@@ -1321,10 +1361,53 @@
     [
       "(?<=[a-z]) tbsp\\.?(?!\\w)",
       " tablespoon"
+    ],
+    [
+      "(?<![\\w./,-])1/6(?![\\w/]|[.,]\\d)",
+      "one sixth"
+    ],
+    [
+      "(?<![\\w./,-])5/6(?![\\w/]|[.,]\\d)",
+      "five sixths"
+    ],
+    [
+      "(?<![\\w./,-])1/12(?![\\w/]|[.,]\\d)",
+      "one twelfth"
+    ],
+    [
+      "(?<![\\w./,-])1/4th(?!\\w)",
+      "one fourth"
+    ],
+    [
+      "(?<![\\w./,-])1/8th(?!\\w)",
+      "one eighth"
+    ],
+    [
+      "(?<![\\w./,-])1/3rd(?!\\w)",
+      "one third"
+    ],
+    [
+      "(?<![\\w./,-])1/10th(?!\\w)",
+      "one tenth"
     ]
   ],
   "between": {
     "x": "by",
     "+": "plus"
+  },
+  "dot": "dot",
+  "slash": "slash",
+  "hms": true,
+  "per": {
+    "mo": "a month",
+    "month": "a month",
+    "yr": "a year",
+    "year": "a year",
+    "day": "a day",
+    "week": "a week",
+    "night": "a night",
+    "person": "per person",
+    "hr": "an hour",
+    "hour": "an hour"
   }
 }

@@ -5,6 +5,7 @@ from mimvox_normalizer.language import LANGUAGES, Language
 from mimvox_normalizer.model import Normalizer, Size, load, save
 from mimvox_normalizer.pack import Letters
 from mimvox_normalizer.score import check, examples
+from mimvox_normalizer.shapes import Shapes
 from mimvox_normalizer.text import Finder, Reader, parts
 
 ALPHABET = sorted(set("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' 0123456789.,:-"))
@@ -548,8 +549,8 @@ def test_four_digits_that_count_in_english(text, said):
         ("It cost $5 Million.", "It cost five million dollars."),
         ("£20 MILLION", "Twenty million pounds"),
         ("$25.0 million", "Twenty-five million dollars"),
-        ("at 10.30 am", "at ten thirty AM"),
-        ("at 5.30PM", "at five thirty PM"),
+        ("at 10.30 am", "at ten thirty a.m"),
+        ("at 5.30PM", "at five thirty p.m"),
         ("It is 2.5 a month", "It is two point five a month"),
     ],
 )
@@ -622,3 +623,118 @@ def test_large_number_counts_the_next_word(text, ending):
     (place,) = Finder(Language("uk")).find(text)
     assert place.key[3] == ending
     assert (ending == "#") == all("друг" not in said for said in Language("uk").choices((1222, "", "", ending)))
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # "5 PM", "5pm" and "5 p.m." are said the same way.
+        ("en", "open at 5pm and 7:00 PM", "open at five p.m and seven p.m"),
+        # A unit that was in the data but cut by the list of letters that are no units, and capital letters.
+        ("it", "Uomo 75 ML e 30ML", "Uomo settantacinque millilitri e trenta millilitri"),
+        ("pt", "59 Cm", "cinquenta e nove centímetros"),
+        ("it", "55.19 MBytes", "cinquantacinque virgola diciannove megabyte"),
+        ("es", "2250 usd", "dos mil doscientos cincuenta dólares"),
+        ("de", "3Tb und 170qm", "drei Terabyte und einhundertsiebzig Quadratmeter"),
+        ("fr", "56 $US", "cinquante-six dollars américains"),
+        ("fr", "11 in", "onze pouces"),
+        ("en", "~36kb", "about thirty-six kilobytes"),
+        ("en", "14K Yellow Gold", "fourteen karat Yellow Gold"),
+        # Money with a code before the number.
+        ("pt", "INR 50 por dia", "cinquenta rupias por dia"),
+        ("es", "8.03 Bs.", "ocho coma cero tres bolívares"),
+        # A sign for pesos where the amount is large, and the word of the money is not said twice.
+        ("es", "los $160.000 de", "los ciento sesenta mil pesos de"),
+        ("es", "$500 mil", "quinientos mil pesos"),
+        ("es", "de $3 millones", "de tres millones de pesos"),
+        ("es", "de $20.000 pesos", "de veinte mil pesos"),
+        ("es", "unos $30", "unos treinta dólares"),
+        ("es", "CL$ 59.356", "cincuenta y nueve mil trescientos cincuenta y seis pesos chilenos"),
+        # The words of money stand apart from the letters beside them.
+        (
+            "pt",
+            "CapuccinoR$ 5,50R$ 6,50 no",
+            "Capuccino cinco reais e cinquenta centavos seis reais e cinquenta centavos no",
+        ),
+        ("pt", "R$ 0,01Limoeiro", "um centavo Limoeiro"),
+    ],
+)
+def test_units_and_money_that_were_not_read(code, text, said):
+    assert Reader(Language(code)).read(text).casefold() == said.casefold()
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("de", "1x Frühstück", "einmal Frühstück"),
+        ("de", "3x", "dreimal"),
+        ("pt", "12x de 28,94", "doze vezes de vinte e oito vírgula noventa e quatro"),
+        ("pt", "2x", "duas vezes"),
+        ("es", "1x y 4x", "una vez y cuatro veces"),
+        ("de", "E1 siegt 8:1 gg. A und 2:1", "E1 siegt acht zu eins gg. A und zwei zu eins"),
+        ("de", "4:28:59", "vier Stunden achtundzwanzig Minuten neunundfünfzig Sekunden"),
+        ("fr", "à 16:04:10.", "à seize heures quatre minutes dix secondes."),
+        ("de", "Es war 12:30:15 Uhr", "Es war zwölf dreißig fünfzehn Uhr"),
+        (
+            "de",
+            "279,8 Mrd. Euro und 1,3 Mio Follower",
+            "zweihundertneunundsiebzig Komma acht Milliarden Euro und eins Komma drei Millionen Follower",
+        ),
+        ("de", "Gr. 46 von", "Größe sechsundvierzig von"),
+        ("de", "100%ige Zufriedenheit", "einhundertprozentige Zufriedenheit"),
+        ("de", "13,0 %vol.", "dreizehn Komma null Volumenprozent"),
+        ("de", "2 x 65 VDC", "zwei mal fünfundsechzig Volt DC"),
+        ("de", '13" Zoll', "dreizehn Zoll Zoll"),
+        ("es", 'un televisor de 46",', "un televisor de cuarenta y seis pulgadas,"),
+    ],
+)
+def test_times_ratios_and_signs_that_have_one_reading(code, text, said):
+    assert Reader(Language(code)).read(text).casefold() == said.casefold()
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # Letters that stand right after the digits are a word of their own unless they grow together.
+        ("de", "24auto.de und 40mehr", "vierundzwanzig auto.de und vierzig mehr"),
+        ("de", "ein 40jähriger und 5fach", "ein vierzigjähriger und fünffach"),
+        ("de", "30-Tage und der 30-Jährige", "dreißig-Tage und der dreißigJährige"),
+        ("pt", "Garantia 07 Dias", "Garantia sete Dias"),
+        ("pt", "das 09h com", "das nove horas com"),
+    ],
+)
+def test_digits_and_letters_that_touch(code, text, said):
+    assert Reader(Language(code)).read(text).casefold() == said.casefold()
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("es", "firmware 1.5.0 y", "firmware uno punto cinco punto cero y"),
+        ("pt", "Android 2.3.4 ou", "Android dois ponto três ponto quatro ou"),
+        ("en", "http://192.168.1.254", "http://one nine two dot one six eight dot one dot two five four"),
+        ("pt", "o inquérito (70/2016) e", "o inquérito (setenta barra dois mil e dezesseis) e"),
+        ("pt", "concurso 0001/2023 estarão", "concurso zero zero zero um barra dois mil e vinte e três estarão"),
+        ("it", "n° 39/93", "numero trentanove barra novantatré"),
+        ("es", "la Liga 1995/96", "la Liga mil novecientos noventa y cinco noventa y seis"),
+        ("pt", "1/2 xícara e 1/2 dia", "meia xícara e um meio dia"),
+        ("it", "1/2 giornata", "mezza giornata"),
+        ("pt", "crianças de 7 + anos", "crianças de sete mais anos"),
+        ("it", 'Eccezionale : 4.5 +".', 'Eccezionale : quattro punto cinque più".'),
+        ("it", "(64′ Seddaiu)", "(sessantaquattresima minuto Seddaiu)"),
+        ("fr", "Linda Tahir (34’), le", "Linda Tahir (trente-quatre minutes), le"),
+        ("fr", "(§ 99)", "(paragraphe quatre-vingt-dix-neuf)"),
+        ("en", "(Volume 1, §579)", "(Volume one, section five hundred seventy-nine)"),
+        ("en", "1/6 Scale and 1/4th of", "one sixth Scale and one fourth of"),
+        ("en", "21st/03/2016", "March twenty-first, twenty sixteen"),
+        ("pt", "apenas R$ 29,90/mês", "apenas vinte e nove reais e noventa centavos por mês"),
+        ("es", "los 60's y", "los sesenta y"),
+    ],
+)
+def test_shapes_of_numbers_that_were_not_read(code, text, said):
+    assert Reader(Language(code)).read(text).casefold() == said.casefold()
+
+
+def test_money_per_month_keeps_its_amount():
+    assert Shapes(Language("en")).signs("pay $20/mo. and 5 kg/day") == "pay $20 a month. and 5 kg a day"
+    assert Shapes(Language("pt")).signs("R$ 29,90/mês") == "R$ 29,90 por mês"
