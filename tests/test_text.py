@@ -19,11 +19,11 @@ def finder(uk):
     ("text", "keys"),
     [
         ("Це коштує 250 грн.", [(250, "", "x-hryvnia", "")]),
-        ("Ціна $5", [(5, "", "x-dollar", "")]),
+        ("Ціна $5 за штуку", [(5, "", "x-dollar", "")]),
         ("Відстань 12,5 км", [(12, "5", "length-kilometer", "")]),
         ("Населення 1.500 людей", [(1500, "", "", "#")]),
         ("Населення 12 345 людей", [(12345, "", "", "#")]),
-        ("Бюджет 2,5 млн грн", [(2500000, "", "x-hryvnia", "")]),
+        ("Бюджет на 2,5 млн грн", [(2500000, "", "x-hryvnia", "")]),
         ("О 14:30 почнемо", [(14, "", "", ""), (30, "", "", "")]),
         ("На 5-му поверсі", [(5, "", "", "му")]),
         ("У XXI столітті", [(21, "", "", "o")]),
@@ -264,7 +264,7 @@ def test_numbers_with_one_reading_are_said_by_the_code(code, text, said):
         ("es", "La 2.ª edición.", (2, "", "", ".ª")),
         ("pt", "A 2ª edição.", (2, "", "", "ª")),
         ("ru", "В 2019 г. он уехал.", (2019, "", "duration-year", "")),
-        ("ru", "Вес 5 г.", (5, "", "mass-gram", "")),
+        ("ru", "Вес до 5 г.", (5, "", "mass-gram", "")),
         ("de", "Seit 2 J fährt er.", (2, "", "duration-year", "")),
     ],
 )
@@ -439,7 +439,7 @@ def test_a_letter_after_a_number_is_not_always_a_unit(code, text, said):
     [
         ("cs", "V roce 2017 s rodinou", []),
         ("cs", "Za 12 s a 5 s.", ["duration-second"] * 2),
-        ("pl", "Sieć 5 G", [""]),
+        ("pl", "Mamy sieć 5 G dziś", [""]),
         ("cs", "Roku 2015 V. Klaus a 230 V", ["electric-volt"]),
         ("pl", "Euro 2016 w sieci", [""]),
         ("pl", "Na początku XX w. i w XIX w powstał", ["duration-century"] * 2),
@@ -599,7 +599,7 @@ def test_seasons_and_short_ranges_of_years_in_english(text, said):
         ("uk", "на початку 20 ст. були", ["duration-century"]),
         ("pl", "pkt 3. W latach", [""]),
         ("cs", "čl. 5. V letech", [""]),
-        ("cs", "Napětí 230 V.", ["electric-volt"]),
+        ("cs", "Měří napětí 230 V.", ["electric-volt"]),
     ],
 )
 def test_article_and_sentence_after_a_number_are_not_units(code, text, units):
@@ -622,3 +622,47 @@ def test_large_number_counts_the_next_word(text, ending):
     (place,) = Finder(Language("uk")).find(text)
     assert place.key[3] == ending
     assert (ending == "#") == all("друг" not in said for said in Language("uk").choices((1222, "", "", ending)))
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("pl", "na Boże Ciało 2021.", "dwa tysiące dwadzieścia jeden"),
+        ("pl", "Opinie i oceny (0)", "zero"),
+        ("pl", "3. Akceptacja różnic", "trzy."),
+        ("pl", "Ostatnia rodzina 2016", "dwa tysiące szesnaście"),
+        ("pl", "Cena 130 zł", "sto trzydzieści złotych"),
+        ("ru", 'студии "Квартал 95" Олены', "девяносто пять"),
+        ("ru", "1) Диета", "один"),
+        ("uk", "Mavic 2 Enterprise", "два"),
+        ("cs", "Adobe Photoshop Elements 21", "dvacet jedna"),
+        ("cs", "7. Vaše sebeúcta", "sedm."),
+    ],
+)
+def test_number_that_no_word_governs_has_one_reading(code, text, said):
+    places = [
+        p for p in Finder(Language(code)).find(Finder(Language(code)).prepare(text)) if not p.key or p.key[0] != "w"
+    ]
+    assert places[0].key is None
+    assert places[0].said == said
+
+
+@pytest.mark.parametrize(
+    ("code", "text"),
+    [
+        ("pl", "w 2021 roku"),
+        ("pl", "Do 100 g mąki"),
+        ("pl", "8 sierpnia 2007"),
+        ("pl", "Mam 2 psy"),
+        ("ru", "до 95 лет"),
+        ("uk", "з 95 років"),
+        ("uk", "Травень 2017"),
+        ("ru", "на 95 человек"),
+        ("cs", "Tobey Maguire (1945)"),
+        ("cs", "Je to 21. STOLETÍ"),
+    ],
+)
+def test_governed_number_stays_with_the_model(code, text):
+    finder = Finder(Language(code))
+    places = [p for p in finder.find(finder.prepare(text)) if not p.key or p.key[0] != "w"]
+    assert places[0].key

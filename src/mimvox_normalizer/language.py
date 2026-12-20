@@ -188,6 +188,8 @@ class Language:
         self.counts_next = re.compile(more["counts_next"]) if more.get("counts_next") else None
         # What a number only names, so that it stays as it is: "стаття 332", and a house after the name of its street.
         self.numbered, self.streets = more.get("numbered", ""), more.get("streets", "")
+        # Where nothing asks for a case ("Boże Ciało 2021", "Opinie (0)", "3. Akceptacja") the plain number is said.
+        self.plain_alone = more.get("plain_alone", False)
         # "2.1" may be a section, "два один", where decimals have a comma.
         self.sections = more.get("sections", False)
         # Words whose year is a genitive as well: "летом 1986".

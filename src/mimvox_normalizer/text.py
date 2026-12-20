@@ -465,8 +465,79 @@ class Finder:
                 if ending and not language.choices(key):
                     end = m.start("ending") - 1 if m["ending"] else m.start("glued") if m["glued"] else end - 1
                     key = (number, decimals, "", "")
+                if said := self._plain(text, start, end, key):
+                    out.append(Found(start, end, None, said, stop=stop))
+                    continue
                 out.append(Found(start, end, key, stop=stop))
         return sorted([*out, *times])
+
+    def _plain(self, text: str, start: int, end: int, key: Key) -> str:
+        """The plain reading of a number that nothing governs: "Boże Ciało 2021", "Квартал 95", "Opinie (0)".
+
+        A name before it, a bracket round it, the start of a line or the end of a short one leave the model no case to
+        find, so it gets none. "w 2021 roku", "з 95 років" and "do 100 g" have a word that governs.
+        """
+        language = self.language
+        number, decimals, unit, ending = key
+        if not language.plain_alone or decimals or ending not in {"", "."} or (ending and unit):
+            return ""
+        before, after = ahead(text, start), text[end : end + 60]
+        word = re.search(rf"({LETTER}+)[.:]?{SPACE}$", before)
+        # Governing words, and nouns that are numbered by a number of their own: "ст. 41", "ул. Мира 5".
+        numbered = language.numbered and re.search(rf"(?:{language.numbered}|{language.streets}){SPACE}?$", before)
+        if numbered or re.search(r"[\d,]\s?$", before) or re.match(r"\s?[\d%°/]", after):
+            return ""
+        segment = re.split(r"[\n|•;:!?(\[,]|\.\s|\s[-–—]\s", before)[-1]
+        words = [w.lower() for w in re.findall(rf"{LETTER}+", segment)]
+        # A date has its own case: "8 sierpnia 2007", "Травень 2017", "20 серпня 2017 року".
+        dated = {*language.months, *language.year_after, *language.plain_years, language.date_noun, "rok", "roku"}
+        nearby = re.match(rf"\s?({LETTER}+)", after)
+        # A short word before it is mostly a preposition: "w 2021", "у 2008", "na 5".
+        short = word and (len(word[1]) < 3 or (len(word[1]) == 3 and word[1].islower()))
+        if (
+            (word and word[1].lower() in {*language.case_after, *language.joins, *dated})
+            or short
+            or (nearby and nearby[1].lower() in dated)
+        ):
+            return ""
+        if word and re.search(rf"\d\.?{SPACE}{LETTER}+\.?{SPACE}$", before):
+            return ""
+        # What follows: nothing, a closing sign, a capital letter, or a dash and a word of its own.
+        capital = r"[^\W\d_a-zа-яёґєії]"
+        closed = re.match(
+            rf"[\s”»\"')\]]*(?:[.!?…:;,]*\s*$|[.!?…:;,]*\s*[-–—]?\s*{capital}|\s[-–—]\s|[,;:]\s+[^\W\d])", after
+        )
+        opened = re.search(r"(?:^|[\n|•])\s*[-–—•*·]?\s*$", before)
+        if before.endswith("(") and after.startswith(")"):
+            # "(1945)" after a film is a year with a case of its own.
+            ok = not unit and not 1900 <= number <= 2100
+        elif opened:
+            # A number that starts a line is a list number: "3. Akceptacja", "1) Диета", "- 8 Beata".
+            bullet = bool(re.search(r"[-–—•*·]\s*$", before)) or after.startswith(")")
+            ok = (
+                not unit
+                and bool(re.match(rf"\)?\s?\)?[.:]?\s*{capital}", after if ending != "." else " " + after.lstrip()))
+                and bool(ending or bullet)
+            )
+        elif not closed or not word:
+            ok = False
+        else:
+            # A name or a title before it: "Boże Ciało 2021". A plain word before it only in a short line.
+            line = re.match(r"[\s”»\"')\]]*[.!?…:;,]*\s*(?:$|\|)", after) and len(words) <= 5
+            named = word[1][0].isupper() or (line and not any(w in language.case_after for w in words))
+            # A verb before a unit is no name: "коштує 250 грн".
+            ok = bool(named) and not ending and not (unit and word[1][0].islower())
+        if not ok:
+            return ""
+        if unit:
+            plain = {
+                said
+                for said, tables in language.options(number, "", unit, "").items()
+                if any(not language.tables[t][0] and not language.tables[t][2] for t in tables)
+            }
+            return plain.pop() if len(plain) == 1 and number % 10 not in {1, 2, 3, 4} else ""
+        said = language.unbent(number)
+        return said + "." * bool(ending and said)
 
     def _point(self, text: str, end: int, number: int, decimals: str) -> str:
         """Say the full stop of "LibreOffice 5.2" where decimals have a comma, unless a unit makes it a number."""
