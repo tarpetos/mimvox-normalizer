@@ -401,7 +401,19 @@
   "dash_money": "€",
   "dot": "Punkt",
   "slash": "Schrägstrich",
-  "hms": true,
+  "hms": [
+    "zeit",
+    "lief",
+    "lauf",
+    "marathon",
+    "rennen",
+    "dauer",
+    "bestzeit",
+    "dauert",
+    "länge",
+    "spielzeit",
+    "ziel"
+  ],
   "times": {
     "other": "mal",
     "join": ""

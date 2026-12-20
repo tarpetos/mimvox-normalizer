@@ -1367,7 +1367,15 @@
   },
   "dot": "punto",
   "slash": "barra",
-  "hms": true,
+  "hms": [
+    "tiempo",
+    "duración",
+    "maratón",
+    "carrera",
+    "crono",
+    "marca",
+    "corrió"
+  ],
   "times": {
     "one": "vez",
     "other": "veces"

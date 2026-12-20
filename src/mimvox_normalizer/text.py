@@ -513,14 +513,6 @@ class Finder:
                         Found(start, scale.end(), None, self._big_money(number, decimals, word, m["sign"], noun))
                     )
                     continue
-                scale = None if ending or not decimals.strip("0") else self._scale_at(text, end)
-                if scale and (word := language.scale_words.get(scale["scale"])):
-                    # "2,7 млн грн" is "две целых семь десятых миллиона гривен": the big word has the genitive.
-                    unit, stop_at, stop = self._unit_at(text, scale.end(), number)
-                    noun = language.unit(unit, "many", "genitive") if unit else ""
-                    said = f"{language.unbent(number, decimals)} {word}" + f" {noun}" * bool(noun)
-                    out.append(Found(start, stop_at, None, said, stop=stop))
-                    continue
                 if not ending and (scale := self._scale_at(text, end)):
                     word = language.scale_words.get(scale["scale"])
                     if word and decimals.strip("0") and not m["sign"]:

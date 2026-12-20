@@ -80,14 +80,12 @@ class Language:
         self.clock_after = more.get("clock_after", [])
         # The short form of "hours" after a time, with the word it stands for: "14:00 год." is "14:00 години".
         self.clock_nouns = more.get("clock_nouns", {})
+        # The word for hours after a word that asks for the locative: "о 09.00 год." is "о 9:00 годині".
+        self.clock_at = more.get("clock_at", {})
         # The name of a letter right after a number: "3D" is "три дэ".
         self.letter_names = more.get("letter_names", {})
-        # The short forms of hours, minutes and seconds for "01:11:35".
-        # "6:16:20" is "six hours sixteen minutes twenty seconds": true for words in the nominative, a list of short
-        # words where the case of the units is for the model ("1 ч 11 мин 35 сек").
-        self.hms = more.get("hms", [])
-        # "2,7 млн" is not 2,700,000 but "две целых семь десятых миллиона": the big word with the genitive.
-        self.scale_words = more.get("scale_words", {})
+        # Words that make "1:11:35" a duration ("Zeit 1:11:35") and not a time of day: stems, as a pattern.
+        self.hms = re.compile(rf"\b(?:{'|'.join(more['hms'])})", re.IGNORECASE) if more.get("hms") else None
         # "3,5-дюймового" is "три с половиной дюймового".
         self.half_joined = more.get("half_joined", False)
         # Words before a day and a month: "le 18/10". With this list, "22/02" is a day without them too.

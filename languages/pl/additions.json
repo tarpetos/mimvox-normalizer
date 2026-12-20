@@ -808,9 +808,14 @@
     "d": "de"
   },
   "hms": [
-    "godz",
-    "min",
-    "sek"
+    "czas",
+    "bieg",
+    "maraton",
+    "wynik",
+    "trwa",
+    "dług",
+    "pokonał",
+    "przebiegł"
   ],
   "plain_alone": true
 }

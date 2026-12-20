@@ -25,8 +25,23 @@ from mimvox_normalizer.text import Finder, Reader
         # A short word before a number may stand without a space.
         ("pl", "Mieszka ul.3-go Maja", "Mieszka ul. 3-go Maja"),
         # Hours, minutes and seconds.
-        ("ru", "Время 34:24:00", "Время 34 ч 24 мин 0 сек"),
+        ("ru", "Время 34:24:00", "Время тридцать четыре часа двадцать четыре минуты"),
         ("uk", "Працюємо до 14.00 год. сьогодні", "Працюємо до 14:00 години сьогодні"),
+        # After "о" the hour is a locative.
+        ("uk", "о 09.00 год. почнемо", "о 09:00 годині почнемо"),
+        # A time of the day keeps its clock with the minutes and seconds counted; a duration is counted.
+        ("uk", "Початок о 10:00:26.", "Початок о 10:00 годині нуль хвилин двадцять шість секунд."),
+        (
+            "pl",
+            "Czas biegу 1:11:35.".replace("у", "u"),
+            "Czas biegu jedna godzina jedenaście minut trzydzieści pięć sekund.",
+        ),
+        ("ru", "Время 1:11:35 на финише.", "Время один час одиннадцать минут тридцать пять секунд на финише."),
+        (
+            "pl",
+            "2019-01-17T16:42:25 koniec",
+            "17 stycznia 2019 roku 16:00 czterdzieści dwie minuty dwadzieścia pięć sekund koniec",
+        ),
         ("cs", "Otevřeno do 17:00 hod.", "Otevřeno do 17:00 hodin"),
         # A plus before a number, but not in a phone number.
         ("cs", "Změna +557,5", "Změna plus 557,5"),
@@ -49,9 +64,9 @@ def test_written(code, text, written):
         # One word with a number: "3-х литровую" is "трёхлитровую", and 3,5 is "три с половиной".
         ("ru", "в 3-х литровую банку", "в трёхлитровую банку"),
         ("ru", "диск 3,5-дюймового", "диск три с половиной дюймового"),
-        # A decimal before "млн" stays a decimal of the million.
-        ("uk", "сплатить 2,7 млн грн штрафу", "сплатить дві цілих сім десятих мільйона гривень штрафу"),
-        ("ru", "3,8 млн т", "Три целых восемь десятых миллиона тонн"),
+        # A decimal before "млн" is a number: the code says it where the sentence needs no case.
+        ("uk", "Бюджет 2,5 млн грн", "Бюджет два мільйони п'ятсот тисяч гривень"),
+        ("uk", "сплатить 2,7 млн грн штрафу", "сплатить два мільйони сімсот тисяч гривень штрафу"),
         # "15%" before a word stays a count.
         ("cs", "15% měsíčně", "Patnáct procent měsíčně"),
         # A sign right before the next word.

@@ -124,15 +124,10 @@ class Shapes:
 
     def _times(self, text: str) -> str:
         """Times with a full stop, where the words beside them or a second time tell that they are times."""
-        if (hms := self.language.hms) and isinstance(hms, list):
-            # "01:11:35" is "1 час 11 минут 35 секунд", with the hours of a duration as long as they are.
-            text = re.sub(
-                r"(?<![\d:.,])(\d{1,2}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d)",
-                lambda m: f"{int(m[1])} {hms[0]} {int(m[2])} {hms[1]} {int(m[3])} {hms[2]}",
-                text,
-            )
-        elif hms:
-            # "12:30:15 Uhr" is a time of the day.
+        # "2019-01-17T16:42:25" is a date and a time.
+        text = re.sub(r"(?<=\d)T(?=[0-2]\d:[0-5]\d)", " ", text)
+        if self.language.hms:
+            # "Zeit 1:11:35" is a duration; "um 10:00:26" and "12:30:15 Uhr" are times of the day.
             clock = rf"(?!{SPACE}?(?:{either(self.language.clock_after)})(?!\w))"
             text = re.sub(rf"(?<![\d:.,])(\d{{1,2}}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d){clock}", self._hms, text)
         text = re.sub(r"(?<![\d:.,])(\d\d:[0-5]\d):00(?![\d:.,])", r"\1", text)
@@ -153,18 +148,51 @@ class Shapes:
             text = self.full_hour.sub(lambda m: f"{m[1]}:00" if int(m[1]) <= 24 else m[0], text)
         if self.clock_noun:
             # "14:00 год." is "чотирнадцятої години": the word is no abbreviation of a unit here.
-            text = self.clock_noun.sub(lambda m: f"{m[1]} {self.language.clock_nouns[m[2]]}", text)
+            # After "о" it is "о дев'ятій годині", the locative.
+            at = self.language.clock_at
+
+            def noun(m: re.Match[str]) -> str:
+                word = re.search(rf"({LETTER}+){SPACE}$", m.string[: m.start()])
+                return f"{m[1]} {(word and at.get(word[1].lower())) or self.language.clock_nouns[m[2]]}"
+
+            text = self.clock_noun.sub(noun, text)
         return text
 
     def _hms(self, found: re.Match[str]) -> str:
         """Say "4:28:59", the time of a race, as "vier Stunden achtundzwanzig Minuten neunundfünfzig Sekunden"."""
-        language, out = self.language, []
-        for digits, unit in zip(found.groups(), ("hour", "minute", "second"), strict=True):
-            number = int(digits)
-            if number:
-                noun = language.unit(f"duration-{unit}", language.plural(number), "")
-                out.append(f"{language.say(language.clock_table, number) or digits} {noun}")
-        return " ".join(out)
+        language, text = self.language, found.string
+        before, after = text[max(0, found.start() - 40) : found.start()], text[found.end() : found.end() + 30]
+        near = " ".join(before.split()[-4:] + after.split()[:3])
+        hours, minutes, seconds = (int(part) for part in found.groups())
+        # "00:02:27" is no time of the day: a video of two minutes.
+        duration = hours >= 24 or (not hours and minutes + seconds > 0) or language.hms.search(near)
+        if duration:
+            parts = (("hour", hours), ("minute", minutes), ("second", seconds))
+            return " ".join(self._counted(unit, number) for unit, number in parts if number) or found[0]
+        # A time of the day has its hour read by the clock, the rest counted: "10:00:26" is "10:00", "zero minutes"
+        # and "26 seconds" (a clock alone would lose the zero, or read "04" and "10" as two bare numbers).
+        if not seconds:
+            return f"{found[1]}:{found[2]}"
+        # Where the hour has a word after it ("15:00 ч", "о 10:00 год."), it keeps that word: "пятнадцать часов".
+        said = [
+            (f"{hours}:00 " + next(iter(language.clock_nouns), "")).strip(),
+            self._counted("minute", minutes) if minutes or seconds else "",
+            self._counted("second", seconds),
+        ]
+        return " ".join(part for part in said if part)
+
+    def _counted(self, unit: str, number: int) -> str:
+        """A number in the nominative with the gender of its unit: "eine Minute", "elf Minuten"."""
+        language, name = self.language, f"duration-{unit}"
+        table = next(
+            (
+                n
+                for n, (ordinal, gender, case, _) in language.tables.items()
+                if not ordinal and not case and gender == language.units[name]["gender"]
+            ),
+            language.first,
+        )
+        return f"{language.say(table, number) or number} {language.unit(name, language.plural(number or 5), '')}"
 
     @staticmethod
     def _time(found: re.Match[str]) -> str:
