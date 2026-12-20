@@ -792,6 +792,9 @@ def test_kinds_of_faults_found_in_real_web_lines_of_eight_languages(code, text, 
     assert Reader(Language(code)).read(text).lower() == said.lower()
 
 
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
         ("de", "1x Frühstück", "einmal Frühstück"),
         ("de", "3x", "dreimal"),
         ("pt", "12x de 28,94", "doze vezes de vinte e oito vírgula noventa e quatro"),

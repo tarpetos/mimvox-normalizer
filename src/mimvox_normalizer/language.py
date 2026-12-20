@@ -61,7 +61,6 @@ class Language:
         self.dot, self.slash = more.get("dot", ""), more.get("slash", "")
         # "279,8 Mrd." is "zweihundertneunundsiebzig Komma acht Milliarden", not a number of its own.
         self.scale_words = more.get("scale_words", {})
-        # "6:16:20" is "six hours sixteen minutes twenty seconds".
         # Codes of money besides EUR, USD, CHF, GBP, PLN and CZK that stand before the number: "INR 50".
         self.money_codes = more.get("money_codes", [])
         self.words = more.get("words", {})
@@ -84,6 +83,8 @@ class Language:
         # The name of a letter right after a number: "3D" is "три дэ".
         self.letter_names = more.get("letter_names", {})
         # The short forms of hours, minutes and seconds for "01:11:35".
+        # "6:16:20" is "six hours sixteen minutes twenty seconds": true for words in the nominative, a list of short
+        # words where the case of the units is for the model ("1 ч 11 мин 35 сек").
         self.hms = more.get("hms", [])
         # "2,7 млн" is not 2,700,000 but "две целых семь десятых миллиона": the big word with the genitive.
         self.scale_words = more.get("scale_words", {})
