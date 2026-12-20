@@ -26,11 +26,11 @@ Firma zaměstnává {1200|tisíc dvě stě} lidí.
 Na schůzi přišlo jen {1|jedno} dítě.
 
 # range
-Přijde za {2|dva}-{3|tři} dny.
+Přijde za {2-3|dva až tři|dva tři} dny.
 Teplota bude od {18|osmnácti} do {25|dvaceti pěti|pětadvaceti} stupňů.
-Cesta trvá {3|tři}-{4|čtyři} hodiny.
-Na kurz se přihlásilo {10|deset}-{15|patnáct} lidí.
-Vezměte si {1|jednu}-{2|dvě} tablety.
+Cesta trvá {3-4|tři až čtyři|tři čtyři} hodiny.
+Na kurz se přihlásilo {10-15|deset až patnáct|deset patnáct} lidí.
+Vezměte si {1-2|jednu až dvě|jednu dvě} tablety.
 
 # year
 V roce {2014|dva tisíce čtrnáct} se přestěhovali.

@@ -31,6 +31,9 @@ class Rules(rules.Rules):
                 said = next(iter(self.language.choices(place.key)), "")
         if not said:
             return place
+        if re.search(rf"{LETTER} \d+\.\d$", ahead(text, place.end)) and not (place.key and place.key[2]):
+            # "Endüstri 4.0'a": a version, not the number 4,0.
+            said = said.replace(" virgül ", f" {self.language.point} ")
         return Found(place.start, suffix.end(), None, self.attach(said, letters) if letters else said)
 
     def roman(self, found: re.Match[str], noun: str, dot: int) -> list[Found]:

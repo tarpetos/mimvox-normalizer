@@ -22,11 +22,11 @@ In der Bibliothek stehen über {10 000|zehntausend} Bücher.
 Mehr als {1.000.000|eine Million} Menschen sahen zu.
 
 # range
-Ich komme in {2|zwei}-{3|drei} Tagen zurück.
+Ich komme in {2-3|zwei bis drei|zwei drei} Tagen zurück.
 Die Temperatur liegt zwischen {18|achtzehn} und {25|fünfundzwanzig} Grad.
 Der Laden ist von {9|neun} bis {17|siebzehn} Uhr geöffnet.
 Die Fahrt dauert {3|drei} bis {4|vier} Stunden.
-Zum Kurs kamen {10|zehn}-{15|fünfzehn} Leute.
+Zum Kurs kamen {10-15|zehn bis fünfzehn|zehn fünfzehn} Leute.
 
 # year
 Im Jahr {2014|zweitausendvierzehn} zogen sie um.

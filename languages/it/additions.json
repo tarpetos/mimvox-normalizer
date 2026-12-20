@@ -157,9 +157,91 @@
         "one|": "chilowattora per cento chilometri",
         "other|": "chilowattora per cento chilometri"
       }
+    },
+    "x-decibel": {
+      "gender": "masculine",
+      "short": [
+        "dB",
+        "dBA"
+      ],
+      "forms": {
+        "one|": "decibel",
+        "other|": "decibel"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "megabit al secondo",
+        "other|": "megabit al secondo"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit al secondo",
+        "other|": "gigabit al secondo"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "masculine",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "chilonewton",
+        "other|": "chilonewton"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "masculine",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "milliampere ora",
+        "other|": "milliampere ora"
+      }
     }
   },
   "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
     "sec": [
       "duration-second",
       "duration-century"
@@ -169,12 +251,6 @@
     ],
     "µs": [
       "duration-microsecond"
-    ],
-    "Km": [
-      "length-kilometer"
-    ],
-    "KM": [
-      "length-kilometer"
     ],
     "mt": [
       "length-meter"
@@ -220,12 +296,6 @@
     ],
     "lt": [
       "volume-liter"
-    ],
-    "Kg": [
-      "mass-kilogram"
-    ],
-    "KG": [
-      "mass-kilogram"
     ],
     "gr": [
       "mass-gram"
@@ -1058,7 +1128,11 @@
     "centoott": "centott"
   },
   "cents": {
-    "join": " e "
+    "join": " e ",
+    "alone": [
+      "centesimo",
+      "centesimi"
+    ]
   },
   "big_words": [
     "milione",
@@ -1075,7 +1149,11 @@
     "n.": "numero",
     "N.": "numero",
     "p.": "pagina",
-    "pp.": "pagine"
+    "pp.": "pagine",
+    "Ep.": "episodio",
+    "ep.": "episodio",
+    "vel.": "velocità",
+    "Vel.": "velocità"
   },
   "default_gender": "masculine",
   "year_table": "%spellout-numbering",
@@ -1097,5 +1175,39 @@
     "1/4": "un quarto",
     "3/4": "tre quarti",
     "more": " e mezzo"
-  }
+  },
+  "between": {
+    "x": "per",
+    "+": "più"
+  },
+  "number_word": "numero",
+  "out_of": "su",
+  "point": "punto",
+  "slash_dates": [
+    "il",
+    "al",
+    "dal",
+    "del",
+    "entro"
+  ],
+  "per": {
+    "mese": "al mese",
+    "anno": "all'anno",
+    "giorno": "al giorno",
+    "ora": "all'ora",
+    "h": "all'ora",
+    "min": "al minuto",
+    "kg": "al chilo",
+    "m²": "al metro quadrato",
+    "mq": "al metro quadrato",
+    "persona": "a persona",
+    "notte": "a notte"
+  },
+  "drops_vowel": "enne",
+  "patterns": [
+    [
+      "(?<![\\w.,])0 ?[°º](?! ?[CFK\\w])",
+      "0 gradi"
+    ]
+  ]
 }

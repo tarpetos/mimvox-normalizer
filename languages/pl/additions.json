@@ -12,7 +12,9 @@
     "x-zloty": {
       "gender": "masculine",
       "short": [
-        "zł"
+        "zł",
+        "PLN",
+        "pln"
       ],
       "forms": {
         "one|": "złoty",
@@ -76,7 +78,8 @@
     "x-euro": {
       "gender": "neuter",
       "short": [
-        "€"
+        "€",
+        "EUR"
       ],
       "forms": {
         "one|": "euro",
@@ -108,7 +111,8 @@
     "x-dollar": {
       "gender": "masculine",
       "short": [
-        "$"
+        "$",
+        "USD"
       ],
       "forms": {
         "one|": "dolar",
@@ -136,9 +140,165 @@
         "other|instrumental": "dolara",
         "other|locative": "dolara"
       }
+    },
+    "x-decibel": {
+      "gender": "masculine",
+      "short": [
+        "dB"
+      ],
+      "forms": {
+        "one|": "decybel",
+        "one|genitive": "decybela",
+        "one|dative": "decybelowi",
+        "one|accusative": "decybel",
+        "one|instrumental": "decybelem",
+        "one|locative": "decybelu",
+        "few|": "decybele",
+        "few|accusative": "decybele",
+        "many|": "decybeli",
+        "many|accusative": "decybeli",
+        "other|": "decybela",
+        "other|accusative": "decybela",
+        "few|genitive": "decybeli",
+        "many|genitive": "decybeli",
+        "few|dative": "decybelom",
+        "many|dative": "decybelom",
+        "few|instrumental": "decybelami",
+        "many|instrumental": "decybelami",
+        "few|locative": "decybelach",
+        "many|locative": "decybelach",
+        "other|genitive": "decybela",
+        "other|dative": "decybela",
+        "other|instrumental": "decybela",
+        "other|locative": "decybela"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "megabit na sekundę",
+        "one|genitive": "megabita na sekundę",
+        "one|dative": "megabitowi na sekundę",
+        "one|accusative": "megabit na sekundę",
+        "one|instrumental": "megabitem na sekundę",
+        "one|locative": "megabicie na sekundę",
+        "few|": "megabity na sekundę",
+        "few|accusative": "megabity na sekundę",
+        "many|": "megabitów na sekundę",
+        "many|accusative": "megabitów na sekundę",
+        "other|": "megabita na sekundę",
+        "other|accusative": "megabita na sekundę",
+        "few|genitive": "megabitów na sekundę",
+        "many|genitive": "megabitów na sekundę",
+        "few|dative": "megabitom na sekundę",
+        "many|dative": "megabitom na sekundę",
+        "few|instrumental": "megabitami na sekundę",
+        "many|instrumental": "megabitami na sekundę",
+        "few|locative": "megabitach na sekundę",
+        "many|locative": "megabitach na sekundę",
+        "other|genitive": "megabita na sekundę",
+        "other|dative": "megabita na sekundę",
+        "other|instrumental": "megabita na sekundę",
+        "other|locative": "megabita na sekundę"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit na sekundę",
+        "one|genitive": "gigabita na sekundę",
+        "one|dative": "gigabitowi na sekundę",
+        "one|accusative": "gigabit na sekundę",
+        "one|instrumental": "gigabitem na sekundę",
+        "one|locative": "gigabicie na sekundę",
+        "few|": "gigabity na sekundę",
+        "few|accusative": "gigabity na sekundę",
+        "many|": "gigabitów na sekundę",
+        "many|accusative": "gigabitów na sekundę",
+        "other|": "gigabita na sekundę",
+        "other|accusative": "gigabita na sekundę",
+        "few|genitive": "gigabitów na sekundę",
+        "many|genitive": "gigabitów na sekundę",
+        "few|dative": "gigabitom na sekundę",
+        "many|dative": "gigabitom na sekundę",
+        "few|instrumental": "gigabitami na sekundę",
+        "many|instrumental": "gigabitami na sekundę",
+        "few|locative": "gigabitach na sekundę",
+        "many|locative": "gigabitach na sekundę",
+        "other|genitive": "gigabita na sekundę",
+        "other|dative": "gigabita na sekundę",
+        "other|instrumental": "gigabita na sekundę",
+        "other|locative": "gigabita na sekundę"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "masculine",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kiloniuton",
+        "one|genitive": "kiloniutona",
+        "one|dative": "kiloniutonowi",
+        "one|accusative": "kiloniuton",
+        "one|instrumental": "kiloniutonem",
+        "one|locative": "kiloniutonie",
+        "few|": "kiloniutony",
+        "few|accusative": "kiloniutony",
+        "many|": "kiloniutonów",
+        "many|accusative": "kiloniutonów",
+        "other|": "kiloniutona",
+        "other|accusative": "kiloniutona",
+        "few|genitive": "kiloniutonów",
+        "many|genitive": "kiloniutonów",
+        "few|dative": "kiloniutonom",
+        "many|dative": "kiloniutonom",
+        "few|instrumental": "kiloniutonami",
+        "many|instrumental": "kiloniutonami",
+        "few|locative": "kiloniutonach",
+        "many|locative": "kiloniutonach",
+        "other|genitive": "kiloniutona",
+        "other|dative": "kiloniutona",
+        "other|instrumental": "kiloniutona",
+        "other|locative": "kiloniutona"
+      }
     }
   },
   "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
     "godz": [
       "duration-hour"
     ],
@@ -185,9 +345,23 @@
         "alejami",
         "alejach"
       ]
+    },
+    "strona": {
+      "short": [
+        "str."
+      ],
+      "where": "number",
+      "forms": [
+        "strona",
+        "strony",
+        "stronie",
+        "stronę",
+        "stroną"
+      ]
     }
   },
   "phrases": {
+    "ok.": "około",
     "itd.": "i tak dalej",
     "itp.": "i tym podobne",
     "m.in.": "między innymi",
@@ -210,6 +384,18 @@
     [
       "(?:(?<=(?<![\\d.,])[12]\\d{3})|(?<=\\d\\.\\d\\.[12]\\d{3})|(?<=\\d\\.\\d\\d\\.[12]\\d{3})) ?r(?:\\.|(?![\\w.]))",
       " roku"
+    ],
+    [
+      "(?<=\\d) (?=let(?:ni|nie|nia|nią|niego|niej|nich|nim|niemu)(?!\\w)|lat(?:ek|ka|ki|kiem|kowi|kę)(?!\\w))",
+      "-"
+    ],
+    [
+      "(?<=\\d) ?proc\\.(?=\\s*$|\\s+[A-ZĄĆĘŁŃÓŚŹŻ])",
+      "%."
+    ],
+    [
+      "(?<=\\d) ?proc(?:\\.|(?!\\w))",
+      "%"
     ]
   ],
   "short_if": {
@@ -245,5 +431,270 @@
     "1/4": "jedna czwarta",
     "3/4": "trzy czwarte",
     "more": " i pół"
+  },
+  "joined": {
+    "1": "jedno",
+    "2": "dwu",
+    "3": "trzy",
+    "4": "cztero",
+    "5": "pięcio",
+    "6": "sześcio",
+    "7": "siedmio",
+    "8": "ośmio",
+    "9": "dziewięcio",
+    "10": "dziesięcio",
+    "11": "jedenasto",
+    "12": "dwunasto",
+    "13": "trzynasto",
+    "14": "czternasto",
+    "15": "piętnasto",
+    "16": "szesnasto",
+    "17": "siedemnasto",
+    "18": "osiemnasto",
+    "19": "dziewiętnasto",
+    "20": "dwudziesto",
+    "30": "trzydziesto",
+    "40": "czterdziesto",
+    "50": "pięćdziesięcio",
+    "60": "sześćdziesięcio",
+    "70": "siedemdziesięcio",
+    "80": "osiemdziesięcio",
+    "90": "dziewięćdziesięcio",
+    "100": "stu",
+    "200": "dwustu",
+    "300": "trzystu",
+    "400": "czterystu",
+    "500": "pięćset",
+    "600": "sześćset",
+    "700": "siedemset",
+    "800": "osiemset",
+    "900": "dziewięćset",
+    "1000": "tysiąc"
+  },
+  "clock_before": [
+    "o",
+    "od",
+    "do",
+    "po",
+    "około",
+    "godz.",
+    "godzinie",
+    "godziny",
+    "godzina"
+  ],
+  "between": {
+    "x": "na",
+    "+": "plus"
+  },
+  "number_word": "numer",
+  "out_of": "na",
+  "per": {
+    "min": "na minutę",
+    "ha": "na hektar",
+    "m-c": "na miesiąc",
+    "mies": "na miesiąc",
+    "h": "na godzinę",
+    "godz": "na godzinę",
+    "os": "od osoby",
+    "szt": "za sztukę",
+    "kg": "za kilogram",
+    "m²": "za metr kwadratowy",
+    "dzień": "dziennie",
+    "rok": "rocznie",
+    "noc": "za noc"
+  },
+  "number_short": {
+    "nr": "numer",
+    "Nr": "Numer",
+    "nr.": "numer",
+    "§": "paragraf"
+  },
+  "point": "kropka",
+  "point_after": "(?i)(?<!\\w)(?:wersj\\w+|ver)\\.? $",
+  "dash_money": "zł",
+  "not_short": [
+    "A",
+    "B",
+    "C",
+    "CD",
+    "Da",
+    "F",
+    "G",
+    "H",
+    "Hg",
+    "K",
+    "N",
+    "S",
+    "T",
+    "au",
+    "bu",
+    "c",
+    "cal-IT",
+    "cd",
+    "dunam",
+    "fth",
+    "fur",
+    "item",
+    "kat",
+    "kt",
+    "light",
+    "ly",
+    "mc",
+    "mpt",
+    "oz t",
+    "part",
+    "pc",
+    "pm",
+    "pt",
+    "q",
+    "qt",
+    "rev",
+    "smi",
+    "sr"
+  ],
+  "numbered": "(?:art|ust|pkt|str|s|rozdz|rys|tab|lok|poz|tel|wyd|kod|par)\\.|nr|pkt|§|artyku(?:ł|łu|łem|le)|paragraf(?:u|em|ie)?|punk(?:t|tu|tem|cie)|rozdzia(?:ł|łu|łem|le)|tabel(?:a|i|ę|ą)|rysun(?:ek|ku|kiem)|tom(?:u|em|ie)?|stron(?:a|y|ie|ę|ą)|numer(?:u|em|ze|y)?|wersj(?:a|i|ę|ą)|wariant(?:u|em)?|załącznik(?:a|u|iem)?|pok(?:ój|oju|ojem)|sal(?:a|i|ę|ą)|budyn(?:ek|ku|kiem)|lokal(?:u|em)?|kod(?:u|em)?|lini(?:a|i|ę|ą)|kana(?:ł|łu|łem|le)|[Kk]rok(?:u|iem)?|[Tt]emat|[Zz]adanie|[Ćć]wiczenie|[Aa]rtykuł|[Rr]ozdział|[Tt]abela|[Rr]ysunek|[Zz]ałącznik|[Pp]unkt|[Ss]trona|[Tt]elefon|[Nn]umer|[Rr]ys\\.|[Tt]ab\\.|[Aa]rt\\.",
+  "streets": "(?:[Uu]l|[Aa]l|[Pp]l|[Oo]s)\\.|[Uu]lic(?:a|y|ę|ą)|[Aa]lej(?:a|i|ę|ą|e)|[Pp]lac(?:u|em)?|[Oo]siedl(?:e|u|em)",
+  "date_gender": "masculine",
+  "date_cases": {
+    "": "genitive",
+    "na": "",
+    "za": "",
+    "przez": "",
+    "przed": "instrumental",
+    "między": "instrumental",
+    "pomiędzy": "instrumental",
+    "po": "locative",
+    "w": null,
+    "we": null,
+    "o": null,
+    "przy": null,
+    "i": null,
+    "lub": null,
+    "albo": null,
+    "oraz": null,
+    "a": null,
+    "to": null,
+    "jest": null,
+    "był": null,
+    "było": null,
+    "była": null,
+    "będzie": null,
+    "numer": null,
+    "nr": null
+  },
+  "date_names": [
+    "dziś",
+    "dzisiaj",
+    "jutro",
+    "pojutrze"
+  ],
+  "case_after": {
+    "od": [
+      "genitive"
+    ],
+    "do": [
+      "genitive"
+    ],
+    "z": [
+      "genitive",
+      "instrumental"
+    ],
+    "ze": [
+      "genitive",
+      "instrumental"
+    ],
+    "bez": [
+      "genitive"
+    ],
+    "dla": [
+      "genitive"
+    ],
+    "około": [
+      "genitive"
+    ],
+    "oprócz": [
+      "genitive"
+    ],
+    "prócz": [
+      "genitive"
+    ],
+    "spośród": [
+      "genitive"
+    ],
+    "poniżej": [
+      "genitive"
+    ],
+    "powyżej": [
+      "genitive"
+    ],
+    "wobec": [
+      "genitive"
+    ],
+    "podczas": [
+      "genitive"
+    ],
+    "według": [
+      "genitive"
+    ],
+    "zamiast": [
+      "genitive"
+    ],
+    "koło": [
+      "genitive"
+    ],
+    "obok": [
+      "genitive"
+    ],
+    "wśród": [
+      "genitive"
+    ],
+    "mniej": [
+      "genitive"
+    ],
+    "więcej": [
+      "genitive"
+    ],
+    "ponad": [
+      "",
+      "accusative",
+      "instrumental"
+    ],
+    "dzięki": [
+      "dative"
+    ],
+    "ku": [
+      "dative"
+    ],
+    "przeciw": [
+      "dative"
+    ],
+    "wbrew": [
+      "dative"
+    ],
+    "przed": [
+      "instrumental"
+    ],
+    "między": [
+      "instrumental"
+    ],
+    "pomiędzy": [
+      "instrumental"
+    ],
+    "nad": [
+      "instrumental",
+      "accusative"
+    ],
+    "przez": [
+      "",
+      "accusative"
+    ],
+    "przy": [
+      "locative"
+    ],
+    "o": [
+      "locative",
+      "accusative",
+      ""
+    ]
   }
 }

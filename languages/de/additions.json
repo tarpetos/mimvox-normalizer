@@ -10,6 +10,10 @@
     [
       "(?<![\\w.,])1 und 1(?![\\w.,]\\d|\\w)",
       "eins und eins"
+    ],
+    [
+      "(?<=\\d)[:.](\\d\\d) ?h(?!\\w)",
+      ":\\1 Uhr"
     ]
   ],
   "and": [
@@ -80,9 +84,107 @@
         "other|dative": "Uhr",
         "other|accusative": "Uhr"
       }
+    },
+    "x-decibel": {
+      "gender": "neuter",
+      "short": [
+        "dB",
+        "dBA"
+      ],
+      "forms": {
+        "one|": "Dezibel",
+        "other|": "Dezibel"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "neuter",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "Megabit pro Sekunde",
+        "other|": "Megabit pro Sekunde"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "neuter",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "Gigabit pro Sekunde",
+        "other|": "Gigabit pro Sekunde"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "neuter",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "Kilonewton",
+        "other|": "Kilonewton"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "feminine",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "Milliamperestunde",
+        "other|": "Milliamperestunden"
+      }
+    },
+    "x-franken": {
+      "gender": "masculine",
+      "short": [
+        "CHF"
+      ],
+      "forms": {
+        "one|": "Franken",
+        "one|genitive": "Franken",
+        "one|dative": "Franken",
+        "one|accusative": "Franken",
+        "other|": "Franken",
+        "other|genitive": "Franken",
+        "other|dative": "Franken",
+        "other|accusative": "Franken"
+      }
     }
   },
   "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
     "Jh": [
       "duration-century"
     ],
@@ -131,7 +233,12 @@
     "achten",
     "achte"
   ],
-  "clock": "cardinal",
+  "clock": {
+    "join": " Uhr ",
+    "hour": false,
+    "zero": false,
+    "whole": " Uhr"
+  },
   "bare_ordinals": false,
   "clock_units": [
     "x-oclock"
@@ -143,7 +250,7 @@
     "bis"
   ],
   "capital_rulers": false,
-  "clock_table": "%spellout-numbering",
+  "clock_table": "%spellout-cardinal-masculine",
   "fractions": {
     "1/2": "ein halb",
     "1/3": "ein Drittel",
@@ -151,5 +258,97 @@
     "1/4": "ein Viertel",
     "3/4": "drei Viertel",
     "more": " einhalb"
-  }
+  },
+  "between": {
+    "x": "mal",
+    "+": "plus"
+  },
+  "number_word": "Nummer",
+  "out_of": "von",
+  "range_word": "bis",
+  "point": "Punkt",
+  "clock_after": [
+    "Uhr",
+    "h"
+  ],
+  "cents": {
+    "join": " ",
+    "alone": [
+      "Cent",
+      "Cent"
+    ]
+  },
+  "per": {
+    "Monat": "pro Monat",
+    "Mon": "pro Monat",
+    "Jahr": "pro Jahr",
+    "Tag": "pro Tag",
+    "Std": "pro Stunde",
+    "Stunde": "pro Stunde",
+    "min": "pro Minute",
+    "Min": "pro Minute",
+    "Person": "pro Person",
+    "Pers": "pro Person",
+    "kg": "pro Kilogramm",
+    "l": "pro Liter",
+    "m²": "pro Quadratmeter",
+    "Stk": "pro Stück",
+    "Stück": "pro Stück",
+    "Nacht": "pro Nacht",
+    "Woche": "pro Woche"
+  },
+  "number_short": {
+    "§": "Paragraf",
+    "§§": "Paragrafen",
+    "S.": "Seite",
+    "Abs.": "Absatz",
+    "Art.": "Artikel",
+    "Abb.": "Abbildung",
+    "Kap.": "Kapitel",
+    "Bd.": "Band"
+  },
+  "decimals_first": true,
+  "not_short": [
+    "A",
+    "C",
+    "CD",
+    "Da",
+    "F",
+    "Glc",
+    "H",
+    "Hg",
+    "K",
+    "N",
+    "S",
+    "T",
+    "ac",
+    "bu",
+    "c",
+    "cal-IT",
+    "cd",
+    "dec",
+    "dunam",
+    "fl oz m.",
+    "fth",
+    "fur",
+    "in",
+    "kat",
+    "kt",
+    "ly",
+    "mc",
+    "mi",
+    "mpt",
+    "part",
+    "pc",
+    "pm",
+    "pt",
+    "q",
+    "qt",
+    "rev",
+    "smi",
+    "sr",
+    "st",
+    "tn"
+  ],
+  "dash_money": "€"
 }

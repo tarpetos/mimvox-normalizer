@@ -93,9 +93,91 @@
         "one|": "iene",
         "other|": "ienes"
       }
+    },
+    "x-decibel": {
+      "gender": "masculine",
+      "short": [
+        "dB",
+        "dBA"
+      ],
+      "forms": {
+        "one|": "decibel",
+        "other|": "decibéis"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "megabit por segundo",
+        "other|": "megabits por segundo"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit por segundo",
+        "other|": "gigabits por segundo"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "masculine",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "quilonewton",
+        "other|": "quilonewtons"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "masculine",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "miliampere-hora",
+        "other|": "miliamperes-hora"
+      }
     }
   },
   "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
     "ºC": [
       "temperature-celsius"
     ],
@@ -138,12 +220,6 @@
     "hrs": [
       "duration-hour"
     ],
-    "Km": [
-      "length-kilometer"
-    ],
-    "KM": [
-      "length-kilometer"
-    ],
     "kms": [
       "length-kilometer"
     ],
@@ -167,12 +243,6 @@
     ],
     "km/hora": [
       "speed-kilometer-per-hour"
-    ],
-    "Kg": [
-      "mass-kilogram"
-    ],
-    "KG": [
-      "mass-kilogram"
     ],
     "kgs": [
       "mass-kilogram"
@@ -200,12 +270,6 @@
     ],
     "lts": [
       "volume-liter"
-    ],
-    "ML": [
-      "volume-milliliter"
-    ],
-    "Ml": [
-      "volume-milliliter"
     ],
     "m2": [
       "area-square-meter"
@@ -364,6 +428,10 @@
     [
       "(?<![\\w.,\\\\])(\\d{1,2})o(?!\\w)",
       "\\1º"
+    ],
+    [
+      "(?<![\\w.,:/-])0([1-9])(?= [a-zà-ú]{4,})",
+      "\\1"
     ]
   ],
   "short_if": {
@@ -1068,5 +1136,36 @@
     "1/4": "um quarto",
     "3/4": "três quartos",
     "more": " e meio"
+  },
+  "between": {
+    "x": "por",
+    "+": "mais"
+  },
+  "number_word": "número",
+  "out_of": "de",
+  "point": "ponto",
+  "slash_dates": [
+    "dia",
+    "dias",
+    "em",
+    "no",
+    "de",
+    "do",
+    "até",
+    "a",
+    "ao"
+  ],
+  "per": {
+    "mês": "por mês",
+    "ano": "por ano",
+    "dia": "por dia",
+    "hora": "por hora",
+    "h": "por hora",
+    "min": "por minuto",
+    "kg": "por quilo",
+    "m²": "por metro quadrado",
+    "pessoa": "por pessoa",
+    "noite": "por noite",
+    "unidade": "por unidade"
   }
 }

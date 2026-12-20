@@ -234,7 +234,9 @@
     "±": "kurang lebih",
     "+/-": "kurang lebih",
     "Km.": "kilometer",
-    "#": "nomor"
+    "#": "nomor",
+    "Km": "kilometer",
+    "KM": "kilometer"
   },
   "phrases": {
     "Prof.": "Profesor",
@@ -356,9 +358,91 @@
       "forms": {
         "other|": "kali"
       }
+    },
+    "x-decibel": {
+      "gender": "",
+      "short": [
+        "dB",
+        "dBA"
+      ],
+      "forms": {
+        "one|": "desibel",
+        "other|": "desibel"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "megabit per detik",
+        "other|": "megabit per detik"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit per detik",
+        "other|": "gigabit per detik"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kilonewton",
+        "other|": "kilonewton"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "miliampere jam",
+        "other|": "miliampere jam"
+      }
     }
   },
   "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
     "cm": [
       "length-centimeter"
     ],
@@ -368,19 +452,7 @@
     "km": [
       "length-kilometer"
     ],
-    "Km": [
-      "length-kilometer"
-    ],
-    "KM": [
-      "length-kilometer"
-    ],
     "kg": [
-      "mass-kilogram"
-    ],
-    "Kg": [
-      "mass-kilogram"
-    ],
-    "KG": [
       "mass-kilogram"
     ],
     "g": [
@@ -466,6 +538,9 @@
     ],
     "mgg": [
       "duration-week"
+    ],
+    "Thn": [
+      "duration-year"
     ]
   },
   "not_short": [
@@ -855,5 +930,13 @@
       "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)[- .](\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(?![\\w-])",
       "\\1 \\2 \\3, \\4 \\5 \\6, \\7 \\8 \\9"
     ]
+  ],
+  "between": {
+    "x": "kali",
+    "+": "tambah"
+  },
+  "slash_dates": [
+    "tanggal",
+    "tgl"
   ]
 }

@@ -21,9 +21,11 @@ so the worst mistake is a wrong case or gender.
 | `tables.py` | CLDR's XML into `languages/<code>/cldr.json` |
 | `language.py` | every way to say a number, with or without a unit |
 | `corpus.py` | training pairs from real text |
+| `digits.py` | training pairs from the digits of writers |
 | `pack.py` | pairs into arrays, arrays into batches |
 | `model.py` | Normox itself |
 | `text.py` | finds the places in a text and puts the words in |
+| `shapes.py` | dates, times, big numbers and signs between numbers, brought to one form |
 | `written.py` | signs, Roman numerals and endings as people write them |
 | `east_asian.py` | reads Chinese, Japanese and Korean, which put no spaces around numbers |
 | `rules.py` | loads `languages/<code>/rules.py`, the code that only one language needs |
@@ -38,6 +40,15 @@ small convolution network. The score of an option is the dot product of the two.
 unit or a new language needs no change in the model. Each language has its own model. A release stores each weight in 8
 bits with one scale for each row, and the reader turns them back into 32 bits: 2.5 MB instead of 10, with the same results.
 
+## What the code reads and what the model picks
+
+The code finds a number and lists every right way to say it; the model picks by the sentence. Where only one way is right,
+the code says it and the model is not asked: "294/20", "100x100x2", a Czech year, "LibreOffice 5.2". The shapes are the same
+in every language and are in `shapes.py`. The words for them ("krát", "na", "mal") and the forms that grow together with a
+number ("szesnasto-", "dvou-") are data in `additions.json`.
+
+A number that is a part of a name ("CO2", "MP3") stays as it is. The speech program knows such names.
+
 ## Training pairs
 
 - Digits appear in the pairs about as often as people write them in the same place. Otherwise the model learns that
@@ -46,6 +57,9 @@ bits with one scale for each row, and the reader turns them back into 32 bits: 2
 - The writer's own digits teach too: in "у 2014 році" the word "році" gives the case of the number.
 - Sometimes that word goes after it has given the case: "у 2014 році" becomes "у 2014", "о сьомій годині" becomes "о 7:00".
 - Two numbers that share a noun share its form: "2-3 години", "між 1939 і 1945 роками".
+- Nobody writes a page, a section or the cell of a table in words, so these come from digits (`digits.py`). What stands
+  beside the number tells how to read it: "ст. 332", "2.1. Вступ", "вул. Тургенівська, 28", "Windows 10". The reader finds
+  these places itself, so the model learns them as it will see them.
 - "One" is often a pronoun ("один до одного"), so it becomes "1" only before words that mostly follow a one.
 
 ## Training on several PCs
@@ -69,7 +83,7 @@ and count as right only if every word matches the writer's.
 | --- | --- | --- | --- | --- |
 | First version, 4 layers | RTX 4070 and RX 9070 XT, 27 minutes | 230 of 267 | 92.4 % | 9.8 / 5.6 ms |
 | This version, 2 layers | RTX 4070, RX 9070 XT and GTX 1650, 37 minutes | 258 of 267 | 92.3 % | 7.9 / 3.0 ms |
-| This version in 8 bits | | 257 of 267 | 92.3 % | 7.9 / 3.0 ms |
+| This version in 8 bits | | 257 of 267 | 91.0 % | 7.9 / 3.0 ms |
 
 The new pairs brought times (21 to 31 of 31), years (24 to 33 of 34) and ranges (11 to 15 of 16). On the real sentences
 the two versions differ in about 120 of 3,000, half each way, and most of these are the writer's own slips, such as "40
@@ -87,13 +101,15 @@ and before a capital letter it may also end a sentence. German groups thousands 
 year as "neunzehnhundertfünfundachtzig". Czech and German say the hour of a time as a count ("v devět třicet", "um sieben
 Uhr fünfzehn"), and the program says it, since the form never changes. Each model was trained from zero (Czech and Polish
 7.5 passes, German 5), and then 2 more passes at half the rate on pairs with mistakes of the pair builder fixed, on the
-same three cards, about 9 minutes each.
+same three cards, about 9 minutes each. The Czech model then had 1.5 more passes at a lower rate on pairs that also
+take the writer's digits (`digits.py`), about 17 minutes on the RX 9070 XT and the GTX 1650. The same for Polish and
+Russian read more web lines right but lost on the test sentences, so their models stayed.
 
 | | Test sentences | Real sentences | One sentence, 1 / 4 threads |
 | --- | --- | --- | --- |
-| Czech, 8 bits | 84 of 86 | 91.2 % | 5.1 / 2.8 ms |
-| Polish, 8 bits | 79 of 82 | 88.0 % | 4.8 / 2.7 ms |
-| German, 8 bits | 76 of 78 | 94.9 % | 5.4 / 3.0 ms |
+| Czech, 8 bits | 85 of 86 | 90.5 % | 5.1 / 2.8 ms |
+| Polish, 8 bits | 79 of 82 | 87.3 % | 4.8 / 2.7 ms |
+| German, 8 bits | 76 of 78 | 94.6 % | 5.4 / 3.0 ms |
 
 The test sentences were written for this project and have not yet been checked by people who speak these languages.
 A lone "I" is also the Polish word "and". `languages/pl/rules.py` takes it as a number by the words beside it ("I wojna
@@ -124,11 +140,11 @@ Spanish then had 2 more passes at half the rate on better pairs, and Russian 4.
 
 | | Test sentences | Real sentences | One sentence, 1 / 4 threads |
 | --- | --- | --- | --- |
-| Russian, 8 bits | 139 of 140 | 93.8 % | 4.5 / 2.8 ms |
-| Spanish, 8 bits | 103 of 103 | 99.0 % | 7.2 / 4.1 ms |
+| Russian, 8 bits | 139 of 140 | 93.3 % | 4.5 / 2.8 ms |
+| Spanish, 8 bits | 103 of 103 | 98.5 % | 7.2 / 4.1 ms |
 | Italian, 8 bits | 97 of 97 | 98.6 % | 6.8 / 3.8 ms |
-| Portuguese, 8 bits | 99 of 100 | 98.8 % | 6.6 / 3.7 ms |
-| French, 8 bits | 96 of 96 | 98.6 % | 6.1 / 3.4 ms |
+| Portuguese, 8 bits | 99 of 100 | 98.4 % | 6.6 / 3.7 ms |
+| French, 8 bits | 96 of 96 | 98.7 % | 6.1 / 3.4 ms |
 
 The numbers of the last four say less than they seem to: only 20 % (French) to 61 % (Portuguese) of the places in their
 real sentences leave a choice, against 97 % in Russian. The test sentences were written for this project, the same ones
@@ -163,8 +179,8 @@ Both models were trained from zero on the same three cards, English in 6 passes 
 
 | | Test sentences | Real sentences | One sentence, 1 / 4 threads |
 | --- | --- | --- | --- |
-| English, 8 bits | 130 of 130 | 99.2 % | 5.8 / 3.4 ms |
-| Turkish, 8 bits | 136 of 136 | 98.1 % | 5.7 / 3.3 ms |
+| English, 8 bits | 130 of 130 | 99.0 % | 5.8 / 3.4 ms |
+| Turkish, 8 bits | 136 of 136 | 97.9 % | 5.7 / 3.3 ms |
 | Indonesian, no model | 116 of 116 | 94.3 % | |
 
 Only 25 % of the places in the English real sentences leave a choice, and 5 % in the Turkish ones. The test sentences were
@@ -208,6 +224,32 @@ the same.
 Known weak points: numbers that are names ("91" of a website is "九一", "860棋牌"), codes without a word such as "电话"
 before them, "2" after the name of a film or a game, which is "二" and not "两", sets and steps in Korean ("4세트" is the
 fourth set or four sets), and a verse of a Hindi holy book written as "2-29", which is read as a range.
+
+## A test on web lines nobody had read
+
+The test sentences were written for this project, and the real sentences are read by the same code that made their
+answers. So all 16 languages were also tested on 300 random web lines each, drawn before any fault was looked for and
+read by nobody while the code was fixed. Two writers wrote the right readings apart from each other, and only the places
+where they agreed count; codes, telephone numbers and names with a number ("CO2", "MP3") are left out.
+
+| | 0.5.2 | This version | | 0.5.2 | This version |
+| --- | --- | --- | --- | --- | --- |
+| Czech | 65.8 % | 83.8 % | French | 92.4 % | 94.4 % |
+| Polish | 62.5 % | 70.5 % | English | 91.8 % | 92.9 % |
+| Russian | 76.7 % | 80.6 % | Italian | 93.1 % | 94.7 % |
+| German | 81.8 % | 91.1 % | Turkish | 95.4 % | 97.2 % |
+| Ukrainian | 82.1 % | 84.3 % | Indonesian | 95.8 % | 97.0 % |
+| Portuguese | 89.1 % | 91.5 % | Japanese | 96.2 % | 96.6 % |
+| Hindi | 91.8 % | 91.8 % | Korean | 96.5 % | 96.8 % |
+| Spanish | 92.7 % | 95.5 % | Chinese | 94.9 % | 94.9 % |
+
+All together 87.5 % rose to 90.9 %: 153 lines read right that were wrong, 3 the other way, all three a wrong case from the
+new Czech model. Of what is still wrong, most is code: the right reading is not among the options at all. The models of
+Polish, Russian, Czech and Ukrainian make most of the rest, and most of those are faults the code could prevent: the two
+ends of a range chosen apart ("6-12 м/мин"), and a case where nothing asks for one ("Boże Ciało 2021", "Opinie (0)").
+
+The real sentences of the tables above are chosen by the short forms a language knows, so they changed with this version
+and are not the same sentences as before.
 
 ## Long texts
 

@@ -168,7 +168,9 @@
     "yak.": "yaklaşık",
     "Tel:": "telefon",
     "~": "yaklaşık",
-    "#": "numara"
+    "#": "numara",
+    "Kat.": "Kat",
+    "kat.": "kat"
   },
   "phrases": {
     "Dr.": "Doktor",
@@ -340,6 +342,64 @@
       "forms": {
         "one|": "binde {}",
         "other|": "binde {}"
+      }
+    },
+    "x-decibel": {
+      "gender": "",
+      "short": [
+        "dB",
+        "dBA"
+      ],
+      "forms": {
+        "one|": "desibel",
+        "other|": "desibel"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "megabit bölü saniye",
+        "other|": "megabit bölü saniye"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit bölü saniye",
+        "other|": "gigabit bölü saniye"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kilonewton",
+        "other|": "kilonewton"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "miliamper saat",
+        "other|": "miliamper saat"
       }
     }
   },
@@ -729,5 +789,13 @@
       "(?<![\\w.])II (?=El(?!\\w))",
       "II. "
     ]
-  ]
+  ],
+  "between": {
+    "x": "çarpı",
+    "+": "artı",
+    "/": "bölü"
+  },
+  "whole_decimals": true,
+  "point": "nokta",
+  "point_after": "(?:(?<=[^\\W\\d_] )|(?<=[^\\W\\d_][\"'”»),;:] ))[A-ZÇĞİÖŞÜ]\\w{2,} $|(?<!\\w)[A-Z][A-Za-z]{2,} $"
 }

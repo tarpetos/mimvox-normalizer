@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .language import Language
 
-SIGNS = "$€₴£¥"
+SIGNS = "$€₴£¥₹₺₽"
 # After these names a letter belongs to the name: "iPhone 6s" has nothing to do with seconds. "iPhone 5s, 6s" names two.
 DEVICE = re.compile(
     r"(?:(?<![^\W\d_])(?:(?i:i-?phone|i-?pad|redmi|pixel|nexus|oneplus|realme|xperia|meizu|thinkbook|gpsmap|айфон)"
