@@ -9,10 +9,58 @@ from mimvox_normalizer.rules import LETTER, SPACE, Found, ahead, either
 if TYPE_CHECKING:
     from mimvox_normalizer.language import Language
 
+# "1250 people" and "1500 new jobs" are counts, "the 1984 elections" and "1982 was" are years.
+VERBS = (
+    r"(?:was|is|has|does|goes|says|marks|offers|promises|continues|includes|provides|features|makes|brings|comes|shows|gets"
+    r"|takes|uses|runs|starts|begins|remains|approaches|sees|ends|saw|looks|draws|proves|represents|reveals|aims|its|this"
+    r"|his|as|us|across|versus|always|perhaps|towards|onwards|various|previous|famous)"
+)
+MANY = rf"(?!{VERBS}(?!\w))(?:[a-z]+[^\Wsui]s|series|species)(?!\w)"
+# People and things that are counted one by one, so also after 1987.
+THINGS = (
+    r"(?:people|persons|men|women|children|souls|inhabitants|residents|citizens|soldiers|troops|voters|votes|students|pupils"
+    r"|members|employees|workers|patients|participants|respondents|spectators|visitors|guests|players|families|households"
+    r"|deaths|homes|houses|apartments|books|copies|pages|words|items|pieces|jobs|trees|birds|animals|vehicles|ships)(?![\w'])"
+)
+SMALL = (
+    r"(?:and|or|in|at|by|with|for|from|to|the|an?|on|as|is|was|were|are|that|when|which|who|he|she|it|we|you|they|i|but|of"
+    r"|if|so|then|than|there|after|before|until|through|during|while|where|will|would|has|had|have|via|into|under|over|per)"
+)
+AFTER = re.compile(rf"{SPACE}(?:{MANY}|(?!{SMALL} )[a-z-]+ (?:{MANY}|{THINGS}))")
+COUNTED = re.compile(
+    rf"{SPACE}?(?:(?!{SMALL} )(?:[a-z-]+ )?{THINGS}"
+    r"|of (?:them|these|those|us|which|whom)(?!\w)"
+    r"|(?:square|cubic|sq|sqm|sqft|cu|calories?|kcal|psi|rpm|mAh|IU|hp|bhp|cc|dpi|ppm|fps|lumens?|points)(?![\w-]))"
+)
+OWN = re.compile(r"(?:(?<!\w)(?:the|his|her|their|its|our|my|your|this|that|an?|each|every)|'s|s') $", re.IGNORECASE)
+MORE = re.compile(
+    r"(?<!\w)(?:(?:more|fewer|less|greater) than|as many as|approximately|roughly|nearly|exactly|an estimated"
+    r"|total of) $",
+    re.IGNORECASE,
+)
+# These count in "over 1250", but hardly in "over 2019".
+PERHAPS_MORE = re.compile(
+    r"(?<!\w)(?:than|over|almost|some|only|another|all|(?:crowd|group|number|sample|fleet|collection|set"
+    r"|list|army|force|population|average|maximum|minimum|distance) of) $",
+    re.IGNORECASE,
+)
+CODE = re.compile(
+    r"(?:(?<!\w)(?:AED|INR|PKR|SAR|QAR|KES|NGN|PHP|THB|HKD|SGD|CHF|SEK|NOK|DKK|RMB|CNY|KRW|RM|Rs\.|[Ss]tep|[Nn]umbers?"
+    r"|[Pp]ages?|[Ss]cored?|[Cc]osts?|[Pp]aid|[Rr]ooms?|[Ff]light|[Bb]ylaw)|\d{3}|[+*=×x/]) ?$"
+)
+# Plans go up to here: "by 2060".
+YEARS_TO = 2060
+BUILT = re.compile(
+    r"(?<![\w.,:/$£€#+-])(?:1[1-9]|20)\d\d(?=-(?:built|born|era|style|made|founded|established|vintage|registered|formed|dated)(?!\w))"
+)
+IN = re.compile(r"(?<!\w)(?:in|since|until|till|by|during|late|early|mid|before|year) $", re.IGNORECASE)
+
 
 class Rules(rules.Rules):
     def __init__(self, language: Language) -> None:
         super().__init__(language)
+        forms = [form for unit in language.units.values() for form in unit["forms"].values()]
+        self.unit_words = {form for form in forms if form.isalpha()}
         month = f"(?P<month>{either(language.months)})"
         day = r"(?:0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?(?![\w,]*\d|[.:/%]\d|%)"
         to = rf"(?:{SPACE}?[-–]{SPACE}?|{SPACE}(?:and|or|to|through|until){SPACE})"
@@ -26,7 +74,35 @@ class Rules(rules.Rules):
         )
 
     def fixed(self, text: str) -> list[Found]:
-        return self._month_days(text) + self._decades(text)
+        return self._month_days(text) + self._decades(text) + self._seasons(text) + self._built(text)
+
+    def _built(self, text: str) -> list[Found]:
+        """A 1982-built house."""
+        return [
+            Found(m.start(), m.end(), None, said)
+            for m in BUILT.finditer(text)
+            if (said := self.language.say(self.language.year_table, int(m[0])))
+        ]
+
+    def _seasons(self, text: str) -> list[Found]:
+        """The 2014-15 season is "twenty fourteen fifteen", and 1914-18 is "nineteen fourteen to eighteen"."""
+        language, out = self.language, []
+        for m in re.finditer(r"(?<![\w.,:/$£€#+-])((?:1[1-9]|20)\d\d)([-–/])(\d\d)(?![\w%°]|[-–/.,:]\d)", text):
+            first, last = int(m[1]), int(m[3])
+            following = (first + 1) % 100 == last
+            if not following and (last <= first % 100 or m[2] == "/" or first // 100 * 100 + last > YEARS_TO):
+                continue
+            if CODE.search(ahead(text, m.start())):
+                continue
+            century = first // 100 + (not last)
+            said = language.say(language.year_table, century * 100 + last) or ""
+            if last:
+                said = said.removeprefix(f"{language.say(language.first, first // 100)} ")
+                if first // 100 == 20 and last < 10:
+                    said = f"oh {language.say(language.first, last)}"
+            join = " " if following else " to "
+            out.append(Found(m.start(), m.end(), None, f"{language.say(language.year_table, first)}{join}{said}"))
+        return out
 
     def _month_days(self, text: str) -> list[Found]:
         """English dates: "May 5-7, 2014" is "May fifth to seventh, twenty fourteen"."""
@@ -89,8 +165,38 @@ class Rules(rules.Rules):
         if unit and not ending and not re.match(rf"{SPACE}?{LETTER}", found.string[end:]):
             # No noun follows, so it is "five minutes" and never "five minute".
             return f"{count} {language.unit(unit, 'one' if number == 1 and not decimals else 'other', '')}"
+        if unit or ending or decimals:
+            return ""
         # "1,995" is never a year.
-        return count or "" if "," in found["digits"] and not unit and not ending else ""
+        return (
+            count if "," in found["digits"] else self._year_or_count(found.string, found.start(), end, number)
+        ) or ""
+
+    def _year_or_count(self, text: str, start: int, end: int, number: int) -> str | None:
+        """Four digits are a year, except where they count: "the 1982 election", but "1250 votes"."""
+        language, before, rest = self.language, ahead(text, start), text[end : end + 60]
+        if not 1100 <= number <= language.year_span[1] or end - start != 4 or CODE.search(before):
+            return ""
+        if re.match(rf"{SPACE}?(?:[+*=×x/%°]|\d{{3}})|-", rest):
+            return ""
+        # "Between 1500 and 2000 calories": the noun stands after the second number.
+        second = re.match(rf"{SPACE}?(?:and|or|to|[-–]){SPACE}?(\d[\d,]*)(?={SPACE})", rest)
+        # Most people write such a number with a comma if it counts, so without one 1987 is nearly always a year.
+        recent = 1900 < number <= YEARS_TO and number % 50
+        if second and not recent:
+            rest = rest[second.end() :]
+        noun = re.match(rf"{SPACE}({LETTER}+)", rest)
+        of_unit = noun and noun[1] in self.unit_words and not (recent and not noun[1].endswith("s"))
+        # "In 1995 people lived here" and "our 2024 accounting books", but "for 1995 people".
+        counts = not (recent and (IN.search(before) or OWN.search(before))) and (
+            COUNTED.match(rest) or of_unit or MORE.search(before)
+        )
+        if not recent and not counts:
+            many = AFTER.match(rest) and not OWN.search(before) and not IN.search(before)
+            counts = many or PERHAPS_MORE.search(before)
+        said = language.say(language.first if counts else language.year_table, number)
+        # In "2016If" a space is missing.
+        return f"{said} " if said and re.match(LETTER, rest) else said
 
     def _range_part(self, found: re.Match[str], number: int, decimals: str, unit: str, end: int) -> str:
         """What the other end of a range tells: "1914-1918" are years, "$10-$20" are "ten dollars to twenty dollars"."""

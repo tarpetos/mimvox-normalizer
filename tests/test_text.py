@@ -21,8 +21,8 @@ def finder(uk):
         ("Це коштує 250 грн.", [(250, "", "x-hryvnia", "")]),
         ("Ціна $5", [(5, "", "x-dollar", "")]),
         ("Відстань 12,5 км", [(12, "5", "length-kilometer", "")]),
-        ("Населення 1.500 людей", [(1500, "", "", "")]),
-        ("Населення 12 345 людей", [(12345, "", "", "")]),
+        ("Населення 1.500 людей", [(1500, "", "", "#")]),
+        ("Населення 12 345 людей", [(12345, "", "", "#")]),
         ("Бюджет 2,5 млн грн", [(2500000, "", "x-hryvnia", "")]),
         ("О 14:30 почнемо", [(14, "", "", ""), (30, "", "", "")]),
         ("На 5-му поверсі", [(5, "", "", "му")]),
@@ -492,3 +492,93 @@ def test_lone_roman_one_in_polish(text, numbers):
 )
 def test_polish_name_of_a_ruler_gives_the_case(text, said):
     assert Finder(Language("pl")).find(text)[0].said == said
+
+
+@pytest.mark.parametrize("year", ["1801", "1866", "1982", "1995", "2019"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "It happened in {}.",
+        "He died {}.",
+        "The {} election was close.",
+        "The {} Olympics opened.",
+        "Her {} memoir became a bestseller.",
+        "The story of Triestina {} is long.",
+        "Her first book ({}) sold well.",
+        "{} was a good year.",
+        "A {}-built house",
+    ],
+)
+def test_four_digits_are_a_year_in_english(text, year):
+    language = Language("en")
+    said = language.say(language.year_table, int(year))
+    read = Reader(language).read(text.format(year))
+    assert read.lower() == text.format(said).lower()
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("1250 people came", "One thousand two hundred fifty people came"),
+        ("In 1995, 1995 people", "In nineteen ninety-five, one thousand nine hundred ninety-five people"),
+        ("a crowd of 1990 soldiers", "a crowd of one thousand nine hundred ninety soldiers"),
+        ("It weighs 1830 kg", "It weighs one thousand eight hundred thirty kilograms"),
+        ("the 1650 meter race", "the one thousand six hundred fifty meter race"),
+        ("1250 new jobs", "One thousand two hundred fifty new jobs"),
+        (
+            "between 1250 and 1850 calories",
+            "between one thousand two hundred fifty and one thousand eight hundred fifty calories",
+        ),
+        ("the 1984 elections", "the nineteen eighty-four elections"),
+        ("Compared to 2019 levels", "Compared to twenty nineteen levels"),
+        ("our 2024 accounting books", "our twenty twenty-four accounting books"),
+        ("May 2016If", "May twenty sixteen If"),
+    ],
+)
+def test_four_digits_that_count_in_english(text, said):
+    assert Reader(Language("en")).read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("The 2004–05 season", "The two thousand four oh five season"),
+        ("the 2014-15 season", "the twenty fourteen fifteen season"),
+        ("the 1998/99 season", "the nineteen ninety-eight ninety-nine season"),
+        ("the 1999-00 season", "the nineteen ninety-nine two thousand season"),
+        ("the war of 1914-18", "the war of nineteen fourteen to eighteen"),
+    ],
+)
+def test_seasons_and_short_ranges_of_years_in_english(text, said):
+    assert Reader(Language("en")).read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "units"),
+    [
+        ("uk", "ч. 3 ст. 594 ЦК України", ["", ""]),
+        ("uk", "на початку 20 ст. були", ["duration-century"]),
+        ("pl", "pkt 3. W latach", [""]),
+        ("cs", "čl. 5. V letech", [""]),
+        ("cs", "Napětí 230 V.", ["electric-volt"]),
+    ],
+)
+def test_article_and_sentence_after_a_number_are_not_units(code, text, units):
+    assert [place.key[2] for place in Finder(Language(code)).find(text)] == units
+
+
+def test_full_stop_of_an_abbreviation_ends_no_sentence():
+    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за ст. п'ята закону. П'ята людей"
+
+
+def test_years_of_a_list_share_their_case():
+    places = Finder(Language("uk")).find("виборів 1976, 1980 та 1988 років")
+    assert [place.said.split()[-1] for place in places] == ["шостого", "вісімдесятого", "восьмого"]
+    assert Finder(Language("uk")).find("1500 та 2000 років тому")[0].key
+
+
+@pytest.mark.parametrize(("text", "ending"), [("1222 спортсмени", "#"), ("У 1240 монголи", ""), ("1762 стала", "")])
+def test_large_number_counts_the_next_word(text, ending):
+    (place,) = Finder(Language("uk")).find(text)
+    assert place.key[3] == ending
+    assert (ending == "#") == all("друг" not in said for said in Language("uk").choices((1222, "", "", ending)))
