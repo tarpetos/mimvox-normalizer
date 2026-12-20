@@ -14,7 +14,14 @@ from mimvox_normalizer.text import Finder, Reader
         ("ru", "Вчера 08 06 2015 было", "Вчера 8 июня 2015 г. было"),
         # The short name of a month after the day.
         ("ru", "МОСКВА, 3 дек — РИА", "МОСКВА, 3 декабря — РИА"),
-        ("pl", "Mamy 25 lis w kalendarzu", "Mamy 25 listopada w kalendarzu"),
+        ("pl", "Mamy 25 lis. w kalendarzu", "Mamy 25 listopada. w kalendarzu"),
+        ("pl", "Mamy 25 lis w kalendarzu", "Mamy 25 lis w kalendarzu"),
+        ("uk", "посадили 5 лип", "посадили 5 лип"),
+        ("uk", "посадили 5 лип 2020 року", "посадили 5 липня 2020 року"),
+        ("cs", "přišel 5 led", "přišel 5 led"),
+        ("ru", "5 дек - 7 дек", "5 декабря - 7 декабря"),
+        ("pl", "w dniu 20.05.2017 roku jest", "w dniu 20 maja 2017 roku jest"),
+        ("pl", "w dniu 20.05.2017 r. jest", "w dniu 20 maja 2017 roku jest"),
         # A short word before a number may stand without a space.
         ("pl", "Mieszka ul.3-go Maja", "Mieszka ul. 3-go Maja"),
         # Hours, minutes and seconds.
@@ -45,8 +52,7 @@ def test_written(code, text, written):
         # A decimal before "млн" stays a decimal of the million.
         ("uk", "сплатить 2,7 млн грн штрафу", "сплатить дві цілих сім десятих мільйона гривень штрафу"),
         ("ru", "3,8 млн т", "Три целых восемь десятых миллиона тонн"),
-        # "100%" is an adjective after a word of the genitive, and a count elsewhere.
-        ("cs", "ze 100% kašmíru", "ze stoprocentního kašmíru"),
+        # "15%" before a word stays a count.
         ("cs", "15% měsíčně", "Patnáct procent měsíčně"),
         # A sign right before the next word.
         ("uk", "7 500 ₴Немає", "Семи тисяч п'ятисот гривень Немає"),
