@@ -40,7 +40,6 @@ OF_A_MATCH = re.compile(
     r"|부터|까지|[만은는을를도]? ?(?:따|내[주준줬]|가져|잡|[0-9]))"
 )
 # A chapter of a book is Sino-Korean: "6장에서", "요한복음 17장". Sheets of paper are native: "3장을".
-CHAPTER = re.compile(r" ?장(?:에서|에는|의 |에 )")
 CHAPTER_OF = re.compile(r"(?:복음|[가-힣]{1,3}서|시편|잠언|책|부록) ?$")
 HOUR = re.compile(r" ?시(?!간|즌|리|그|도|민|장|군|속|내|가지|범|행|설|험)")
 CARS = re.compile(r" ?대(?=[가를의로와는은도만씩]|까지|에서|에 |였|입|뿐|당|[,.]|$)")
@@ -186,7 +185,7 @@ class Rules(east_asian.Rules):
         if len(digits) == 2 and re.match(r" ?학번", after):
             return self.digits(digits)
         # The numbers of the police and of the fire brigade: "119 구급대".
-        if digits in {"112", "119"} and not re.match(r" ?[년월일명원개번호회위]", after):
+        if digits in {"112", "119"} and re.search(r"신고|구급|소방|전화|긴급", before[-10:] + after[:8]):
             return self.digits(digits)
         if digits == "1" and after.startswith("만"):
             return ""
@@ -202,7 +201,7 @@ class Rules(east_asian.Rules):
 
     @staticmethod
     def native(number: int, before: str, after: str) -> bool:
-        if re.match(r" ?장", after) and (CHAPTER.match(after) or CHAPTER_OF.search(before)):
+        if re.match(r" ?장", after) and CHAPTER_OF.search(before):
             return False
         if re.match(r" ?번(?!째)", after) and re.search(r"(?:번호|내선|기호|정답|문항)(?:[은는])? ?$", before):
             return False
