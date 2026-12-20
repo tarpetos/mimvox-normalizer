@@ -903,9 +903,9 @@ def test_times_ratios_and_signs_that_have_one_reading(code, text, said):
         ("fr", "2020-01-01 00:15:30 début", "zéro heure quinze minutes trente secondes"),
         ("cs", "2020-01-01 00:15:30 start", "nula hodin patnáct minut třicet sekund"),
         ("pt", "2020-01-01 00:15:30 início", "zero hora quinze minutos trinta segundos"),
-        # PM stays with the clock, and the seconds are joined with "and".
-        ("en", "It was 12:30:15 PM", "twelve thirty p.m and fifteen seconds"),
-        ("en", "Meet at 9:05:10 AM", "nine oh five a.m and ten seconds"),
+        # The seconds are joined with "and", and PM comes last.
+        ("en", "It was 12:30:15 PM", "twelve thirty and fifteen seconds p.m"),
+        ("en", "Meet at 9:05:10 AM", "nine oh five and ten seconds a.m"),
         # A lone hour is a nominative in Ukrainian, and the date after it keeps its ordinal.
         ("uk", "14:52:59 02-06-2014", "Чотирнадцята година п'ятдесят дві хвилини п'ятдесят дев'ять секунд,"),
     ],

@@ -181,11 +181,13 @@ class Shapes:
         if duration:
             parts = (("hour", hours), ("minute", minutes), ("second", seconds))
             return " ".join(self._counted(unit, number) for unit, number in parts if number) or found[0]
-        mark = f" {found[4]}" if language.hms_join and found[4] else ""
+        # The clock reads "PM" only right after the minutes: away from them it is said here, as "p.m" is elsewhere.
+        # A full stop that the pattern took with "PM." stays: it may end the sentence.
+        mark = f" {found[4][0].lower()}.m" + "." * found[4].endswith(".") if language.hms_join and found[4] else ""
         if language.hms_join:
-            # "12:30 PM and fifteen seconds".
+            # "12:30 and fifteen seconds PM": the seconds come before the half of the day, as people say it.
             more = f" {language.hms_join} {self._counted('second', seconds)}" if seconds else ""
-            return f"{found[1]}:{found[2]}{mark}{more}" + ("," if DATE_AFTER.match(after) else "")
+            return f"{found[1]}:{found[2]}{more}{mark}" + ("," if DATE_AFTER.match(after) else "")
         # A time of the day has its hour read by the clock, the rest counted: "10:00:26" is "10:00", "zero minutes"
         # and "26 seconds" (a clock alone would lose the zero, or read "04" and "10" as two bare numbers).
         if not seconds:
