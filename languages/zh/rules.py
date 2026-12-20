@@ -186,8 +186,9 @@ class Rules(east_asian.Rules):
         if len(digits) in {3, 4} and re.match(r"[pP](?![A-Za-z])", after):
             return True
         # A room: "1709室"; an alarm number: "911呼叫".
+        # (but "酒店有300室" is a count: a building, floor or letter must stand before it.)
         if len(digits) in {3, 4} and re.match(r"室|号房|號房", after):
-            return True
+            return bool(re.search(r"[栋棟幢座楼樓层層元厦廈院区區]$|[A-Za-z][- ]?$|\d-$", before)) or after[0] != "室"
         if digits == "911" and re.match(r"呼叫|报警|報警|事件|恐[怖袭襲]", after):
             return True
         if len(digits) == 4 and COPY.search(before) and 1900 <= number <= 2100:
@@ -202,6 +203,9 @@ class Rules(east_asian.Rules):
                 )
                 # How long something takes is a count: "连续工作1000年".
                 last = re.search(r"[工作活等待熬]$", before)
+                # "工作2015年开始" is a year, "工作2015年了" is how long.
+                if last and 1900 <= number <= 2100 and not re.match(r"年[了多个個]", after):
+                    last = None
                 return year and not last and not (number % 1000 == 0 and not YEARS.match(after))
             return number >= 1900 and bool(
                 re.match(r"[款版届屆]|[赛賽]季|[财財]年|[-–—~～至到/] ?(?:19|20)?\d\d(?:年|[赛賽]季)", after)
@@ -215,9 +219,14 @@ class Rules(east_asian.Rules):
             return True
         if len(digits) == 2 and re.match(r"(?:[、和与與/]\d[05])*[后後](?!来|來|天|年)", after):
             return digits[1] in "05" and (number >= 50 or number < 20)
-        return digits == "12306" or (
-            digits in {"110", "119", "120", "122", "12315", "12345"}
-            and bool(re.search(r"[拨撥]打?|打|[报報]警|[热熱][线線]|[电電][话話]", before))
+        # 12306 needs a word of calling near it, or brackets alone: "价格是12306元" is a count.
+        if digits == "12306":
+            return bool(
+                re.search(r"[电電][话話]|[热熱][线線]|[拨撥]打?|打|[网網]站|客服|[报報]警$", before[-8:] + after[:6])
+                or (re.search(r"[(（\[【]$", before) and re.match(r"[)）\]】]", after))
+            )
+        return digits in {"110", "119", "120", "122", "12315", "12345"} and bool(
+            re.search(r"[拨撥]打?|打|[报報]警|[热熱][线線]|[电電][话話]", before)
         )
 
     def half_of_day(self, hour: int) -> str:

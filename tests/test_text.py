@@ -752,7 +752,10 @@ def test_units_and_money_that_were_not_read(code, text, said):
         ("zh", "© 2022 www.a.com，2019台湾，2019美元", "© 二零二二 www.a.com，二零一九台湾，两千零一十九美元"),
         ("zh", "CopyRight 2003 - 2017 All Right", "CopyRight 二零零三到二零一七 All Right"),
         ("zh", "来到了3002年，连续工作1000年", "来到了三零零二年，连续工作一千年"),
-        ("zh", "1709室，在911呼叫，12306的小程序", "一七零九室，在九一一呼叫，一二三零六的小程序"),
+        ("zh", "A栋1709室，在911呼叫，请拨打12306", "A栋一七零九室，在九一一呼叫，请拨打一二三零六"),
+        ("zh", "订票网站（12306）", "订票网站（一二三零六）"),
+        ("zh", "价格是12306元，酒店有300室", "价格是一万两千三百零六元，酒店有三百室"),
+        ("zh", "工作2015年开始，他工作2015年了", "工作二零一五年开始，他工作两千零一十五年了"),
         ("zh", "365bet在线，2823AM，3Dmax，64K，25th", "三六五bet在线，二八二三AM，三Dmax，六十四K，25th"),
         ("zh", "上午10点06分，8点05分", "上午十点零六分，八点零五分"),
         ("zh", "2004.11—2004.12铁道部，最大生命+75", "二零零四年十一月到二零零四年十二月铁道部，最大生命加七十五"),
@@ -763,7 +766,8 @@ def test_units_and_money_that_were_not_read(code, text, said):
         ("ja", "玉31/32系統", "玉三十一、三十二系統"),
         # Korean: the police and the fire brigade, a school year, a chapter, a unit.
         ("ko", "119 구급대, 고2 아들, 64Kb", "일일구 구급대, 고이 아들, 육십사 킬로비트"),
-        ("ko", "6장에서, 요한복음 17장, 종이 3장을", "육장에서, 요한복음 십칠장, 종이 세 장을"),
+        ("ko", "요한복음 17장, 종이 3장을, 사진 6장에 담았다", "요한복음 십칠장, 종이 세 장을, 사진 여섯 장에 담았다"),
+        ("ko", "가격은 119달러, 112 신고", "가격은 백십구 달러, 일일이 신고"),
         # Turkish: a plus, a number with a zero and three digits, words glued to digits, a unit.
         ("tr", "lvl +3 ve +4", "lvl artı üç ve artı dört"),
         ("tr", "0.554 kg, Çocukları%30", "sıfır virgül beş yüz elli dört kilogram, Çocukları yüzde otuz"),
