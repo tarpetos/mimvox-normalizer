@@ -82,6 +82,8 @@ class Language:
         self.clock_nouns = more.get("clock_nouns", {})
         # The noun of an hour that stands alone, "14:52:59" at the start of a clause: "чотирнадцята година".
         self.clock_nominative = more.get("clock_nominative", "")
+        # Words right before a time that make it a time of the day ("um", "at"), where "clock_before" has none.
+        self.hms_at = set(more.get("hms_at", []))
         # The word for hours after a word that asks for the locative: "о 09.00 год." is "о 9:00 годині".
         self.clock_at = more.get("clock_at", {})
         # The name of a letter right after a number: "3D" is "три дэ".

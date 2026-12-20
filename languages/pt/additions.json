@@ -1247,5 +1247,8 @@
   "money_codes": [
     "INR",
     "BRL"
+  ],
+  "hms_at": [
+    "às"
   ]
 }

@@ -43,6 +43,7 @@ MASCULINE_A = {
         "esquema",
         "síntoma",
         "diagrama",
+        "grama",
         "telegrama",
         "panorama",
     ),
@@ -559,11 +560,12 @@ class Finder:
                     continue
                 if not ending and (scale := self._scale_at(text, end)):
                     word = language.scale_words.get(scale["scale"])
-                    if word and decimals.strip("0") and not m["sign"]:
+                    # "2,5 Mio. m²" has a unit that is no money: the number is read as on master, as a count.
+                    unit, after, stop = self._unit_at(text, scale.end(), number) if word else ("", 0, False)
+                    if word and decimals.strip("0") and not m["sign"] and (not unit or unit.startswith("x-")):
                         # "1,3 Mio" is "eins Komma drei Millionen".
                         said = f"{language.say(language.first, number, decimals) or digits} {word}"
                         # "4,2 Mrd. €" goes on: "... Milliarden Euro".
-                        unit, after, stop = self._unit_at(text, scale.end(), number)
                         noun = unit.startswith("x-") and language.unit(unit, "other", "")
                         if noun:
                             said = f"{said} {noun}"

@@ -906,8 +906,16 @@ def test_times_ratios_and_signs_that_have_one_reading(code, text, said):
         # The seconds are joined with "and", and PM comes last.
         ("en", "It was 12:30:15 PM", "twelve thirty and fifteen seconds p.m"),
         ("en", "Meet at 9:05:10 AM", "nine oh five and ten seconds a.m"),
-        # A lone hour is a nominative in Ukrainian, and the date after it keeps its ordinal.
-        ("uk", "14:52:59 02-06-2014", "Чотирнадцята година п'ятдесят дві хвилини п'ятдесят дев'ять секунд,"),
+        # A lone hour is counted in Ukrainian, so hour and noun share a case; the date after it keeps its ordinal.
+        ("uk", "14:52:59 02-06-2014", "Чотирнадцять годин п'ятдесят дві хвилини п'ятдесят дев'ять секунд,"),
+        ("uk", "Оновлено 14:52:59", "Оновлено чотирнадцять годин п'ятдесят дві хвилини"),
+        ("uk", "2020-01-01 00:15:30", "нуль годин п'ятнадцять хвилин тридцять секунд"),
+        # A clock word right before the time, or AM and PM, make it a time of the day whatever words stand near.
+        ("en", "Time: 9:05:10 AM", "nine oh five and ten seconds a.m"),
+        ("en", "Our run began at 6:30:00 AM.", "six thirty a.m."),
+        ("de", "Der Film läuft um 20:15:00.", "um zwanzig Uhr fünfzehn."),
+        # Words said for a duration at the start of a sentence take its capital.
+        ("de", "1:11:35 lief er.", "Eine Stunde elf Minuten"),
     ],
 )
 def test_hours_minutes_and_seconds_are_a_clock_unless_the_words_say_a_duration(code, text, part):
@@ -995,6 +1003,12 @@ def test_money_per_month_keeps_its_amount():
             "de",
             "4,2 Mrd. € und 1,3 Mio. $ und 3,5 Mio. EUR.",
             "Vier Komma zwei Milliarden Euro und eins Komma drei Millionen Dollar und drei Komma fünf Millionen Euro.",
+        ),
+        # A unit that is no money after the big word: the number is a count of it.
+        (
+            "de",
+            "Fläche von 2,5 Mio. m² und 2,3 Mio. t",
+            "Fläche von zwei Millionen fünfhunderttausend Quadratmeter und zwei Millionen dreihunderttausend Tonnen",
         ),
         ("pt", "Código 9884x-2x8x, fim", "Código nove mil oitocentos e oitenta e quatro x-dois x oito x, fim"),
         ("de", "Lancet 2013;75:1-7 zeigt", "Lancet zweitausenddreizehn;fünfundsiebzig:ein sieben zeigt"),

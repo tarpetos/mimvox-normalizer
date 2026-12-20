@@ -1427,5 +1427,11 @@
     "hr": "an hour",
     "hour": "an hour"
   },
-  "hms_join": "and"
+  "hms_join": "and",
+  "hms_at": [
+    "at",
+    "by",
+    "until",
+    "till"
+  ]
 }

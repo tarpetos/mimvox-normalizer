@@ -174,13 +174,16 @@ class Shapes:
         hours, minutes, seconds = (int(part) for part in found.groups()[:3])
         # "00:02:27" is no time of the day: a video of two minutes; but "2020-01-01 00:15:30" is just after midnight.
         dated = DATE.search(before) or DATE_AFTER.match(after) or self.month_before.search(before)
-        duration = hours >= 24 or (not hours and minutes + seconds > 0 and not dated)
+        # "um 20:15:00", "at 9:05:10" and "12:30:15 PM" are a time of the day, whatever words stand near.
+        word = re.search(rf"({LETTER}+){SPACE}?$", before)
+        at = (word and word[1].lower() in language.clock_before | language.hms_at) or (language.hms_join and found[4])
+        duration = hours >= 24 or (not at and not hours and minutes + seconds > 0 and not dated)
         # "Zeit 1:11:35" is a race; "Local time: 14:52:59" is a clock: the weak words ask for an hour of one digit.
-        duration = duration or (language.hms and language.hms.search(near))
-        duration = duration or (language.hms_weak and len(found[1]) == 1 and language.hms_weak.search(near))
+        duration = duration or (not at and language.hms and language.hms.search(near))
+        duration = duration or (not at and language.hms_weak and len(found[1]) == 1 and language.hms_weak.search(near))
         if duration:
             parts = (("hour", hours), ("minute", minutes), ("second", seconds))
-            return " ".join(self._counted(unit, number) for unit, number in parts if number) or found[0]
+            return self._first(before, " ".join(self._counted(u, n) for u, n in parts if n)) or found[0]
         # The clock reads "PM" only right after the minutes: away from them it is said here, as "p.m" is elsewhere.
         # A full stop that the pattern took with "PM." stays: it may end the sentence.
         mark = f" {found[4][0].lower()}.m" + "." * found[4].endswith(".") if language.hms_join and found[4] else ""
@@ -194,15 +197,21 @@ class Shapes:
             return f"{found[1]}:{found[2]}"
         # Where the hour has a word after it ("15:00 ч", "о 10:00 год."), it keeps that word: "пятнадцать часов".
         noun = next(iter(language.clock_nouns), "")
-        word = re.search(rf"({LETTER}+){SPACE}?$", before)
+        hour = (f"{found[1]}:00 " + noun).strip()
         if language.clock_nominative and not (word and word[1].lower() in language.clock_before):
-            noun = language.clock_nominative
+            # Without "о" before it, "14:52:59" is "чотирнадцять годин": a count, so the hour and its noun share a case.
+            hour = self._first(before, self._counted("hour", hours))
         said = [
-            (f"{found[1]}:00 " + noun).strip(),
+            hour,
             self._counted("minute", minutes) if minutes or seconds else "",
             self._counted("second", seconds),
         ]
         return " ".join(part for part in said if part) + ("," if DATE_AFTER.match(after) else "")
+
+    def _first(self, before: str, said: str) -> str:
+        """Words said here, not by the reader, take the capital of a sentence start ("2016 р. 14" has none)."""
+        start = not before.strip() or re.search(r"(?:[!?…]|\w{3,}\.)\s+$", before)
+        return self.language.capital(said) if start and said else said
 
     def _counted(self, unit: str, number: int) -> str:
         """A number in the nominative with the gender of its unit: "eine Minute", "elf Minuten"."""

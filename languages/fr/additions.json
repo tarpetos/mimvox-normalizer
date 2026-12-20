@@ -1318,5 +1318,10 @@
   "times": {
     "one": "fois",
     "other": "fois"
-  }
+  },
+  "hms_at": [
+    "à",
+    "dès",
+    "jusqu'à"
+  ]
 }

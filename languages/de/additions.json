@@ -404,7 +404,6 @@
   "hms": [
     "lief",
     "lauf",
-    "läuft",
     "marathon",
     "rennen",
     "dauer",
@@ -420,7 +419,8 @@
   ],
   "hms_weak": [
     "zeit",
-    "ziel"
+    "ziel",
+    "läuft"
   ],
   "times": {
     "other": "mal",
@@ -433,5 +433,11 @@
     "Mrd": "Milliarden",
     "Mrd.": "Milliarden"
   },
-  "joined_words": "(?:\\w*(?:ig|ige|igen|iger|iges|igem|fach|mal|er|en|ern|ste|sten|ster|stes|stem|stel|tel|jährig\\w*))"
+  "joined_words": "(?:\\w*(?:ig|ige|igen|iger|iges|igem|fach|mal|er|en|ern|ste|sten|ster|stes|stem|stel|tel|jährig\\w*))",
+  "hms_at": [
+    "um",
+    "gegen",
+    "ab",
+    "bis"
+  ]
 }

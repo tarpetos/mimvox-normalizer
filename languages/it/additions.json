@@ -1287,5 +1287,8 @@
   "times": {
     "one": "volta",
     "other": "volte"
-  }
+  },
+  "hms_at": [
+    "alle"
+  ]
 }
