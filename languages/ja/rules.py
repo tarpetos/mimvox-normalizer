@@ -79,6 +79,15 @@ class Rules(east_asian.Rules):
         text = re.sub(r"(?<![A-Za-z])([HSRT])(\d{1,2})(?=年)", lambda m: ERAS[m[1]] + m[2], text)
         text = re.sub(r"(?<!\d)36(?=協定)", "三六", text)
         text = re.sub(r"(?<=第)0(?=[1-9](?!\d))", "", text)
+        # "1F" is the first floor, "2014.9月" and "2013_02_18" are dates.
+        text = re.sub(r"(?<![\w.,/-])([1-9]\d?)F(?![\w%])", r"\1階", text, flags=re.ASCII)
+        text = re.sub(r"(?<!\d)([12]\d{3})\.(1[0-2]|0?[1-9])(?=月)", r"\1年\2", text)
+        text = re.sub(r"(?<!\w)([12]\d{3})(?:_| / )(\d\d)(?:_| / )(\d\d)(?!\w)", r"\1-\2-\3", text, flags=re.ASCII)
+        text = re.sub(r"(?<![A-Za-z])[Vv](?:ol|OL)\.? ?(?=\d)", "ボリューム", text)
+        text = re.sub(r"(?<=\d)[Pp](?![\w])", "ポイント", text, flags=re.ASCII)
+        text = re.sub(r"(?<=\d)\+(?=\d)", "プラス", text)
+        # A lone "w" after a small number is a laugh.
+        text = re.sub(r"(?<=\d{3})w(?!\w)", "W", text, flags=re.ASCII)
         # English numbers: "No.1" and "2ショット".
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．,]? ?1(?![\d.,-])", "ナンバーワン", text)
         text = re.sub(

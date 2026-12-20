@@ -62,6 +62,35 @@ class Language:
         # {"join", "hour", "zero"}: the whole time has one form ("nove e trenta", "neuf heures trente").
         self.clock_form: dict = self.clock if isinstance(self.clock, dict) else {}
         self.clock_before = set(more.get("clock_before", []))
+        # After these words a full hour has the case of the sentence: "od dvanácti do osmnácti".
+        self.clock_cases = more.get("clock_cases", [])
+        # Words after a time with a full stop: "19.30 Uhr".
+        self.clock_after = more.get("clock_after", [])
+        # Words before a day and a month: "le 18/10". With this list, "22/02" is a day without them too.
+        self.slash_dates = more.get("slash_dates", [])
+        # What signs between two numbers are called: "x" in "30 x 40", "+" in "1+1", "/" in "294/20".
+        self.between = more.get("between", {})
+        # "#5", "9/10" and "LibreOffice 5.2" where decimals have a comma.
+        self.number_word, self.out_of = more.get("number_word", ""), more.get("out_of", "")
+        self.point = more.get("point", "")
+        # "300 zł/m-c", "5 l/min": what stands after the slash -> how it is said with the word for "per".
+        self.per = more.get("per", {})
+        # Czech years stay as they are in every case: "v roce tisíc devět set devadesát dva". The words before them.
+        self.plain_years = {*more.get("plain_years", [])}
+        # "Jeden" at the end of such a year and of a lone number is "jedna".
+        self.plain_one = more.get("plain_one", [])
+        # "60,-" is a price in this money.
+        self.dash_money = more.get("dash_money", "")
+        # The first part of one word with a number: "16-letni" is "szesnastoletni".
+        self.joined = {int(number): word for number, word in more.get("joined", {}).items()}
+        # Czech: "tři celé pět", "pět celých dvacet". The word by the whole part, "" for all that are not named.
+        self.decimal_words = more.get("decimal_words", {})
+        # German says "eins Komma fünf" whatever follows.
+        self.decimals_first = more.get("decimals_first", False)
+        # Words before a number whose full stop is said, although decimals have a comma: "версия 5.0".
+        self.point_after = re.compile(more["point_after"]) if more.get("point_after") else None
+        # Italian "cinquantacinque" loses its last letter before "enne".
+        self.drops_vowel = more.get("drops_vowel", "")
         self.clock_units = set(more.get("clock_units", []))
         # German writes "der Dritte" with a capital letter, which is not a ruler's number.
         self.capital_rulers = more.get("capital_rulers", "roman_ordinals_to" not in more)
@@ -146,6 +175,8 @@ class Language:
         # Word -> the case of a date after it, "" for any other word: "14 октября" is "четырнадцатого", "на 14 октября"
         # is "четырнадцатое". None: the sentence decides.
         self.date_cases = more.get("date_cases", {})
+        # "На четырнадцатое октября" is neuter, "na czternasty października" is masculine.
+        self.date_gender = more.get("date_gender", "neuter")
         # "Сегодня 14 октября." names the day.
         self.date_names = set(more.get("date_names", []))
         # "Завтра будет 31 августа." names the day too, but "Встреча будет 31 августа" says when.
@@ -155,9 +186,13 @@ class Language:
         self.year_lists = more.get("year_lists", {})
         # After these words a number above a thousand is a year without its noun, elsewhere it counts the next word.
         self.counts_next = re.compile(more["counts_next"]) if more.get("counts_next") else None
+        # What a number only names, so that it stays as it is: "стаття 332", and a house after the name of its street.
+        self.numbered, self.streets = more.get("numbered", ""), more.get("streets", "")
+        # "2.1" may be a section, "два один", where decimals have a comma.
+        self.sections = more.get("sections", False)
         # Words whose year is a genitive as well: "летом 1986".
         self.year_after = more.get("year_after", [])
-        self.before_year = {*self.year_after, *self.months} if self.date_cases else set()
+        self.before_year = {*self.year_after, *self.months} if more.get("year_by_rule") else set()
         # Words that tell the gender of the noun after them: "las", "los".
         self.articles = more.get("articles", {})
         # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.
@@ -328,8 +363,10 @@ class Language:
         if not table.startswith("%%") and self.whole_decimals:
             # "Duas vírgula dois horas": only the whole part takes the gender of the noun.
             rest, plain = decimals.lstrip("0"), self.first
-            said = [self._write(plain, 0)] * (len(decimals) - len(rest)) + [self._write(plain, int(rest or 0))]
-            return " ".join(d for d in said if d) if rest and all(said) else None
+            said = [self._write(plain, 0)] * (len(decimals) - len(rest))
+            if rest:
+                said.append(self._write(plain, int(rest)))
+            return " ".join(d for d in said if d) if all(said) else None
         if not table.startswith("%%"):
             digits = [self._write(table, int(d)) for d in decimals]
             return " ".join(d for d in digits if d) if all(digits) else None
@@ -341,6 +378,9 @@ class Language:
             if part.group(1):
                 out.append(self._plural_text(part.group(2), value))
             elif part.group(3) is not None:
+                if part.group(3) not in self.rules:
+                    # CLDR ends with "<0<": it has no words for such a long fraction.
+                    return None
                 out.append(self._write(part.group(3), value) or "")
             else:
                 out.append(part.group())
@@ -376,8 +416,36 @@ class Language:
         return text
 
     def _say(self, table: str, number: int, decimals: str = "") -> str | None:
-        text = self._write_decimal(table, number, decimals) if decimals else self._write(table, number)
+        if decimals and self.decimals_first:
+            table = self.first
+        if decimals and self.decimal_words:
+            text = self._decimal_by_count(number, decimals)
+        else:
+            text = self._write_decimal(table, number, decimals) if decimals else self._write(table, number)
         return None if text is None or re.search(r"\d", text) else self.tidy(text)
+
+    def unbent(self, number: int, decimals: str = "") -> str:
+        """A number that bends to no noun: a year, the minutes, a part of "1+1"."""
+        said = self.say(self.first, number, decimals)
+        if not said and (feminine := self.first.replace("masculine", "feminine")) in self.tables:
+            # Russian has "три целых пять десятых" only in this table.
+            said = self.say(feminine, number, decimals)
+        if not said:
+            # Digits are better than a number without its decimals.
+            return f"{number}{self.decimal}{decimals}" if decimals else str(number)
+        one = self.plain_one
+        return said.removesuffix(one[0]) + one[1] if one and said.endswith(one[0]) else said
+
+    def _decimal_by_count(self, number: int, decimals: str) -> str:
+        """Czech: "jedna celá osm", "tři celé pět", "osmdesát dva celých sedmdesát šest"."""
+        feminine = next(name for name, about in self.tables.items() if about[:3] == (False, "feminine", ""))
+        whole = self._write(feminine if number in {1, 2} else self.first, number)
+        zeros = len(decimals) - len(decimals.lstrip("0"))
+        parts = [self._write(self.first, 0)] * zeros
+        parts += [self._write(self.first, int(decimals))] if decimals.strip("0") else []
+        return " ".join(
+            [whole or "", self.decimal_words.get(str(number), self.decimal_words[""]), *(p or "" for p in parts)]
+        )
 
     def unit(self, name: str, count: str, case: str) -> str | None:
         forms = self.units[name]["forms"]
@@ -412,14 +480,21 @@ class Language:
         """Every way to say it -> the tables that say it so."""
         out: dict[str, set[str]] = {}
         for table, (ordinal, gender, case, living) in self.tables.items():
-            if (ordinal and (decimals or ending == "#")) or (ending == "o" and not ordinal):
+            # Nobody says "the twentieth hryvnia": units of additions.json are mostly money.
+            if (ordinal and (decimals or ending == "#" or unit.startswith("x-"))) or (ending == "o" and not ordinal):
+                continue
+            # Ukrainian says "до нульової години", but no Czech, Pole or German says "the zeroth".
+            if ordinal and not number and not ending and self.mark:
+                continue
+            if decimals and gender == "plural" and table.replace("-plural", "-feminine") in self.tables:
+                # "Три запятая пять" is in CLDR's tables, but people say "три целых пять десятых".
                 continue
             if self.year_span and table == self.year_table:
                 first, last = self.year_span
                 if unit or decimals or not first <= number <= last:
                     continue
             said = self.say(table, number, decimals)
-            if not said or (ending not in {"", "o", ".", "#"} and not self.fits(ending, said, table)):
+            if not said or (ending not in {"", "o", ".", "#", "§"} and not self.fits(ending, said, table)):
                 continue
             if ending == "." and not ordinal:
                 if unit or decimals:
@@ -450,10 +525,18 @@ class Language:
                     said = f"{said} {noun}".strip() if noun or "'" in said else ""
             if said:
                 out.setdefault(said, set()).add(table)
+        if ending == "§":
+            out.setdefault(self.section(number, decimals), set()).add(self.counting)
         if not out and ending in self.endings:
             # "2nd" is "deuxième": the letters differ, the number is still an ordinal.
             return self.options(number, decimals, unit, "o")
         return {said: frozenset(tables) for said, tables in sorted(out.items())}
+
+    def section(self, number: int, decimals: str) -> str:
+        """The number of a section: "2.1" is "два один", and "2.05" has its zero."""
+        zeros = [0] * (len(decimals) - len(decimals.lstrip("0")))
+        digits = [number, *zeros, *([int(decimals)] if decimals.strip("0") else [])]
+        return " ".join(self.say(self.counting, part) or "" for part in digits)
 
     def after_million(self, noun: str) -> str:
         """The noun after a round million: "un millón de euros", "un million d'euros"."""

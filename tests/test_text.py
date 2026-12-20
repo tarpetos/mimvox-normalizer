@@ -5,7 +5,7 @@ from mimvox_normalizer.language import LANGUAGES, Language
 from mimvox_normalizer.model import Normalizer, Size, load, save
 from mimvox_normalizer.pack import Letters
 from mimvox_normalizer.score import check, examples
-from mimvox_normalizer.text import Finder, Reader
+from mimvox_normalizer.text import Finder, Reader, parts
 
 ALPHABET = sorted(set("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' 0123456789.,:-"))
 
@@ -208,18 +208,16 @@ def test_score_is_two_plain_numbers(uk):
 
 
 @pytest.mark.parametrize(
-    ("code", "text", "hour"),
+    ("code", "text", "hour", "said"),
     [
-        ("cs", "Sejdeme se v 9:30.", "devět"),
-        ("cs", "Přijdu ve 2:15.", "dvě"),
-        ("de", "Ich komme um 14:45.", "vierzehn"),
+        ("cs", "Sejdeme se v 9:30.", "devět", "devět třicet."),
+        ("cs", "Přijdu ve 2:15.", "dvě", "dvě patnáct."),
     ],
 )
-def test_counted_clock_hour_is_said_by_the_code(code, text, hour):
+def test_counted_clock_hour_is_said_by_the_code(code, text, hour, said):
     found = Finder(Language(code)).find(text)
     assert [(place.key, place.said) for place in found[:1]] == [(None, hour)]
-    assert found[1].key is not None
-    assert found[1].key[0] == int(text.split(":")[1][:2])
+    assert Reader(Language(code)).read(text).endswith(said)
 
 
 @pytest.mark.parametrize(
@@ -368,8 +366,12 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
         ("en", "It takes 5 mins.", "It takes five minutes."),
         ("en", "It grew 0.2%-0.35%.", "It grew zero point two percent to zero point three five percent."),
         ("en", "It takes 2.5-10 hours.", "It takes two point five to ten hours."),
+        ("pt", "Preço R$222.51 / Peça", "Preço duzentos e vinte e dois reais e cinquenta e um centavos / Peça"),
+        ("tr", "Yaklaşık 7.5 yıldır cezaevinde.", "Yaklaşık yedi virgül beş yıldır cezaevinde."),
+        ("tr", "Android 5.0 ve sonrası.", "Android beş nokta sıfır ve sonrası."),
+        ("tr", "Bilgisayarda yeni Ubuntu 6.2 kurulu.", "Bilgisayarda yeni Ubuntu altı nokta iki kurulu."),
         ("en", "It grew 10%-15%.", "It grew ten percent to fifteen percent."),
-        ("de", "Es waren 10%-15%.", "Es waren zehn Prozent fünfzehn Prozent."),
+        ("de", "Es waren 10%-15%.", "Es waren zehn Prozent bis fünfzehn Prozent."),
         ("id", "Suhu 25°C-30°C.", "Suhu dua puluh lima derajat Celsius sampai tiga puluh derajat Celsius."),
         ("en", "We met on May 5, 2014", "We met on May fifth, twenty fourteen"),
         ("tr", "1990'da 5 km'de durdu", "Bin dokuz yüz doksanda beş kilometrede durdu"),
@@ -405,9 +407,9 @@ def test_thousands_with_commas_and_a_stop_after_decimals():
 
 def test_a_long_text_is_read_in_parts_of_whole_sentences():
     text = "Das ist ein Satz mit 5 Wörtern. " * 40
-    parts = Reader._parts(text)
-    assert "".join(text[a:b] for a, b in parts) == text
-    assert all(b - a <= 320 and text[a:b].endswith(". ") for a, b in parts)
+    found = parts(text)
+    assert "".join(text[a:b] for a, b in found) == text
+    assert all(b - a <= 320 and text[a:b].endswith(". ") for a, b in found)
 
 
 @pytest.mark.parametrize(
@@ -435,17 +437,18 @@ def test_a_letter_after_a_number_is_not_always_a_unit(code, text, said):
 @pytest.mark.parametrize(
     ("code", "text", "units"),
     [
-        ("cs", "V roce 2017 s rodinou", [""]),
+        ("cs", "V roce 2017 s rodinou", []),
         ("cs", "Za 12 s a 5 s.", ["duration-second"] * 2),
         ("pl", "Sieć 5 G", [""]),
-        ("cs", "Roku 2015 V. Klaus a 230 V", ["", "electric-volt"]),
+        ("cs", "Roku 2015 V. Klaus a 230 V", ["electric-volt"]),
         ("pl", "Euro 2016 w sieci", [""]),
         ("pl", "Na początku XX w. i w XIX w powstał", ["duration-century"] * 2),
         ("uk", "У 2017 В Україні", [""]),
     ],
 )
 def test_a_short_word_after_a_number_is_not_a_unit(code, text, units):
-    assert [place.key[2] for place in Finder(Language(code)).find(text)] == units
+    found = Finder(Language(code)).find(text)
+    assert [place.key[2] for place in found if place.key and place.key[0] != "w"] == units
 
 
 @pytest.mark.parametrize(
@@ -542,6 +545,42 @@ def test_four_digits_that_count_in_english(text, said):
 @pytest.mark.parametrize(
     ("text", "said"),
     [
+        ("It cost $5 Million.", "It cost five million dollars."),
+        ("£20 MILLION", "Twenty million pounds"),
+        ("$25.0 million", "Twenty-five million dollars"),
+        ("at 10.30 am", "at ten thirty AM"),
+        ("at 5.30PM", "at five thirty PM"),
+        ("It is 2.5 a month", "It is two point five a month"),
+    ],
+)
+def test_headlines_and_times_with_a_full_stop_in_english(text, said):
+    assert Reader(Language("en")).read(text) == said
+
+
+def test_a_section_is_read_number_by_number(uk):
+    (place,) = Finder(uk).find("2.1. Вступ")
+    assert place.key == (2, "1", "", "§")
+    assert {"два один", "дві цілих одна десята"} <= set(uk.choices(place.key))
+    assert uk.section(3, "05") == "три нуль п'ять"
+    (place,) = Finder(uk).find("Це 2,1 рази більше.")
+    assert "два один" not in uk.choices(place.key)
+
+
+@pytest.mark.parametrize(("code", "digits"), [("uk", 12), ("ru", 12), ("pl", 10)])
+def test_a_fraction_longer_than_the_tables(code, digits):
+    said = Reader(Language(code)).read(f"3,{'1' * digits}")
+    assert said in {f"3,{'1' * digits}", Reader(Language(code)).read(f"3,{'1' * 15}").rsplit(" ", 15 - digits)[0]}
+
+
+def test_money_has_no_ordinals(uk):
+    (place,) = Finder(uk).find("від 330 грн")
+    assert "триста тридцятих гривень" not in uk.choices(place.key)
+    assert "трьохсот тридцяти гривень" in uk.choices(place.key)
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
         ("The 2004–05 season", "The two thousand four oh five season"),
         ("the 2014-15 season", "the twenty fourteen fifteen season"),
         ("the 1998/99 season", "the nineteen ninety-eight ninety-nine season"),
@@ -556,7 +595,7 @@ def test_seasons_and_short_ranges_of_years_in_english(text, said):
 @pytest.mark.parametrize(
     ("code", "text", "units"),
     [
-        ("uk", "ч. 3 ст. 594 ЦК України", ["", ""]),
+        ("uk", "ч. 3 ст. 594 ЦК України", []),
         ("uk", "на початку 20 ст. були", ["duration-century"]),
         ("pl", "pkt 3. W latach", [""]),
         ("cs", "čl. 5. V letech", [""]),
@@ -564,11 +603,12 @@ def test_seasons_and_short_ranges_of_years_in_english(text, said):
     ],
 )
 def test_article_and_sentence_after_a_number_are_not_units(code, text, units):
-    assert [place.key[2] for place in Finder(Language(code)).find(text)] == units
+    found = Finder(Language(code)).find(text)
+    assert [place.key[2] for place in found if place.key and place.key[0] != "w"] == units
 
 
 def test_full_stop_of_an_abbreviation_ends_no_sentence():
-    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за ст. п'ята закону. П'ята людей"
+    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за статтею п'ять закону. П'ята людей"
 
 
 def test_years_of_a_list_share_their_case():

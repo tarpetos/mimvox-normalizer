@@ -76,7 +76,10 @@
       "gender": "masculine",
       "short": [
         "$",
-        "USD"
+        "USD",
+        "$US",
+        "US$",
+        "$ US"
       ],
       "forms": {
         "one|": "dollar",
@@ -138,9 +141,105 @@
         "one|": "franc CFA",
         "other|": "francs CFA"
       }
+    },
+    "x-decibel": {
+      "gender": "masculine",
+      "short": [
+        "dB",
+        "dBA"
+      ],
+      "forms": {
+        "one|": "décibel",
+        "other|": "décibels"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "mégabit par seconde",
+        "other|": "mégabits par seconde"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit par seconde",
+        "other|": "gigabits par seconde"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "masculine",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kilonewton",
+        "other|": "kilonewtons"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "masculine",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "milliampère-heure",
+        "other|": "milliampères-heures"
+      }
+    },
+    "x-canadian": {
+      "gender": "masculine",
+      "short": [
+        "C$",
+        "$CA",
+        "CA$",
+        "$ CA",
+        "CAD"
+      ],
+      "forms": {
+        "one|": "dollar canadien",
+        "other|": "dollars canadiens"
+      }
     }
   },
   "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
     "m": [
       "length-meter"
     ],
@@ -163,14 +262,8 @@
     "L": [
       "volume-liter"
     ],
-    "Kg": [
-      "mass-kilogram"
-    ],
     "kgs": [
       "mass-kilogram"
-    ],
-    "Km": [
-      "length-kilometer"
     ],
     "kms": [
       "length-kilometer"
@@ -1132,5 +1225,36 @@
     "1/4": "un quart",
     "3/4": "trois quarts",
     "more": " et demi"
-  }
+  },
+  "between": {
+    "x": "sur",
+    "+": "plus"
+  },
+  "number_word": "numéro",
+  "out_of": "sur",
+  "point": "point",
+  "slash_dates": [
+    "le",
+    "du",
+    "au"
+  ],
+  "per": {
+    "mois": "par mois",
+    "an": "par an",
+    "jour": "par jour",
+    "heure": "par heure",
+    "h": "par heure",
+    "min": "par minute",
+    "kg": "par kilo",
+    "m²": "par mètre carré",
+    "personne": "par personne",
+    "pers": "par personne",
+    "nuit": "par nuit"
+  },
+  "patterns": [
+    [
+      "(?<=\\d) (?=(?:ème|eme|ième|ieme)s?(?!\\w))",
+      ""
+    ]
+  ]
 }

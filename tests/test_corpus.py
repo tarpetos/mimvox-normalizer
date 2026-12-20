@@ -33,6 +33,9 @@ def test_pairs_from_text(texts, tmp_path):
     assert len(rows) == written > 100
     uk = Language("uk")
     for text, places, original in rows:
+        if original is None:
+            # A pair from the writer's own digits.
+            continue
         back, position = [], 0
         for start, end, _, right in places:
             back += [text[position:start], right[0]]

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pyarrow.parquet as pq
 
+from .digits import Digits
 from .language import Key, Language
 from .written import SIGNS, from_roman, glued, roman
 
@@ -483,7 +484,7 @@ class Miner:
                 if not found[name]:
                     continue
                 number = rng.randint(1, 31) if change and rng.random() < 0.5 else int(found[name])
-                if said := self.language.ordinal(number, "neuter", case):
+                if said := self.language.ordinal(number, self.language.date_gender, case):
                     place = Place(0, len(str(number)), (number, "", "", ""), [said])
                     edits.append(Edit(*found.span(name), str(number), [place]))
             if found["year"]:
@@ -897,6 +898,8 @@ class Miner:
             entry = self.language.words[name]
             if entry["where"] == "before":
                 near = text[end : end + 1] == " " and text[end + 1 : end + 2].isupper()
+            elif entry["where"] == "number":
+                near = re.match(r" \d", text[end:]) is not None
             else:
                 before = re.search(r"([^\W\d_][\w'-]+) $", text[:start])
                 near = bool(before) and before[1][0].isupper()
@@ -907,11 +910,15 @@ class Miner:
 
 
 _miner: Miner | None = None
+_digits: Digits | None = None
 
 
 def _start(code: str, counts: Counts | None) -> None:
-    global _miner  # noqa: PLW0603
-    _miner = Miner(Language(code), counts)
+    global _miner, _digits  # noqa: PLW0603
+    language = Language(code)
+    _miner = Miner(language, counts)
+    if counts and (language.numbered or language.year_span):
+        _digits = Digits(language, counts.digits)
 
 
 def _count(path: Path, group: int) -> Counts:
@@ -934,7 +941,16 @@ def _pairs(path: Path, group: int, *, change: bool) -> list[str]:
                 out.append(json.dumps([*pair, None if change else text], ensure_ascii=False))
             if _miner.rare(text) or not _miner.rare(pair[0]):
                 break
-    return out
+    return out + _from_digits(path, group, change=change)
+
+
+def _from_digits(path: Path, group: int, *, change: bool) -> list[str]:
+    if not _digits:
+        return []
+    rng = random.Random(group)
+    documents = pq.ParquetFile(path).read_row_group(group, columns=["text"])["text"].to_pylist()
+    pairs = (pair for document in documents for pair in _digits.pairs(document, rng, change=change))
+    return [json.dumps([*pair, None], ensure_ascii=False) for pair in pairs if len(pair[0]) <= LONGEST]
 
 
 def groups(path: Path) -> list[int]:

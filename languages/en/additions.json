@@ -506,6 +506,60 @@
         "one|": "gigabit per second",
         "other|": "gigabits per second"
       }
+    },
+    "x-decibel": {
+      "gender": "",
+      "short": [
+        "dB",
+        "dBA"
+      ],
+      "forms": {
+        "one|": "decibel",
+        "other|": "decibels"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "",
+      "short": [
+        "mAh",
+        "mah"
+      ],
+      "forms": {
+        "one|": "milliamp hour",
+        "other|": "milliamp hours"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kilonewton",
+        "other|": "kilonewtons"
+      }
+    },
+    "x-piece": {
+      "gender": "",
+      "short": [
+        "pcs",
+        "pc"
+      ],
+      "forms": {
+        "one|": "piece",
+        "other|": "pieces"
+      }
+    },
+    "x-page": {
+      "gender": "",
+      "short": [
+        "pp",
+        "pgs"
+      ],
+      "forms": {
+        "one|": "page",
+        "other|": "pages"
+      }
     }
   },
   "short": {
@@ -760,6 +814,10 @@
     "t": "(?!')"
   },
   "patterns": [
+    [
+      "(?<![\\w.,$£€])(0?\\d|1[0-2])\\.([0-5]\\d)(?= ?[AaPp]\\.?[Mm](?!\\w))",
+      "\\1:\\2"
+    ],
     [
       "(?<!\\w)Jan\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
       "January"
@@ -1243,6 +1301,30 @@
     [
       "(?<!\\w)w/ ",
       "with "
+    ],
+    [
+      "(\\d)\" ?([x×–-]) ?(\\d+(?:\\.\\d+)?)\"",
+      "\\1 \\2 \\3 inches"
+    ],
+    [
+      "(?<![\\w.,])(\\d\\d?)[Kk](?= (?:\\w+ )?[Gg]old(?!\\w))",
+      "\\1 karat"
+    ],
+    [
+      "401\\(k\\)",
+      "four oh one k"
+    ],
+    [
+      "(?<=[a-z]) tsp\\.?(?!\\w)",
+      " teaspoon"
+    ],
+    [
+      "(?<=[a-z]) tbsp\\.?(?!\\w)",
+      " tablespoon"
     ]
-  ]
+  ],
+  "between": {
+    "x": "by",
+    "+": "plus"
+  }
 }

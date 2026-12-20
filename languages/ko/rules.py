@@ -129,6 +129,10 @@ class Rules(east_asian.Rules):
         text = re.sub(
             r"(?<![\d·])(\d{1,2})·(\d{1,2})(?![\d·])(?! ?(?:%|대|[년월명개세살층회]))", self._day_of_history, text
         )
+        # Web pages write days as "20-05-28", and "4+2개월" is a sum.
+        text = re.sub(r"(?<![\d./-])([12]\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d/-])", r"20\1-\2-\3", text)
+        text = re.sub(r"(?<!\d)([12]\d{3}\.(?:0[1-9]|1[0-2]))\.(?=[)\]])", r"\1", text)
+        text = re.sub(r"(?<=\d)\+(?=\d)", " 플러스 ", text)
         # "2~30명" is "이삼십 명".
         text = re.sub(r"(?<![\d.,~-])([2-8]) ?[~-] ?([3-9])0(?=[만억조명개년분일%여대]|퍼센트)", self._about, text)
         # "1대1 상담", "4대4 농구", and telephones without a code of a city: "문의 398-5209", "1588-1234".
