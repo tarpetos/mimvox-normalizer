@@ -123,7 +123,7 @@ def test_numbers_of_asian_languages(code, text, said):
         ("hi", "Dec 10,2021, 12:14 PM", "दस दिसंबर दो हज़ार इक्कीस, दोपहर बारह बजकर चौदह मिनट"),
         ("hi", "900-1000 रुपये, -4 अधिकारी", "नौ सौ से एक हज़ार रुपये, - चार अधिकारी"),
         ("hi", "केस १९/२००८, टी20, 12 जनवरी,2016", "केस उन्नीस बटा दो हज़ार आठ, टी ट्वेंटी, बारह जनवरी, दो हज़ार सोलह"),
-        ("hi", "40,64,81,493", "चालीस करोड़ चौंसठ लाख इक्यासी हज़ार चार सौ तिरानबे"),
+        ("hi", "40,64,81,493", "चालीस करोड़ चौंसठ लाख इक्यासी हज़ार चार सौ तिरानवे"),
         ("hi", "@Moh38157375 ने", "@Moh38157375 ने"),
         ("zh", "第III章，第V36号，第XX章，路易XIV", "第三章，第V36号，第XX章，路易XIV"),
         ("ja", "第II部、FINAL FANTASY XV", "第二部、FINAL FANTASY XV"),
@@ -622,3 +622,55 @@ def test_large_number_counts_the_next_word(text, ending):
     (place,) = Finder(Language("uk")).find(text)
     assert place.key[3] == ending
     assert (ending == "#") == all("друг" not in said for said in Language("uk").choices((1222, "", "", ending)))
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # Hindi: the spelling of writers, English words for lakhs, "k" and "cc", a stroke in a recipe.
+        ("hi", "15 जून, 63 लोग, 95 और 99", "पंद्रह जून, तिरसठ लोग, पंचानवे और निन्यानवे"),
+        ("hi", "10 Million, 2 Lakh, 5 crore, 3 billion", "दस मिलियन, दो लाख, पाँच करोड़, तीन बिलियन"),
+        ("hi", "184k ऐप, 4K टीवी, 350cc बाइक", "एक सौ चौरासी हज़ार ऐप, चार K टीवी, तीन सौ पचास सीसी बाइक"),
+        ("hi", "-1/2 छोटी चम्मच", "आधा छोटी चम्मच"),
+        # Chinese: years without a word after them, a room, an emergency number, a name with digits, minutes.
+        ("zh", "© 2022 www.a.com，2019台湾，2019美元", "© 二零二二 www.a.com，二零一九台湾，两千零一十九美元"),
+        ("zh", "CopyRight 2003 - 2017 All Right", "CopyRight 二零零三到二零一七 All Right"),
+        ("zh", "来到了3002年，连续工作1000年", "来到了三零零二年，连续工作一千年"),
+        ("zh", "1709室，在911呼叫，12306的小程序", "一七零九室，在九一一呼叫，一二三零六的小程序"),
+        ("zh", "365bet在线，2823AM，3Dmax，64K，25th", "三六五bet在线，二八二三AM，三Dmax，六十四K，25th"),
+        ("zh", "上午10点06分，8点05分", "上午十点零六分，八点零五分"),
+        ("zh", "2004.11—2004.12铁道部，最大生命+75", "二零零四年十一月到二零零四年十二月铁道部，最大生命加七十五"),
+        # Japanese: a number in an English name, a plus, a house, the zero behind a point, seconds, two lines.
+        ("ja", "2Dと5G、BB-8", "ツーディーとファイブジー、BB-エイト"),
+        ("ja", "+3する、56.05€", "プラス三する、五十六点〇五ユーロ"),
+        ("ja", "字惣慶1830-8、20:18:11.54", "字惣慶千八百三十の八、二十時十八分十一点五四秒"),
+        ("ja", "玉31/32系統", "玉三十一、三十二系統"),
+        # Korean: the police and the fire brigade, a school year, a chapter, a unit.
+        ("ko", "119 구급대, 고2 아들, 64Kb", "일일구 구급대, 고이 아들, 육십사 킬로비트"),
+        ("ko", "6장에서, 요한복음 17장, 종이 3장을", "육장에서, 요한복음 십칠장, 종이 세 장을"),
+        # Turkish: a plus, a number with a zero and three digits, words glued to digits, a unit.
+        ("tr", "lvl +3 ve +4", "lvl artı üç ve artı dört"),
+        ("tr", "0.554 kg, Çocukları%30", "sıfır virgül beş yüz elli dört kilogram, Çocukları yüzde otuz"),
+        ("tr", "Mart 2018den bu yana, 10 GBps", "Mart iki bin on sekizden bu yana, on gigabayt bölü saniye"),
+        ("tr", "04:37Konya", "dört otuz yedi Konya"),
+        # Indonesian: a version, a range with a space, a word glued to a number, a floor, a root.
+        (
+            "id",
+            "versi 0.13.0, 2 -7 cm, 2in1",
+            "versi nol titik tiga belas titik nol, dua sampai tujuh sentimeter, dua in satu",
+        ),
+        (
+            "id",
+            "Rp 35.000Tukang, Lt. 1, ke 9 kalinya",
+            "tiga puluh lima ribu rupiah Tukang, lantai satu, kesembilan kalinya",
+        ),
+        (
+            "id",
+            "29 psi, 12 mtr, 18+, √2",
+            "dua puluh sembilan pon per inci persegi, dua belas meter, delapan belas plus, akar dua",
+        ),
+    ],
+)
+def test_kinds_of_faults_found_in_real_web_lines_of_eight_languages(code, text, said):
+    # The reader gives a capital letter to the first word of a text.
+    assert Reader(Language(code)).read(text).lower() == said.lower()

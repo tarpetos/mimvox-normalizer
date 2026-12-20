@@ -102,6 +102,8 @@ SYMBOLS = {
     "x-milliampere-hour": ("mAh",),
     "x-pascal": ("Pa", "pa"),
     "length-inch": ("inch",),
+    "x-kilobit": ("Kb",),
+    "x-floz": ("fl. oz.", "fl oz", "fl.oz."),
     "x-megabit": ("Mbps",),
     "x-gigabit": ("Gbps",),
 }
@@ -221,6 +223,14 @@ class Rules(rules.Rules):
     verse = ("", "")
     # Whether "4/1" is a day of April.
     slash_dates = False
+    # Whether seconds may have decimals: "20:18:11.54".
+    fractions_of_second = False
+    # 0 behind the point, if it is not said as in a telephone number: "56.05" is "五十六点〇五".
+    zero_after_point = ""
+    # Whether a number before Latin letters is said digit by digit: "365bet".
+    names_by_digits = False
+    # Whether minutes with a zero in front say it: "10点06分".
+    zero_of_minutes = False
 
     def __init__(self, language: Language) -> None:
         super().__init__(language)
@@ -266,7 +276,10 @@ class Rules(rules.Rules):
                 (r"(?<![\w./-])(?P<a>0[1-9]|1[0-2])-(?P<b>[0-2]\d|3[01])(?![\w./-])", self._day_in_year),
                 (VERSES, self._verses),
                 (DAYS, self._days),
-                (r"(?<![\w.:])(?P<h>[01]?\d|2[0-4]):(?P<m>[0-5]\d)(?::(?P<s>[0-5]\d))?(?![\d:]|\.\d)", self._time),
+                (
+                    r"(?<![\w.:])(?P<h>[01]?\d|2[0-4]):(?P<m>[0-5]\d)(?::(?P<s>[0-5]\d)(?P<f>\.\d{1,3})?)?(?![\d:]|\.\d)",
+                    self._time,
+                ),
                 (rf"(?<![\w.:])(?P<a>{NUMBER}):(?P<b>{NUMBER})(?![\d:])", self._score),
                 (
                     PHONE,
@@ -347,8 +360,16 @@ class Rules(rules.Rules):
             said = self.digits(whole)
         else:
             said = self.count(int(whole), written, before, big or ("." if decimals else after))
+            # "10点06分": the zero is said before minutes and seconds.
+            if small and re.match(r"[分秒]", after) and self.zero_of_minutes:
+                said = self.zero + said
         if decimals:
-            said += self.gap + self.point + self.gap + self.digits(decimals)
+            said += (
+                self.gap
+                + self.point
+                + self.gap
+                + self.digits(decimals).replace(self.zero, self.zero_after_point or self.zero)
+            )
         return said + big
 
     def _called(self, written: str, before: str, after: str) -> bool:
@@ -400,7 +421,7 @@ class Rules(rules.Rules):
         out = []
         for m in marks:
             near = re.search(
-                rf"\d:\d\d$|\d{{4}}([-/.])\d\d?\1\d\d?$|(?:{self.since})$|[半数數][年日月天周週]"
+                rf"\d:\d\d$|\d{{4}}([-/.])\d\d?\1\d\d?$|\d{{4}}\.(?:0[1-9]|1[0-2])$|(?:{self.since})$|[半数數][年日月天周週]"
                 rf"|\d ?{OTHER}{{1,3}}(?: ?[(（]{OTHER}{{1,3}}[)）])?$",
                 text[max(0, m.start() - 12) : m.start()],
             )
@@ -446,7 +467,9 @@ class Rules(rules.Rules):
         return self.halves[hour >= 12]
 
     def _month_of_year(self, m: re.Match[str]) -> str:
-        if re.match(rf" ?(?:{longest(self.short)}|{OTHER})", m.string[m.end() :]):
+        # The end of a range has a word right behind it: "2004.11—2004.12铁道部".
+        ends = re.search(rf"[{TILDE}{DASH}] ?$", m.string[max(0, m.start() - 3) : m.start()])
+        if not ends and re.match(rf" ?(?:{longest(self.short)}|{OTHER})", m.string[m.end() :]):
             return ""
         return self.day(m["y"], int(m["m"]), 0)
 
@@ -480,7 +503,9 @@ class Rules(rules.Rules):
             return ""
         if m["h"] != "0" and len(m["h"]) == 1 and m["m"][0] == "0" and re.search(self.scored, self._near(m)):
             return ""
-        return self.time(int(m["h"]), int(m["m"]), m["s"])
+        if m["f"] and not self.fractions_of_second:
+            return ""
+        return self.time(int(m["h"]), int(m["m"]), m["s"] and m["s"] + (m["f"] or ""))
 
     def time(self, hour: int, minute: int, second: str | None) -> str:
         raise NotImplementedError
@@ -564,6 +589,14 @@ class Rules(rules.Rules):
                 and not re.search(rf"\d ?{OTHER}{{1,3}}$" + (f"|{OTHER}$" if self.gap else ""), before)
             )
         )
+        if not unit_a and not unit_b and not m["b"] and self.names_by_digits and len(m["a"]) >= 2:
+            # "365bet" and "2823AM" are a name: digit by digit, but "3Dmax" and "25th" stay.
+            rest = re.match(
+                r"(?!(?i:[kmgt]b|[kmg]?hz|fps|rpm|min|pcs|bit|bpm|ppm|view|px|dpi|mah|mm|cm|kg|ml)\b)[A-Za-z]{2,}|[A-Z]{2,3}(?![a-z])",
+                after,
+            )
+            if rest and not re.match(r"(?:st|nd|rd|th|TH)(?![A-Za-z])|x[\da-fA-F]", after) and not m["minus"]:
+                return self.digits(m["a"].replace(",", "")) if "." not in m["a"] else m[0]
         if (
             not unit_a
             and not unit_b
@@ -603,7 +636,7 @@ class Rules(rules.Rules):
         season = 1900 <= low < 2100 and len(m["b"]) == 2 and (low + 1) % 100 == high
         years = 1900 <= low < 2100 and len(m["a"]) == 4 and len(m["b"]) == 2 and low % 100 + 1 < high
         if m["to"] in DASH and not last and not season and not years:
-            if re.search(rf"(?:{self.street}) ?$", before):
+            if re.search(rf"(?:{self.street}) ?$", before) or self.address(low, high, before):
                 word = self.hyphen
             elif re.search(r"[A-Z]{2}(?:/[A-Z]+)?[ -]?$", before) and low < 1900 <= high < 2100:
                 # A standard and its year: "GB/T 79-2011".
@@ -622,6 +655,10 @@ class Rules(rules.Rules):
         if not first and "{}" in self.short.get(last, ""):
             return self.with_unit(self.joined(a, word, b, ""), last)
         return self.joined(self.with_unit(a, first), word, self.with_unit(b, last), follows)
+
+    def address(self, _low: float, _high: float, _before: str) -> bool:
+        """Whether two numbers with a hyphen are the number of a house: "字惣慶1830-8"."""
+        return False
 
     def _counted(self, unit: str) -> str:
         return "" if "{}" in self.short[unit] else self.counted
