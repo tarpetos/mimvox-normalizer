@@ -39,6 +39,9 @@ OF_A_MATCH = re.compile(
     r" ?세트 ?(?:초반|중반|후반|막판|스코어|들어|에서|에[도만는]|에 "
     r"|부터|까지|[만은는을를도]? ?(?:따|내[주준줬]|가져|잡|[0-9]))"
 )
+# A chapter of a book is Sino-Korean: "6장에서", "요한복음 17장". Sheets of paper are native: "3장을".
+CHAPTER = re.compile(r" ?장(?:에서|에는|의 |에 )")
+CHAPTER_OF = re.compile(r"(?:복음|[가-힣]{1,3}서|시편|잠언|책|부록) ?$")
 HOUR = re.compile(r" ?시(?!간|즌|리|그|도|민|장|군|속|내|가지|범|행|설|험)")
 CARS = re.compile(r" ?대(?=[가를의로와는은도만씩]|까지|에서|에 |였|입|뿐|당|[,.]|$)")
 MACHINES = re.compile(
@@ -97,6 +100,8 @@ class Rules(east_asian.Rules):
         "length-inch": "인치",
         "area-hectare": "헥타르",
         "x-decibel": "데시벨",
+        "x-kilobit": "킬로비트",
+        "x-floz": "플루이드 온스",
         "x-megabit": "메가비피에스",
         "x-gigabit": "기가비피에스",
     }
@@ -125,6 +130,12 @@ class Rules(east_asian.Rules):
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?1(?!\d|[.,-]\d)", "넘버 원", text)
         text = re.sub(r"(?<![\d.,+])1\+1(?!\d|[.,+=]\d)", "원 플러스 원", text)
         text = re.sub(r"(?<=뉴스)1(?!\d|[.,]\d)", "원", text)
+        # "고2" is the second year of a high school.
+        text = re.sub(
+            r"(?<![가-힣A-Za-z])([초중고])([1-6])(?![\d.,]|[가-힣]?[개명])",
+            lambda m: m[1] + self.language.say("%spellout-cardinal-sinokorean", int(m[2])),
+            text,
+        )
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?(?=\d)", "넘버 ", text)
         text = re.sub(
             r"(?<![\d·])(\d{1,2})·(\d{1,2})(?![\d·])(?! ?(?:%|대|[년월명개세살층회]))", self._day_of_history, text
@@ -174,6 +185,9 @@ class Rules(east_asian.Rules):
             return "일구"
         if len(digits) == 2 and re.match(r" ?학번", after):
             return self.digits(digits)
+        # The numbers of the police and of the fire brigade: "119 구급대".
+        if digits in {"112", "119"} and not re.match(r" ?[년월일명원개번호회위]", after):
+            return self.digits(digits)
         if digits == "1" and after.startswith("만"):
             return ""
         if after.lstrip().startswith("월") and number in {6, 10}:
@@ -188,6 +202,8 @@ class Rules(east_asian.Rules):
 
     @staticmethod
     def native(number: int, before: str, after: str) -> bool:
+        if re.match(r" ?장", after) and (CHAPTER.match(after) or CHAPTER_OF.search(before)):
+            return False
         if re.match(r" ?번(?!째)", after) and re.search(r"(?:번호|내선|기호|정답|문항)(?:[은는])? ?$", before):
             return False
         if NATIVE.match(after):

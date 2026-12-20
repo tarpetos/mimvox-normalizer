@@ -236,7 +236,9 @@
     "Km.": "kilometer",
     "#": "nomor",
     "Km": "kilometer",
-    "KM": "kilometer"
+    "KM": "kilometer",
+    "Lt.": "lantai",
+    "lt.": "lantai"
   },
   "phrases": {
     "Prof.": "Profesor",
@@ -416,6 +418,26 @@
         "one|": "miliampere jam",
         "other|": "miliampere jam"
       }
+    },
+    "x-psi": {
+      "gender": "",
+      "short": [
+        "psi",
+        "PSI"
+      ],
+      "forms": {
+        "other|": "pon per inci persegi"
+      }
+    },
+    "x-vdc": {
+      "gender": "",
+      "short": [
+        "Vdc",
+        "VDC"
+      ],
+      "forms": {
+        "other|": "volt DC"
+      }
     }
   },
   "short": {
@@ -541,6 +563,12 @@
     ],
     "Thn": [
       "duration-year"
+    ],
+    "mtr": [
+      "length-meter"
+    ],
+    "Mb": [
+      "digital-megabyte"
     ]
   },
   "not_short": [
@@ -630,6 +658,34 @@
     "qt Imp."
   ],
   "patterns": [
+    [
+      "(?<![\\w.,])(\\d)in(\\d)(?!\\w)",
+      "\\1 in \\2"
+    ],
+    [
+      "(?<![\\d.,])(\\d)\\.(\\d{1,2})\\.(\\d{1,2})(?![.,]?\\d)",
+      "\\1 titik \\2 titik \\3"
+    ],
+    [
+      "(?<=\\d) -(?=\\d)",
+      "-"
+    ],
+    [
+      "(?<=\\d)(?=[A-Z][a-z]{2,})",
+      " "
+    ],
+    [
+      "\\b([Kk]e) (\\d+)(?= kali(?:nya)?\\b)",
+      "\\1-\\2"
+    ],
+    [
+      "(?<![\\d.,])(1[2-9]|2[01])\\+(?![\\w+])",
+      "\\1 plus"
+    ],
+    [
+      "√(?=\\d)",
+      "akar "
+    ],
     [
       "\\bIDR (?=R[Pp])",
       ""
