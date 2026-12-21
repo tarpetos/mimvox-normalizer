@@ -353,7 +353,7 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
         ("uk", "Додайте 1/2 склянки", "Додайте одна друга склянки"),
         ("uk", "Дивись https://example.com/5?x=10", "Дивись https://example.com/5?x=10"),
         ("uk", "Пиши на me5@example.com", "Пиши на me5@example.com"),
-        ("uk", "Фільм у 3D", "Фільм у три де"),
+        ("uk", "Фільм у 3D", "Фільм у три ді"),
         ("pl", "Dom ma 55m2 i 40okien", "Dom ma pięćdziesiąt pięć metrów kwadratowych i czterdzieści okien"),
         ("de", "Das 40jährige Haus", "Das vierzigjährige Haus"),
         ("de", "Es war 12:30:15 Uhr", "Es war zwölf dreißig fünfzehn Uhr"),
