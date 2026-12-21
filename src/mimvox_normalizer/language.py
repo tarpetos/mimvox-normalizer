@@ -575,16 +575,23 @@ class Language:
         return said.removesuffix(one[0]) + one[1] if one and said.endswith(one[0]) else said
 
     def _decimal_by_count(self, number: int, decimals: str) -> str:
-        """Czech: "jedna celá osm", "tři celé pět", "osmdesát dva celých sedmdesát šest"."""
+        """Czech: "jedna celá osm", "tři celé pět", "osmdesát dva celých sedmdesát šest", "dvě stě jedna celá pět"."""
         feminine = next(name for name, about in self.tables.items() if about[:3] == (False, "feminine", ""))
-        whole = self._write(feminine if number in {1, 2} else self.first, number)
-        zeros = len(decimals) - len(decimals.lstrip("0"))
-        parts = [self._write(self.first, 0)] * zeros
-        parts += [self._write(self.first, int(decimals))] if decimals.strip("0") else []
-        if whole:
+        # "Dvě stě jedna celá": past a hundred the word goes with a last "jedna" to "čtyři" that stands alone.
+        agrees = number % 100 if number > 100 and 0 < number % 100 < 5 else number
+        whole = self._write(feminine if agrees in {1, 2} else self.first, number)
+        # Tenths and hundredths are feminine: "celých dvě", "celá padesát jedna". Longer decimals are said digit by
+        # digit, as in "50.1150228".
+        if len(decimals) > 3:
+            parts = [self.unbent(int(digit)) for digit in decimals]
+        else:
+            zeros = len(decimals) - len(decimals.lstrip("0"))
+            parts = [self._write(feminine, 0)] * zeros
+            parts += [self._write(feminine, int(decimals))] if decimals.strip("0") else []
+        if whole and agrees == number:
             whole = self.compound(whole, number, "other", "")
         return " ".join(
-            [whole or "", self.decimal_words.get(str(number), self.decimal_words[""]), *(p or "" for p in parts)]
+            [whole or "", self.decimal_words.get(str(agrees), self.decimal_words[""]), *(p or "" for p in parts)]
         )
 
     def compound(self, said: str, number: int, count: str, case: str) -> str:

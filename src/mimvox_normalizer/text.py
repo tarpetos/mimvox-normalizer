@@ -1014,6 +1014,10 @@ class Finder:
         if unit in language.cents.get("no_cents", ()):
             # "0,15 cent" is a part of a cent, not euros and cents.
             return ""
+        named = [name for name in language.cents if name.startswith("x-")]
+        if named and unit not in named and "other" not in language.cents:
+            # Czech names the cents of a few kinds of money only; "2,50 dB" and "5,50 £" stay decimals.
+            return ""
         cents, names = int(decimals), language.cents.get(unit, language.cents)
         if not number and cents and (alone := language.cents.get("alone")):
             return f"{language.say(language.first, cents)} {alone[cents != 1]}"
@@ -1032,6 +1036,8 @@ class Finder:
         ]
         whole = plain or language.choices((number, "", unit, ""))
         said = language.say(language.counting if name else language.first, cents)
+        # Czech "padesát jedna haléřů".
+        said = language.compound(said, cents, count, "") if said and name else said
         return f"{whole[0]}{language.cents['join']}{said}{name}"
 
     def _before_noun(self, text: str, end: int, number: int) -> str:

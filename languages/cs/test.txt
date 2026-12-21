@@ -31,6 +31,7 @@ Teplota bude od {18|osmnácti} do {25|dvaceti pěti|pětadvaceti} stupňů.
 Cesta trvá {3-4|tři až čtyři|tři čtyři} hodiny.
 Na kurz se přihlásilo {10-15|deset až patnáct|deset patnáct} lidí.
 Vezměte si {1-2|jednu až dvě|jednu dvě} tablety.
+Ve dnech {6.-17. července|šestého až sedmnáctého července} je zavřeno.
 
 # year
 V roce {2014|dva tisíce čtrnáct} se přestěhovali.
@@ -54,6 +55,13 @@ Koncert se přesouvá z {10.|desátého} na {17. dubna|sedmnáctého dubna}.
 Dopis je datován {3.2.2001|třetího února dva tisíce jedna|třetího února dva tisíce jeden}.
 Svátek slavíme {28. října|dvacátého osmého října}.
 V pátek {13.|třináctého} se nic nestalo.
+Někdo půjde bručet ({02/2008|únor dva tisíce osm}).
+Stalo se to v {03/2010|březnu dva tisíce deset}.
+Vyšlo číslo {11/2010|jedenáct lomeno dva tisíce deset}.
+Stav k {12/2010|prosinci dva tisíce deset} se nemění.
+Platí zákon {č. 12/2008 Sb.|číslo dvanáct lomeno dva tisíce osm Sbírky}.
+- Středa {06. 09.|šestého září}
+Úterý {05. 09. 2023|pátého září dva tisíce dvacet tři} bude zavřeno.
 
 # ordinal
 Skončil na {3. místě|třetím místě}.
@@ -74,6 +82,8 @@ Začátek je v {18:00|osmnáct|osmnáct hodin}.
 Obchod otevírá v {8:00|osm|osm hodin}.
 Přijdu ve {14:45|čtrnáct čtyřicet pět}.
 Film začíná ve {20:10|dvacet deset}.
+Pondělí - pátek: {7:00 - 21:00|sedm nula nula až dvacet jedna nula nula|sedm až dvacet jedna hodin}
+Po – Pá: {8,30 – 18,00|osm třicet až osmnáct nula nula|osm třicet až osmnáct hodin}
 
 # unit
 Ujeli jsme {120 km|sto dvacet kilometrů}.
@@ -84,6 +94,16 @@ Balík váží {3 kg|tři kilogramy}.
 Do města je to {15 km|patnáct kilometrů}.
 V nádrži zbylo {5 l|pět litrů} benzínu.
 Auto jelo rychlostí {90 km/h|devadesát kilometrů za hodinu}.
+Města jsou od sebe vzdálená {1467,2 km|tisíc čtyři sta šedesát sedm celých dvě kilometru}.
+Výška: {201,5 cm|dvě stě jedna celá pět centimetru}
+Výška: {21,5 cm|dvacet jedna celých pět centimetru}
+Papír má gramáž {160 g/m2|sto šedesát gramů na metr čtvereční}.
+Auto jelo {50 km/h|padesát kilometrů za hodinu}.
+Řídítka mají ({9.5"|devět celých pět palce}).
+Přečteno {19 094×|devatenáct tisíc devadesát čtyřikrát}.
+Leží na {50° s. š.|padesáti stupních severní šířky|padesát stupňů severní šířky}.
+Hodnota SDCM je {≤ 3|menší nebo rovno třem|menší nebo rovno tři}.
+Hluk klesl o {2,50 dB|dvě celé padesát decibelu}.
 
 # money
 Chleba stojí {35 Kč|třicet pět korun|pětatřicet korun}.
@@ -94,6 +114,12 @@ Cena je {50 €|padesát eur}.
 Telefon stál {300 $|tři sta dolarů}.
 Ušetřil {5 000 Kč|pět tisíc korun}.
 Lístek stojí {2 €|dvě eura}.
+Cena začíná na {6,90 Kč|šesti korunách devadesáti haléřích|šest korun devadesát haléřů}.
+Běžná cena: {11,19 €|jedenáct eur devatenáct centů}
+Cena: {44,51 Kč|čtyřicet čtyři korun padesát jedna haléřů}
+Půllitr stojí {45 Kč|čtyřicet pět korun|pětačtyřicet korun}.
+Pronájem stojí {200 Kč/m2|dvě stě korun za metr čtvereční}.
+Kurz je {5,50 £|pět celých padesát libry}.
 
 # other
 Autobus {č. 7|číslo sedm} nepřijel.
@@ -101,3 +127,13 @@ Zavolej na číslo {112|sto dvanáct|jedna jedna dva}.
 Zápas skončil {3:1|tři jedna|tři jeden|tři ku jedné}.
 Je mu {40|čtyřicet} let.
 Bydlí na {nám.|náměstí} Míru.
+Postupuje se podle {§ 75 až 78c|paragrafu sedmdesát pět až sedmdesát osm cé|paragraf sedmdesát pět až sedmdesát osm cé} zákona.
+Objektiv Nikon f {4G|čtyři gé} je ostrý.
+Proud je {400A|čtyři sta A|čtyři sta ampér|čtyři sta ampérů}.
+Šance na výhru je {1:12|jedna ku dvanácti}.
+Mapa má měřítko {1:50 000|jedna ku padesáti tisícům}.
+Hraje Sonátu g moll, {op. 1|opus jedna}.
+Puška Norinco {mod.56|model padesát šest} je stará.
+Vydal {op. 1|opus jedna} v Benátkách.
+GPS: {50,1150228|padesát celých jedna jedna pět nula dva dva osm} severní šířky.
+Tlak je {3,25|tři celé dvacet pět} baru.
