@@ -200,6 +200,13 @@ class Finder:
         self.listed = re.compile(rf"(?<!\w)(?i:{either(sides['number'])})\.{SPACE}?\d+$")
         self.after = re.compile(rf"(?<={LETTER}{{2}} )(?P<word>{either(sides['after'])})(?P<whole>)(?P<stop>\.?)(?!\w)")
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
+        # "1/2 Lib." is "media libra" and "3/4 kg" is "tres cuartos de kilogramo", where the language has words for it.
+        self.fraction_unit = None
+        if "of" in language.fractions:
+            shorts = either([s for s in language.short if s[:1].isalpha() and s not in language.short_if])
+            self.fraction_unit = re.compile(
+                rf"(?<![\w./,-])(\d+{SPACE})?([123]/[234]){SPACE}?(?P<unit>{shorts})(?P<stop>\.?)(?!\w)"
+            )
 
     def prepare(self, text: str) -> str:
         if "&" in text or "＆" in text:
@@ -236,6 +243,8 @@ class Finder:
         if self.language.fractions:
             text = re.sub(rf"(?<=\d){SPACE}?([½⅓⅔¼¾])", lambda m: f" {FRACTIONS[m[1]]}", text)
             text = re.sub(r"[½⅓⅔¼¾]", lambda m: FRACTIONS[m[0]], text)
+            if self.fraction_unit:
+                text = self.fraction_unit.sub(self._fraction_of_unit, text)
             text = re.sub(rf"(?<![\w./,-])(\d+{SPACE})?([123]/[234])(?![\w/]|[.,]\d)", self._fraction, text)
         numbered = ((self.language.roman_short, r"[XVI]+(?![\w-])"), (self.language.number_short, r"\d"))
         for shorts, number in numbered:
@@ -328,7 +337,33 @@ class Finder:
                 # "2/3 persone" are two or three people, "i 2/3 della popolazione" a part of them.
                 said = f"{self.language.unbent(low)} {fractions['or']} {self.language.unbent(high)}"
             return said if found.start() else self.language.capital(said)
-        return found[1].rstrip() + (fractions["more"] if found[2] == "1/2" else f" {fractions[found[2]]}")
+        # "3 3/4" is "tres y tres cuartos" where the language joins them with a word.
+        mixed = fractions.get("mixed", " ")
+        return found[1].rstrip() + (fractions["more"] if found[2] == "1/2" else f"{mixed}{fractions[found[2]]}")
+
+    def _fraction_of_unit(self, found: re.Match[str]) -> str:
+        """A part of a unit: "media libra", "tres cuartos de kilogramo", "un kilogramo y medio"."""
+        language, fractions = self.language, self.language.fractions
+        if found[2] not in fractions:
+            return found[0]
+        unit = language.unit_of(found["unit"], 1)
+        feminine = language.units[unit]["gender"] == "feminine"
+        # The full stop of "Lib." stays where it may end the sentence.
+        stop = found["stop"] if re.match(r"\s*$|\s+[^\W\d_a-z]", found.string[found.end() :]) else ""
+        if found[1]:
+            whole = language.choices((int(found[1]), "", unit, ""))
+            if not whole:
+                return found[0]
+            more = fractions["more"] if found[2] == "1/2" else f"{fractions['mixed']}{fractions[found[2]]}"
+            if found[2] == "1/2" and feminine:
+                more = more.removesuffix(fractions["half"]["masculine"]) + fractions["half"]["feminine"]
+            return f"{whole[0]}{more}{stop}"
+        one = language.unit(unit, "one", "")
+        if found[2] == "1/2":
+            said = f"{fractions['half']['feminine' if feminine else 'masculine']} {one}"
+        else:
+            said = f"{fractions[found[2]]} {fractions['of']} {one}"
+        return (said if found.start() else language.capital(said)) + stop
 
     @staticmethod
     def _phone(found: re.Match[str]) -> str:
@@ -510,7 +545,8 @@ class Finder:
                 out.append(Found(start, m.end("digits"), None, said + " "))
                 continue
             # "1.500" where decimals have a comma is one thousand five hundred.
-            if m["mark"] != language.decimal and len(decimals) == 3 and len(digits) < 4 and digits[0] != "0":
+            grouped = m["mark"] != language.decimal and len(decimals) == 3 and len(digits) < 4 and digits[0] != "0"
+            if grouped or self._comma_groups(text, m, digits, decimals):
                 number, decimals = number * 1000 + int(decimals), ""
             if (
                 start
@@ -543,7 +579,9 @@ class Finder:
                 said = language.say(language.first, number) or digits
                 if digits[0] == "0" and len(digits) > 2 and not after_slash:
                     said = " ".join(language.say(language.first, int(d)) or d for d in digits)
-                join = f" {language.slash} " if self._numbered(text, start, after_slash) else " "
+                # Portuguese and Spanish say "barra" between any two numbers: "106/8", "Rua X, 15/17".
+                slashed = after_slash and language.slash and language.slash_numbers
+                join = f" {language.slash} " if slashed or self._numbered(text, start, after_slash) else " "
                 out.append(Found(start - 1, end, None, join + said) if after_slash else Found(start, end, None, said))
                 continue
             hours = out[-1] if out else None
@@ -652,7 +690,9 @@ class Finder:
                 if said := self.rules.said(m, number, decimals, unit, ending, end):
                     out.append(Found(start, end, None, said, stop=stop))
                     continue
-                if self._ends_no_sentence(text, m, ending):
+                if self._ends_no_sentence(text, m, ending) or (
+                    not (unit or decimals or ending) and self._before_singular(text, end, number)
+                ):
                     ending = "o"
                 dotted = language.sections and decimals and m["mark"] == "." and not unit + ending and end == m.end()
                 key = (number, decimals, unit, "§" if dotted else ending)
@@ -703,12 +743,40 @@ class Finder:
                 out.append(Found(start, end, key, stop=stop, space=space))
         return sorted([*out, *times])
 
+    def _comma_groups(self, text: str, found: re.Match[str], digits: str, decimals: str) -> bool:
+        """Whether "20,000" and "6,947 voluntarios" group thousands with a comma, as in Mexico and Puerto Rico.
+
+        Nobody writes a decimal as ",000", nor money with three decimals. Where `comma_groups` is "all", three decimals
+        are thousands too, unless a unit or a scale word follows: "1,500 kg" and "1,500 millones" keep the comma.
+        """
+        language = self.language
+        groups = language.comma_groups
+        if not groups or found["mark"] != "," or len(decimals) != 3 or len(digits) > 3 or digits[0] == "0":
+            return False
+        if decimals == "000":
+            return True
+        end = found.end()
+        if groups != "all" or found["glued"] or self._scale_at(text, end):
+            return False
+        if found["sign"]:
+            return True
+        unit = self._unit_at(text, end, int(digits))[0]
+        money = unit.startswith("x-") and any(
+            s in SIGNS or re.fullmatch(r"[A-Z]{3}", s) for s in language.units[unit]["short"]
+        )
+        return (money or not unit) and not (language.big_words and self.big.match(text, end))
+
     def _is_quoted_one(self, text: str, start: int, key: Key) -> bool:
         return (
             key == (1, "", "", "")
             and self.language.bare_ordinals == "one"
             and QUOTE_OPENED.search(ahead(text, start)) is not None
         )
+
+    def _before_singular(self, text: str, end: int, number: int) -> bool:
+        """Whether a number above one stands before a noun in the singular, so that it is an ordinal: "4 jornada"."""
+        nouns = self.language.ordinal_nouns
+        return bool(nouns) and 1 < number < 100 and nouns.match(text, end) is not None
 
     @staticmethod
     def _ends_no_sentence(text: str, found: re.Match[str], ending: str) -> bool:

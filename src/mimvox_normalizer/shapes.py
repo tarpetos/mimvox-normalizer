@@ -106,6 +106,11 @@ class Shapes:
                 rf"(?<![\w.,:])(\d{{1,2}}:[0-5]\d(?::[0-5]\d)?){SPACE}?({either(sorted(language.clock_nouns))})(?!\w)\.?"
             )
         self.slash_word = re.compile(rf"(?<!\w)(?:{either(language.slash_dates)}) $", re.IGNORECASE)
+        # "domingo (22/11)", "quarta-feira (11/8)" and "30/11 (Sábado)": a weekday beside a day and a month.
+        days = either(language.weekdays)
+        self.weekday_before = re.compile(rf"(?<!\w)(?:{days}),?{SPACE}?(?:[(]|[-–]{SPACE})?$", re.IGNORECASE)
+        self.day_word = re.compile(rf"(?<!\w)(?:{either(language.day_words)}),?{SPACE}$", re.IGNORECASE)
+        self.weekday_after = re.compile(rf"{SPACE}?(?:[(]|[-–,]{SPACE}?)?(?:{days})(?!\w)", re.IGNORECASE)
         self.per = re.compile(
             rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?({either([*language.per_money])})(?![\w/²³])"
         )
@@ -343,7 +348,19 @@ class Shapes:
             text = re.sub(rf"({YEAR} {LETTER}\.)\.(?=\s*$)", r"\1", text)
         if language.slash_dates:
             text = re.sub(r"(?<![\w./,-])([0-3]?\d)/([01]\d)(?![\w/%]|[.,-]\d)", self._slash_day, text)
+        if language.weekdays:
+            # "quarta-feira (11/8)" has a month of one digit, and "dia 19-01" a hyphen.
+            text = re.sub(r"(?<![\w./,-])([0-3]?\d)([/-])([1-9]|0[1-9]|1[0-2])(?![\w/%-]|[.,]\d)", self._weekday, text)
         return text
+
+    def _weekday(self, found: re.Match[str]) -> str:
+        """A day and a month with a weekday beside them, or "dia 19-01" with the word for a day and a leading zero."""
+        before = ahead(found.string, found.start())
+        if self.weekday_before.search(before) or self.weekday_after.match(found.string, found.end()):
+            return self._full(found, int(found[1]), int(found[3]), "")
+        if found[2] == "-" and found[3][0] == "0" and self.day_word.search(before):
+            return self._full(found, int(found[1]), int(found[3]), "")
+        return found[0]
 
     def _day(self, found: re.Match[str]) -> str:
         day, month, year = int(found[1]), int(found[3]), found[4]
@@ -367,7 +384,11 @@ class Shapes:
 
     def _slash_day(self, found: re.Match[str]) -> str:
         """Say "le 18/10" and "22/02" are days, "18/10" alone is not."""
-        if found[2][0] != "0" and not self.slash_word.search(ahead(found.string, found.start())):
+        before = ahead(found.string, found.start())
+        weekday = self.language.weekdays and (
+            self.weekday_before.search(before) or self.weekday_after.match(found.string, found.end())
+        )
+        if found[2][0] != "0" and not self.slash_word.search(before) and not weekday:
             return found[0]
         return self._full(found, int(found[1]), int(found[2]), "")
 

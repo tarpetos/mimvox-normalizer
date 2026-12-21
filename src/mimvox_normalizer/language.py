@@ -70,6 +70,8 @@ class Language:
         self.ratio = more.get("ratio", "")
         # What a dot between the numbers of "1.5.0" is called, and "/" in "294/20".
         self.dot, self.slash = more.get("dot", ""), more.get("slash", "")
+        # Whether "/" is said between any two numbers that are no date, fraction or rating, not only in a law's number.
+        self.slash_numbers = more.get("slash_numbers", False)
         # "279,8 Mrd." is "zweihundertneunundsiebzig Komma acht Milliarden", not a number of its own.
         self.scale_words = more.get("scale_words", {})
         # Codes of money besides EUR, USD, CHF, GBP, PLN and CZK that stand before the number: "INR 50".
@@ -109,6 +111,13 @@ class Language:
         self.half_joined = more.get("half_joined", False)
         # Words before a day and a month: "le 18/10". With this list, "22/02" is a day without them too.
         self.slash_dates = more.get("slash_dates", [])
+        # The names of the days of the week: "domingo (22/11)" is a day and a month.
+        self.weekdays = more.get("weekdays", [])
+        # Nouns in the singular after which a number above one is an ordinal without its sign: "4 jornada", "6 ano".
+        nouns = more.get("ordinal_nouns")
+        self.ordinal_nouns = re.compile(rf"[  ](?i:{'|'.join(nouns)})(?!\w)") if nouns else None
+        # The word for a day: "dia 19-01" is a day and a month, "placar de 10-05" is not.
+        self.day_words = more.get("day_words", [])
         # What signs between two numbers are called: "x" in "30 x 40", "+" in "1+1", "/" in "294/20".
         self.between = more.get("between", {})
         # "#5", "9/10" and "LibreOffice 5.2" where decimals have a comma.
@@ -164,6 +173,10 @@ class Language:
         self.roman_ordinals_to = more.get("roman_ordinals_to", 0)
         self.rulers = {name: gender for gender, names in more.get("rulers", {}).items() for name in names}
         self.whole_decimals = more.get("whole_decimals", False)
+        # "20,000" is twenty thousand: "zeros" when only ",000" groups thousands, "all" for any three digits.
+        self.comma_groups = more.get("comma_groups", "")
+        # Whether a number with decimals takes the plural of its noun, whatever its whole part.
+        self.decimals_plural = more.get("decimals_plural", False)
         self.million_join = more.get("million_join", {})
         self.big_words = more.get("big_words", [])
         # "3,50 €" is "trois euros cinquante": what stands between the euros and the cents, and after them.
@@ -345,6 +358,9 @@ class Language:
         return {"gender": unit["gender"], "short": unit["short"], "forms": out}
 
     def plural(self, number: int, decimals: str = "") -> str:
+        if self.decimals_plural and decimals.strip("0"):
+            # Portuguese CLDR calls 1,5 "one", but people say "um vírgula cinco quilômetros".
+            return "other"
         # A half stands for any fraction: CLDR's ranges hold whole numbers only.
         values = {
             "n": number + 0.5 * bool(decimals.strip("0")),
