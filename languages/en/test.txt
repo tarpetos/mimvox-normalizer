@@ -60,6 +60,7 @@ The hearing is set for Monday, June {2|second}.
 He was born on {Feb. 29, 1996|February twenty ninth nineteen ninety six}.
 Rent is due on the {1st|first} of every month.
 The probe landed on {20 July 1976|July twentieth nineteen seventy six|the twentieth of July nineteen seventy six}.
+The holotype was collected on {14-15/I/1972|the fourteenth to the fifteenth of January nineteen seventy two|fourteenth to fifteenth January nineteen seventy two}.
 
 # ordinal
 She finished {3rd|third} in the long jump.
@@ -108,6 +109,23 @@ The laptop comes with {16 GB|sixteen gigabytes} of memory.
 The apartment measures {900 sq ft|nine hundred square feet}.
 She won the {100-meter|one hundred meter|hundred meter} dash.
 The speed limit in Canada was {100 km/h|one hundred kilometers per hour|a hundred kilometers per hour|one hundred kilometers an hour|a hundred kilometers an hour}.
+Shipping weight: {3.5 LBS|three point five pounds}.
+The protein has a mass of {150 kDa|one hundred fifty kilodaltons}.
+Steel has a density of {7.85 g/cm³|seven point eight five grams per cubic centimeter}.
+The crystal is clear from {350nm|three hundred fifty nanometers} to {4.5um|four point five micrometers}.
+The router has a {5 Ghz|five gigahertz} band.
+The shoulder width is {12 to 13 in|twelve to thirteen inches}
+The panels are {3 in|three inches} w x {5 in|five inches} l.
+The Celtics won {3|three} in a row.
+Seam widths go from {0.08''|zero point zero eight inches} to {0.22''|zero point two two inches}.
+The new center is {6'2''|six foot two|six feet two|six feet two inches|six foot two inches} tall.
+The speaker measures {6.3 W x 5.1 D x 6.1 H|six point three wide by five point one deep by six point one high} inches.
+Each lamp draws {60 W|sixty watts}.
+The computer had {64K|sixty four K} of RAM.
+Over {5,000|five thousand} runners finished this {10K|ten K} race.
+The video got {50K|fifty thousand} views in a day.
+The hunting rifle comes in {.308|three zero eight|three oh eight} Win and {.45|forty five} ACP.
+The coin is only {.5|zero point five} millimeters thick.
 
 # money
 Coffee costs {$5|five dollars} at the airport.
@@ -122,6 +140,12 @@ The school received a {$2 million|two million dollar} grant.
 Every ticket costs just {$1|one dollar|a dollar}.
 The used car sold for {$12,500|twelve thousand five hundred dollars}.
 Rent went up by {$75|seventy five dollars} a month.
+Steel plate sells for {1080$/Ton|one thousand eighty dollars per ton}.
+Fuel costs {$4/gal|four dollars per gallon}.
+The watches start at {1499/-|one thousand four hundred ninety nine rupees} only.
+The hotel charges {AED 499/-|four hundred ninety nine dirhams} a night.
+The tour costs {500 RMB|five hundred yuan} or {2500 THB|two thousand five hundred baht}.
+The prize is worth {$249 AUD|two hundred forty nine australian dollars}.
 
 # other
 Add {1/2 cup|half a cup|one half cup|a half cup} of sugar.
@@ -145,3 +169,12 @@ In an emergency, dial {911|nine one one}.
 The value of pi is roughly {3.14|three point one four}.
 An earthquake of magnitude {6.8|six point eight} shook the coast.
 The champions face their old rivals in tonight's France {vs.|versus} Brazil game.
+The Philadelphia {76ers|seventy sixers} lost again, and so did the {49ers|forty niners}.
+The team won the Hong Kong {7s|sevens} Tournament.
+The timer resets every {5s|five seconds} After that it stops.
+The lenses meet UV {400|four hundred} {cat.3|category three}.
+Venue: {4000|four thousand} Middlefield Road {94303|nine four three zero three} Palo Alto, CA.
+The gel is made of molecules of {>1,000|greater than one thousand|more than one thousand} units.
+The {<3|heart} of the city is its old market.
+The risk is lower for children aged {<3|less than three} years.
+Players aged {≥18|greater than or equal to eighteen} may enter.

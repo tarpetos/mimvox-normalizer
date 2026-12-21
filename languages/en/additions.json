@@ -634,6 +634,49 @@
         "one|": "gallon per minute",
         "other|": "gallons per minute"
       }
+    },
+    "x-yuan": {
+      "gender": "",
+      "short": [
+        "RMB",
+        "CNY"
+      ],
+      "forms": {
+        "one|": "yuan",
+        "other|": "yuan"
+      }
+    },
+    "x-baht": {
+      "gender": "",
+      "short": [
+        "THB"
+      ],
+      "forms": {
+        "one|": "baht",
+        "other|": "baht"
+      }
+    },
+    "mass-kilodalton": {
+      "gender": "",
+      "short": [
+        "kDa"
+      ],
+      "forms": {
+        "one|": "kilodalton",
+        "other|": "kilodaltons"
+      }
+    },
+    "concentr-gram-per-cubic-centimeter": {
+      "gender": "",
+      "short": [
+        "g/cm³",
+        "g/cm3",
+        "g/cc"
+      ],
+      "forms": {
+        "one|": "gram per cubic centimeter",
+        "other|": "grams per cubic centimeter"
+      }
     }
   },
   "short": {
@@ -795,6 +838,15 @@
     ],
     "cms": [
       "length-centimeter"
+    ],
+    "LBS": [
+      "mass-pound"
+    ],
+    "Ghz": [
+      "frequency-gigahertz"
+    ],
+    "um": [
+      "length-micrometer"
     ]
   },
   "not_short": [
@@ -912,14 +964,15 @@
     "to [JP]"
   ],
   "short_if": {
-    "in": "\\.\\s*(?:[a-z(,x×]|\\d)",
+    "in": "\\.\\s*(?:[a-z(,x×]|\\d)|\\s*$|\\s+[hwldHWLD](?!\\w)|\\s*[x×]\\s*\\d|\\s*[)|]",
     "s": "(?!\\w|')",
     "h": "(?!')",
     "m": "(?!')",
     "l": "(?!')",
     "g": "(?!')",
     "t": "(?!')",
-    "″": "(?!\\s*[NSEW](?!\\w))"
+    "″": "(?!\\s*[NSEW](?!\\w))",
+    "um": "(?<=\\dum)(?!\\w)"
   },
   "patterns": [
     [
@@ -1215,6 +1268,10 @@
       "\\1 foot \\2"
     ],
     [
+      "(?<=\\d)''(?![\\w'])",
+      "″"
+    ],
+    [
       "\\b24/7\\b",
       "24 7"
     ],
@@ -1243,6 +1300,14 @@
       ", "
     ],
     [
+      "(?<![\\w.])\\.(\\d)(\\d\\d)(?= ?(?:Win|Winchester|Rem|Remington|Mag|Magnum|ACP|Special|Spl|cal|caliber|calibre|Nitro|Lapua|Creedmoor|WSM|Weatherby|Norma|Swift|Hornet|SPC|Blackout|BMG)(?!\\w))",
+      "\\1 \\2"
+    ],
+    [
+      "(?<![\\w.])\\.(\\d\\d)(?= ?(?:Win|Winchester|Rem|Remington|Mag|Magnum|ACP|Special|Spl|cal|caliber|calibre|LR|WMR|Nitro|Swift|Hornet|SPC|Blackout|BMG|Auto|Colt|Long|Short)(?!\\w))",
+      "\\1"
+    ],
+    [
       "(?<![\\w.])\\.(?=\\d)",
       "0."
     ],
@@ -1253,6 +1318,18 @@
     [
       "(?<![\\w.,])(\\d\\d?)[Kk](?= (?:\\w+ )?[Gg]old(?!\\w))",
       "\\1 karat"
+    ],
+    [
+      "(?<![\\w$£€,.])(\\d{1,3})K(?= ?(?:of )?(?:RAM|ROM|EPROM|EEPROM|memory|bytes?|words?|cache|race|run|runs|road race|fun run)(?!\\w))",
+      "\\1 K"
+    ],
+    [
+      "(?:(?<=bit )|(?<=bits ))(\\d{1,3})K(?!\\w)",
+      "\\1 K"
+    ],
+    [
+      "(?<!\\w)((?:[Tt]his|[Tt]hat|[Tt]he|[Aa]) )(\\d{1,3})K(?= (?:is|was|race|run|course|route)(?!\\w))",
+      "\\1\\2 K"
     ],
     [
       "(?<![\\w$£€,.])(\\d{2,})[kK](?!\\w)",
@@ -1491,12 +1568,84 @@
       "one tenth"
     ],
     [
+      "(?<![\\w$])\\$ ?(\\d[\\d,]*(?:\\.\\d+)?) ?(AUD|CAD|USD)(?!\\w)",
+      "\\1 \\2"
+    ],
+    [
+      "((?:Rs\\.?|₹|INR|[A-Z]{3}|[$£€]) ?\\d[\\d,]*(?:\\.\\d\\d)?)/-(?![\\w-])",
+      "\\1"
+    ],
+    [
+      "(?<=\\d [A-Z]{3})/-(?![\\w-])",
+      ""
+    ],
+    [
+      "(?<=\\d)/-(?![\\w-])",
+      " rupees"
+    ],
+    [
+      "(?<!\\w)((?i:the|my|our|your|his|her|their|with|and|i)) <3(?![\\d.,%])",
+      "\\1 heart"
+    ],
+    [
+      "(?<![\\w<>=-])>(?=\\d)",
+      "greater than "
+    ],
+    [
+      "(?<![\\w<>=-])<(?=\\d)",
+      "less than "
+    ],
+    [
+      "(?<![\\w<>=-])≥ ?(?=\\d)",
+      "greater than or equal to "
+    ],
+    [
+      "(?<![\\w<>=-])≤ ?(?=\\d)",
+      "less than or equal to "
+    ],
+    [
+      "(?<!\\w)([Cc])at\\.(?=\\d)",
+      "\\1ategory "
+    ],
+    [
       "(?<!\\w)\\$(US|AU)(?=\\d)",
       "\\1$"
     ],
     [
       "(?<!\\w)Rs\\.?(?=\\d)",
       "Rs "
+    ],
+    [
+      "(?<=\\d) ?W ?[x×] ?(?=\\d+(?:\\.\\d+)? ?[WDHL](?!\\w))",
+      " wide by "
+    ],
+    [
+      "(?<=\\d) ?D ?[x×] ?(?=\\d+(?:\\.\\d+)? ?[WDHL](?!\\w))",
+      " deep by "
+    ],
+    [
+      "(?<=\\d) ?H ?[x×] ?(?=\\d+(?:\\.\\d+)? ?[WDHL](?!\\w))",
+      " high by "
+    ],
+    [
+      "(?<=\\d) ?L ?[x×] ?(?=\\d+(?:\\.\\d+)? ?[WDHL](?!\\w))",
+      " long by "
+    ],
+    [
+      "(?<=(?:wide|deep|high|long) by )(\\d+(?:\\.\\d+)?) ?W(?!\\w)",
+      "\\1 wide"
+    ],
+    [
+      "(?<=(?:wide|deep|high|long) by )(\\d+(?:\\.\\d+)?) ?D(?!\\w)",
+      "\\1 deep"
+    ],
+    [
+      "(?<=(?:wide|deep|high|long) by )(\\d+(?:\\.\\d+)?) ?H(?!\\w)",
+      "\\1 high"
+    ],
+    [
+      "(?<=(?:wide|deep|high|long) by )(\\d+(?:\\.\\d+)?) ?L(?!\\w)",
+      "\\1 long"
     ]
   ],
   "between": {
@@ -1535,6 +1684,34 @@
     "hr": "an hour",
     "hour": "an hour"
   },
+  "per_money": {
+    "ton": "per ton",
+    "Ton": "per ton",
+    "tonne": "per tonne",
+    "MT": "per metric ton",
+    "kg": "per kilogram",
+    "Kg": "per kilogram",
+    "KG": "per kilogram",
+    "lb": "per pound",
+    "oz": "per ounce",
+    "g": "per gram",
+    "unit": "per unit",
+    "piece": "per piece",
+    "pc": "per piece",
+    "pcs": "per piece",
+    "sq ft": "per square foot",
+    "sqft": "per square foot",
+    "m2": "per square meter",
+    "m²": "per square meter",
+    "gal": "per gallon",
+    "gallon": "per gallon",
+    "liter": "per liter",
+    "litre": "per litre",
+    "kWh": "per kilowatt hour",
+    "share": "per share",
+    "barrel": "per barrel",
+    "bbl": "per barrel"
+  },
   "hms_join": "and",
   "hms_at": [
     "at",
@@ -1545,6 +1722,9 @@
   "money_codes": [
     "CAD",
     "AUD",
-    "AED"
+    "AED",
+    "RMB",
+    "CNY",
+    "THB"
   ]
 }

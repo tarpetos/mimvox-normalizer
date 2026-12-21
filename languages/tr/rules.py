@@ -1,10 +1,14 @@
 """Turkish writes the ending of a number after an apostrophe: "2014'te" is "iki bin on dörtte"."""
 
 import re
+from typing import TYPE_CHECKING
 
 from mimvox_normalizer import rules
 from mimvox_normalizer.rules import LETTER, Found, ahead
 from mimvox_normalizer.written import from_roman, roman
+
+if TYPE_CHECKING:
+    from mimvox_normalizer.language import Language
 
 BACK, FRONT = "aıou", "eiöü"
 HARD = "çfhkpsşt"
@@ -13,12 +17,44 @@ ORDINAL = re.compile(r"[ıiuü]?nc[ıiuü](.*)")
 # Borrowed words that take front vowels after a back one.
 SOFT = ("saat", "gol")
 DATE_RANGE = re.compile(r"(?<![\d.])(\d{1,2}\.\d{1,2}\.\d{4})[-–](?=\d{1,2}\.\d{1,2}\.\d{4}(?!\d))")
+# "29/03.2020": a day, a month and a year with two different marks between them.
+MIXED_DATE = re.compile(r"(?<![\w./-])(\d{1,2})([./-])(\d{1,2})(?!\2)[./-](\d{4})(?!\w|/\S|[.,]\d)")
+# The first three letters of each month: "25.Ağu.11", "3 Kas 2020".
+MONTH_ABBR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 
 
 class Rules(rules.Rules):
+    def __init__(self, language: Language) -> None:
+        super().__init__(language)
+        upper = {month: month.replace("i", "İ").upper() for month in [*language.months, *MONTH_ABBR]}
+        months = "|".join(
+            sorted({form for month in language.months for form in (month, upper[month])}, key=len, reverse=True)
+        )
+        abbr = "|".join(f"{short}|{upper[short]}" for short in MONTH_ABBR)
+        # A full stop or a space on both sides, and a year after: "Mar 5" or "5 Mar" alone is no date.
+        self.short_month = re.compile(
+            rf"(?<![\w.])(\d{{1,2}})(?:\.({abbr})\.(\d{{2}}|\d{{4}})|[ ]({abbr})[ ](\d{{4}}))(?![\w.]|[.,]\d)"
+        )
+        # "06-07 EKİM": the days of a range with a zero before them.
+        self.zero_days = re.compile(rf"(?<![\w.,:/-])0([1-9])([-–])0?([1-9]|[12]\d|3[01])(?= (?:{months})(?!\w))")
+
     def prepare(self, text: str) -> str:
-        """Two dates with a dash between them, "01.01.2012-30.09.2012", are read as when the dash has spaces."""
-        return DATE_RANGE.sub(r"\1 - ", text)
+        """Dates in one shape: "01.01.2012-30.09.2012" with spaces around the dash, "29/03.2020" as "29.03.2020"."""
+        text = DATE_RANGE.sub(r"\1 - ", text)
+        text = MIXED_DATE.sub(self._mixed, text)
+        text = self.short_month.sub(self._short_month, text)
+        return self.zero_days.sub(r"\1\2\3", text)
+
+    @staticmethod
+    def _mixed(found: re.Match[str]) -> str:
+        day, month = int(found[1]), int(found[3])
+        return f"{found[1]}.{found[3]}.{found[4]}" if 1 <= day <= 31 and 1 <= month <= 12 else found[0]
+
+    @staticmethod
+    def _short_month(found: re.Match[str]) -> str:
+        short, year = found[2] or found[4], found[3] or found[5]
+        month = next(i for i, name in enumerate(MONTH_ABBR, 1) if short in (name, name.replace("i", "İ").upper()))
+        return f"{found[1]}.{month:02}.{year}"
 
     def finish(self, text: str, place: Found) -> Found:
         """What follows an apostrophe after the digits is the ending of the last word: "5 km'de", "3'üncü"."""
