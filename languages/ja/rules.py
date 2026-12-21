@@ -4,6 +4,7 @@ import re
 from typing import TYPE_CHECKING, ClassVar
 
 from mimvox_normalizer import east_asian
+from mimvox_normalizer.rules import ahead
 
 if TYPE_CHECKING:
     from mimvox_normalizer.language import Language
@@ -11,13 +12,47 @@ if TYPE_CHECKING:
 ERAS = {"H": "平成", "S": "昭和", "R": "令和", "T": "大正"}
 # A digit in an English name is said in English: "2D", "BB-8".
 ENGLISH = ["ゼロ", "ワン", "ツー", "スリー", "フォー", "ファイブ", "シックス", "セブン", "エイト", "ナイン"]
-ORDINALS = ["ファースト", "セカンド", "サード", "フォース", "フィフス"]
+ORDINALS = [
+    *(
+        "ファースト",
+        "セカンド",
+        "サード",
+        "フォース",
+        "フィフス",
+        "シックスス",
+        "セブンス",
+        "エイス",
+        "ナインス",
+        "テンス",
+    ),
+    *("イレブンス", "トゥエルフス", "サーティーンス", "フォーティーンス", "フィフティーンス", "シックスティーンス"),
+    *("セブンティーンス", "エイティーンス", "ナインティーンス", "トゥエンティース"),
+]
+# Units in one square, as old Japanese fonts have them: "1㌔".
+SQUARE = {
+    "㌔": "キロ",
+    "㌘": "グラム",
+    "㍍": "メートル",
+    "㌢": "センチ",
+    "㍉": "ミリ",
+    "㌧": "トン",
+    "㍑": "リットル",
+    "㌫": "パーセント",
+    "㌦": "ドル",
+    "㌣": "セント",
+    "㌍": "カロリー",
+    "㌻": "ページ",
+    "㍗": "ワット",
+}
+MONEY = "円|ドル|ユーロ|ポンド|ウォン|ルピー|バーツ|元|フラン"
 LETTERS = {"D": "ディー", "G": "ジー", "K": "ケー"}
 
 
 class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause = "から", "対", "かける", "マイナス", "点", "ゼロ", "、"
     hyphen = "の"
+    whole_and = "と"
+    formation = "フォーメーション|システム|布陣"
     zero_after_point = "〇"
     fractions_of_second = True
     scales = "百千万億兆"
@@ -59,6 +94,7 @@ class Rules(east_asian.Rules):
         "x-megabit": "メガビーピーエス",
         "x-gigabit": "ギガビーピーエス",
         "x-gigawatt-hour": "ギガワット時",
+        "x-cc": "シーシー",
     }
     money: ClassVar[dict[str, str]] = {
         "¥": "円",
@@ -74,6 +110,14 @@ class Rules(east_asian.Rules):
         "₩": "ウォン",
         "NT$": "台湾ドル",
         "HK$": "香港ドル",
+        "AUD": "豪ドル",
+        "CAD": "カナダドル",
+        "CHF": "スイスフラン",
+        "CNY": "人民元",
+        "RMB": "人民元",
+        "KRW": "ウォン",
+        "INR": "インドルピー",
+        "THB": "タイバーツ",
     }
 
     def __init__(self, language: Language) -> None:
@@ -81,6 +125,10 @@ class Rules(east_asian.Rules):
         self.short = {short: name.replace("毎時間", "毎時") for short, name in self.short.items()}
 
     def prepare(self, text: str) -> str:
+        # A Japanese code page shows "¥" as a backslash: "\4,990".
+        text = re.sub(r"(?<![\w:\\])\\(?=\d)", "¥", text, flags=re.ASCII)
+        for square, name in SQUARE.items():
+            text = text.replace(square, name)
         text = re.sub(r"(時速[はが約 ]{0,3}[\d.]+ ?km)/h", r"\1", super().prepare(text))
         # "Jul,10" after a year and "7月 02, 2015" are days.
         text = re.sub(
@@ -97,14 +145,14 @@ class Rules(east_asian.Rules):
         text = re.sub(r"(?<![\d/.])((?:19|20)\d\d)/(0?[1-9]|1[0-2])(?![\d/.%]| ?シーズン)", r"\1年\2月", text)
         # "1st", "6φ", "3114view", "円/ページ" and the size "3L" after "LL/".
         text = re.sub(
-            r"(?<![\dA-Za-z.])([1-5])(?:st|nd|rd|th)(?= ?[ぁ-ヿ一-鿿])",
-            lambda m: ORDINALS[int(m[1]) - 1],
+            r"(?<![\dA-Za-z.])(1\d|20|[1-9])(?:st|nd|rd|th)(?= ?[ぁ-ヿ一-鿿]| [A-Za-z])",
+            self._english_ordinal,
             text,
         )
         text = re.sub(r"(?<=\d)φ", "ファイ", text)
         text = re.sub(r"(?<=\d)yen(?![A-Za-z])", "円", text)
         text = re.sub(r"(?<=\d)view(?![A-Za-z])", "ビュー", text)
-        text = re.sub(r"(?<=\d円)/(?=[ぁ-ヿ一-鿿])", "毎", text)
+        text = re.sub(rf"(?<=\d)((?:{MONEY}|{east_asian.longest(self.money)}))/(?=[ぁ-ヿ一-鿿])", r"\1毎", text)
         text = re.sub(r"(?<=L/)([2-6])L(?![A-Za-z])", lambda m: ENGLISH[int(m[1])] + "エル", text)
         text = re.sub(r"(?<![\dA-Za-z])(20\d)X(?![A-Za-z])", lambda m: self._year_digits(m[1]) + "エックス", text)
         text = re.sub(r"(?<![\d.])(\d{1,3})\.(\d{3})(?=円)", r"\1\2", text)
@@ -116,8 +164,22 @@ class Rules(east_asian.Rules):
         text = re.sub(r"(?<!\d)([12]\d{3})\.(1[0-2]|0?[1-9])(?=月)", r"\1年\2", text)
         text = re.sub(r"(?<!\w)([12]\d{3})(?:_| / )(\d\d)(?:_| / )(\d\d)(?!\w)", r"\1-\2-\3", text, flags=re.ASCII)
         text = re.sub(r"(?<![A-Za-z])[Vv](?:ol|OL)\.? ?(?=\d)", "ボリューム", text)
+        # "7.29にリリース" is a day, but a version is no day: "Ver 1.25に配信".
+        text = re.sub(
+            r"(?<![\w.])(1[0-2]|[1-9])\.(0[1-9]|[12]\d|3[01])(?=(?:に|より|から)?(?:デジタル)?"
+            r"(?:発売|配信|リリース|公開|放送|開催|開始|スタート|オープン))",
+            lambda m: (
+                m[0]
+                if re.search(r"(?i:ver|v)[.\s]*$|バージョン ?$", ahead(m.string, m.start()))
+                else f"{m[1]}月{int(m[2])}日"
+            ),
+            text,
+            flags=re.ASCII,
+        )
         text = re.sub(r"(?<=\d)[Pp](?![\w])", "ポイント", text, flags=re.ASCII)
         text = re.sub(r"(?<=\d)\+(?=\d)", "プラス", text)
+        # "20+" and the grade of a climb "7b+"; "090+" is no number.
+        text = re.sub(r"(?<![\d.,])([1-9][\d,]*(?:\.\d+)?[a-cA-C]?)\+(?![A-Za-z\d+])", r"\1プラス", text)
         # Two bus lines: "玉31/32系統"
         text = re.sub(r"(?<![\d/])(\d{1,3})/(\d{1,3})(?=系統)", r"\1、\2", text)
         # A lone "w" after a small number is a laugh.
@@ -130,15 +192,31 @@ class Rules(east_asian.Rules):
             text,
         )
         text = re.sub(
-            r"(?<![\w.,/-])([1-9])([DGK])(?![A-Za-z])",
+            r"(?<![\w.,/-])([1-9])([DGK](?![A-Za-z])|D(?=[A-Z]{1,3}(?![A-Za-z])))",
             lambda m: ENGLISH[int(m[1])] + LETTERS[m[2]],
             text,
             flags=re.ASCII,
         )
-        text = re.sub(r"(?<=[A-Z]{2}-)([1-9])(?![\d.,A-Za-z])", lambda m: ENGLISH[int(m[1])], text, flags=re.ASCII)
+        # "BB-8", "M-1" and "F-2", and the agent "007".
+        text = re.sub(
+            r"(?:(?<=[A-Z]{2}-)|(?<=(?<![\w.-])[A-Za-z]-))([1-9])(?![\d.,A-Za-z])",
+            lambda m: ENGLISH[int(m[1])],
+            text,
+            flags=re.ASCII,
+        )
+        text = re.sub(r"(?<![\w.,#-])007(?![\d.,])", "ゼロゼロセブン", text, flags=re.ASCII)
         # "+3" in a game, but "090+" is not.
         text = re.sub(r"(?<![A-Za-z\d+])\+(?=\d{1,3}(?:\.\d+)?(?!\d|[ -]\d))", "プラス", text)
         return re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?(?=\d)", "ナンバー", text)
+
+    @staticmethod
+    def _english_ordinal(found: re.Match[str]) -> str:
+        """An English ordinal: "10th Anniversary", but "May 5th" is a day."""
+        if re.search(
+            r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? $", ahead(found.string, found.start())
+        ):
+            return found[0]
+        return ORDINALS[int(found[1]) - 1]
 
     @staticmethod
     def _year_digits(digits: str) -> str:

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 # Before these 2 is 二, and before every other word 两: "二月", "二楼", but "两个", "两年".
 SECOND = re.compile(
     r"月|日|号(?!人)|號(?!人)|[楼樓]|[级級]|期|区|區|班(?!次)|季度|年[级級]|维|維|次元|元[一二三论論]|代|等|[战戰]|胎|本|手(?![机機](?!械))|审|審|路"
-    r"|[线線]|进制|進制|[队隊]|院|[环環]|中(?![队隊])|[的是和与與或及、比至到就在第]|甲|品|[点點][一二三四五六七八九〇零]|航站|合一|[选選]一"
+    r"|[线線]|进制|進制|[队隊]|院|[环環]|中(?![队隊])|[的是和与與或及、比至到就在第加减減乘除]|甲|品|[点點][一二三四五六七八九〇零]|航站|合一|[选選]一"
     r"|[幢栋棟]\d|平台|了|攻略|手游|下[载載]|官[网網]|以[上下]|[没沒]有|表示",
 )
 # After these words 2 is a name and no count: "周二", "初二", "光绪二年".
@@ -37,12 +37,22 @@ TRADITIONAL = re.compile(
     "觀眾華區議處總統動場廠產機構運輸達選舉結銀圖館鐵雙歡樂難記錄語詞習飛魚鳥馬黃龍齊麼嗎氣溫熱風雲戰爭勝負傷藥醫師檢驗項條單價賽隊級屆樓層]"
 )
 TO_TRADITIONAL = str.maketrans("两点万亿负温摄华后数码马镑欧厘", "兩點萬億負溫攝華後數碼馬鎊歐釐")
+# After these words "70年" is how long: "近70年".
+LONG = re.compile(r"(?:[近约約]|[长長]?[达達]|[经經][过過]|[历歷][经經]|[过過]去|了|共|[这這]|多|整整|将近|將近)$")
+# Before these words a number is numbered and says 二百, not 两百: "216号", "213路".
+NUMBERED = re.compile(r"号(?!人)|號(?!人)|路|室|[栋棟幢]|[楼樓]|期|[届屆]|次列[车車]")
+# Before these words "2月" are two months: "连降2月".
+MONTHS = re.compile(r"(?:[连連][降涨漲跌升增减減续續]?|[近共已]|持[续續]|[长長][达達])$")
+# Names said digit by digit: "360网站".
+BRANDS = {"360": r"[网網]站|安全|[浏瀏][览覽]器|[杀殺]毒|[卫衛]士|手[机機]|搜索|公司|云|雲|游[戏戲]|遊戲"}
 YEARS = re.compile(r"年(?!前|期|[历歷]史|的[历歷]史|[来來]|[间間]|以[上来來前]|之[久前]|多|左右|的[时時][间間光])")
 
 
 class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause = "到", "比", "乘", "负", "点", "零", "，"
     hyphen = "杠"
+    whole_and = "又"
+    formation = "[阵陣]型|[阵陣]容|[战戰]术|[战戰]術"
     counted = "个"
     calls = (
         r"[电電][话話]|[热熱][线線]|[传傳]真|手[机機][号號]|[帐账帳賬][号號]|[编編][号號]|ICP[备備证證]|[邮郵][编編]"
@@ -68,6 +78,7 @@ class Rules(east_asian.Rules):
     scored = (
         r"比分|[战戰][胜勝平]|[击擊][败敗]|[负負]于|[负負]於|取[胜勝]|大[胜勝]|小[胜勝]"
         r"|[险險][胜勝]|不[敌敵]|[总總]比分|[逼战戰]平|完[胜勝]|横[扫掃]"
+        r"|落后|落後|[领領]先|半[场場]|全[场場]|首[节節]"
     )
     padded = r"[月日时時点點分秒号號]"
     books = (
@@ -103,6 +114,7 @@ class Rules(east_asian.Rules):
         "x-gigabit": "G",
         "x-percentage-point": "{}个百分点",
         "x-gigawatt-hour": "吉瓦时",
+        "x-cc": "毫升",
     }
     money: ClassVar[dict[str, str]] = {
         "¥": "元",
@@ -129,18 +141,64 @@ class Rules(east_asian.Rules):
         text = re.sub(r"(?<![\d-])([12]\d{3}-[01]\d-[0-3]\d)(?=[0-2]\d:[0-5]\d)", r"\1 ", text)
         text = re.sub(r"(?<![\d:])([0-2]?\d:[0-5]\d)(?=(?:1[0-2]|[1-9])月)", r"\1 ", text)
         text = re.sub(r"(?<!\d)(\d\d)(?=[xX×*]{2}年)", lambda m: self.digits(m[1]), text)
-        # "9·11事件", "5·12地震"
+        # "9·11事件", "5·12地震", "10·28暴恐案"
         text = re.sub(r"(?<![\d·])([1-9])[·•](\d\d)(?![\d·%])", lambda m: self.digits(m[1] + m[2]), text)
+        text = re.sub(
+            r"(?<![\d·])(1[0-2])[·•]([0-3]\d)(?![\d·%])",
+            lambda m: self.count(int(m[1]), m[1], "", "") + self.digits(m[2]),
+            text,
+        )
+        # Web pages write days as "18-12-22" and "20190420".
+        text = re.sub(r"(?<![\d./:-])([12]\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d/:-])", r"20\1-\2-\3", text)
+        text = re.sub(
+            r"(?<![\w.-])(19[89]\d|20[0-3]\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?![\w.-])",
+            lambda m: (
+                m[0]
+                if re.search(
+                    rf"(?:{self.calls}|[号號]|[码碼]|[单單])[:：\s]*$", m.string[max(0, m.start() - 8) : m.start()]
+                )
+                else f"{m[1]}年{int(m[2])}月{int(m[3])}日"
+            ),
+            text,
+            flags=re.ASCII,
+        )
+        # Hours of opening without a colon: "营业时间：午1130-1530".
+        text = re.sub(
+            r"(?<![\d.:])([01]\d|2[0-3])([0-5]\d) ?([-~～至到]) ?([01]\d|2[0-3])([0-5]\d)(?![\d.:])", self._hours, text
+        )
         text = re.sub(r"第[(（]?(\d+)/(\d+)[)）]?([页頁])", r"第\1\3，共\2\3", text)
         # "最大生命+75"; but "+86 138 0000 0000" is a telephone and "T+0" a name.
         text = re.sub(r"(?<![A-Za-z\d+])\+(?=\d{1,3}(?:\.\d+)?(?!\d|[ -]\d))", "加", text)
         text = re.sub(r"(?<=\d)\+(?=[位例家人个個名种種款件台项項篇])", "多", text)
-        # "280元/人", "100公里/小时"
+        # "2+1" and "100000+".
+        text = re.sub(r"(?<=\d)\+(?![A-Za-z+])", "加", text)
+        # "280元/人", "100公里/小时", "108/年" and "100光年/时"
         return re.sub(
-            r"(\d ?[a-zA-Z$%²³一-鿿]{0,3})(?<![\d月日年])/(?=[人天日月年次件吨噸斤个個只張张米盎小公平千克份晚位台])",
-            r"\1每",
+            r"(\d ?[a-zA-Z$%²³一-鿿]{0,3})/"
+            r"(?=[人天日月年次件吨噸斤个個只張张米盎小公平千克份晚位台秒周週]|[时時](?![间間]))",
+            self._per,
             text,
         )
+
+    @staticmethod
+    def _per(m: re.Match[str]) -> str:
+        before, after = m[1], m.string[m.end() : m.end() + 2]
+        if before.endswith(("月", "日")) or (before.endswith("年") and not before.endswith("光年")):
+            return m[0]
+        # "12/月" and "2020/年度" are no rate.
+        if before[-1].isdigit() and (re.match(r"[月日]|年[度级級]", after) or re.match(r"\d", after[1:])):
+            return m[0]
+        return f"{before}每"
+
+    def _hours(self, m: re.Match[str]) -> str:
+        """The hours "1130-1530" are times only with a word for them before: "营业时间", "午", "晚"."""
+        before = m.string[max(0, m.start() - 10) : m.start()]
+        first, last = int(m[1] + m[2]), int(m[4] + m[5])
+        word = re.search(r"[营營]业|[营營]業|[时時][间間]|[开開]放|[午晚早]", before)
+        years = first // 100 in {19, 20} and last // 100 in {19, 20} and not re.search(r"[午晚早] ?$", before)
+        if not word or years or first >= last:
+            return m[0]
+        return f"{m[1]}:{m[2]}{m[3]}{m[4]}:{m[5]}"
 
     def fixed(self, text: str) -> list[Found]:
         out = super().fixed(text)
@@ -156,14 +214,16 @@ class Rules(east_asian.Rules):
             less = "零" if 0 < rest < 10**7 else ""
             return f"{self.count(whole, '', '', '亿')}亿{less}{self.count(rest, '', '', '') if rest else ''}"
         if number == 2:
-            two = re.match(OTHER, after) and not re.match(r"[，。！？；：）」』】》、…\s]", after)
+            if re.match(r"月(?!份)", after) and MONTHS.search(before):
+                return "两个"
+            two = re.match(OTHER, after) and not re.match(r"[，。！？；：）」』】》、…\s丨｜│|]", after)
             named = NAMED.search(before) and not re.match(r"[个個次天小名位倍]", after)
             return (
                 "两"
                 if two and not named and not re.search(r"第[\d、,，和至到~-]*$", before) and not SECOND.match(after)
                 else "二"
             )
-        if re.search(r"第[\d、,，和至到~-]*$", before) or number == 200:
+        if re.search(r"第[\d、,，和至到~-]*$", before) or number == 200 or NUMBERED.match(after):
             return self.language.say("%spellout-cardinal", number)
         return self.language.say("%spellout-cardinal-alternate2", number)
 
@@ -181,11 +241,15 @@ class Rules(east_asian.Rules):
             and re.match(r"年|至|到|$|[-~～]", after)
         ):
             return True
-        if re.search(r"(?:[价價]值?|售|[仅僅只]需|只要)$", before):
+        # A price is a count, but "房价2022新楼盘" has a year.
+        if re.search(r"(?:[价價]值?|售|[仅僅只]需|只要)$", before) and not re.match(rf"{OTHER}(?<!元)", after):
             return False
         if (len(digits) == 2 and digits[1] != "0" and after.startswith("折")) or (
-            digits in {"211", "985"} and re.match(r"工程|[高院名]校|大[学學]|重[点點]", after)
+            digits in {"211", "985"}
+            and re.match(r"(?:[、和与與/]\d{3})*(?:工程|[高院名]校|大[学學]|重[点點]|院校)", after)
         ):
+            return True
+        if digits in BRANDS and re.match(BRANDS[digits], after):
             return True
         if len(digits) in {3, 4} and re.match(r"[pP](?![A-Za-z])", after):
             return True
@@ -218,7 +282,12 @@ class Rules(east_asian.Rules):
         if len(digits) == 2 and re.match(r"[级級届屆]", after):
             return 70 <= number <= 99
         if len(digits) == 2 and after.startswith("年") and not re.search(r"[民建][国國] ?$", before):
-            return 70 <= number <= 99 and YEARS.match(after) is not None and not after.startswith(("年代", "年的"))
+            return (
+                70 <= number <= 99
+                and YEARS.match(after) is not None
+                and not after.startswith(("年代", "年的"))
+                and not LONG.search(before)
+            )
         if len(digits) == 3 and re.match(r" ?[国國省县縣]道", after):
             return True
         if len(digits) == 2 and re.match(r"(?:[、和与與/]\d[05])*[后後](?!来|來|天|年)", after):
@@ -252,6 +321,10 @@ class Rules(east_asian.Rules):
         if not last and m["to"] in DASH and re.search(r"第$", before) and a[0] != "0" and float(b) < float(a):
             return f"{super().count(int(a), a, '', '')}{self.hyphen}{super().count(int(b), b, '', '')}"
         return super()._range(m, before, after, first, last)
+
+    def _scored(self, m: re.Match[str], after: str) -> bool:
+        # "领先2-3个百分点" is a range.
+        return super()._scored(m, after) and not COUNTED.match(after)
 
     def below_zero(self, said: str, unit: str) -> str:
         return ("零下" if unit in {"°C", "°", "°F"} else self.minus) + said
