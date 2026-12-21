@@ -116,6 +116,15 @@ def _capital(text: str, lead: str) -> bool:
     return bool(letter) and letter[1].isupper()
 
 
+def _set_scores(text: str, at: int) -> bool:
+    """Whether the slash before `at` joins the points of a set in a list of sets: "25/19, 25/20 e 25/23"."""
+    pair = r"\d{1,2}/\d{1,2}"
+    for run in re.finditer(rf"{pair}(?:\s*(?:,|;|\be\b|\by\b)\s*{pair})+", text):
+        if run.start() <= at < run.end():
+            return all(int(n) <= 50 for n in re.findall(r"\d+", run[0]))
+    return False
+
+
 def in_word(letter: str) -> bool:
     """Also for the vowel signs of Devanagari, which are marks and no letters."""
     return letter.isalnum() or unicodedata.category(letter)[0] == "M"
@@ -615,7 +624,7 @@ class Finder:
                 if digits[0] == "0" and len(digits) > 2 and not after_slash:
                     said = " ".join(language.say(language.first, int(d)) or d for d in digits)
                 # Portuguese and Spanish say "barra" between any two numbers: "106/8", "Rua X, 15/17".
-                slashed = after_slash and language.slash and language.slash_numbers
+                slashed = after_slash and language.slash and language.slash_numbers and not _set_scores(text, start)
                 join = f" {language.slash} " if slashed or self._numbered(text, start, after_slash) else " "
                 out.append(Found(start - 1, end, None, join + said) if after_slash else Found(start, end, None, said))
                 continue
@@ -1158,11 +1167,14 @@ class Finder:
             return False
         after = place.start + two.end(1)
         # "35-315 Rzeszów" is a postal code, "semaine 4-2017" a week of a year, "ATR 72-600" a model.
-        if re.match(r"\d\d-\d{3}(?!\d)", f"{one[2]}-{two[1]}") and _capital(text[after:], SPACE):
+        tight = re.search(r"\d-$", one[0])
+        if tight and re.match(r"\d\d-\d{3}(?!\d)", f"{one[2]}-{two[1]}") and _capital(text[after:], SPACE):
             return False
         if low < 100 and 1900 <= high < 2100 and high % 100 and not re.search(r"[.,]", one[2] + two[1]):
             return False
-        if one[1] and len(one[1]) > 1 and one[1].isupper() and not self.unit.match(text, after) and high < 1900:
+        # "KONTAN WEEKLY, 18-24 Januari" has a comma between: the capitals name no model there.
+        named = one[1] and re.search(rf"{re.escape(one[1])}(?:{SPACE}|-)?{re.escape(one[2])}", one[0])
+        if named and len(one[1]) > 1 and one[1].isupper() and not self.unit.match(text, after) and high < 1900:
             return False
         # Polish "281 zł - 358 zł": two amounts, each with its unit, keep their own case.
         if self.language.range_case and re.search(rf"\d{SPACE}?{LETTER}+\.?{SPACE}?[-–—]{SPACE}?$", one[0]):

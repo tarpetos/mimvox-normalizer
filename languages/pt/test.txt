@@ -142,3 +142,4 @@ A {Dra.|doutora} Lúcia atende na sala {12|doze}.
 Veja a {pág. 35|página trinta e cinco}.
 O atendimento funciona {24/7|vinte e quatro horas por dia, sete dias por semana|vinte e quatro por sete}.
 Porque estamos aqui: ({3/5|três barra cinco|três de cinco}).
+O placar foi de {25/19|vinte e cinco a dezenove|vinte e cinco dezenove}, {25/20|vinte e cinco a vinte|vinte e cinco vinte} e {25/23|vinte e cinco a vinte e três|vinte e cinco vinte e três}.

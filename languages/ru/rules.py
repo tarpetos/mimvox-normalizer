@@ -37,8 +37,8 @@ MIDNIGHT = re.compile(r"(?<![\w.,:])00:(?P<minute>[0-5]\d)(?![\d:])")
 # "3D-модели", "1С-Битрикс": the letter before a hyphen is said by its name. "1C" is mostly the Cyrillic "1С".
 LETTER_HYPHEN = re.compile(r"(?<![\w.,-])(?P<number>\d{1,3})(?P<letter>[A-Za-zА-ЯЁ])(?=-[^\W\d_])")
 LATIN_C = {"C": "эс"}
-# "Covid-19", "Ту-154", "МС-21": the number of a name says the name and bends with nothing.
-NAME_NUMBER = re.compile(r"(?<![\w-])[A-ZА-ЯЁ][^\W\d_]*-(?P<number>\d{1,4})(?![\w-]|[.,]\d)")
+# "Covid-19", "Ту-154", "МС-21": the number of a name says the name and bends with nothing; "ГФ-021" keeps its zero.
+NAME_NUMBER = re.compile(r"(?<![\w-])[A-ZА-ЯЁ][^\W\d_]*-(?P<number>[1-9]\d{0,3})(?![\w-]|[.,]\d)")
 # "1/300 ставки" is "одной трёхсотой"; dates ("13/12"), years and numbers of laws ("№ 1/300") are not fractions.
 FRACTION = re.compile(r"(?<![\w./,:-])(?P<top>[1-9])/(?P<bottom>[1-9]\d{1,3})(?![\w/]|[.,]\d)")
 FRACTION_BEFORE = re.compile(r"(?:№|[Нн]омер|[Nn][º°o]\.?|[Дд]ом|д\.|кв\.|[Кк]орп\.|ст\.|п\.|ч\.) ?$")

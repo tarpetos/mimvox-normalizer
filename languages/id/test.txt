@@ -158,3 +158,5 @@ Bacaan hari ini Kejadian {1:1|satu satu|satu ayat satu} dan {1:2|satu dua|satu a
 - {1.13|satu titik tiga belas} Merencanakan Terapi Asma
 - {1.5 kg|satu koma lima kilogram} gula pasir
 Pasaran Villarreal {nol,5|nol koma lima} bola.
+Edisi {18-24 Januari 2016|delapan belas sampai dua puluh empat Januari dua ribu enam belas}.
+Paket tiga: {11 – 100|sebelas sampai seratus} Pcs.
