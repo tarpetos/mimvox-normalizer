@@ -58,6 +58,7 @@ class Rules(east_asian.Rules):
         "x-decibel": "デシベル",
         "x-megabit": "メガビーピーエス",
         "x-gigabit": "ギガビーピーエス",
+        "x-gigawatt-hour": "ギガワット時",
     }
     money: ClassVar[dict[str, str]] = {
         "¥": "円",
@@ -96,11 +97,12 @@ class Rules(east_asian.Rules):
         text = re.sub(r"(?<![\d/.])((?:19|20)\d\d)/(0?[1-9]|1[0-2])(?![\d/.%]| ?シーズン)", r"\1年\2月", text)
         # "1st", "6φ", "3114view", "円/ページ" and the size "3L" after "LL/".
         text = re.sub(
-            r"(?<![\dA-Za-z.])([1-5])(?:st|nd|rd|th)(?=[ぁ-ヿ一-鿿])",
+            r"(?<![\dA-Za-z.])([1-5])(?:st|nd|rd|th)(?= ?[ぁ-ヿ一-鿿])",
             lambda m: ORDINALS[int(m[1]) - 1],
             text,
         )
         text = re.sub(r"(?<=\d)φ", "ファイ", text)
+        text = re.sub(r"(?<=\d)yen(?![A-Za-z])", "円", text)
         text = re.sub(r"(?<=\d)view(?![A-Za-z])", "ビュー", text)
         text = re.sub(r"(?<=\d円)/(?=[ぁ-ヿ一-鿿])", "毎", text)
         text = re.sub(r"(?<=L/)([2-6])L(?![A-Za-z])", lambda m: ENGLISH[int(m[1])] + "エル", text)

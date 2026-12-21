@@ -71,7 +71,8 @@ SYMBOLS = {
     "temperature-celsius": ("°C",),
     "temperature-fahrenheit": ("°F",),
     "angle-degree": ("°",),
-    "concentr-percent": ("%",),
+    "concentr-percent": ("%", "percent"),
+    "x-percentage-point": ("pct",),
     "concentr-permille": ("‰",),
     "duration-hour": ("h",),
     "duration-minute": ("min",),
@@ -90,7 +91,9 @@ SYMBOLS = {
     "power-watt": ("W",),
     "power-kilowatt": ("kW", "KW"),
     "power-megawatt": ("MW",),
+    "power-gigawatt": ("GW",),
     "energy-kilowatt-hour": ("kWh", "KWh"),
+    "x-gigawatt-hour": ("GWh",),
     "energy-kilocalorie": ("kcal", "Kcal"),
     "energy-calorie": ("cal",),
     "electric-volt": ("V",),
@@ -147,6 +150,7 @@ ENGLISH_DATE = (
     r"(?P<d>[12]\d|3[01]|0?[1-9])(?:st|nd|rd|th)?,? (?P<y>[12]\d{3})(?!\d)"
 )
 HALF_DAY = r"(?<![\w.:])(?P<h>1[0-2]|0?[1-9])(?::(?P<m>[0-5]\d))? ?(?P<half>[AaPp])\.?[Mm](?:\.|(?![A-Za-z\d]))"
+HALF_DAY_FIRST = r"(?<![\w.])(?P<half>[AaPp])\.?[Mm]\.? ?:? ?(?P<h>[01]?\d|2[0-4]):(?P<m>[0-5]\d)(?![\d:]|\.\d)"
 WEEKDAY = r"[(（] ?(?:[月火水木金土日一二三四五六월화수목금토일]|Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 # Fractions that people write; "7/24" is more likely a day of July.
 FRACTIONS = {(1, b) for b in (*range(2, 11), 12, 16, 20, 24, 25)} | {
@@ -278,6 +282,7 @@ class Rules(rules.Rules):
                     HALF_DAY,
                     self._half,
                 ),
+                (HALF_DAY_FIRST, self._half_first),
                 (
                     r"(?<![\w./$€£¥₩-])(?P<y>19\d\d|20[0-4]\d)\.(?P<m>0[1-9]|1[0-2])(?![\d.%/]|,\d)",
                     self._month_of_year,
@@ -286,7 +291,7 @@ class Rules(rules.Rules):
                 (VERSES, self._verses),
                 (DAYS, self._days),
                 (
-                    r"(?<![\w.:])(?P<h>[01]?\d|2[0-4]):(?P<m>[0-5]\d)(?::(?P<s>[0-5]\d)(?P<f>\.\d{1,3})?)?(?![\d:]|\.\d)",
+                    r"(?<![\w.])(?<!\d:)(?P<h>[01]?\d|2[0-4]):(?P<m>[0-5]\d)(?::(?P<s>[0-5]\d)(?P<f>\.\d{1,3})?)?(?![\d:]|\.\d)",
                     self._time,
                 ),
                 (rf"(?<![\w.:])(?P<a>{NUMBER}):(?P<b>{NUMBER})(?![\d:])", self._score),
@@ -425,7 +430,7 @@ class Rules(rules.Rules):
     def _tildes(self, text: str, places: list[Found]) -> list[Found]:
         """A range whose first number has a word of its own: "2010年〜2014年"."""
         starts = {place.start for place in places}
-        marks = rf"(?<={OTHER}|[)）\d]) ?[{TILDE}{DASH}] ?(?=((?:{self.parts_of_day}|第) ?)?[\d$€£¥₩])"
+        marks = rf"(?<={OTHER}|[)）\d]) ?[{TILDE}{DASH}] ?(?=((?:{self.parts_of_day}|第) ?)?[\d$€£¥₩]|[AaPp]\.?[Mm])"
         marks = re.finditer(marks, text)
         out = []
         for m in marks:
@@ -471,6 +476,13 @@ class Rules(rules.Rules):
         said = self.time(int(m["h"]), int(m["m"] or 0), None)
         named = re.search(rf"(?:{self.parts_of_day}) ?$", ahead(m.string, m.start()))
         return said if named else self.half_of_day(int(m["h"]) % 12 + 12 * (m["half"] in "Pp")) + self.gap + said
+
+    def _half_first(self, m: re.Match[str]) -> str:
+        hour = int(m["h"])
+        said = self.time(hour, int(m["m"]), None)
+        if hour > 12 or re.search(rf"(?:{self.parts_of_day}) ?$", ahead(m.string, m.start())):
+            return said
+        return self.half_of_day(hour % 12 + 12 * (m["half"] in "Pp")) + self.gap + said
 
     def half_of_day(self, hour: int) -> str:
         return self.halves[hour >= 12]

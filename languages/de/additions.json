@@ -44,8 +44,32 @@
       "-"
     ],
     [
-      "(?<=\\d) Stk\\.?(?!\\w)",
+      "(?<=\\d) [Ss]tk\\.?(?!\\w)",
       " Stück"
+    ],
+    [
+      "(?<![\\w.,])(\\d+) [xX×](?= [^\\W\\d_]{2,}(?![\\w-]*\\d))",
+      "\\1 mal"
+    ],
+    [
+      "(?:(?<=\\d)|(?<=\\d[a-z])) ff\\.(?=\\s*$|\\s+[A-ZÄÖÜ][a-zäöüß])",
+      " und folgende."
+    ],
+    [
+      "(?:(?<=\\d)|(?<=\\d[a-z])) ff\\.",
+      " und folgende"
+    ],
+    [
+      "(?<=\\d) lit\\. (?=[a-z](?!\\w))",
+      " litera "
+    ],
+    [
+      "(?<=\\d0)-?zig(?=er)",
+      ""
+    ],
+    [
+      "(?<![\\d.,:])([01]\\d|2[0-3])([0-5]\\d)(?=(?:-(?:[01]\\d|2[0-3])[0-5]\\d)? ?Uhr(?!\\w))",
+      "\\1:\\2"
     ]
   ],
   "and": [
@@ -89,7 +113,8 @@
       "gender": "masculine",
       "short": [
         "$",
-        "US $"
+        "US $",
+        "USD"
       ],
       "forms": {
         "one|": "Dollar",
@@ -191,6 +216,122 @@
         "other|dative": "Franken",
         "other|accusative": "Franken"
       }
+    },
+    "x-deutsche-mark": {
+      "gender": "feminine",
+      "short": [
+        "DM"
+      ],
+      "forms": {
+        "one|": "D-Mark",
+        "one|genitive": "D-Mark",
+        "one|dative": "D-Mark",
+        "one|accusative": "D-Mark",
+        "other|": "D-Mark",
+        "other|genitive": "D-Mark",
+        "other|dative": "D-Mark",
+        "other|accusative": "D-Mark"
+      }
+    },
+    "length-height-meter": {
+      "gender": "masculine",
+      "short": [
+        "hm",
+        "Hm",
+        "HM"
+      ],
+      "forms": {
+        "one|": "Höhenmeter",
+        "one|genitive": "Höhenmeters",
+        "one|dative": "Höhenmeter",
+        "one|accusative": "Höhenmeter",
+        "other|": "Höhenmeter",
+        "other|genitive": "Höhenmeter",
+        "other|dative": "Höhenmetern",
+        "other|accusative": "Höhenmeter"
+      }
+    },
+    "optic-diopter": {
+      "gender": "feminine",
+      "short": [
+        "dpt"
+      ],
+      "forms": {
+        "one|": "Dioptrie",
+        "one|genitive": "Dioptrie",
+        "one|dative": "Dioptrie",
+        "one|accusative": "Dioptrie",
+        "other|": "Dioptrien",
+        "other|genitive": "Dioptrien",
+        "other|dative": "Dioptrien",
+        "other|accusative": "Dioptrien"
+      }
+    },
+    "area-square-millimeter": {
+      "gender": "masculine",
+      "short": [
+        "mm²"
+      ],
+      "forms": {
+        "one|": "Quadratmillimeter",
+        "one|genitive": "Quadratmillimeters",
+        "one|dative": "Quadratmillimeter",
+        "one|accusative": "Quadratmillimeter",
+        "other|": "Quadratmillimeter",
+        "other|genitive": "Quadratmillimeter",
+        "other|dative": "Quadratmillimetern",
+        "other|accusative": "Quadratmillimeter"
+      }
+    },
+    "duration-pregnancy-week": {
+      "gender": "feminine",
+      "short": [
+        "SSW",
+        "ssw",
+        "Ssw"
+      ],
+      "forms": {
+        "one|": "Schwangerschaftswoche",
+        "one|genitive": "Schwangerschaftswoche",
+        "one|dative": "Schwangerschaftswoche",
+        "one|accusative": "Schwangerschaftswoche",
+        "other|": "Schwangerschaftswochen",
+        "other|genitive": "Schwangerschaftswochen",
+        "other|dative": "Schwangerschaftswochen",
+        "other|accusative": "Schwangerschaftswochen"
+      }
+    },
+    "concentr-part": {
+      "gender": "masculine",
+      "short": [
+        "Teil"
+      ],
+      "forms": {
+        "one|": "Teil",
+        "one|genitive": "Teils",
+        "one|dative": "Teil",
+        "one|accusative": "Teil",
+        "other|": "Teile",
+        "other|genitive": "Teile",
+        "other|dative": "Teilen",
+        "other|accusative": "Teile"
+      }
+    },
+    "count-person": {
+      "gender": "feminine",
+      "short": [
+        "Pers"
+      ],
+      "forms": {
+        "one|": "Person",
+        "one|genitive": "Person",
+        "one|dative": "Person",
+        "one|accusative": "Person",
+        "other|": "Personen",
+        "other|genitive": "Personen",
+        "other|dative": "Personen",
+        "other|accusative": "Personen"
+      }
     }
   },
   "short": {
@@ -265,6 +406,21 @@
     ],
     "KB": [
       "digital-kilobyte"
+    ],
+    "Nm": [
+      "torque-newton-meter"
+    ],
+    "GByte": [
+      "digital-gigabyte"
+    ],
+    "MByte": [
+      "digital-megabyte"
+    ],
+    "TByte": [
+      "digital-terabyte"
+    ],
+    "KByte": [
+      "digital-kilobyte"
     ]
   },
   "phrases": {
@@ -277,7 +433,14 @@
     "u. a.": "unter anderem",
     "u.a.": "unter anderem",
     "Nr.": "Nummer",
-    "№": "Nummer"
+    "№": "Nummer",
+    "n. Chr.": "nach Christus",
+    "n.Chr.": "nach Christus",
+    "v. Chr.": "vor Christus",
+    "v.Chr.": "vor Christus",
+    "Aufl.": "Auflage",
+    "vgl.": "vergleiche",
+    "Vgl.": "Vergleiche"
   },
   "same": {
     "\\bein(hundert|tausend)": "\\1"
@@ -361,7 +524,8 @@
     "Stk": "pro Stück",
     "Stück": "pro Stück",
     "Nacht": "pro Nacht",
-    "Woche": "pro Woche"
+    "Woche": "pro Woche",
+    "km": "pro Kilometer"
   },
   "number_short": {
     "§": "Paragraf",
@@ -450,7 +614,9 @@
     "Mio": "Millionen",
     "Mio.": "Millionen",
     "Mrd": "Milliarden",
-    "Mrd.": "Milliarden"
+    "Mrd.": "Milliarden",
+    "Mill": "Millionen",
+    "Mill.": "Millionen"
   },
   "joined_words": "(?:\\w*(?:ig|ige|igen|iger|iges|igem|fach|mal|er|en|ern|ste|sten|ster|stes|stem|stel|tel|jährig\\w*))",
   "hms_at": [
@@ -458,5 +624,20 @@
     "gegen",
     "ab",
     "bis"
-  ]
+  ],
+  "unit_forms": {
+    "force-kilowatt-hour-per-100-kilometer": {
+      "one|": "Kilowattstunde pro hundert Kilometer",
+      "one|accusative": "Kilowattstunde pro hundert Kilometer",
+      "one|dative": "Kilowattstunde pro hundert Kilometer",
+      "one|genitive": "Kilowattstunde pro hundert Kilometer",
+      "other|": "Kilowattstunden pro hundert Kilometer",
+      "other|accusative": "Kilowattstunden pro hundert Kilometer",
+      "other|dative": "Kilowattstunden pro hundert Kilometer",
+      "other|genitive": "Kilowattstunden pro hundert Kilometer"
+    }
+  },
+  "scales": {
+    "Mill": 1000000
+  }
 }

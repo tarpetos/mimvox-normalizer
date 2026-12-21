@@ -260,6 +260,125 @@
         "one|": "peso",
         "other|": "pesos"
       }
+    },
+    "x-sol": {
+      "gender": "masculine",
+      "short": [
+        "S/",
+        "S/.",
+        "PEN",
+        "soles"
+      ],
+      "forms": {
+        "one|": "sol",
+        "other|": "soles"
+      }
+    },
+    "x-peseta": {
+      "gender": "feminine",
+      "short": [
+        "ptas",
+        "Ptas",
+        "pts."
+      ],
+      "forms": {
+        "one|": "peseta",
+        "other|": "pesetas"
+      }
+    },
+    "x-million-dollars": {
+      "gender": "masculine",
+      "short": [
+        "mdd",
+        "MDD"
+      ],
+      "forms": {
+        "one|": "millón de dólares",
+        "other|": "millones de dólares"
+      }
+    },
+    "x-million-pesos": {
+      "gender": "masculine",
+      "short": [
+        "mdp",
+        "MDP"
+      ],
+      "forms": {
+        "one|": "millón de pesos",
+        "other|": "millones de pesos"
+      }
+    },
+    "x-revolution-per-minute": {
+      "gender": "feminine",
+      "short": [
+        "rpm",
+        "RPM",
+        "r.p.m."
+      ],
+      "forms": {
+        "one|": "revolución por minuto",
+        "other|": "revoluciones por minuto"
+      }
+    },
+    "x-kilovolt-ampere": {
+      "gender": "masculine",
+      "short": [
+        "kVA",
+        "KVA",
+        "kva"
+      ],
+      "forms": {
+        "one|": "kilovoltiamperio",
+        "other|": "kilovoltiamperios"
+      }
+    },
+    "x-piece": {
+      "gender": "feminine",
+      "short": [
+        "pzas",
+        "pza",
+        "pcs",
+        "Pcs"
+      ],
+      "forms": {
+        "one|": "pieza",
+        "other|": "piezas"
+      }
+    },
+    "x-unit": {
+      "gender": "feminine",
+      "short": [
+        "unids",
+        "unid",
+        "uds"
+      ],
+      "forms": {
+        "one|": "unidad",
+        "other|": "unidades"
+      }
+    },
+    "x-tablet": {
+      "gender": "masculine",
+      "short": [
+        "comp",
+        "Comp",
+        "COMP"
+      ],
+      "forms": {
+        "one|": "comprimido",
+        "other|": "comprimidos"
+      }
+    },
+    "x-kilo": {
+      "gender": "masculine",
+      "short": [
+        "kilo",
+        "kilos"
+      ],
+      "forms": {
+        "one|": "kilo",
+        "other|": "kilos"
+      }
     }
   },
   "short": {
@@ -517,6 +636,24 @@
     ],
     "cucharadas": [
       "volume-tablespoon"
+    ],
+    "mph": [
+      "speed-mile-per-hour"
+    ],
+    "MPH": [
+      "speed-mile-per-hour"
+    ],
+    "millas/h": [
+      "speed-mile-per-hour"
+    ],
+    "ohm": [
+      "electric-ohm"
+    ],
+    "ohms": [
+      "electric-ohm"
+    ],
+    "MWs": [
+      "power-megawatt"
     ]
   },
   "not_short": [
@@ -1363,7 +1500,11 @@
     "m²": "por metro cuadrado",
     "persona": "por persona",
     "noche": "por noche",
-    "unidad": "por unidad"
+    "unidad": "por unidad",
+    "s": "por segundo",
+    "seg": "por segundo",
+    "L": "por litro",
+    "l": "por litro"
   },
   "dot": "punto",
   "slash": "barra",
@@ -1388,9 +1529,54 @@
     "MXN",
     "COP",
     "ARS",
-    "CLP"
+    "CLP",
+    "PEN"
   ],
   "hms_at": [
     "a"
+  ],
+  "month_abbr": [
+    [
+      "ene"
+    ],
+    [
+      "feb"
+    ],
+    [
+      "mar"
+    ],
+    [
+      "abr"
+    ],
+    [
+      "may"
+    ],
+    [
+      "jun"
+    ],
+    [
+      "jul"
+    ],
+    [
+      "ago"
+    ],
+    [
+      "sep",
+      "sept",
+      "set"
+    ],
+    [
+      "oct"
+    ],
+    [
+      "nov"
+    ],
+    [
+      "dic"
+    ]
+  ],
+  "signs": [
+    "S/.",
+    "S/"
   ]
 }

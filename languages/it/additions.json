@@ -216,6 +216,52 @@
         "one|": "milliampere ora",
         "other|": "milliampere ora"
       }
+    },
+    "digital-bit": {
+      "gender": "masculine",
+      "short": [
+        "bit"
+      ],
+      "forms": {
+        "one|": "bit",
+        "other|": "bit"
+      }
+    },
+    "x-piece": {
+      "gender": "masculine",
+      "short": [
+        "pz",
+        "Pz",
+        "PZ",
+        "pcs",
+        "Pcs",
+        "PCS"
+      ],
+      "forms": {
+        "one|": "pezzo",
+        "other|": "pezzi"
+      }
+    },
+    "x-frame-per-second": {
+      "gender": "masculine",
+      "short": [
+        "fps",
+        "FPS"
+      ],
+      "forms": {
+        "one|": "fotogramma al secondo",
+        "other|": "fotogrammi al secondo"
+      }
+    },
+    "x-page": {
+      "gender": "feminine",
+      "short": [
+        "pp"
+      ],
+      "forms": {
+        "one|": "pagina",
+        "other|": "pagine"
+      }
     }
   },
   "short": {
@@ -387,6 +433,15 @@
     ],
     "TBytes": [
       "digital-terabyte"
+    ],
+    "Mbit": [
+      "digital-megabit"
+    ],
+    "KT": [
+      "mass-carat"
+    ],
+    "Kt": [
+      "mass-carat"
     ]
   },
   "not_short": [
@@ -405,7 +460,6 @@
     "yd²",
     "item",
     "elem.",
-    "kt",
     "kat",
     "Glc",
     "parte",
@@ -1249,9 +1303,10 @@
     "m²": "al metro quadrato",
     "mq": "al metro quadrato",
     "persona": "a persona",
-    "notte": "a notte"
+    "notte": "a notte",
+    "die": "al giorno"
   },
-  "drops_vowel": "enne",
+  "drops_vowel": "enn",
   "patterns": [
     [
       "(?<![\\w.,])0 ?[°º](?! ?[CFK\\w])",
@@ -1268,6 +1323,30 @@
     [
       "(?<=\\d)'s(?!\\w)",
       ""
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3})' ?p\\.?t\\.?(?!\\w)",
+      "minuto \\1 del primo tempo"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3})' ?s\\.?t\\.?(?!\\w)",
+      "minuto \\1 del secondo tempo"
+    ],
+    [
+      "(?<=\\d )c\\.p\\.c\\.",
+      "codice di procedura civile"
+    ],
+    [
+      "(?<=\\d )c\\.p\\.p\\.",
+      "codice di procedura penale"
+    ],
+    [
+      "(?<=\\d )c\\.c\\.",
+      "codice civile"
+    ],
+    [
+      "(?<=\\d )c\\.p\\.",
+      "codice penale"
     ]
   ],
   "dot": "punto",

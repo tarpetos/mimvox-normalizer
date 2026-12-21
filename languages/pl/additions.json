@@ -113,7 +113,8 @@
       "gender": "masculine",
       "short": [
         "$",
-        "USD"
+        "USD",
+        "dol"
       ],
       "forms": {
         "one|": "dolar",
@@ -301,6 +302,1173 @@
         "sztukami",
         "sztukach"
       ]
+    },
+    "x-hryvnia": {
+      "gender": "feminine",
+      "short": [
+        "UAH",
+        "₴"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "hrywna",
+        "hrywny",
+        "hrywnie",
+        "hrywnę",
+        "hrywną",
+        "hrywnie",
+        "hrywny",
+        "hrywien",
+        "hrywnom",
+        "hrywny",
+        "hrywnami",
+        "hrywnach"
+      ]
+    },
+    "x-pound": {
+      "gender": "masculine",
+      "short": [
+        "£",
+        "GBP"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "funt",
+        "funta",
+        "funtowi",
+        "funt",
+        "funtem",
+        "funcie",
+        "funty",
+        "funtów",
+        "funtom",
+        "funty",
+        "funtami",
+        "funtach"
+      ]
+    },
+    "x-franc": {
+      "gender": "masculine",
+      "short": [
+        "CHF"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "frank",
+        "franka",
+        "frankowi",
+        "frank",
+        "frankiem",
+        "franku",
+        "franki",
+        "franków",
+        "frankom",
+        "franki",
+        "frankami",
+        "frankach"
+      ]
+    },
+    "x-koruna": {
+      "gender": "feminine",
+      "short": [
+        "CZK",
+        "Kč"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "korona",
+        "korony",
+        "koronie",
+        "koronę",
+        "koroną",
+        "koronie",
+        "korony",
+        "koron",
+        "koronom",
+        "korony",
+        "koronami",
+        "koronach"
+      ]
+    },
+    "x-new-zealand-dollar": {
+      "gender": "masculine",
+      "short": [
+        "NZD"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "dolar nowozelandzki",
+        "dolara nowozelandzkiego",
+        "dolarowi nowozelandzkiemu",
+        "dolar nowozelandzki",
+        "dolarem nowozelandzkim",
+        "dolarze nowozelandzkim",
+        "dolary nowozelandzkie",
+        "dolarów nowozelandzkich",
+        "dolarom nowozelandzkim",
+        "dolary nowozelandzkie",
+        "dolarami nowozelandzkimi",
+        "dolarach nowozelandzkich"
+      ]
+    },
+    "mass-decagram": {
+      "gender": "masculine",
+      "short": [
+        "dag",
+        "dkg"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "dekagram",
+        "dekagrama",
+        "dekagramowi",
+        "dekagram",
+        "dekagramem",
+        "dekagramie",
+        "dekagramy",
+        "dekagramów",
+        "dekagramom",
+        "dekagramy",
+        "dekagramami",
+        "dekagramach"
+      ]
+    },
+    "electric-milliampere-hour": {
+      "gender": "feminine",
+      "short": [
+        "mAh"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "miliamperogodzina",
+        "miliamperogodziny",
+        "miliamperogodzinie",
+        "miliamperogodzinę",
+        "miliamperogodziną",
+        "miliamperogodzinie",
+        "miliamperogodziny",
+        "miliamperogodzin",
+        "miliamperogodzinom",
+        "miliamperogodziny",
+        "miliamperogodzinami",
+        "miliamperogodzinach"
+      ]
+    },
+    "electric-ampere-hour": {
+      "gender": "feminine",
+      "short": [
+        "Ah"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "amperogodzina",
+        "amperogodziny",
+        "amperogodzinie",
+        "amperogodzinę",
+        "amperogodziną",
+        "amperogodzinie",
+        "amperogodziny",
+        "amperogodzin",
+        "amperogodzinom",
+        "amperogodziny",
+        "amperogodzinami",
+        "amperogodzinach"
+      ]
+    },
+    "energy-watt-hour": {
+      "gender": "feminine",
+      "short": [
+        "Wh"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "watogodzina",
+        "watogodziny",
+        "watogodzinie",
+        "watogodzinę",
+        "watogodziną",
+        "watogodzinie",
+        "watogodziny",
+        "watogodzin",
+        "watogodzinom",
+        "watogodziny",
+        "watogodzinami",
+        "watogodzinach"
+      ]
+    },
+    "concentr-percentage-point": {
+      "gender": "masculine",
+      "short": [
+        "p.p"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "punkt procentowy",
+        "punktu procentowego",
+        "punktowi procentowemu",
+        "punkt procentowy",
+        "punktem procentowym",
+        "punkcie procentowym",
+        "punkty procentowe",
+        "punktów procentowych",
+        "punktom procentowym",
+        "punkty procentowe",
+        "punktami procentowymi",
+        "punktach procentowych"
+      ]
+    },
+    "power-horsepower": {
+      "gender": "masculine",
+      "short": [
+        "KM",
+        "hp"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "koń mechaniczny",
+        "konia mechanicznego",
+        "koniowi mechanicznemu",
+        "koń mechaniczny",
+        "koniem mechanicznym",
+        "koniu mechanicznym",
+        "konie mechaniczne",
+        "koni mechanicznych",
+        "koniom mechanicznym",
+        "konie mechaniczne",
+        "końmi mechanicznymi",
+        "koniach mechanicznych"
+      ]
+    }
+  },
+  "unit_forms": {
+    "angle-arc-minute": {
+      "one|dative": "minucie kątowej",
+      "one|instrumental": "minutą kątową",
+      "one|locative": "minucie kątowej",
+      "few|dative": "minutom kątowym",
+      "few|instrumental": "minutami kątowymi",
+      "few|locative": "minutach kątowych",
+      "many|dative": "minutom kątowym",
+      "many|instrumental": "minutami kątowymi",
+      "many|locative": "minutach kątowych",
+      "few|genitive": "minut kątowych"
+    },
+    "angle-arc-second": {
+      "one|dative": "sekundzie kątowej",
+      "one|instrumental": "sekundą kątową",
+      "one|locative": "sekundzie kątowej",
+      "few|dative": "sekundom kątowym",
+      "few|instrumental": "sekundami kątowymi",
+      "few|locative": "sekundach kątowych",
+      "many|dative": "sekundom kątowym",
+      "many|instrumental": "sekundami kątowymi",
+      "many|locative": "sekundach kątowych",
+      "few|genitive": "sekund kątowych"
+    },
+    "angle-degree": {
+      "one|dative": "stopniowi",
+      "one|instrumental": "stopniem",
+      "one|locative": "stopniu",
+      "few|dative": "stopniom",
+      "few|instrumental": "stopniami",
+      "few|locative": "stopniach",
+      "many|dative": "stopniom",
+      "many|instrumental": "stopniami",
+      "many|locative": "stopniach"
+    },
+    "angle-radian": {
+      "one|dative": "radianowi",
+      "one|instrumental": "radianem",
+      "one|locative": "radianie",
+      "few|dative": "radianom",
+      "few|instrumental": "radianami",
+      "few|locative": "radianach",
+      "many|dative": "radianom",
+      "many|instrumental": "radianami",
+      "many|locative": "radianach"
+    },
+    "angle-revolution": {
+      "one|dative": "obrotowi",
+      "one|instrumental": "obrotem",
+      "one|locative": "obrocie",
+      "few|dative": "obrotom",
+      "few|instrumental": "obrotami",
+      "few|locative": "obrotach",
+      "many|dative": "obrotom",
+      "many|instrumental": "obrotami",
+      "many|locative": "obrotach"
+    },
+    "area-square-meter": {
+      "one|dative": "metrowi kwadratowemu",
+      "one|instrumental": "metrem kwadratowym",
+      "one|locative": "metrze kwadratowym",
+      "few|dative": "metrom kwadratowym",
+      "few|instrumental": "metrami kwadratowymi",
+      "few|locative": "metrach kwadratowych",
+      "many|dative": "metrom kwadratowym",
+      "many|instrumental": "metrami kwadratowymi",
+      "many|locative": "metrach kwadratowych"
+    },
+    "concentr-item": {
+      "one|dative": "sztuce",
+      "one|instrumental": "sztuką",
+      "one|locative": "sztuce",
+      "few|dative": "sztukom",
+      "few|instrumental": "sztukami",
+      "few|locative": "sztukach",
+      "many|dative": "sztukom",
+      "many|instrumental": "sztukami",
+      "many|locative": "sztukach"
+    },
+    "concentr-karat": {
+      "one|dative": "karatowi",
+      "one|instrumental": "karatem",
+      "one|locative": "karacie",
+      "few|dative": "karatom",
+      "few|instrumental": "karatami",
+      "few|locative": "karatach",
+      "many|dative": "karatom",
+      "many|instrumental": "karatami",
+      "many|locative": "karatach"
+    },
+    "concentr-milligram-ofglucose-per-deciliter": {
+      "one|dative": "miligramowi na decylitr",
+      "one|instrumental": "miligramem na decylitr",
+      "one|locative": "miligramie na decylitr",
+      "few|dative": "miligramom na decylitr",
+      "few|instrumental": "miligramami na decylitr",
+      "few|locative": "miligramach na decylitr",
+      "many|dative": "miligramom na decylitr",
+      "many|instrumental": "miligramami na decylitr",
+      "many|locative": "miligramach na decylitr"
+    },
+    "concentr-millimole-per-liter": {
+      "one|dative": "milimolowi na litr",
+      "one|instrumental": "milimolem na litr",
+      "one|locative": "milimolu na litr",
+      "few|dative": "milimolom na litr",
+      "few|instrumental": "milimolami na litr",
+      "few|locative": "milimolach na litr",
+      "many|dative": "milimolom na litr",
+      "many|instrumental": "milimolami na litr",
+      "many|locative": "milimolach na litr"
+    },
+    "concentr-mole": {
+      "one|dative": "molowi",
+      "one|instrumental": "molem",
+      "one|locative": "molu",
+      "few|dative": "molom",
+      "few|instrumental": "molami",
+      "few|locative": "molach",
+      "many|dative": "molom",
+      "many|instrumental": "molami",
+      "many|locative": "molach"
+    },
+    "concentr-part-per-1e6": {
+      "one|dative": "części na milion",
+      "one|instrumental": "częścią na milion",
+      "one|locative": "części na milion",
+      "few|dative": "częściom na milion",
+      "few|instrumental": "częściami na milion",
+      "few|locative": "częściach na milion",
+      "many|dative": "częściom na milion",
+      "many|instrumental": "częściami na milion",
+      "many|locative": "częściach na milion"
+    },
+    "concentr-part-per-1e9": {
+      "one|dative": "części na miliard",
+      "one|instrumental": "częścią na miliard",
+      "one|locative": "części na miliard",
+      "few|dative": "częściom na miliard",
+      "few|instrumental": "częściami na miliard",
+      "few|locative": "częściach na miliard",
+      "many|dative": "częściom na miliard",
+      "many|instrumental": "częściami na miliard",
+      "many|locative": "częściach na miliard"
+    },
+    "concentr-permille": {
+      "one|dative": "promilowi",
+      "one|instrumental": "promilem",
+      "one|locative": "promilu",
+      "few|dative": "promilom",
+      "few|instrumental": "promilami",
+      "few|locative": "promilach",
+      "many|dative": "promilom",
+      "many|instrumental": "promilami",
+      "many|locative": "promilach"
+    },
+    "concentr-permyriad": {
+      "one|dative": "punktowi bazowemu",
+      "one|instrumental": "punktem bazowym",
+      "one|locative": "punkcie bazowym",
+      "few|dative": "punktom bazowym",
+      "few|instrumental": "punktami bazowymi",
+      "few|locative": "punktach bazowych",
+      "many|dative": "punktom bazowym",
+      "many|instrumental": "punktami bazowymi",
+      "many|locative": "punktach bazowych"
+    },
+    "consumption-liter-per-kilometer": {
+      "one|dative": "litrowi na kilometr",
+      "one|instrumental": "litrem na kilometr",
+      "one|locative": "litrze na kilometr",
+      "few|dative": "litrom na kilometr",
+      "few|instrumental": "litrami na kilometr",
+      "few|locative": "litrach na kilometr",
+      "many|dative": "litrom na kilometr",
+      "many|instrumental": "litrami na kilometr",
+      "many|locative": "litrach na kilometr"
+    },
+    "duration-century": {
+      "one|dative": "wiekowi",
+      "one|instrumental": "wiekiem",
+      "one|locative": "wieku",
+      "few|dative": "wiekom",
+      "few|instrumental": "wiekami",
+      "few|locative": "wiekach",
+      "many|dative": "wiekom",
+      "many|instrumental": "wiekami",
+      "many|locative": "wiekach"
+    },
+    "duration-decade": {
+      "one|dative": "dekadzie",
+      "one|instrumental": "dekadą",
+      "one|locative": "dekadzie",
+      "few|dative": "dekadom",
+      "few|instrumental": "dekadami",
+      "few|locative": "dekadach",
+      "many|dative": "dekadom",
+      "many|instrumental": "dekadami",
+      "many|locative": "dekadach"
+    },
+    "duration-microsecond": {
+      "one|dative": "mikrosekundzie",
+      "one|instrumental": "mikrosekundą",
+      "one|locative": "mikrosekundzie",
+      "few|dative": "mikrosekundom",
+      "few|instrumental": "mikrosekundami",
+      "few|locative": "mikrosekundach",
+      "many|dative": "mikrosekundom",
+      "many|instrumental": "mikrosekundami",
+      "many|locative": "mikrosekundach"
+    },
+    "duration-millisecond": {
+      "one|dative": "milisekundzie",
+      "one|instrumental": "milisekundą",
+      "one|locative": "milisekundzie",
+      "few|dative": "milisekundom",
+      "few|instrumental": "milisekundami",
+      "few|locative": "milisekundach",
+      "many|dative": "milisekundom",
+      "many|instrumental": "milisekundami",
+      "many|locative": "milisekundach"
+    },
+    "duration-nanosecond": {
+      "one|dative": "nanosekundzie",
+      "one|instrumental": "nanosekundą",
+      "one|locative": "nanosekundzie",
+      "few|dative": "nanosekundom",
+      "few|instrumental": "nanosekundami",
+      "few|locative": "nanosekundach",
+      "many|dative": "nanosekundom",
+      "many|instrumental": "nanosekundami",
+      "many|locative": "nanosekundach"
+    },
+    "duration-night": {
+      "one|dative": "nocy",
+      "one|instrumental": "nocą",
+      "one|locative": "nocy",
+      "few|dative": "nocom",
+      "few|instrumental": "nocami",
+      "few|locative": "nocach",
+      "many|dative": "nocom",
+      "many|instrumental": "nocami",
+      "many|locative": "nocach",
+      "many|": "nocy",
+      "many|accusative": "nocy",
+      "many|genitive": "nocy"
+    },
+    "duration-quarter": {
+      "one|dative": "kwartałowi",
+      "one|instrumental": "kwartałem",
+      "one|locative": "kwartale",
+      "few|dative": "kwartałom",
+      "few|instrumental": "kwartałami",
+      "few|locative": "kwartałach",
+      "many|dative": "kwartałom",
+      "many|instrumental": "kwartałami",
+      "many|locative": "kwartałach"
+    },
+    "electric-ampere": {
+      "one|dative": "amperowi",
+      "one|instrumental": "amperem",
+      "one|locative": "amperze",
+      "few|dative": "amperom",
+      "few|instrumental": "amperami",
+      "few|locative": "amperach",
+      "many|dative": "amperom",
+      "many|instrumental": "amperami",
+      "many|locative": "amperach"
+    },
+    "electric-milliampere": {
+      "one|dative": "miliamperowi",
+      "one|instrumental": "miliamperem",
+      "one|locative": "miliamperze",
+      "few|dative": "miliamperom",
+      "few|instrumental": "miliamperami",
+      "few|locative": "miliamperach",
+      "many|dative": "miliamperom",
+      "many|instrumental": "miliamperami",
+      "many|locative": "miliamperach"
+    },
+    "electric-ohm": {
+      "one|dative": "omowi",
+      "one|instrumental": "omem",
+      "one|locative": "omie",
+      "few|dative": "omom",
+      "few|instrumental": "omami",
+      "few|locative": "omach",
+      "many|dative": "omom",
+      "many|instrumental": "omami",
+      "many|locative": "omach"
+    },
+    "electric-volt": {
+      "one|dative": "woltowi",
+      "one|instrumental": "woltem",
+      "one|locative": "wolcie",
+      "few|dative": "woltom",
+      "few|instrumental": "woltami",
+      "few|locative": "woltach",
+      "many|dative": "woltom",
+      "many|instrumental": "woltami",
+      "many|locative": "woltach"
+    },
+    "energy-calorie": {
+      "one|dative": "kalorii",
+      "one|instrumental": "kalorią",
+      "one|locative": "kalorii",
+      "few|dative": "kaloriom",
+      "few|instrumental": "kaloriami",
+      "few|locative": "kaloriach",
+      "many|dative": "kaloriom",
+      "many|instrumental": "kaloriami",
+      "many|locative": "kaloriach"
+    },
+    "energy-joule": {
+      "one|dative": "dżulowi",
+      "one|instrumental": "dżulem",
+      "one|locative": "dżulu",
+      "few|dative": "dżulom",
+      "few|instrumental": "dżulami",
+      "few|locative": "dżulach",
+      "many|dative": "dżulom",
+      "many|instrumental": "dżulami",
+      "many|locative": "dżulach"
+    },
+    "energy-kilojoule": {
+      "one|dative": "kilodżulowi",
+      "one|instrumental": "kilodżulem",
+      "one|locative": "kilodżulu",
+      "few|dative": "kilodżulom",
+      "few|instrumental": "kilodżulami",
+      "few|locative": "kilodżulach",
+      "many|dative": "kilodżulom",
+      "many|instrumental": "kilodżulami",
+      "many|locative": "kilodżulach"
+    },
+    "energy-kilowatt-hour": {
+      "one|dative": "kilowatogodzinie",
+      "one|instrumental": "kilowatogodziną",
+      "one|locative": "kilowatogodzinie",
+      "few|dative": "kilowatogodzinom",
+      "few|instrumental": "kilowatogodzinami",
+      "few|locative": "kilowatogodzinach",
+      "many|dative": "kilowatogodzinom",
+      "many|instrumental": "kilowatogodzinami",
+      "many|locative": "kilowatogodzinach"
+    },
+    "force-newton": {
+      "one|dative": "niutonowi",
+      "one|instrumental": "niutonem",
+      "one|locative": "niutonie",
+      "few|dative": "niutonom",
+      "few|instrumental": "niutonami",
+      "few|locative": "niutonach",
+      "many|dative": "niutonom",
+      "many|instrumental": "niutonami",
+      "many|locative": "niutonach"
+    },
+    "frequency-hertz": {
+      "one|dative": "hercowi",
+      "one|instrumental": "hercem",
+      "one|locative": "hercu",
+      "few|dative": "hercom",
+      "few|instrumental": "hercami",
+      "few|locative": "hercach",
+      "many|dative": "hercom",
+      "many|instrumental": "hercami",
+      "many|locative": "hercach"
+    },
+    "frequency-kilohertz": {
+      "one|dative": "kilohercowi",
+      "one|instrumental": "kilohercem",
+      "one|locative": "kilohercu",
+      "few|dative": "kilohercom",
+      "few|instrumental": "kilohercami",
+      "few|locative": "kilohercach",
+      "many|dative": "kilohercom",
+      "many|instrumental": "kilohercami",
+      "many|locative": "kilohercach"
+    },
+    "frequency-megahertz": {
+      "one|dative": "megahercowi",
+      "one|instrumental": "megahercem",
+      "one|locative": "megahercu",
+      "few|dative": "megahercom",
+      "few|instrumental": "megahercami",
+      "few|locative": "megahercach",
+      "many|dative": "megahercom",
+      "many|instrumental": "megahercami",
+      "many|locative": "megahercach"
+    },
+    "frequency-gigahertz": {
+      "one|dative": "gigahercowi",
+      "one|instrumental": "gigahercem",
+      "one|locative": "gigahercu",
+      "few|dative": "gigahercom",
+      "few|instrumental": "gigahercami",
+      "few|locative": "gigahercach",
+      "many|dative": "gigahercom",
+      "many|instrumental": "gigahercami",
+      "many|locative": "gigahercach"
+    },
+    "graphics-megapixel": {
+      "one|dative": "megapikselowi",
+      "one|instrumental": "megapikselem",
+      "one|locative": "megapikselu",
+      "few|dative": "megapikselom",
+      "few|instrumental": "megapikselami",
+      "few|locative": "megapikselach",
+      "many|dative": "megapikselom",
+      "many|instrumental": "megapikselami",
+      "many|locative": "megapikselach"
+    },
+    "graphics-pixel": {
+      "one|dative": "pikselowi",
+      "one|instrumental": "pikselem",
+      "one|locative": "pikselu",
+      "few|dative": "pikselom",
+      "few|instrumental": "pikselami",
+      "few|locative": "pikselach",
+      "many|dative": "pikselom",
+      "many|instrumental": "pikselami",
+      "many|locative": "pikselach"
+    },
+    "length-decimeter": {
+      "one|dative": "decymetrowi",
+      "one|instrumental": "decymetrem",
+      "one|locative": "decymetrze",
+      "few|dative": "decymetrom",
+      "few|instrumental": "decymetrami",
+      "few|locative": "decymetrach",
+      "many|dative": "decymetrom",
+      "many|instrumental": "decymetrami",
+      "many|locative": "decymetrach"
+    },
+    "length-micrometer": {
+      "one|dative": "mikrometrowi",
+      "one|instrumental": "mikrometrem",
+      "one|locative": "mikrometrze",
+      "few|dative": "mikrometrom",
+      "few|instrumental": "mikrometrami",
+      "few|locative": "mikrometrach",
+      "many|dative": "mikrometrom",
+      "many|instrumental": "mikrometrami",
+      "many|locative": "mikrometrach"
+    },
+    "length-nanometer": {
+      "one|dative": "nanometrowi",
+      "one|instrumental": "nanometrem",
+      "one|locative": "nanometrze",
+      "few|dative": "nanometrom",
+      "few|instrumental": "nanometrami",
+      "few|locative": "nanometrach",
+      "many|dative": "nanometrom",
+      "many|instrumental": "nanometrami",
+      "many|locative": "nanometrach"
+    },
+    "length-kilometer": {
+      "one|instrumental": "kilometrem"
+    },
+    "length-point": {
+      "one|dative": "punktowi",
+      "one|instrumental": "punktem",
+      "one|locative": "punkcie",
+      "few|dative": "punktom",
+      "few|instrumental": "punktami",
+      "few|locative": "punktach",
+      "many|dative": "punktom",
+      "many|instrumental": "punktami",
+      "many|locative": "punktach"
+    },
+    "light-candela": {
+      "one|dative": "kandeli",
+      "one|instrumental": "kandelą",
+      "one|locative": "kandeli",
+      "few|dative": "kandelom",
+      "few|instrumental": "kandelami",
+      "few|locative": "kandelach",
+      "many|dative": "kandelom",
+      "many|instrumental": "kandelami",
+      "many|locative": "kandelach"
+    },
+    "light-lumen": {
+      "one|dative": "lumenowi",
+      "one|instrumental": "lumenem",
+      "one|locative": "lumenie",
+      "few|dative": "lumenom",
+      "few|instrumental": "lumenami",
+      "few|locative": "lumenach",
+      "many|dative": "lumenom",
+      "many|instrumental": "lumenami",
+      "many|locative": "lumenach"
+    },
+    "light-lux": {
+      "one|dative": "luksowi",
+      "one|instrumental": "luksem",
+      "one|locative": "luksie",
+      "few|dative": "luksom",
+      "few|instrumental": "luksami",
+      "few|locative": "luksach",
+      "many|dative": "luksom",
+      "many|instrumental": "luksami",
+      "many|locative": "luksach"
+    },
+    "mass-carat": {
+      "one|dative": "karatowi",
+      "one|instrumental": "karatem",
+      "one|locative": "karacie",
+      "few|dative": "karatom",
+      "few|instrumental": "karatami",
+      "few|locative": "karatach",
+      "many|dative": "karatom",
+      "many|instrumental": "karatami",
+      "many|locative": "karatach"
+    },
+    "mass-microgram": {
+      "one|dative": "mikrogramowi",
+      "one|instrumental": "mikrogramem",
+      "one|locative": "mikrogramie",
+      "few|dative": "mikrogramom",
+      "few|instrumental": "mikrogramami",
+      "few|locative": "mikrogramach",
+      "many|dative": "mikrogramom",
+      "many|instrumental": "mikrogramami",
+      "many|locative": "mikrogramach"
+    },
+    "mass-tonne": {
+      "one|dative": "tonie",
+      "one|instrumental": "toną",
+      "one|locative": "tonie",
+      "few|dative": "tonom",
+      "few|instrumental": "tonami",
+      "few|locative": "tonach",
+      "many|dative": "tonom",
+      "many|instrumental": "tonami",
+      "many|locative": "tonach"
+    },
+    "power-watt": {
+      "one|dative": "watowi",
+      "one|instrumental": "watem",
+      "one|locative": "wacie",
+      "few|dative": "watom",
+      "few|instrumental": "watami",
+      "few|locative": "watach",
+      "many|dative": "watom",
+      "many|instrumental": "watami",
+      "many|locative": "watach"
+    },
+    "power-milliwatt": {
+      "one|dative": "miliwatowi",
+      "one|instrumental": "miliwatem",
+      "one|locative": "miliwacie",
+      "few|dative": "miliwatom",
+      "few|instrumental": "miliwatami",
+      "few|locative": "miliwatach",
+      "many|dative": "miliwatom",
+      "many|instrumental": "miliwatami",
+      "many|locative": "miliwatach"
+    },
+    "power-kilowatt": {
+      "one|dative": "kilowatowi",
+      "one|instrumental": "kilowatem",
+      "one|locative": "kilowacie",
+      "few|dative": "kilowatom",
+      "few|instrumental": "kilowatami",
+      "few|locative": "kilowatach",
+      "many|dative": "kilowatom",
+      "many|instrumental": "kilowatami",
+      "many|locative": "kilowatach"
+    },
+    "power-megawatt": {
+      "one|dative": "megawatowi",
+      "one|instrumental": "megawatem",
+      "one|locative": "megawacie",
+      "few|dative": "megawatom",
+      "few|instrumental": "megawatami",
+      "few|locative": "megawatach",
+      "many|dative": "megawatom",
+      "many|instrumental": "megawatami",
+      "many|locative": "megawatach"
+    },
+    "power-gigawatt": {
+      "one|dative": "gigawatowi",
+      "one|instrumental": "gigawatem",
+      "one|locative": "gigawacie",
+      "few|dative": "gigawatom",
+      "few|instrumental": "gigawatami",
+      "few|locative": "gigawatach",
+      "many|dative": "gigawatom",
+      "many|instrumental": "gigawatami",
+      "many|locative": "gigawatach"
+    },
+    "pressure-atmosphere": {
+      "one|dative": "atmosferze",
+      "one|instrumental": "atmosferą",
+      "one|locative": "atmosferze",
+      "few|dative": "atmosferom",
+      "few|instrumental": "atmosferami",
+      "few|locative": "atmosferach",
+      "many|dative": "atmosferom",
+      "many|instrumental": "atmosferami",
+      "many|locative": "atmosferach"
+    },
+    "pressure-bar": {
+      "one|dative": "barowi",
+      "one|instrumental": "barem",
+      "one|locative": "barze",
+      "few|dative": "barom",
+      "few|instrumental": "barami",
+      "few|locative": "barach",
+      "many|dative": "barom",
+      "many|instrumental": "barami",
+      "many|locative": "barach",
+      "one|": "bar",
+      "one|accusative": "bar"
+    },
+    "pressure-millibar": {
+      "one|dative": "milibarowi",
+      "one|instrumental": "milibarem",
+      "one|locative": "milibarze",
+      "few|dative": "milibarom",
+      "few|instrumental": "milibarami",
+      "few|locative": "milibarach",
+      "many|dative": "milibarom",
+      "many|instrumental": "milibarami",
+      "many|locative": "milibarach"
+    },
+    "pressure-pascal": {
+      "one|dative": "paskalowi",
+      "one|instrumental": "paskalem",
+      "one|locative": "paskalu",
+      "few|dative": "paskalom",
+      "few|instrumental": "paskalami",
+      "few|locative": "paskalach",
+      "many|dative": "paskalom",
+      "many|instrumental": "paskalami",
+      "many|locative": "paskalach"
+    },
+    "pressure-hectopascal": {
+      "one|dative": "hektopaskalowi",
+      "one|instrumental": "hektopaskalem",
+      "one|locative": "hektopaskalu",
+      "few|dative": "hektopaskalom",
+      "few|instrumental": "hektopaskalami",
+      "few|locative": "hektopaskalach",
+      "many|dative": "hektopaskalom",
+      "many|instrumental": "hektopaskalami",
+      "many|locative": "hektopaskalach"
+    },
+    "pressure-megapascal": {
+      "one|dative": "megapaskalowi",
+      "one|instrumental": "megapaskalem",
+      "one|locative": "megapaskalu",
+      "few|dative": "megapaskalom",
+      "few|instrumental": "megapaskalami",
+      "few|locative": "megapaskalach",
+      "many|dative": "megapaskalom",
+      "many|instrumental": "megapaskalami",
+      "many|locative": "megapaskalach"
+    },
+    "pressure-millimeter-ofhg": {
+      "one|dative": "milimetrowi słupa rtęci",
+      "one|instrumental": "milimetrem słupa rtęci",
+      "one|locative": "milimetrze słupa rtęci",
+      "few|dative": "milimetrom słupa rtęci",
+      "few|instrumental": "milimetrami słupa rtęci",
+      "few|locative": "milimetrach słupa rtęci",
+      "many|dative": "milimetrom słupa rtęci",
+      "many|instrumental": "milimetrami słupa rtęci",
+      "many|locative": "milimetrach słupa rtęci"
+    },
+    "torque-newton-meter": {
+      "one|dative": "niutonometrowi",
+      "one|instrumental": "niutonometrem",
+      "one|locative": "niutonometrze",
+      "few|dative": "niutonometrom",
+      "few|instrumental": "niutonometrami",
+      "few|locative": "niutonometrach",
+      "many|dative": "niutonometrom",
+      "many|instrumental": "niutonometrami",
+      "many|locative": "niutonometrach"
+    },
+    "volume-cubic-meter": {
+      "one|dative": "metrowi sześciennemu",
+      "one|instrumental": "metrem sześciennym",
+      "one|locative": "metrze sześciennym",
+      "few|dative": "metrom sześciennym",
+      "few|instrumental": "metrami sześciennymi",
+      "few|locative": "metrach sześciennych",
+      "many|dative": "metrom sześciennym",
+      "many|instrumental": "metrami sześciennymi",
+      "many|locative": "metrach sześciennych"
+    },
+    "volume-cubic-kilometer": {
+      "one|dative": "kilometrowi sześciennemu",
+      "one|instrumental": "kilometrem sześciennym",
+      "one|locative": "kilometrze sześciennym",
+      "few|dative": "kilometrom sześciennym",
+      "few|instrumental": "kilometrami sześciennymi",
+      "few|locative": "kilometrach sześciennych",
+      "many|dative": "kilometrom sześciennym",
+      "many|instrumental": "kilometrami sześciennymi",
+      "many|locative": "kilometrach sześciennych"
+    },
+    "volume-hectoliter": {
+      "one|dative": "hektolitrowi",
+      "one|instrumental": "hektolitrem",
+      "one|locative": "hektolitrze",
+      "few|dative": "hektolitrom",
+      "few|instrumental": "hektolitrami",
+      "few|locative": "hektolitrach",
+      "many|dative": "hektolitrom",
+      "many|instrumental": "hektolitrami",
+      "many|locative": "hektolitrach"
+    },
+    "volume-megaliter": {
+      "one|dative": "megalitrowi",
+      "one|instrumental": "megalitrem",
+      "one|locative": "megalitrze",
+      "few|dative": "megalitrom",
+      "few|instrumental": "megalitrami",
+      "few|locative": "megalitrach",
+      "many|dative": "megalitrom",
+      "many|instrumental": "megalitrami",
+      "many|locative": "megalitrach"
+    },
+    "volume-teaspoon": {
+      "one|dative": "łyżeczce",
+      "few|": "łyżeczki",
+      "few|accusative": "łyżeczki",
+      "few|genitive": "łyżeczek"
+    },
+    "digital-bit": {
+      "one|dative": "bitowi",
+      "one|instrumental": "bitem",
+      "one|locative": "bicie",
+      "few|dative": "bitom",
+      "few|instrumental": "bitami",
+      "few|locative": "bitach",
+      "many|dative": "bitom",
+      "many|instrumental": "bitami",
+      "many|locative": "bitach"
+    },
+    "digital-kilobit": {
+      "one|dative": "kilobitowi",
+      "one|instrumental": "kilobitem",
+      "one|locative": "kilobicie",
+      "few|dative": "kilobitom",
+      "few|instrumental": "kilobitami",
+      "few|locative": "kilobitach",
+      "many|dative": "kilobitom",
+      "many|instrumental": "kilobitami",
+      "many|locative": "kilobitach"
+    },
+    "digital-megabit": {
+      "one|dative": "megabitowi",
+      "one|instrumental": "megabitem",
+      "one|locative": "megabicie",
+      "few|dative": "megabitom",
+      "few|instrumental": "megabitami",
+      "few|locative": "megabitach",
+      "many|dative": "megabitom",
+      "many|instrumental": "megabitami",
+      "many|locative": "megabitach"
+    },
+    "digital-gigabit": {
+      "one|dative": "gigabitowi",
+      "one|instrumental": "gigabitem",
+      "one|locative": "gigabicie",
+      "few|dative": "gigabitom",
+      "few|instrumental": "gigabitami",
+      "few|locative": "gigabitach",
+      "many|dative": "gigabitom",
+      "many|instrumental": "gigabitami",
+      "many|locative": "gigabitach"
+    },
+    "digital-terabit": {
+      "one|dative": "terabitowi",
+      "one|instrumental": "terabitem",
+      "one|locative": "terabicie",
+      "few|dative": "terabitom",
+      "few|instrumental": "terabitami",
+      "few|locative": "terabitach",
+      "many|dative": "terabitom",
+      "many|instrumental": "terabitami",
+      "many|locative": "terabitach"
+    },
+    "digital-byte": {
+      "one|dative": "bajtowi",
+      "one|instrumental": "bajtem",
+      "one|locative": "bajcie",
+      "few|dative": "bajtom",
+      "few|instrumental": "bajtami",
+      "few|locative": "bajtach",
+      "many|dative": "bajtom",
+      "many|instrumental": "bajtami",
+      "many|locative": "bajtach"
+    },
+    "digital-kilobyte": {
+      "one|dative": "kilobajtowi",
+      "one|instrumental": "kilobajtem",
+      "one|locative": "kilobajcie",
+      "few|dative": "kilobajtom",
+      "few|instrumental": "kilobajtami",
+      "few|locative": "kilobajtach",
+      "many|dative": "kilobajtom",
+      "many|instrumental": "kilobajtami",
+      "many|locative": "kilobajtach"
+    },
+    "digital-megabyte": {
+      "one|dative": "megabajtowi",
+      "one|instrumental": "megabajtem",
+      "one|locative": "megabajcie",
+      "few|dative": "megabajtom",
+      "few|instrumental": "megabajtami",
+      "few|locative": "megabajtach",
+      "many|dative": "megabajtom",
+      "many|instrumental": "megabajtami",
+      "many|locative": "megabajtach"
+    },
+    "digital-gigabyte": {
+      "one|dative": "gigabajtowi",
+      "one|instrumental": "gigabajtem",
+      "one|locative": "gigabajcie",
+      "few|dative": "gigabajtom",
+      "few|instrumental": "gigabajtami",
+      "few|locative": "gigabajtach",
+      "many|dative": "gigabajtom",
+      "many|instrumental": "gigabajtami",
+      "many|locative": "gigabajtach"
+    },
+    "digital-terabyte": {
+      "one|dative": "terabajtowi",
+      "one|instrumental": "terabajtem",
+      "one|locative": "terabajcie",
+      "few|dative": "terabajtom",
+      "few|instrumental": "terabajtami",
+      "few|locative": "terabajtach",
+      "many|dative": "terabajtom",
+      "many|instrumental": "terabajtami",
+      "many|locative": "terabajtach"
+    },
+    "digital-petabyte": {
+      "one|dative": "petabajtowi",
+      "one|instrumental": "petabajtem",
+      "one|locative": "petabajcie",
+      "few|dative": "petabajtom",
+      "few|instrumental": "petabajtami",
+      "few|locative": "petabajtach",
+      "many|dative": "petabajtom",
+      "many|instrumental": "petabajtami",
+      "many|locative": "petabajtach"
     }
   },
   "short": {
@@ -322,9 +1490,6 @@
     "MM": [
       "length-millimeter"
     ],
-    "KM": [
-      "length-kilometer"
-    ],
     "Km": [
       "length-kilometer"
     ],
@@ -345,7 +1510,25 @@
     ],
     "m kw": [
       "area-square-meter"
+    ],
+    "µg": [
+      "mass-microgram"
+    ],
+    "µm": [
+      "length-micrometer"
+    ],
+    "µs": [
+      "duration-microsecond"
+    ],
+    "MPx": [
+      "graphics-megapixel"
+    ],
+    "Mpx": [
+      "graphics-megapixel"
     ]
+  },
+  "scales": {
+    "tyś": 1000
   },
   "words": {
     "ulica": {
@@ -473,7 +1656,7 @@
       "-"
     ],
     [
-      "(?<=\\d) (?=calow)",
+      "(?<=\\d) (?=(?:calow|osobow|krotn|godzinn|minutow|sekundow|dniow|pokojow|drzwiow|biegow|metrow|litrow|procentow)(?:y|a|e|ego|ej|emu|ym|ymi|ych|ą|ie|ość|ości|ością)(?!\\w))",
       "-"
     ],
     [
@@ -599,15 +1782,32 @@
     "h": "na godzinę",
     "godz": "na godzinę",
     "os": "od osoby",
-    "szt": "za sztukę",
-    "kg": "za kilogram",
-    "m²": "za metr kwadratowy",
+    "szt": "na sztukę",
+    "kg": "na kilogram",
+    "m²": "na metr kwadratowy",
     "dzień": "dziennie",
     "rok": "rocznie",
     "noc": "za noc",
     "s": "na sekundę",
     "ml": "na mililitr",
-    "dobę": "za dobę"
+    "dobę": "za dobę",
+    "m2": "na metr kwadratowy",
+    "m³": "na metr sześcienny",
+    "m3": "na metr sześcienny",
+    "dm³": "na decymetr sześcienny",
+    "dm3": "na decymetr sześcienny",
+    "l": "na litr"
+  },
+  "per_money": {
+    "kg": "za kilogram",
+    "m²": "za metr kwadratowy",
+    "m2": "za metr kwadratowy",
+    "m³": "za metr sześcienny",
+    "m3": "za metr sześcienny",
+    "l": "za litr",
+    "szt": "za sztukę",
+    "h": "za godzinę",
+    "godz": "za godzinę"
   },
   "number_short": {
     "nr": "numer",
@@ -892,6 +2092,27 @@
       "one": " pens",
       "few": " pensy",
       "other": " pensów"
+    },
+    "x-hryvnia": {
+      "one": " kopiejka",
+      "few": " kopiejki",
+      "other": " kopiejek"
+    },
+    "x-koruna": {
+      "one": " halerz",
+      "few": " halerze",
+      "other": " halerzy"
+    },
+    "x-franc": {
+      "one": " centym",
+      "few": " centymy",
+      "other": " centymów"
+    },
+    "x-new-zealand-dollar": {
+      "one": " cent",
+      "few": " centy",
+      "other": " centów"
     }
-  }
+  },
+  "thousands_case": "genitive"
 }

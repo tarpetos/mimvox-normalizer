@@ -12,9 +12,14 @@ HIGH = {**dict.fromkeys("aı", "ı"), **dict.fromkeys("ei", "i"), **dict.fromkey
 ORDINAL = re.compile(r"[ıiuü]?nc[ıiuü](.*)")
 # Borrowed words that take front vowels after a back one.
 SOFT = ("saat", "gol")
+DATE_RANGE = re.compile(r"(?<![\d.])(\d{1,2}\.\d{1,2}\.\d{4})[-–](?=\d{1,2}\.\d{1,2}\.\d{4}(?!\d))")
 
 
 class Rules(rules.Rules):
+    def prepare(self, text: str) -> str:
+        """Two dates with a dash between them, "01.01.2012-30.09.2012", are read as when the dash has spaces."""
+        return DATE_RANGE.sub(r"\1 - ", text)
+
     def finish(self, text: str, place: Found) -> Found:
         """What follows an apostrophe after the digits is the ending of the last word: "5 km'de", "3'üncü"."""
         suffix = re.compile(rf"'({LETTER}+)").match(text, place.end)
