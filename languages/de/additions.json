@@ -332,6 +332,67 @@
         "other|dative": "Personen",
         "other|accusative": "Personen"
       }
+    },
+    "x-pound": {
+      "gender": "neuter",
+      "short": [
+        "£",
+        "GBP"
+      ],
+      "forms": {
+        "one|": "Pfund",
+        "one|genitive": "Pfund",
+        "one|dative": "Pfund",
+        "one|accusative": "Pfund",
+        "other|": "Pfund",
+        "other|genitive": "Pfund",
+        "other|dative": "Pfund",
+        "other|accusative": "Pfund"
+      }
+    },
+    "x-yen": {
+      "gender": "masculine",
+      "short": [
+        "¥",
+        "JPY"
+      ],
+      "forms": {
+        "one|": "Yen",
+        "one|genitive": "Yen",
+        "one|dative": "Yen",
+        "one|accusative": "Yen",
+        "other|": "Yen",
+        "other|genitive": "Yen",
+        "other|dative": "Yen",
+        "other|accusative": "Yen"
+      }
+    },
+    "x-thousand-kilometer": {
+      "gender": "masculine",
+      "short": [
+        "Tkm",
+        "TKM"
+      ],
+      "forms": {
+        "one|": "{}tausend Kilometer",
+        "other|": "{}tausend Kilometer"
+      }
+    },
+    "count-adult": {
+      "gender": "masculine",
+      "short": [
+        "Erw"
+      ],
+      "forms": {
+        "one|": "Erwachsener",
+        "one|genitive": "Erwachsenen",
+        "one|dative": "Erwachsenen",
+        "one|accusative": "Erwachsenen",
+        "other|": "Erwachsene",
+        "other|genitive": "Erwachsenen",
+        "other|dative": "Erwachsenen",
+        "other|accusative": "Erwachsene"
+      }
     }
   },
   "short": {
@@ -421,6 +482,24 @@
     ],
     "KByte": [
       "digital-kilobyte"
+    ],
+    "Ghz": [
+      "frequency-gigahertz"
+    ],
+    "GHZ": [
+      "frequency-gigahertz"
+    ],
+    "ghz": [
+      "frequency-gigahertz"
+    ],
+    "Mhz": [
+      "frequency-megahertz"
+    ],
+    "MHZ": [
+      "frequency-megahertz"
+    ],
+    "mhz": [
+      "frequency-megahertz"
     ]
   },
   "phrases": {
@@ -440,7 +519,10 @@
     "v.Chr.": "vor Christus",
     "Aufl.": "Auflage",
     "vgl.": "vergleiche",
-    "Vgl.": "Vergleiche"
+    "Vgl.": "Vergleiche",
+    "Mind.": "Mindestens",
+    "mind.": "mindestens",
+    "max.": "maximal"
   },
   "same": {
     "\\bein(hundert|tausend)": "\\1"
@@ -639,5 +721,8 @@
   },
   "scales": {
     "Mill": 1000000
-  }
+  },
+  "money_codes": [
+    "JPY"
+  ]
 }
