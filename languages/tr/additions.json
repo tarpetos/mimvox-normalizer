@@ -170,7 +170,8 @@
     "~": "yaklaşık",
     "#": "numara",
     "Kat.": "Kat",
-    "kat.": "kat"
+    "kat.": "kat",
+    "m.": "madde"
   },
   "phrases": {
     "Dr.": "Doktor",
@@ -423,6 +424,37 @@
         "one|": "megabayt bölü saniye",
         "other|": "megabayt bölü saniye"
       }
+    },
+    "flow-cubic-meter-per-hour": {
+      "gender": "",
+      "short": [
+        "m³/h",
+        "m³/sa"
+      ],
+      "forms": {
+        "one|": "saatte {} metreküp",
+        "other|": "saatte {} metreküp"
+      }
+    },
+    "electric-kilovolt": {
+      "gender": "",
+      "short": [
+        "kV"
+      ],
+      "forms": {
+        "one|": "kilovolt",
+        "other|": "kilovolt"
+      }
+    },
+    "concentr-milligram-per-kilogram": {
+      "gender": "",
+      "short": [
+        "mg/kg"
+      ],
+      "forms": {
+        "one|": "miligram bölü kilogram",
+        "other|": "miligram bölü kilogram"
+      }
     }
   },
   "short": {
@@ -530,6 +562,12 @@
     ],
     "MM": [
       "length-millimeter"
+    ],
+    "Dk": [
+      "duration-minute"
+    ],
+    "°": [
+      "angle-degree"
     ]
   },
   "not_short": [
@@ -615,7 +653,6 @@
     "bu",
     "açısal dk.",
     "açısal sn.",
-    "°",
     "L/100km",
     "l/100 km",
     "mpg Imp.",
@@ -623,7 +660,6 @@
     "US therm",
     "ABD ısı birimi",
     "kısa ton",
-    "°",
     "akre fit",
     "tat. kaşığı",
     "dstspn Imp",
@@ -900,6 +936,22 @@
     [
       "(?<=\\d)'(?=[A-ZÇĞİÖŞÜ][a-zçğıöşü]{3})",
       " "
+    ],
+    [
+      "(?<=\\d) ?[Nn][Oo]'?[Ll][Uu](?!\\w)",
+      " numaralı"
+    ],
+    [
+      "(?<=[A-ZÇĞİÖŞÜ])\\.m\\.(?=\\d)",
+      " madde "
+    ],
+    [
+      "(?<=\\d)°(?=[a-zçğıöşü]{2})",
+      "°'"
+    ],
+    [
+      "(?<=\\d°C)/(?=\\d{1,3}°F)",
+      ", "
     ]
   ],
   "between": {

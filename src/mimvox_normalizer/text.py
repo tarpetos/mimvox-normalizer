@@ -456,17 +456,36 @@ class Finder:
             ]
         return out
 
+    def _untaken(self, text: str, found: re.Match[str], out: list[Found], times: list[Found]) -> re.Match[str] | None:
+        """The number of `found` that no place before has taken: "380 € 5 %" has the five after the euros."""
+        while True:
+            start = found.start()
+            if times and times[0].end <= start:
+                out.append(times.pop(0))
+            taken = max(
+                out[-1].end if out and start < out[-1].end else 0,
+                times[0].end if times and times[0].start <= start else 0,
+            )
+            if not taken:
+                return found
+            if found["sign"] and out and start < out[-1].end <= found.start("digits"):
+                touches = out[-1].end == found.start("digits")
+                out[-1] = out[-1]._replace(space=out[-1].space or touches)
+            again = self.number.search(text, taken)
+            if not again or again.end() > found.end() or again.start() <= start:
+                return None
+            found = again
+
     def _numbers(self, text: str) -> list[Found]:
         out: list[Found] = []
         language = self.language
         scores = [m.span() for m in SCORE.finditer(text)]
         times = self._fixed(text)
-        for m in self.number.finditer(text):
-            start, end = m.span()
-            if times and times[0].end <= start:
-                out.append(times.pop(0))
-            if (out and start < out[-1].end) or (times and times[0].start <= start):
+        for found in self.number.finditer(text):
+            m = self._untaken(text, found, out, times)
+            if not m:
                 continue
+            start, end = m.span()
             digits, decimals = re.sub(r"\D", "", m["digits"]), m["decimals"] or ""
             ending = m["glued"] or m["ending"] or ("." if m.groupdict().get("dot") else "")
             number = int(digits)
@@ -651,8 +670,11 @@ class Finder:
                     continue
                 # "255-ФЗ" and "10-A": letters that are no ending stay as they are, and so does the stop in "5,5. Dann".
                 if ending and not language.choices(key):
-                    end = m.start("ending") - 1 if m["ending"] else m.start("glued") if m["glued"] else end - 1
-                    key = (number, decimals, "", "")
+                    if ending == "." and unit and language.choices((number, decimals, unit, "")):
+                        key, stop = (number, decimals, unit, ""), stop or bool(m["sign"])
+                    else:
+                        end = m.start("ending") - 1 if m["ending"] else m.start("glued") if m["glued"] else m.end() - 1
+                        key = (number, decimals, "", "")
                 if said := self._plain(text, start, end, key):
                     out.append(Found(start, end, None, said, stop=stop))
                     continue
@@ -1134,7 +1156,7 @@ class Reader:
             tables = [self.language.options(*place.key) for place in (one, two)]
             best: tuple[float, str, str] | None = None
             # "1992-2000 рр." are years, said with ordinals: never "одної тисячі дев'ятисот дев'яноста двох".
-            years = (one.key[2], two.key[2]) == ("", "duration-year") and all(
+            years = (one.key[2], two.key[2]) in {("", "duration-year"), ("", "duration-years")} and all(
                 1000 <= place.key[0] <= 2100 for place in (one, two)
             )
             for table in set.intersection(*(set().union(*t.values()) for t in tables)):

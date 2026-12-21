@@ -163,6 +163,75 @@
         "one|": "rupia",
         "other|": "rupias"
       }
+    },
+    "x-revolution-per-minute": {
+      "gender": "feminine",
+      "short": [
+        "rpm",
+        "RPM",
+        "r.p.m."
+      ],
+      "forms": {
+        "one|": "rotação por minuto",
+        "other|": "rotações por minuto"
+      }
+    },
+    "x-kilovolt-ampere": {
+      "gender": "masculine",
+      "short": [
+        "kVA",
+        "KVA",
+        "kva"
+      ],
+      "forms": {
+        "one|": "quilovolt-ampère",
+        "other|": "quilovolts-ampères"
+      }
+    },
+    "x-kilogram-force-meter": {
+      "gender": "masculine",
+      "short": [
+        "kgfm",
+        "kgf.m",
+        "kgf·m"
+      ],
+      "forms": {
+        "one|": "quilograma-força-metro",
+        "other|": "quilogramas-força-metro"
+      }
+    },
+    "x-percentage-point": {
+      "gender": "masculine",
+      "short": [
+        "p.p."
+      ],
+      "forms": {
+        "one|": "ponto percentual",
+        "other|": "pontos percentuais"
+      }
+    },
+    "x-bedroom": {
+      "gender": "masculine",
+      "short": [
+        "dorm",
+        "Dorm",
+        "dorms",
+        "Dorms"
+      ],
+      "forms": {
+        "one|": "dormitório",
+        "other|": "dormitórios"
+      }
+    },
+    "x-million-euros": {
+      "gender": "masculine",
+      "short": [
+        "M€"
+      ],
+      "forms": {
+        "one|": "milhão de euros",
+        "other|": "milhões de euros"
+      }
     }
   },
   "short": {
@@ -485,6 +554,14 @@
     [
       "(?<=\\d)'s(?!\\w)",
       ""
+    ],
+    [
+      "(?<=(?<!\\w)[nN]º)\\.(?=\\d)",
+      ""
+    ],
+    [
+      "(?<!\\w)[Aa]rtº\\.? ?(?=\\d)",
+      "artigo "
     ]
   ],
   "short_if": {
@@ -1225,7 +1302,11 @@
     "m²": "por metro quadrado",
     "pessoa": "por pessoa",
     "noite": "por noite",
-    "unidade": "por unidade"
+    "unidade": "por unidade",
+    "s": "por segundo",
+    "seg": "por segundo",
+    "L": "por litro",
+    "l": "por litro"
   },
   "dot": "ponto",
   "slash": "barra",
@@ -1250,5 +1331,43 @@
   ],
   "hms_at": [
     "às"
+  ],
+  "month_abbr": [
+    [
+      "jan"
+    ],
+    [
+      "fev"
+    ],
+    [
+      "mar"
+    ],
+    [
+      "abr"
+    ],
+    [
+      "mai"
+    ],
+    [
+      "jun"
+    ],
+    [
+      "jul"
+    ],
+    [
+      "ago"
+    ],
+    [
+      "set"
+    ],
+    [
+      "out"
+    ],
+    [
+      "nov"
+    ],
+    [
+      "dez"
+    ]
   ]
 }

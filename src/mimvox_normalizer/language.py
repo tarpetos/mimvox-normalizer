@@ -116,6 +116,8 @@ class Language:
         self.point = more.get("point", "")
         # "300 zł/m-c", "5 l/min": what stands after the slash -> how it is said with the word for "per".
         self.per = more.get("per", {})
+        self.per_money = self.per | more.get("per_money", {})
+        self.thousands_case = more.get("thousands_case", "")
         # Czech years stay as they are in every case: "v roce tisíc devět set devadesát dva". The words before them.
         self.plain_years = {*more.get("plain_years", [])}
         # "Jeden" at the end of such a year and of a lone number is "jedna".
@@ -410,8 +412,9 @@ class Language:
                 said = self._write(part.group(3) or table, number)
             elif part.group(4) is not None:
                 said = self._fraction(part.group(4) or table, decimals)
-            elif part.group(6) is not None:
-                said = None
+            elif (other := part.group(6)) is not None:
+                known = other in self.rules and depth < 5
+                said = self._write_decimal(other, number, decimals, depth + 1) if known else None
             if said is None:
                 return None
             out.append(said)
@@ -490,9 +493,6 @@ class Language:
     def unbent(self, number: int, decimals: str = "") -> str:
         """A number that bends to no noun: a year, the minutes, a part of "1+1"."""
         said = self.say(self.first, number, decimals)
-        if not said and (feminine := self.first.replace("masculine", "feminine")) in self.tables:
-            # Russian has "три целых пять десятых" only in this table.
-            said = self.say(feminine, number, decimals)
         if not said:
             # Digits are better than a number without its decimals.
             return f"{number}{self.decimal}{decimals}" if decimals else str(number)
@@ -592,6 +592,8 @@ class Language:
                 if ordinal:
                     count = "few" if gender == "plural" or "plural" in table else "one"
                 noun = self.unit(unit, count, case)
+                if self.thousands_case and not ordinal and not decimals and number >= 1000 and not number % 1000:
+                    noun = self.unit(unit, "many", self.thousands_case)
                 said = self.compound(said, number, count, case)
                 if noun and not ordinal and number and not number % 10**6:
                     noun = self.after_million(noun)

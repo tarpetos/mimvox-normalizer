@@ -217,6 +217,98 @@
         "one|": "dollar canadien",
         "other|": "dollars canadiens"
       }
+    },
+    "x-baht": {
+      "gender": "masculine",
+      "short": [
+        "THB",
+        "Thb",
+        "฿"
+      ],
+      "forms": {
+        "one|": "baht",
+        "other|": "bahts"
+      }
+    },
+    "x-bitcoin": {
+      "gender": "masculine",
+      "short": [
+        "BTC"
+      ],
+      "forms": {
+        "one|": "bitcoin",
+        "other|": "bitcoins"
+      }
+    },
+    "x-dirham": {
+      "gender": "masculine",
+      "short": [
+        "AED",
+        "MAD",
+        "DH",
+        "DHS",
+        "Dhs"
+      ],
+      "forms": {
+        "one|": "dirham",
+        "other|": "dirhams"
+      }
+    },
+    "x-algerian-dinar": {
+      "gender": "masculine",
+      "short": [
+        "DZD",
+        "د.ج"
+      ],
+      "forms": {
+        "one|": "dinar algérien",
+        "other|": "dinars algériens"
+      }
+    },
+    "x-frame-per-second": {
+      "gender": "feminine",
+      "short": [
+        "fps",
+        "FPS"
+      ],
+      "forms": {
+        "one|": "image par seconde",
+        "other|": "images par seconde"
+      }
+    },
+    "x-square-millimeter": {
+      "gender": "masculine",
+      "short": [
+        "mm²"
+      ],
+      "forms": {
+        "one|": "millimètre carré",
+        "other|": "millimètres carrés"
+      }
+    },
+    "x-revolution-per-minute": {
+      "gender": "masculine",
+      "short": [
+        "tr/min",
+        "tr/mn",
+        "trs/min",
+        "rpm",
+        "RPM"
+      ],
+      "forms": {
+        "one|": "tour par minute",
+        "other|": "tours par minute"
+      }
+    },
+    "x-page": {
+      "gender": "feminine",
+      "short": [
+        "p."
+      ],
+      "forms": {
+        "one|": "page",
+        "other|": "pages"
+      }
     }
   },
   "short": {
@@ -397,6 +489,30 @@
     ],
     "in": [
       "length-inch"
+    ],
+    "gr": [
+      "mass-gram"
+    ],
+    "grs": [
+      "mass-gram"
+    ],
+    "mins": [
+      "duration-minute"
+    ],
+    "CS": [
+      "volume-tablespoon"
+    ],
+    "cs": [
+      "volume-tablespoon"
+    ],
+    "CaC": [
+      "volume-teaspoon"
+    ],
+    "Cac": [
+      "volume-teaspoon"
+    ],
+    "cac": [
+      "volume-teaspoon"
     ]
   },
   "not_short": [
@@ -540,7 +656,9 @@
     "L": "(?!')",
     "F": "(?!')",
     "M": "\\s*[€$£]|\\s+(?:de|d')",
-    "K": "\\s*[€$£]"
+    "K": "\\s*[€$£]",
+    "CS": "\\s+(?:de|d')",
+    "cs": "\\s+(?:de|d')"
   },
   "phrases": {
     "etc.": "et cetera",
@@ -1282,7 +1400,10 @@
     "m²": "par mètre carré",
     "personne": "par personne",
     "pers": "par personne",
-    "nuit": "par nuit"
+    "nuit": "par nuit",
+    "semaine": "par semaine",
+    "lb": "la livre",
+    "t": "la tonne"
   },
   "patterns": [
     [
@@ -1300,6 +1421,18 @@
     [
       "(?<=\\d)'s(?!\\w)",
       ""
+    ],
+    [
+      "(?<![\\d.,])(\\d+)€(\\d\\d)(?![\\d.,])",
+      "\\1,\\2 €"
+    ],
+    [
+      "(?<=\\d )av\\.(?= [A-ZÉÈ][a-zéèêëàâîïôûç])",
+      "avenue"
+    ],
+    [
+      "(?<=\\d )Av\\.(?= [A-ZÉÈ][a-zéèêëàâîïôûç])",
+      "Avenue"
     ]
   ],
   "dot": "point",
@@ -1323,5 +1456,40 @@
     "à",
     "dès",
     "jusqu'à"
+  ],
+  "month_abbr": [
+    [
+      "janv"
+    ],
+    [
+      "févr",
+      "fév"
+    ],
+    [],
+    [
+      "avr"
+    ],
+    [],
+    [],
+    [
+      "juil",
+      "juill"
+    ],
+    [
+      "aout"
+    ],
+    [
+      "sept",
+      "sep"
+    ],
+    [
+      "oct"
+    ],
+    [
+      "nov"
+    ],
+    [
+      "déc"
+    ]
   ]
 }

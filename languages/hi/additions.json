@@ -463,6 +463,27 @@
     ],
     "KB": [
       "digital-kilobyte"
+    ],
+    "मि.ग्रा": [
+      "mass-milligram"
+    ],
+    "मि.ली": [
+      "volume-milliliter"
+    ],
+    "hrs": [
+      "duration-hour"
+    ],
+    "hr": [
+      "duration-hour"
+    ],
+    "sec": [
+      "duration-second"
+    ],
+    "secs": [
+      "duration-second"
+    ],
+    "Nm": [
+      "torque-newton-meter"
     ]
   },
   "units": {
@@ -539,6 +560,16 @@
       ],
       "forms": {
         "other|": "डिग्री"
+      }
+    },
+    "x-bhp": {
+      "gender": "",
+      "short": [
+        "bhp",
+        "BHP"
+      ],
+      "forms": {
+        "other|": "बीएचपी"
       }
     }
   },

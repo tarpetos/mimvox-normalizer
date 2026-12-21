@@ -47,7 +47,13 @@ class Shapes:
         self.short_month = re.compile(
             rf"(?<![\w.,:/-])(0?[1-9]|[12]\d|3[01]) {of}({short})\.? {of}((?:19|20)\d\d)(?!\d)", re.IGNORECASE
         )
-        self.unit = rf"(?!{SPACE}?(?:{either([s for s in language.short if s != '.'])})(?!\w)|{SPACE}?[%°$€£])"
+        units = either([short for short in language.short if short != "." and short not in language.short_if])
+        ruled = "|".join(
+            rf"{re.escape(short)}(?!\w)(?={rule.pattern})"
+            for short, rule in language.short_if.items()
+            if short in language.short
+        )
+        self.unit = rf"(?-i:(?!{SPACE}?(?:{units})(?!\w)|{SPACE}?(?:{ruled or '(?!)'})|{SPACE}?[%°$€£]))"
         # "EUR 15" and "INR 50" stand before the number.
         codes = either(codes_of(language) or ["EUR"])
         self.money = re.compile(rf"(?<!\w)({codes}){SPACE}?(\d+(?:[., ]\d{{3}})*(?:[.,]\d{{1,2}})?)(?![\w.,]*\d)")
@@ -91,7 +97,7 @@ class Shapes:
             )
         self.slash_word = re.compile(rf"(?<!\w)(?:{either(language.slash_dates)}) $", re.IGNORECASE)
         self.per = re.compile(
-            rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?({either([*language.per])})(?![\w/²³])"
+            rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?({either([*language.per_money])})(?![\w/²³])"
         )
         self.per_known = {s.replace(" ", "") for s in language.short if "/" in s}
         # "R$ 29,90/mês" and "$20/mo": the money before the slash.
@@ -101,7 +107,7 @@ class Shapes:
             if (names[0].startswith("x-") and not s.isalpha()) or s in codes_of(language)
         ]
         self.per_money = re.compile(
-            rf"((?:{either(money)}){SPACE}?\d[\d.,]*|\d[\d.,]*{SPACE}?(?:{either(money)}))/({either([*language.per])})(?![\w/²³])"
+            rf"((?:{either(money)}){SPACE}?\d[\d.,]*|\d[\d.,]*{SPACE}?(?:{either(money)}))/({either([*language.per_money])})(?![\w/²³])"
         )
 
     def dates(self, text: str) -> str:
@@ -271,7 +277,7 @@ class Shapes:
             text = re.sub(day, lambda m: self._full(m, int(m[1]), int(m[2]), ""), text)
         # The year in front: "2018-04-17", "2017/05/08".
         text = re.sub(
-            rf"(?<![\d./-])({YEAR})([-/])(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?![\d/-])",
+            rf"(?<![\d./-])({YEAR})([-/.])(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?![\d/-]|\.\d)",
             lambda m: self._apart(m, self.day_of(int(m[4]), int(m[3]), m[1])),
             text,
         )
@@ -392,7 +398,7 @@ class Shapes:
         language = self.language
         text = re.sub(rf"(?<=\d){SPACE}?[°º]{SPACE}?([CFСK])(?!\w)", lambda m: "°" + m[1].replace("С", "C"), text)
         if language.per:
-            text = self.per_money.sub(lambda m: f"{m[1]} {language.per[m[2]]}", text)
+            text = self.per_money.sub(lambda m: f"{m[1]} {language.per_money[m[2]]}", text)
             text = self.per.sub(self._per, text)
         if language.number_word:
             text = re.sub(rf"(?<![\w&#])#{SPACE}?(?=\d{{1,3}}(?!\d))", f"{language.number_word} ", text)
@@ -449,7 +455,10 @@ class Shapes:
     def _per(self, found: re.Match[str]) -> str:
         if f"{found[1]}/{found[2]}".replace(" ", "").replace("\u00a0", "") in self.per_known:
             return found[0]
-        return f"{found[1]} {self.language.per[found[2]]}"
+        language = self.language
+        money = language.short[found[1].strip(" \xa0.")][0].startswith("x-")
+        word = language.per_money[found[2]] if money else language.per.get(found[2], language.per_money[found[2]])
+        return f"{found[1]} {word}"
 
     def _rating(self, found: re.Match[str]) -> str:
         """Read "9/10" as nine out of ten, but "3/5" may be a fraction."""

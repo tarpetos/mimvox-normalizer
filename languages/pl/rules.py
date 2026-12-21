@@ -55,7 +55,16 @@ CASES = (
 )
 WOMEN = {"a": "", "y": "genitive", "ie": "dative", "ę": "accusative", "ą": "instrumental"}
 AND = "(?:,| i| oraz| lub| albo| czy| a)"
+MONTH_DAYS = 31
 PREPOSITION = re.compile(r"(?<!\w)(?:w|we|na|z|ze|do|od|po|za|przed|podczas|dla|o|przy|między|ku|u) $")
+YEAR = r"(?:1[89]|20)\d\d"
+DAY_RANGE = re.compile(
+    rf"(?<![\w.,/-])(\d{{1,2}})( ?[-–] ?)(\d{{1,2}})\.(\d{{1,2}})\.({YEAR})(?!\d|[.,]\d)"
+    r"(?P<noun> ?r(?:\.|ok(?:u|iem)?)(?!\w))?"
+)
+DATE_RANGE = re.compile(rf"(?<![\w.,/-])(\d{{1,2}}\.\d{{1,2}}\.{YEAR})([-–])(?=\d{{1,2}}\.\d{{1,2}}\.{YEAR}(?!\d))")
+GLUED_HOUR = re.compile(r"(?<!\w)godz\.(?=\d)")
+CENTURY = re.compile(r"(?<![\w-])([XVI]+)[ -](?=wieczn)")
 
 
 class Rules(rules.Rules):
@@ -66,6 +75,27 @@ class Rules(rules.Rules):
         self.ruler = re.compile(rf"(?<!\w)(?P<name>{RULERS}) $")
         self.ruler_goes_on = re.compile(rf"\W*$|[^\w ]| (?:{SURNAME}|[^\W\dA-ZĄĆĘŁŃÓŚŹŻ_]|[^\w ])")
         self.next, self.last = re.compile(rf"{AND} ([XVI]+)(?![\w-])"), re.compile(rf"(?<![\w-])([XVI]+){AND} $")
+
+    def prepare(self, text: str) -> str:
+        text = DAY_RANGE.sub(self._days, text)
+        text = DATE_RANGE.sub(r"\1 \2 ", text)
+        text = GLUED_HOUR.sub("godz. ", text)
+        return CENTURY.sub(self._century, text)
+
+    def _days(self, found: re.Match[str]) -> str:
+        first, last, month = int(found[1]), int(found[3]), int(found[4])
+        if not (first < last <= MONTH_DAYS and 1 <= month <= len(self.language.months)):
+            return found[0]
+        noun = found["noun"] or " r."
+        return f"{first}{found[2]}{last} {self.language.months[month - 1]} {found[5]}{noun}"
+
+    def _century(self, found: re.Match[str]) -> str:
+        digits = found[1]
+        number = from_roman(digits)
+        joined = self.language.joined.get(number)
+        if digits == "I" or roman(number) != digits or not joined:
+            return found[0]
+        return joined
 
     def roman(self, found: re.Match[str], _noun: str, dot: int) -> list[Found] | None:
         """A lone "I" is a number only by the words beside it. The rest goes the way of other languages."""
