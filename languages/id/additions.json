@@ -2,6 +2,8 @@
   "needs_model": false,
   "groups": ".",
   "minus": "minus",
+  "point": "titik",
+  "point_after": "(?i:versi|v|android|ios|windows|firmware|bluetooth|usb|wordpress|php|python|linux|ubuntu)\\.? ?$|(?<!\\w)(?=\\w*[A-Z]\\w*[A-Z])[A-Za-z]{2,} $",
   "ampersand": {
     "": "dan"
   },

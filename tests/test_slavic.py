@@ -64,9 +64,9 @@ def test_written(code, text, written):
         # One word with a number: "3-х литровую" is "трёхлитровую", and 3,5 is "три с половиной".
         ("ru", "в 3-х литровую банку", "в трёхлитровую банку"),
         ("ru", "диск 3,5-дюймового", "диск трёх с половиной дюймового"),
-        # A decimal before "млн" is a number: the code says it where the sentence needs no case.
-        ("uk", "Бюджет 2,5 млн грн", "Бюджет два мільйони п'ятсот тисяч гривень"),
-        ("uk", "сплатить 2,7 млн грн штрафу", "сплатить два мільйони сімсот тисяч гривень штрафу"),
+        # A decimal before "млн" is said as a decimal; "мільйона гривень" has one form, the case of the number is the model's.
+        ("uk", "Бюджет 2,5 млн грн", "Бюджет двом цілим п'яти десятим мільйона гривень"),
+        ("uk", "сплатить 2,7 млн грн штрафу", "сплатить двом цілим семи десятим мільйона гривень штрафу"),
         # "15%" before a word stays a count.
         ("cs", "15% měsíčně", "Patnáct procent měsíčně"),
         # A sign right before the next word.

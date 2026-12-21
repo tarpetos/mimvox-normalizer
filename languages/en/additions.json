@@ -5,6 +5,9 @@
   ],
   "groups": ",",
   "minus": "minus",
+  "range_by": {
+    "between": "and"
+  },
   "ampersand": {
     "": "and"
   },
@@ -57,6 +60,7 @@
   "month_days": true,
   "keeps_hyphen": true,
   "range_word": "to",
+  "spans": "of \\d|[AaPp]\\.?[Mm]\\b|[ECMP][SD]?T\\b",
   "scores": [
     "won",
     "win",

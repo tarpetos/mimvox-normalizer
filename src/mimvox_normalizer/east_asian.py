@@ -172,7 +172,7 @@ SHORT_DATE = (
     r"(?<![\w./-])(?P<q>['‘’])?(?P<y>\d\d)(?P<s>[/.])(?P<m>0?[1-9]|1[0-2])(?P=s)"
     r"(?P<d>0?[1-9]|[12]\d|3[01])(?![\w/]|[.-]\d)"
 )
-# "요한 3:16", "Luke 21:20" and "루카19,41".
+# "마 5:3-7", "루카19,41-42" and "Luke 21:20-28".
 VERSES = (
     rf"(?<={OTHER}|[A-Za-z])(?P<s> ?)(?P<a>\d{{1,3}})(?::|,(?=[1-9]\d?(?!\d)))(?P<b>\d{{1,3}})"
     rf"(?: ?[{TILDE}{DASH}] ?(?P<c>\d{{1,3}}))?(?![\d:])"
@@ -259,6 +259,9 @@ class Rules(rules.Rules):
 
     def __init__(self, language: Language) -> None:
         super().__init__(language)
+        if language.books:
+            # More names of the books from additions.json: "루카", "Luke".
+            self.books = rf"{self.books}|(?<![A-Za-z가-힣]){longest(language.books)}"
         names = {name: unit["forms"].get("other|", "") for name, unit in language.units.items()} | self.units
         self.short = {s: names[name] for name, shorts in SYMBOLS.items() if names.get(name) for s in shorts}
         self.short |= self.money

@@ -1,6 +1,13 @@
 {
   "groups": ".",
   "minus": "menos",
+  "books": ["Génesis", "Gén", "Gn", "Éxodo", "Éx", "Levítico", "Lv", "Números", "Núm", "Nm", "Deuteronomio", "Josué", "Jos", "Jueces", "Rt", "Samuel", "Reyes", "Crónicas", "Cró", "Esdras", "Esd", "Nehemías", "Neh", "Tobías", "Tob", "Judit", "Jdt", "Ester", "Macabeos", "Jb", "Salmo", "Salmos", "Proverbios", "Prov", "Eclesiastés", "Ecl", "Qo", "Cantar", "Cant", "Sabiduría", "Sb", "Eclesiástico", "Eclo", "Isaías", "Jeremías", "Jr", "Lamentaciones", "Baruc", "Ezequiel", "Ez", "Daniel", "Dn", "Oseas", "Joel", "Jl", "Amós", "Abdías", "Jonás", "Miqueas", "Miq", "Nahúm", "Habacuc", "Sofonías", "Ageo", "Zacarías", "Malaquías", "Mateo", "Mt", "Marcos", "Mc", "Lucas", "Lc", "Juan", "Jn", "Hechos", "Hch", "Romanos", "Rm", "Corintios", "Gálatas", "Gál", "Efesios", "Filipenses", "Flp", "Colosenses", "Tesalonicenses", "Timoteo", "Tim", "Tito", "Filemón", "Flm", "Hebreos", "Heb", "Hb", "Santiago", "Sant", "Stgo", "Pedro", "Judas", "Jds", "Apocalipsis"],
+  "range_by": {
+    "entre": "y",
+    "del": "al"
+  },
+  "seasons": true,
+  "range_word": "a",
   "ampersand": {
     "[Hh]?[IiÍí](?![aeo])": "e",
     "": "y"

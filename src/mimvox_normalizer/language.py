@@ -74,6 +74,8 @@ class Language:
         self.slash_numbers = more.get("slash_numbers", False)
         # "279,8 Mrd." is "zweihundertneunundsiebzig Komma acht Milliarden", not a number of its own.
         self.scale_words = more.get("scale_words", {})
+        # The form of the noun after such a scale: German "Milliarden Euro", Polish "miliona złotych" ("many|genitive").
+        self.scale_noun = tuple(more.get("scale_noun", "other|").split("|"))
         # Codes of money besides EUR, USD, CHF, GBP, PLN and CZK that stand before the number: "INR 50".
         self.money_codes = more.get("money_codes", [])
         self.words = more.get("words", {})
@@ -203,6 +205,21 @@ class Language:
         self.money_scales = more.get("money_scales", {})
         # "2-3 hari" is "dua sampai tiga hari", but "menang 3-1" is a score.
         self.range_word = more.get("range_word", "")
+        # The word before the first end may ask for another one: "entre 15-20" is "entre quince y veinte".
+        self.range_by = more.get("range_by", {})
+        # French "saison 2017-2018" is one season, said without the range word.
+        self.seasons = more.get("seasons", False)
+        # The names of the books of the Bible, whose chapter and verse are no decimal and no time: "Lc 18,8".
+        self.books = more.get("books", [])
+        # Whether "8. HK" at the start of a line may be an ordinal, left to the model.
+        self.list_ordinals = more.get("list_ordinals", False)
+        # Polish "dwanaście do piętnastu lat": the case of the end after the range word.
+        self.range_case = more.get("range_case", "")
+        # Russian "от двенадцати до двадцати четырёх": the word said before the first end, which takes that case too,
+        # and the words after which it is said already ("с 9-18").
+        self.range_from = more.get("range_from", [])
+        # What may follow an end that is not above the first: "Showing 1-1 of 1", "12-1 PT".
+        self.spans = more.get("spans", "")
         self.scores = {*more.get("scores", [])}
         self.scored = {*more.get("scored", [])}
         # "Ke-5" is an ordinal and "90-an" the nineties.
@@ -291,6 +308,10 @@ class Language:
         # Forms people write in place of CLDR's: Russian "сто граммов", not "сто грамм".
         for name, forms in more.get("unit_forms", {}).items():
             self.units[name]["forms"] |= forms
+        # The first words of the units written out: "6.99 euro" measures, so its full stop is a decimal.
+        self.unit_words = {
+            form.split()[0].lower() for unit in self.units.values() for form in unit["forms"].values() if form.split()
+        }
         # "Ran 5 km" is "five kilometers", "a 5 km run" is "a five kilometer run".
         self.before_nouns = "%spellout-cardinal-attributive" if more.get("before_nouns") else ""
         if self.before_nouns:
@@ -324,10 +345,35 @@ class Language:
             self.short.pop(short.rstrip("."), None)
         # "ha" is hectares in "5 ha de tierra" and a verb in "en 2020 ha subido": what must follow the short form.
         self.short_if = {short: re.compile(rule) for short, rule in more.get("short_if", {}).items()}
+        self._fold_shorts({short.rstrip(".") for short in more.get("not_short", [])})
         # Caches belong to the object; processes that read text make millions of calls.
         self.say = lru_cache(200_000)(self._say)
         self.options = lru_cache(300_000)(self._options)
         self._write = lru_cache(400_000)(self._write_once)
+
+    def _fold_shorts(self, refused: set[str]) -> None:
+        """Short forms in another case: "Ghz", "LBS", "Kcal", and "KW" for "kW".
+
+        Only where every short form of that spelling names the same unit, so "mm" and "Mm" stay apart. Two letters are
+        too often a word or a name ("Pa", "In", "MI"): of them only the capitals of "kW" or "dB" are taken.
+        """
+        units: dict[str, set[tuple[str, ...]]] = {}
+        for short, names in self.short.items():
+            units.setdefault(short.casefold(), set()).add(tuple(names))
+        for short, names in list(self.short.items()):
+            letters = sum(letter.isalpha() for letter in short)
+            if letters < 2 or len(units[short.casefold()]) > 1:
+                continue
+            variants = {short.upper()} if letters == 2 and short[0].islower() and not short.islower() else set()
+            if letters > 2:
+                variants |= {short.lower(), short.upper(), short[0].upper() + short[1:].lower()}
+            for variant in variants - {short} - refused:
+                if variant not in self.short:
+                    self.short[variant] = names
+                    if short in self.short_if:
+                        self.short_if[variant] = self.short_if[short]
+                    if short in self.year_or_else:
+                        self.year_or_else.add(variant)
 
     @staticmethod
     def _words(words: list[str] | None) -> re.Pattern[str] | None:

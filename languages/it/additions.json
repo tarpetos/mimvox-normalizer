@@ -2,6 +2,7 @@
   "joins_words": true,
   "groups": ".",
   "minus": "meno",
+  "books": ["Genesi", "Gn", "Esodo", "Levitico", "Lv", "Numeri", "Nm", "Deuteronomio", "Dt", "Giosuè", "Giudici", "Gdc", "Rt", "Samuele", "Cronache", "Esdra", "Esd", "Neemia", "Tobia", "Tb", "Giuditta", "Gdt", "Ester", "Maccabei", "Giobbe", "Gb", "Salmo", "Salmi", "Proverbi", "Qoèlet", "Qoelet", "Qo", "Cantico", "Sapienza", "Siracide", "Isaia", "Geremia", "Lamentazioni", "Baruc", "Ezechiele", "Ez", "Daniele", "Dn", "Osea", "Gioele", "Amos", "Abdia", "Abd", "Giona", "Michea", "Naum", "Abacuc", "Sofonia", "Sof", "Aggeo", "Ag", "Zaccaria", "Zc", "Malachia", "Matteo", "Marco", "Mc", "Luca", "Lc", "Giovanni", "Gv", "Atti", "Romani", "Rm", "Corinzi", "Galati", "Efesini", "Filippesi", "Colossesi", "Tessalonicesi", "Timoteo", "Tito", "Filemone", "Fm", "Ebrei", "Eb", "Giacomo", "Gc", "Pietro", "Giuda", "Apocalisse", "Mt"],
   "ampersand": {
     "[EeÈèÉé]": "ed",
     "": "e"

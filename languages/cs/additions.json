@@ -2,6 +2,8 @@
   "ordinal_mark": ".",
   "foreign_letters": "[äôĺŕľ]",
   "minus": "mínus",
+  "list_ordinals": true,
+  "books": ["Genesis", "Gn", "Exodus", "Ex", "Leviticus", "Lv", "Numeri", "Deuteronomium", "Dt", "Jozue", "Joz", "Soudců", "Rút", "Samuelova", "Královská", "Král", "Paralipomenon", "Ezdráš", "Ezd", "Nehemjáš", "Neh", "Ester", "Jób", "Žalm", "Žalmy", "Přísloví", "Kazatel", "Píseň písní", "Pís", "Izajáš", "Iz", "Jeremjáš", "Jr", "Pláč", "Ezechiel", "Ez", "Daniel", "Ozeáš", "Oz", "Jóel", "Jl", "Ámos", "Abdijáš", "Abd", "Jonáš", "Micheáš", "Nahum", "Abakuk", "Abk", "Sofonjáš", "Sf", "Ageus", "Zacharjáš", "Malachiáš", "Matouš", "Marek", "Mk", "Lukáš", "Lk", "Skutky", "Římanům", "Řím", "Korintským", "Kor", "Galatským", "Efezským", "Filipským", "Fp", "Koloským", "Tesalonickým", "Timoteovi", "Tm", "Titovi", "Tt", "Filemonovi", "Fm", "Židům", "Žd", "Jakubův", "Jk", "Petrův", "Pt", "Judův", "Zjevení", "Zj", "Mt"],
   "ampersand": {
     "": "a"
   },

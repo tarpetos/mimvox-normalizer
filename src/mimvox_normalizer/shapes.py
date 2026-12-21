@@ -54,9 +54,18 @@ class Shapes:
             if short in language.short
         )
         self.unit = rf"(?-i:(?!{SPACE}?(?:{units})(?!\w)|{SPACE}?(?:{ruled or '(?!)'})|{SPACE}?[%°$€£]))"
+        # "Lc 18,8", "Josué 15:19", "Eb 10,11-14.18": a chapter and its verses after the name of a book of the Bible.
+        self.verses = None
+        if language.books:
+            verse, scales = r"\d{1,3}[a-f]?", either([*language.scales])
+            self.verses = re.compile(
+                rf"(?<![\w.])((?:{either(language.books)})\.?{SPACE})(\d{{1,3}})[,:]({verse}(?:(?:{SPACE}?[-–]{SPACE}?|[.,]{SPACE}?){verse})*)"
+                rf"(?![\d:]|[.,]\d|{SPACE}?(?:{scales})(?!\w)){self.unit}"
+            )
         # "EUR 15" and "INR 50" stand before the number.
         codes = either(codes_of(language) or ["EUR"])
-        self.money = re.compile(rf"(?<!\w)({codes}){SPACE}?(\d+(?:[., ]\d{{3}})*(?:[.,]\d{{1,2}})?)(?![\w.,]*\d)")
+        # "Chf 700" is written so too.
+        self.money = re.compile(rf"(?<!\w)((?i:{codes})){SPACE}?(\d+(?:[., ]\d{{3}})*(?:[.,]\d{{1,2}})?)(?![\w.,]*\d)")
         before = either(sorted(language.clock_before))
         # "alle 2,50 sterline" and "le 3,25 volte" are no times.
         nouns = {f.split()[0] for unit in language.units.values() for f in unit["forms"].values() if f.strip()}
@@ -126,7 +135,22 @@ class Shapes:
         )
 
     def dates(self, text: str) -> str:
+        if self.verses:
+            text = self.verses.sub(self._verses, text)
         return self._dates(self._times(self._numbers(text)))
+
+    def _verses(self, found: re.Match[str]) -> str:
+        """Say the chapter and the verses as plain numbers: "Lc 18,8" is "Lc dieciocho ocho", never a decimal."""
+        language = self.language
+        to = f" {language.range_word} " if language.range_word else " - "
+        said = [language.unbent(int(found[2])), " "]
+        for part in re.split(rf"({SPACE}?[-–]{SPACE}?|[.,]{SPACE}?)", found[3]):
+            if part and part[0].isdigit():
+                digits = re.match(r"\d+", part)[0]
+                said.append(language.unbent(int(digits)) + (f" {part[len(digits):]}" if part[len(digits):] else ""))
+            else:
+                said.append(to if re.search("[-–]", part) else ", ")
+        return found[1] + "".join(said)
 
     # Numbers.
 
@@ -139,6 +163,9 @@ class Shapes:
             text = re.sub(dash, rf"\1 {money}", text)
         text = re.sub(r"(?<=\d)[,.][-–—−]{1,2}(?![\w-])", "", text)
         text = re.sub(r"(?<=\d),[-–—−]{1,2}(?=[^\W\d_])", " ", text)
+        # "897,942,1050" and "1.32,1.33" are lists: no number has two commas unless they part groups of three.
+        text = re.sub(r"(?<![\w.,])\d+(?:,\d+){2,}(?![\w.,]*\d)", self._list, text)
+        text = re.sub(r"(?<![\w.,])\d{1,3}\.\d{1,3}(?:,\d{1,3}\.\d{1,3})+(?![\w.,]*\d)", lambda m: m[0].replace(",", ", "), text)
         # "EUR 15": the money stands after its number, as it is said.
         text = self.money.sub(r"\2 \1", text)
         if self.language.decimal == ".":
@@ -147,6 +174,12 @@ class Shapes:
         groups = r"(?<![\w.,])([1-9]\d{0,2}(?:%s\d{3})+)%s"
         text = re.sub(groups % (r"\.", r"(?=,\d{1,2}(?!\d|[.,]\d))"), lambda m: m[1].replace(".", ""), text)
         return re.sub(groups % (",", r"\.(\d\d)(?!\d|[.,]\d)"), lambda m: f"{m[1].replace(',', '')},{m[2]}", text)
+
+    def _list(self, found: re.Match[str]) -> str:
+        # "1,234,567" and the lakhs of "2,29,631" are one number.
+        if re.fullmatch(r"\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d\d)+,\d{3}", found[0]):
+            return found[0]
+        return ", ".join(found[0].split(","))
 
     # Times.
 

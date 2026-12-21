@@ -2,6 +2,12 @@
   "first_table": "%spellout-cardinal-masculine",
   "groups": ".",
   "minus": "menos",
+  "books": ["Gênesis", "Génesis", "Gn", "Êxodo", "Êx", "Levítico", "Lv", "Números", "Nm", "Deuteronômio", "Deuteronómio", "Dt", "Josué", "Juízes", "Jz", "Rute", "Rt", "Samuel", "Reis", "Crônicas", "Esdras", "Esd", "Neemias", "Tobias", "Tb", "Judite", "Jt", "Ester", "Macabeus", "Mc", "Jó", "Salmo", "Salmos", "Provérbios", "Pv", "Eclesiastes", "Ecl", "Cântico", "Cânticos", "Sabedoria", "Sb", "Eclesiástico", "Eclo", "Isaías", "Jeremias", "Jr", "Lamentações", "Baruc", "Ezequiel", "Ez", "Daniel", "Dn", "Oseias", "Joel", "Jl", "Amós", "Abdias", "Jonas", "Jn", "Miqueias", "Mq", "Naum", "Habacuque", "Hc", "Sofonias", "Sf", "Ageu", "Zacarias", "Zc", "Malaquias", "Mateus", "Marcos", "Lucas", "Lc", "João", "Atos", "Romanos", "Rm", "Coríntios", "Cor", "Gálatas", "Gl", "Efésios", "Ef", "Filipenses", "Colossenses", "Tessalonicenses", "Timóteo", "Tito", "Filêmon", "Fm", "Hebreus", "Hb", "Tiago", "Tg", "Pedro", "Pd", "Judas", "Apocalipse", "Mt"],
+  "range_by": {
+    "entre": "e"
+  },
+  "seasons": true,
+  "range_word": "a",
   "ampersand": {
     "": "e"
   },

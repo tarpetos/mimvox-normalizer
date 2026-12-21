@@ -1,6 +1,13 @@
 {
   "groups": "  ",
   "minus": "moins",
+  "books": ["Genèse", "Gn", "Exode", "Lévitique", "Lv", "Nombres", "Nb", "Deutéronome", "Dt", "Josué", "Jos", "Juges", "Jg", "Ruth", "Samuel", "Rois", "Chroniques", "Esdras", "Esd", "Néhémie", "Tobie", "Tb", "Judith", "Jdt", "Esther", "Maccabées", "Jb", "Psaume", "Psaumes", "Ps", "Proverbes", "Ecclésiaste", "Qohéleth", "Qo", "Ecc", "Cantique", "Sagesse", "Siracide", "Isaïe", "Jérémie", "Jr", "Lamentations", "Lm", "Baruch", "Ézéchiel", "Ez", "Daniel", "Dn", "Osée", "Joël", "Jl", "Amos", "Abdias", "Jonas", "Michée", "Nahum", "Habacuc", "Sophonie", "Aggée", "Zacharie", "Malachie", "Matthieu", "Marc", "Mc", "Luc", "Lc", "Jean", "Jn", "Actes", "Romains", "Rm", "Corinthiens", "Galates", "Éphésiens", "Philippiens", "Colossiens", "Thessaloniciens", "Timothée", "Tite", "Philémon", "Phm", "Hébreux", "Hé", "Jacques", "Jc", "Pierre", "Jude", "Jud", "Apocalypse", "Mt"],
+  "point_after": "(?i:version\\w*|vers|release|v|android|ios|windows|firmware|bluetooth|usb|wordpress|php|python|linux|ubuntu)\\.? ?$|(?<!\\w)(?=\\w*[A-Z]\\w*[A-Z])[A-Za-z]{2,} $",
+  "range_by": {
+    "entre": "et"
+  },
+  "seasons": true,
+  "range_word": "à",
   "ampersand": {
     "": "et"
   },

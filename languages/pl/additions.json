@@ -1,6 +1,22 @@
 {
   "ordinal_mark": ".",
   "minus": "minus",
+  "scale_words": {
+    "tys": "tysiąca",
+    "tyś": "tysiąca",
+    "mln": "miliona",
+    "mld": "miliarda",
+    "bln": "biliona"
+  },
+  "scale_noun": "many|genitive",
+  "books": ["Rodzaju", "Rdz", "Wyjścia", "Wj", "Kapłańska", "Kpł", "Liczb", "Lb", "Powtórzonego Prawa", "Pwt", "Jozuego", "Joz", "Sędziów", "Sdz", "Rt", "Samuela", "Królewska", "Krl", "Kronik", "Krn", "Ezdrasza", "Ezd", "Nehemiasza", "Tobiasza", "Tb", "Judyty", "Jdt", "Estery", "Machabejska", "Mch", "Hioba", "Psalm", "Psalmów", "Przysłów", "Prz", "Koheleta", "Koh", "Pieśń nad Pieśniami", "Pnp", "Mądrości", "Mdr", "Syracha", "Syr", "Izajasza", "Iz", "Jeremiasza", "Jr", "Lamentacje", "Barucha", "Ezechiela", "Ez", "Daniela", "Dn", "Ozeasza", "Joela", "Jl", "Amosa", "Abdiasza", "Jonasza", "Micheasza", "Nahuma", "Habakuka", "Sofoniasza", "Aggeusza", "Zachariasza", "Malachiasza", "Ml", "Mateusza", "Marka", "Mk", "Łukasza", "Łk", "Jana", "Dzieje Apostolskie", "Rzymian", "Koryntian", "Kor", "Galatów", "Efezjan", "Filipian", "Flp", "Kolosan", "Tesaloniczan", "Tymoteusza", "Tytusa", "Filemona", "Flm", "Hebrajczyków", "Hbr", "Jakuba", "Jk", "Piotra", "Judy", "Apokalipsa", "Mt"],
+  "range_word": "do",
+  "range_case": "genitive",
+  "range_by": {
+    "między": "a",
+    "pomiędzy": "a"
+  },
+  "seasons": true,
   "ampersand": {
     "": "i"
   },
