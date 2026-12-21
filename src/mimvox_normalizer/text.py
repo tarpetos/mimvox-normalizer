@@ -198,6 +198,8 @@ class Finder:
         # "ul.3-go Maja" has no space between the word and its number.
         self.glued_before = re.compile(rf"(?<![\w.])(?i:{either(sides['before'])})\.(?=\d)")
         self.listed = re.compile(rf"(?<!\w)(?i:{either(sides['number'])})\.{SPACE}?\d+$")
+        # Their full stop ends no sentence either: "z kl. 1" is "z klasy pierwszej".
+        self.names_number = re.compile(rf"(?<![\w.])(?i:{either(sides['number'])})\.{SPACE}$")
         self.after = re.compile(rf"(?<={LETTER}{{2}} )(?P<word>{either(sides['after'])})(?P<whole>)(?P<stop>\.?)(?!\w)")
         self.before_names = {name.lower() for name, word in language.words.items() if word["where"] == "before"}
         # "1/2 Lib." is "media libra" and "3/4 kg" is "tres cuartos de kilogramo", where the language has words for it.
@@ -314,6 +316,11 @@ class Finder:
         fractions = self.language.fractions
         if found[2] not in fractions:
             return found[0]
+        numbered = self.language.numbered
+        before = ahead(found.string, found.start())
+        if not found[1] and numbered and re.search(rf"(?<!\w)(?:{numbered}){SPACE}$", before):
+            # "Temat 1/2" is a topic of a list, no half.
+            return found[0]
         if not found[1]:
             said = fractions[found[2]]
             after = found.string[found.end() :]
@@ -385,7 +392,13 @@ class Finder:
             words = (
                 [" ".join(say(language.first, int(d)) or d for d in part) for part in parts]
                 if address
-                else [say(language.first, int(part)) or part for part in parts]
+                # "12.04.2" keeps the zero of "04".
+                else [
+                    " ".join(say(language.first, int(d)) or d for d in part)
+                    if part[0] == "0" and len(part) > 1
+                    else say(language.first, int(part)) or part
+                    for part in parts
+                ]
             )
             return ("v " if version else "") + f" {language.dot} ".join(words)
         text = re.sub(r"\.(?=\d{3})", ", ", found[0]).replace(".", " ")
@@ -542,6 +555,11 @@ class Finder:
             number = int(digits)
             if MODEL_LETTER.match(text, m.end("digits")) and DEVICE.search(ahead(text, start)):
                 said = language.say(language.first, number) or digits
+                letter = re.match(rf"{LETTER}(?![\w-])", text[m.end("digits") : m.end("digits") + 2])
+                if letter and letter[0] in language.letter_names:
+                    # "Redmi 10C" is "dziesięć ce".
+                    out.append(Found(start, m.end("digits") + 1, None, f"{said} {language.letter_names[letter[0]]}"))
+                    continue
                 out.append(Found(start, m.end("digits"), None, said + " "))
                 continue
             # "1.500" where decimals have a comma is one thousand five hundred.
@@ -694,6 +712,11 @@ class Finder:
                     not (unit or decimals or ending) and self._before_singular(text, end, number)
                 ):
                     ending = "o"
+                if language.headings and decimals and m["mark"] == "." and not unit + ending and end == m.end():
+                    line = text[text.rfind("\n", 0, start) + 1 : start]
+                    if not line.strip(" \t#") and _capital(text[end : end + 4], rf"{SPACE}+"):
+                        out.append(Found(start, end, None, language.section(number, decimals)))
+                        continue
                 dotted = language.sections and decimals and m["mark"] == "." and not unit + ending and end == m.end()
                 key = (number, decimals, unit, "§" if dotted else ending)
                 if self._is_quoted_one(text, start, key):
@@ -730,6 +753,12 @@ class Finder:
                     continue
                 # "255-ФЗ" and "10-A": letters that are no ending stay as they are, and so does the stop in "5,5. Dann".
                 if ending and not language.choices(key):
+                    letter = m["ending"] if m["ending"] in language.letter_names and not decimals + unit else ""
+                    if letter:
+                        # "WASP 39-b" is "trzydzieści dziewięć be".
+                        said = language.say(language.first, number) or digits
+                        out.append(Found(start, end, None, f"{said} {language.letter_names[letter]}"))
+                        continue
                     if ending == "." and unit and language.choices((number, decimals, unit, "")):
                         key, stop = (number, decimals, unit, ""), stop or bool(m["sign"])
                     else:
@@ -1215,7 +1244,11 @@ class Reader:
             elif not self.finder.rules.alone and re.search(r"\d(?:%|°[CF]?)?[–—-]$", ahead(text, place.start)):
                 out[-1] = Piece(out[-1].said[:-1] + " ")
             before = ahead(text, place.start)
-            if not place.start or (re.search(r"[.!?…]\s+$", before) and not NUMBERED.search(before)):
+            if not place.start or (
+                re.search(r"[.!?…]\s+$", before)
+                and not NUMBERED.search(before)
+                and not self.finder.names_number.search(before)
+            ):
                 said = self.language.capital(said)
             spaced = not self.finder.rules.alone
             if spaced and said[:1].isalpha() and (touches or (place.start and text[place.start - 1].isalpha())):

@@ -260,6 +260,8 @@ class Language:
         self.plain_alone = more.get("plain_alone", False)
         # "2.1" may be a section, "два один", where decimals have a comma.
         self.sections = more.get("sections", False)
+        # Only a heading is a section: "3.1 Materiały" starts its line, and a capital follows.
+        self.headings = more.get("headings", False)
         # Words whose year is a genitive as well: "летом 1986".
         self.year_after = more.get("year_after", [])
         self.before_year = {*self.year_after, *self.months} if more.get("year_by_rule") else set()
