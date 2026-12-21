@@ -51,6 +51,8 @@ SYMBOLS = {
     "length-meter": ("m",),
     "length-centimeter": ("cm", "CM"),
     "length-millimeter": ("mm", "MM"),
+    "energy-kilojoule": ("kJ",),
+    "speed-mile-per-hour": ("mph",),
     "length-micrometer": ("μm", "µm", "um"),
     "length-nanometer": ("nm",),
     "mass-kilogram": ("kg", "KG", "Kg"),
@@ -98,7 +100,7 @@ SYMBOLS = {
     "power-horsepower": ("hp", "HP"),
     "length-mile": ("mi",),
     "x-decibel": ("dB",),
-    "x-ohm": ("Ω", "Ω"),
+    "x-ohm": ("Ω", "Ω", "ohm"),
     "x-milliampere-hour": ("mAh",),
     "x-pascal": ("Pa", "pa"),
     "length-inch": ("inch",),
@@ -117,8 +119,15 @@ OVER = {
     "volume-liter": ("L", "l"),
     "volume-cubic-meter": ("m³", "m3"),
     "volume-cubic-centimeter": ("cm³", "cm3"),
+    "energy-kilojoule": ("kJ",),
+    "length-millimeter": ("mm",),
 }
-UNDER = OVER | {"duration-day": ("d",), "duration-hour": ("h",), "area-hectare": ("hm2", "hm²", "ha")}
+UNDER = OVER | {
+    "duration-minute": ("min",),
+    "duration-day": ("d",),
+    "duration-hour": ("h",),
+    "area-hectare": ("hm2", "hm²", "ha"),
+}
 NUMBER = r"(?:\d{1,3}(?:,\d{3})+(?![\d])|\d+)(?:\.\d+)?"
 DATE = (
     r"(?<![\w.])(?P<y>[12]\d{3})(?P<s>[-/.]) ?(?P<m>0?[1-9]|1[0-2])(?P=s) ?(?P<d>0?[1-9]|[12]\d|3[01])"
@@ -416,7 +425,7 @@ class Rules(rules.Rules):
     def _tildes(self, text: str, places: list[Found]) -> list[Found]:
         """A range whose first number has a word of its own: "2010年〜2014年"."""
         starts = {place.start for place in places}
-        marks = rf"(?<={OTHER}|[)）\d]) ?[{TILDE}{DASH}] ?(?=((?:{self.parts_of_day}) ?)?[\d$€£¥₩])"
+        marks = rf"(?<={OTHER}|[)）\d]) ?[{TILDE}{DASH}] ?(?=((?:{self.parts_of_day}|第) ?)?[\d$€£¥₩])"
         marks = re.finditer(marks, text)
         out = []
         for m in marks:

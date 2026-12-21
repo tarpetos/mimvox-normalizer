@@ -241,12 +241,17 @@ class Finder:
         text = self.shapes.signs(text)
         if self.language.times:
             # Before "2x8" is split: the "8x" of a code such as "9884x-2x8x" is no "eight times".
-            text = re.sub(r"(?<![\w.,/-])(\d{1,3})[xX×](?!\w)", self._often, text)
+            text = re.sub(r"(?<![\w.,/-])(\d{1,6})[xX×](?!\w)", self._often, text)
         text = re.sub(r"(?<=\d)[xх×](?=\d)", " x ", text)
         # The commas keep "44 123" in a phone number and "192.168" in an address apart.
         text = re.sub(r"(?<!\w)\+\d{1,3}(?:[ -]?\(?\d{2,4}\)?){3,5}(?!\w)", self._phone, text)
         # A version such as 3.5.1 is read number by number.
         return re.sub(r"(?<![\d.])(?:\b[vV])?\d{1,3}(?:\.\d{1,3}){2,}(?!\.?\d)", self._version, text)
+
+    def _full_hour(self, text: str, end: int) -> str:
+        """Say the ":00" of "20:00", unless a word such as "hours" follows."""
+        full = self.language.full_hour
+        return full["said"] if full and not re.compile(full["not_before"]).match(text, end) else ""
 
     def _numbered(self, text: str, start: int, after_slash: re.Match[str] | None) -> bool:
         """The second part of a number of a law: "70/2016", "nº 39/93". "2016/17" and "24/7" are no such numbers."""
@@ -279,8 +284,10 @@ class Finder:
             # "Alcatel 1X" is a name.
             return found[0]
         times = language.times
+        if len(found[1]) > times.get("digits", 3):
+            return found[0]
         word = times["one"] if number == 1 and "one" in times else times["other"]
-        said = language.say(language.clock_table, number) or found[1]
+        said = language.say(times.get("table", language.clock_table), number) or found[1]
         return f"{said}{times.get('join', ' ')}{word}"
 
     def _ampersand(self, found: re.Match[str]) -> str:
@@ -505,7 +512,8 @@ class Finder:
                 and len(digits) == 2
                 and (hours.key or hours.minutes)
             ):
-                out.append(Found(start - 1, end, (number, "", "", ""), minutes=True))
+                full = "" if number else self._full_hour(text, end)
+                out.append(Found(start - 1, end, None if full else (number, "", "", ""), full, minutes=True))
                 # Czech and German say the hour in one form only: "v devět třicet", "um sieben Uhr fünfzehn".
                 if language.clock == "cardinal":
                     word = re.search(rf"({LETTER}+){SPACE}$", ahead(text, hours.start))
@@ -513,7 +521,7 @@ class Finder:
                         table = language.clock_table if hours.key[0] else language.first
                         out[-2] = hours._replace(key=None, said=language.say(table, hours.key[0]) or "")
                     zero = f"{language.say(language.first, 0)} " if 0 < number < 10 else ""
-                    minutes = f" {zero}{language.unbent(number)}" if number else ""
+                    minutes = f" {zero}{language.unbent(number)}" if number else full
                     minutes += " " * text[end : end + 1].isalpha()
                     out[-1] = Found(start - 1, end, None, minutes, minutes=True)
             elif m["joined"]:
@@ -580,8 +588,10 @@ class Finder:
                 unit, stop = language.short[m["sign"]][0] if m["sign"] else "", False
                 if not unit:
                     unit, end, stop = self._unit_at(text, end, number)
-                if (unit.startswith("x-") or unit.endswith("percent")) and not decimals.strip("0"):
-                    # "50,00 €" and "0,00 %" have nothing after the comma.
+                if (unit.startswith("x-") or unit.endswith("percent") or (unit and len(decimals) == 2)) and not (
+                    decimals.strip("0")
+                ):
+                    # "50,00 €", "0,00 %" and "1664.00 m²" have nothing after the comma.
                     decimals = ""
                 said = self._year(text, start, m.end("digits"), "") if language.plain_years and not decimals else ""
                 if said and ending == ".":
@@ -806,12 +816,20 @@ class Finder:
         cents, names = int(decimals), language.cents.get(unit, language.cents)
         if not number and cents and (alone := language.cents.get("alone")):
             return f"{language.say(language.first, cents)} {alone[cents != 1]}"
-        name = names.get("one" if decimals == "01" else "other", "")
+        count = "one" if decimals == "01" else language.plural(cents) if "few" in names else "other"
+        name = names.get(count, names.get("other", ""))
         if language.before_nouns:
             small = f"{language.say(language.first, cents)}{name}"
             count = language.unit(unit, language.plural(number), "")
             return f"{language.say(language.first, number)} {count}{language.cents['join']}{small}" if number else small
-        whole = language.choices((number, "", unit, ""))
+        options = language.options(number, "", unit, "")
+        # The nominative where the language bends the money: the first in order may be any case.
+        plain = [
+            o
+            for o, tables in options.items()
+            if any(not language.tables[t][0] and not language.tables[t][2] for t in tables)
+        ]
+        whole = plain or language.choices((number, "", unit, ""))
         said = language.say(language.counting if name else language.first, cents)
         return f"{whole[0]}{language.cents['join']}{said}{name}"
 
@@ -1048,6 +1066,8 @@ class Reader:
             elif place.agrees and place.agrees[0] == word[0]:
                 said = self.language.ordinal_of_word(*word, place.agrees[1]) or said
             if place.minutes and place.key:
+                # Minutes are never ordinals: "09:30" is not "девять тридцатого".
+                said = next((o for o, _ in options if not self._ordinal_only(place.key, o)), said)
                 said = self._minutes(place.key[0], said)
             elif place.space:
                 said += " "
@@ -1111,6 +1131,10 @@ class Reader:
     def _ends(text: str, at: int) -> bool:
         rest = text[at:].lstrip()
         return not rest or rest[0].isupper()
+
+    def _ordinal_only(self, key: Key, said: str) -> bool:
+        tables = self.language.options(*key).get(said, ())
+        return bool(tables) and all(self.language.tables[name][0] for name in tables)
 
     def _minutes(self, minutes: int, said: str) -> str:
         if not minutes:

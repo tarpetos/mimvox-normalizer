@@ -124,22 +124,22 @@
         "one|locative": "decibelu",
         "few|": "decibely",
         "few|accusative": "decibely",
-        "many|": "decibelů",
-        "many|accusative": "decibelů",
-        "other|": "decibelu",
-        "other|accusative": "decibelu",
+        "many|": "decibelu",
+        "many|accusative": "decibelu",
+        "other|": "decibelů",
+        "other|accusative": "decibelů",
         "few|genitive": "decibelů",
-        "many|genitive": "decibelů",
+        "many|genitive": "decibelu",
         "few|dative": "decibelům",
-        "many|dative": "decibelům",
+        "many|dative": "decibelu",
         "few|instrumental": "decibely",
-        "many|instrumental": "decibely",
+        "many|instrumental": "decibelu",
         "few|locative": "decibelech",
-        "many|locative": "decibelech",
-        "other|genitive": "decibelu",
-        "other|dative": "decibelu",
-        "other|instrumental": "decibelu",
-        "other|locative": "decibelu"
+        "many|locative": "decibelu",
+        "other|genitive": "decibelů",
+        "other|dative": "decibelům",
+        "other|instrumental": "decibely",
+        "other|locative": "decibelech"
       }
     },
     "x-megabit-per-second": {
@@ -158,22 +158,22 @@
         "one|locative": "megabitu za sekundu",
         "few|": "megabity za sekundu",
         "few|accusative": "megabity za sekundu",
-        "many|": "megabitů za sekundu",
-        "many|accusative": "megabitů za sekundu",
-        "other|": "megabitu za sekundu",
-        "other|accusative": "megabitu za sekundu",
+        "many|": "megabitu za sekundu",
+        "many|accusative": "megabitu za sekundu",
+        "other|": "megabitů za sekundu",
+        "other|accusative": "megabitů za sekundu",
         "few|genitive": "megabitů za sekundu",
-        "many|genitive": "megabitů za sekundu",
+        "many|genitive": "megabitu za sekundu",
         "few|dative": "megabitům za sekundu",
-        "many|dative": "megabitům za sekundu",
+        "many|dative": "megabitu za sekundu",
         "few|instrumental": "megabity za sekundu",
-        "many|instrumental": "megabity za sekundu",
+        "many|instrumental": "megabitu za sekundu",
         "few|locative": "megabitech za sekundu",
-        "many|locative": "megabitech za sekundu",
-        "other|genitive": "megabitu za sekundu",
-        "other|dative": "megabitu za sekundu",
-        "other|instrumental": "megabitu za sekundu",
-        "other|locative": "megabitu za sekundu"
+        "many|locative": "megabitu za sekundu",
+        "other|genitive": "megabitů za sekundu",
+        "other|dative": "megabitům za sekundu",
+        "other|instrumental": "megabity za sekundu",
+        "other|locative": "megabitech za sekundu"
       }
     },
     "x-gigabit-per-second": {
@@ -192,22 +192,22 @@
         "one|locative": "gigabitu za sekundu",
         "few|": "gigabity za sekundu",
         "few|accusative": "gigabity za sekundu",
-        "many|": "gigabitů za sekundu",
-        "many|accusative": "gigabitů za sekundu",
-        "other|": "gigabitu za sekundu",
-        "other|accusative": "gigabitu za sekundu",
+        "many|": "gigabitu za sekundu",
+        "many|accusative": "gigabitu za sekundu",
+        "other|": "gigabitů za sekundu",
+        "other|accusative": "gigabitů za sekundu",
         "few|genitive": "gigabitů za sekundu",
-        "many|genitive": "gigabitů za sekundu",
+        "many|genitive": "gigabitu za sekundu",
         "few|dative": "gigabitům za sekundu",
-        "many|dative": "gigabitům za sekundu",
+        "many|dative": "gigabitu za sekundu",
         "few|instrumental": "gigabity za sekundu",
-        "many|instrumental": "gigabity za sekundu",
+        "many|instrumental": "gigabitu za sekundu",
         "few|locative": "gigabitech za sekundu",
-        "many|locative": "gigabitech za sekundu",
-        "other|genitive": "gigabitu za sekundu",
-        "other|dative": "gigabitu za sekundu",
-        "other|instrumental": "gigabitu za sekundu",
-        "other|locative": "gigabitu za sekundu"
+        "many|locative": "gigabitu za sekundu",
+        "other|genitive": "gigabitů za sekundu",
+        "other|dative": "gigabitům za sekundu",
+        "other|instrumental": "gigabity za sekundu",
+        "other|locative": "gigabitech za sekundu"
       }
     },
     "x-kilonewton": {
@@ -224,22 +224,22 @@
         "one|locative": "kilonewtonu",
         "few|": "kilonewtony",
         "few|accusative": "kilonewtony",
-        "many|": "kilonewtonů",
-        "many|accusative": "kilonewtonů",
-        "other|": "kilonewtonu",
-        "other|accusative": "kilonewtonu",
+        "many|": "kilonewtonu",
+        "many|accusative": "kilonewtonu",
+        "other|": "kilonewtonů",
+        "other|accusative": "kilonewtonů",
         "few|genitive": "kilonewtonů",
-        "many|genitive": "kilonewtonů",
+        "many|genitive": "kilonewtonu",
         "few|dative": "kilonewtonům",
-        "many|dative": "kilonewtonům",
+        "many|dative": "kilonewtonu",
         "few|instrumental": "kilonewtony",
-        "many|instrumental": "kilonewtony",
+        "many|instrumental": "kilonewtonu",
         "few|locative": "kilonewtonech",
-        "many|locative": "kilonewtonech",
-        "other|genitive": "kilonewtonu",
-        "other|dative": "kilonewtonu",
-        "other|instrumental": "kilonewtonu",
-        "other|locative": "kilonewtonu"
+        "many|locative": "kilonewtonu",
+        "other|genitive": "kilonewtonů",
+        "other|dative": "kilonewtonům",
+        "other|instrumental": "kilonewtony",
+        "other|locative": "kilonewtonech"
       }
     },
     "x-piece": {
@@ -272,6 +272,38 @@
         "few|locative": "kusech",
         "many|locative": "kusu",
         "other|locative": "kusech"
+      }
+    },
+    "x-kilonewton-meter": {
+      "gender": "masculine",
+      "short": [
+        "kNm"
+      ],
+      "forms": {
+        "one|": "kilonewtonmetr",
+        "one|genitive": "kilonewtonmetru",
+        "one|dative": "kilonewtonmetru",
+        "one|accusative": "kilonewtonmetr",
+        "one|instrumental": "kilonewtonmetrem",
+        "one|locative": "kilonewtonmetru",
+        "few|": "kilonewtonmetry",
+        "few|accusative": "kilonewtonmetry",
+        "many|": "kilonewtonmetru",
+        "many|accusative": "kilonewtonmetru",
+        "other|": "kilonewtonmetrů",
+        "other|accusative": "kilonewtonmetrů",
+        "few|genitive": "kilonewtonmetrů",
+        "many|genitive": "kilonewtonmetru",
+        "few|dative": "kilonewtonmetrům",
+        "many|dative": "kilonewtonmetru",
+        "few|instrumental": "kilonewtonmetry",
+        "many|instrumental": "kilonewtonmetru",
+        "few|locative": "kilonewtonmetrech",
+        "many|locative": "kilonewtonmetru",
+        "other|genitive": "kilonewtonmetrů",
+        "other|dative": "kilonewtonmetrům",
+        "other|instrumental": "kilonewtonmetry",
+        "other|locative": "kilonewtonmetrech"
       }
     }
   },
@@ -311,6 +343,12 @@
     ],
     "m": [
       "length-meter"
+    ],
+    "L": [
+      "volume-liter"
+    ],
+    "GHZ": [
+      "frequency-gigahertz"
     ]
   },
   "words": {
@@ -387,7 +425,10 @@
     "tj.": "to jest",
     "resp.": "respektive",
     "№": "číslo",
-    "č.": "číslo"
+    "č.": "číslo",
+    "m.n.m.": "m nad mořem",
+    "m n. m.": "m nad mořem",
+    "m. n. m.": "m nad mořem"
   },
   "short_if": {
     "G": "(?!)",
@@ -542,12 +583,14 @@
     "os": "za osobu",
     "noc": "za noc",
     "kg": "za kilogram",
-    "m²": "za metr čtvereční"
+    "m²": "za metr čtvereční",
+    "s": "za sekundu"
   },
   "number_short": {
     "§": "paragraf",
     "odst.": "odstavec",
-    "tel.": "telefon"
+    "tel.": "telefon",
+    "No.": "číslo"
   },
   "patterns": [
     [
@@ -561,6 +604,42 @@
     [
       "(?<=\\d) ?(?=(?:taktní|denní|hodinov|minutov|stupňov|karátov|procentní|členn|místn|pokojov|dveřov|palcov|metrov|litrov|kilov|bodov|hvězdičkov|týdenní|měsíční|patrov|rychlostní|válcov)\\w*)",
       "-"
+    ],
+    [
+      "(?<=\\d)-?t(?=(?:ých|ým|ými|ém|ého|ému)(?!\\w))",
+      "-"
+    ],
+    [
+      "(?<=\\d)( ?(?:ks|Kč|minut))(?=[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž])",
+      "\\1 "
+    ],
+    [
+      "(miliard|milionů|miliónů|tisíc) Kč(?!\\w)",
+      "\\1 korun"
+    ],
+    [
+      "(?<=, )(\\d{1,4}) s\\.(?=\\s*$|\\s+[A-Z])",
+      "\\1 stran"
+    ],
+    [
+      "(stup(?:ních|ňů|ně|eň|ni)) C(?!\\w)",
+      "\\1 Celsia"
+    ],
+    [
+      "Ø ?(?=\\d)",
+      "průměr "
+    ],
+    [
+      "(?<=\\d)′(?=\\d)",
+      "′ "
+    ],
+    [
+      "(?<=\\d)x(?=\\d+/)",
+      " krát "
+    ],
+    [
+      "(?<![\\w.,/-])1[x×](?!\\w)",
+      "jedna krát"
     ]
   ],
   "decimal_words": {
@@ -833,7 +912,8 @@
   },
   "letter_names": {
     "D": "dé",
-    "d": "dé"
+    "d": "dé",
+    "T": "té"
   },
   "hms": [
     "běh",
@@ -861,5 +941,19 @@
     "času",
     "časem"
   ],
-  "plain_alone": true
+  "plain_alone": true,
+  "times": {
+    "other": "krát",
+    "join": "",
+    "table": "%spellout-cardinal-masculine",
+    "digits": 6
+  },
+  "full_hour": {
+    "said": " nula nula",
+    "not_before": ":|\\s?(?:hod|h(?!\\w)|ráno|dopoledne|odpoledne|večer)"
+  },
+  "compound_one": {
+    "jedno": "jedna",
+    "jeden": "jedna"
+  }
 }

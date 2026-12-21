@@ -73,7 +73,9 @@ class Shapes:
             self.abbr_months = names
             short = either(sorted(names, key=len, reverse=True))
             self.month_abbr = re.compile(
-                rf"(?<![\w.,/:-])(0?[1-9]|[12]\d|3[01]){SPACE}({short})(?![\w²³%°/])", re.IGNORECASE
+                rf"(?<![\w.,/:-])(0?[1-9]|[12]\d|3[01]){SPACE}({short})(?:\.?{SPACE}({YEAR})(?![\w:]|[.,]\d|{SPACE}?[гр]))?"
+                rf"(?![\w²³%°/])",
+                re.IGNORECASE,
             )
             # "5 лип" alone is "planted 5 lip(s)"; with a year, a full stop or another date beside it, it is a date.
             joint = rf"\.?{SPACE}?(?:[,;]|[-–—]|і|й|и|та|a|až|do|oraz)?{SPACE}?"
@@ -307,12 +309,13 @@ class Shapes:
     def _abbr(self, found: re.Match[str]) -> str:
         text = found.string
         if not (
-            self.abbr_clear.match(text, found.end())
+            found[3]
+            or self.abbr_clear.match(text, found.end())
             or self.abbr_before.search(text[max(0, found.start() - 40) : found.start()])
             or self.abbr_line.search(text[max(0, found.start() - 40) : found.start()])
         ):
             return found[0]
-        return self._apart(found, self.day_of(int(found[1]), self.abbr_months[found[2].lower()], ""))
+        return self._apart(found, self.day_of(int(found[1]), self.abbr_months[found[2].lower()], found[3] or ""))
 
     def _slash_day(self, found: re.Match[str]) -> str:
         """Say "le 18/10" and "22/02" are days, "18/10" alone is not."""

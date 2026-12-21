@@ -15,7 +15,7 @@ THINGS = (
     r"|경기(?!도)|골|차례|군데|척|쌍|줄|끼|모금|방울"
     r"|숟가락|큰술|작은술|스푼|캡슐|조각|글자|나라|세트|판|채|표|곡|작품|자리|방(?!향)|알|편|종류|건(?!물)"
     r"|가구|마디|바퀴|걸음|갈래|문장|그릇"
-    r"|접시|포기|다발|시즌|과목|칸|잎|발(?![표행전생견매])|부분|요소|그룹|브랜드|회사|제품|옵션|플랫폼|컬러"
+    r"|뿌리|접시|포기|다발|시즌|과목|칸|잎|발(?![표행전생견매])|부분|요소|그룹|브랜드|회사|제품|옵션|플랫폼|컬러"
     r"|교회|학교|도시|기관|분야|자녀|아들|딸|친구|소년"
     r"|소녀|단어|근(?![거접로])|줌|티스푼|컨테이너|꼬집|계단|축(?![구제])"
 )
@@ -93,6 +93,7 @@ class Rules(east_asian.Rules):
         "mass-microgram": "마이크로그램",
         "power-horsepower": "마력",
         "length-mile": "마일",
+        "speed-mile-per-hour": "마일",
         "x-milliampere-hour": "밀리암페어시",
         "x-ohm": "옴",
         "x-pascal": "파스칼",
@@ -123,7 +124,12 @@ class Rules(east_asian.Rules):
     def prepare(self, text: str) -> str:
         for square, name in (("㎥", "세제곱미터"), ("㎡", "제곱미터"), ("㎏", "킬로그램")):
             text = text.replace(f"{square}당", f"{name}당")
+        # "149*210mm", "101 ° F", "3D" and the war of "6.25".
+        text = re.sub(r"(?<=\d)\*(?=\d)", "×", text)
+        text = re.sub(r"° F(?![A-Za-z])", "°F", text)
         text = super().prepare(text)
+        text = re.sub(r"(?<=\d)D(?![A-Za-z])", "디", text)
+        text = re.sub(r"(?<![\d.])6\.25(?= ?전쟁)", "육이오", text)
         text = re.sub(r"(?<=\d)(%| ?퍼센트) ?[pP](?![A-Za-z])", "%포인트", text)
         # English numbers: "No.1", "1+1" and the news agency "뉴스1".
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?1(?!\d|[.,-]\d)", "넘버 원", text)
