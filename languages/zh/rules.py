@@ -101,6 +101,8 @@ class Rules(east_asian.Rules):
         "x-decibel": "分贝",
         "x-megabit": "兆",
         "x-gigabit": "G",
+        "x-percentage-point": "{}个百分点",
+        "x-gigawatt-hour": "吉瓦时",
     }
     money: ClassVar[dict[str, str]] = {
         "¥": "元",
@@ -124,6 +126,8 @@ class Rules(east_asian.Rules):
 
     def prepare(self, text: str) -> str:
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no)[.．] ?(?=\d)", "第", super().prepare(text))
+        text = re.sub(r"(?<![\d-])([12]\d{3}-[01]\d-[0-3]\d)(?=[0-2]\d:[0-5]\d)", r"\1 ", text)
+        text = re.sub(r"(?<![\d:])([0-2]?\d:[0-5]\d)(?=(?:1[0-2]|[1-9])月)", r"\1 ", text)
         text = re.sub(r"(?<!\d)(\d\d)(?=[xX×*]{2}年)", lambda m: self.digits(m[1]), text)
         # "9·11事件", "5·12地震"
         text = re.sub(r"(?<![\d·])([1-9])[·•](\d\d)(?![\d·%])", lambda m: self.digits(m[1] + m[2]), text)

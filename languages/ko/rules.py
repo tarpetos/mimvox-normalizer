@@ -51,6 +51,7 @@ MACHINES = re.compile(
 )
 # The last syllables of native numbers before a counted word. No Sino-Korean number ends in them.
 NATIVE_ENDS = "한두세네섯곱덟홉열무른흔쉰순든첫"
+ORDINALS = ["퍼스트", "세컨드", "서드", "포스", "피프스"]
 SPACED = re.compile(r"원|주(?!년|차|기)|달러|유로|엔|퍼센트|킬로|미터|센티|밀리|그램|리터|톤|평|제곱")
 
 
@@ -104,6 +105,7 @@ class Rules(east_asian.Rules):
         "x-floz": "플루이드 온스",
         "x-megabit": "메가비피에스",
         "x-gigabit": "기가비피에스",
+        "x-gigawatt-hour": "기가와트시",
     }
     money: ClassVar[dict[str, str]] = {
         "₩": "원",
@@ -129,6 +131,9 @@ class Rules(east_asian.Rules):
         text = re.sub(r"° F(?![A-Za-z])", "°F", text)
         text = super().prepare(text)
         text = re.sub(r"(?<=\d)D(?![A-Za-z])", "디", text)
+        text = re.sub(r"(?<=\d)won(?![A-Za-z])", "원", text)
+        text = re.sub(r"(?<![\dA-Za-z])1on1(?![\dA-Za-z])", "원온원", text)
+        text = re.sub(r"(?<![\dA-Za-z.])(?:1st|2nd|3rd|[45]th)(?= ?[가-힣])", self._english_ordinal, text)
         text = re.sub(r"(?<![\d.])6\.25(?= ?전쟁)", "육이오", text)
         text = re.sub(r"(?<=\d)(%| ?퍼센트) ?[pP](?![A-Za-z])", "%포인트", text)
         # English numbers: "No.1", "1+1" and the news agency "뉴스1".
@@ -159,6 +164,14 @@ class Rules(east_asian.Rules):
         return re.sub(
             r"(?<!\d)([12]\d{3})\. ?(0?[1-9]|1[0-2])\. ?(0?[1-9]|[12]\d|3[01])\.(?=\s?[^\s\d])", r"\1. \2. \3", text
         )
+
+    @staticmethod
+    def _english_ordinal(found: re.Match[str]) -> str:
+        if re.search(
+            r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? $", ahead(found.string, found.start())
+        ):
+            return found[0]
+        return ORDINALS[int(found[0][0]) - 1]
 
     def _about(self, found: re.Match[str]) -> str:
         low, high = int(found[1]), int(found[2])

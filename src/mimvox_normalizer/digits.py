@@ -221,7 +221,7 @@ class Digits:
     def _kind(self, text: str, start: int, end: int, key: Key, runs: list[tuple[int, int]]) -> tuple[str, int]:
         """What tells how to read this number, and the highest number to put there instead."""
         # "Wydanie: 2016 r." is a year and no count of years.
-        if 1700 <= key[0] < 2100 and key[2] in {"", "duration-year"}:
+        if 1700 <= key[0] < 2100 and key[2] in {"", "duration-year", "duration-years"}:
             return "", 0
         if any(a <= start and end <= b for a, b in runs):
             return "run", 99 if end - start < 3 else 0

@@ -171,3 +171,420 @@ def test_one_after_an_opening_quote_is_a_count(code, text, said):
     language = Language(code)
     finder = Finder(language)
     assert language.choices(finder.find(finder.prepare(text))[0].key) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Сдаётся склад 300 кв.м. недорого", "квадратными метрами"),
+        ("Трактор на 80 л.с. продан", "лошадиных сил"),
+        ("Тираж 500 экз. разошёлся", "экземпляр"),
+        ("Пришли 2 чел. из соседнего села", "два человека"),
+        ("Назначено 10 ед. инсулина", "единиц"),
+        ("Доставка за 3 раб. дн. по городу", "рабоч"),
+        ("Цены выросли на 7 проц за год", "процент"),
+        ("Очки на 3 дптр подошли", "диоптри"),
+        ("Камера 12 Мп снимает днём", "мегапиксел"),
+        ("Поток 128 kbps без потерь", "килобит"),
+        ("Пульс 72 уд./мин. в покое", "удар"),
+        ("Цена 50 у.е. за час", "условн"),
+        ("Добавьте 3 зуб. чеснока", "зубчик"),
+        ("Расход 4 кВт/ч в сутки", "киловатт-час"),
+        ("Билет стоит 2 тенге", "два тенге"),
+        ("Раствор 5 мг/мл для уколов", "на миллилитр"),
+        ("Плотность 700 кг/м3 у сосны", "на кубический метр"),
+        ("Давление 2 кг/см2 в шине", "на квадратный сантиметр"),
+        ("Насос даёт 20 м³/сут. воды", "в сутки"),
+        ("В 1941-1945 гг. страна воевала", "сорок пятого годов"),
+        ("В XV—XVI вв. город рос", "шестнадцатого веков"),
+        ("В 1812-1814 г.г. армия шла на запад", "четырнадцатого годов"),
+        ("Его судят по ст. 111.4 УК", "сто одиннадцать точка четыре"),
+        ("Смотрите пункт 7.3 договора", "семь точка три"),
+        ("Final Fantasy VIII вышла давно", "восемь"),
+        ("Залейте масло 5W-40 в двигатель", "пять вэ сорок"),
+        ("|Поезд||2 ч 15 м|", "минут"),
+        ("Длина доски 1,5 м", "одна целая пять десятых метра"),
+        ("Уровень 4,2 мкЕд/мл в норме", "микроединиц"),
+        ("Норма 12 пмоль/л у взрослых", "пикомол"),
+        ("ФСГ 8 мЕд/л в начале цикла", "миллиединиц"),
+        ("Привезли 1000 кг зерна", "тысяча килограммов"),
+    ],
+)
+def test_russian_gaps(text, part):
+    assert part in Reader(Language("ru")).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("cs", "podle vyhlášky č. 50/2003 Sb. platí", "Sbírky"),
+        ("cs", "dle § 8 odst. 3 písm. b) zákona", "písmeno"),
+        ("cs", "ustanovení § 52h zákona", " há "),
+        ("cs", "podle § 19 c zákona", " cé "),
+        ("cs", "příloha (48,5 KB)", "kilobajtu"),
+        ("cs", "akumulátor 5000mAh vydrží", "miliampérhodin"),
+        ("cs", "baterie 12 V / 45 Ah", "ampérhodin"),
+        ("cs", "kufr o objemu 480 dm3 pojme", "decimetrů krychlových"),
+        ("cs", "jízdenka za 12 CHF", "švýcarských franků"),
+        ("cs", "spropitné 20 EGP na osobu", "dvacet egyptských liber"),
+        ("cs", "lék stojí 250 UAH", "hřiven"),
+        ("cs", "kurz 380 HUF/EUR", "za euro"),
+        ("cs", "dávkujte 15 g/hl moštu", "na hektolitr"),
+        ("cs", "limit 0,3 mg/l dusičnanů", "na litr"),
+        ("cs", "výkon čerpadla 8 m³/h", "za hodinu"),
+        ("cs", "nájem 250 Kč/m2 měsíčně", "za metr čtvereční"),
+        ("cs", "přidejte 12 kapek oleje", "dvanáct kapek"),
+        ("cs", "váží 40 lb", "liber"),
+        ("cs", "tlak 30 PSI v pneumatice", "liber na čtvereční palec"),
+        ("cs", "láhev 16,9 oz vody", "unce"),
+        ("cs", "přidejte 250 gr mouky", "gramů"),
+        ("cs", "kostel ze 14. st. stojí", "století"),
+        ("cs", "doma máme 2 psi a kočku", "psi a kočku"),
+        ("cs", "koalice s VV se rozpadla", "s VV se"),
+        ("cs", "kurz má 15 dílů", "patnáct dílů"),
+        ("cs", "motor má 150 hp", "koňských sil"),
+    ],
+)
+def test_czech_gaps(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(("text", "count"), [("hraje Diablo III", "tři"), ("Final Fantasy XII. Vyšla", "dvanáct.")])
+def test_a_roman_number_after_a_name_may_be_its_count(text, count):
+    language = Language("cs")
+    finder = Reader(language).finder
+    (place,) = finder.find(finder.prepare(text))
+    assert count in language.choices(place.key)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        # Rupees before the number, and crore and lakh after it.
+        ("en", "The fee is Rs 350.", "three hundred fifty rupees"),
+        ("en", "It sold for Rs.80.", "eighty rupees"),
+        ("en", "The film earned Rs 120 crore in a week", "one hundred twenty crore rupees"),
+        ("en", "a salary of ₹6 lakhs a year", "six lakh rupees"),
+        ("en", "a budget of Rs 3 lakh crore", "three lakh crore rupees"),
+        # Dollars written "$US" and "$AU".
+        ("en", "Copper closed at $US9,120.", "nine thousand one hundred twenty dollars"),
+        ("en", "The flight cost $AU850.", "eight hundred fifty Australian dollars"),
+        # Units and short forms after a number.
+        ("en", "The line gives 40 Mbit/s.", "forty megabits per second"),
+        ("en", "Keep chlorine under 2 mg/L in the tank", "two milligram"),
+        ("en", "a wall rated 0.18 W/m2K", "zero point one eight watts per square meter kelvin"),
+        ("en", "The pump moves 12 GPM.", "twelve gallons per minute"),
+        ("en", "The flat has 85 sqm of space", "eighty-five square meter"),
+        ("en", "The shelf is 40 cms deep", "forty centimeter"),
+        ("en", "Call the desk at ext. 42 today", "extension forty-two"),
+        # Inches with other quotes, and the sides of a box.
+        ("en", "The frame is 11″x14″ in size", "eleven by fourteen inches"),
+        ("en", 'A 20"X30" poster', "twenty by thirty inches"),
+        ("en", 'The desk is 48"W x 24"D x 30"H.', "inches wide by twenty-four inches deep by thirty"),
+        # A short month before a dash.
+        ("en", "Open 2 Apr – 9 April 2025", "the second of April"),
+        # Articles of a law, and a range of two dates.
+        ("tr", "Bu suç (m.86) kapsamında", "madde seksen altı"),
+        ("tr", "Ceza (TCK.m.53) uygulanır", "TCK madde elli üç"),
+        ("tr", "Başvuru 15.03.2024-30.04.2024 arasında", "otuz Nisan iki bin yirmi dört"),
+        # Units, degrees and numbered things.
+        ("tr", "Fan 450 m³/h hava taşır", "saatte dört yüz elli metreküp"),
+        ("tr", "Hat 380 kV gerilimle çalışır", "üç yüz seksen kilovolt"),
+        ("tr", "Doz 5 mg/kg olarak verilir", "beş miligram bölü kilogram"),
+        ("tr", "Film 1 Saat 45 Dk. sürer", "kırk beş dakika"),
+        ("tr", "Kek 180° fırında pişer", "yüz seksen derece fırında"),
+        ("tr", "Araba 90°lik bir dönüş yaptı", "doksan derecelik"),
+        ("tr", "Su 100°C/212°F sıcaklıkta kaynar", "yüz derece, iki yüz on iki fahrenhayt"),
+        ("tr", "Ankara 2 No'lu İdare Mahkemesi", "iki numaralı"),
+        ("tr", "Kooperatifin 5 Nolu Şubesi", "beş numaralı"),
+    ],
+)
+def test_web_gaps_in_english_and_turkish(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("es", "El coche iba a 80 mph por la autopista", "ochenta millas por hora"),
+        ("es", "El motor gira a 3.000 rpm en reposo", "tres mil revoluciones por minuto"),
+        ("es", "Costaba 500 ptas. en 1990", "quinientas pesetas"),
+        ("es", "Invirtieron 300 mdd en la planta", "trescientos millones de dólares"),
+        ("es", "Un préstamo de 40 mdp", "cuarenta millones de pesos"),
+        ("es", "Pagó S/ 250 por la entrada", "doscientos cincuenta soles"),
+        ("es", "Un generador de 30 kVA", "treinta kilovoltiamperios"),
+        ("es", "Caja de 50 pzas surtidas", "cincuenta piezas"),
+        ("es", "Paquete de 12 uds. de jabón", "doce unidades"),
+        ("es", "Envase de 30 comp. recubiertos", "treinta comprimidos"),
+        ("es", "Perdió 21 kilos en un año", "veintiún kilos"),
+        ("es", "Una resistencia de 220 ohm", "doscientos veinte ohmios"),
+        ("es", "Un parque eólico de 450 MWs", "cuatrocientos cincuenta megavatios"),
+        ("es", "Un caudal de 3 m³/s", "tres metros cúbicos por segundo"),
+        ("es", "Una dosis de 2 mg/L", "dos miligramos por litro"),
+        ("es", "BOGOTÁ, 4 Feb. (EFE)", "cuatro de febrero"),
+        ("es", "Publicado el 7.Oct.2018 en el foro", "siete de octubre de dos mil dieciocho"),
+        ("es", "Precio 120€ 10% menos", "diez por ciento"),
+        ("es", "Abrió a las 18:45 200 tiendas", "doscient"),
+        ("pt", "O motor chega a 6000 RPM", "seis mil rotações por minuto"),
+        ("pt", "Torque de 25,5 kgfm", "quilogramas-força-metro"),
+        ("pt", "Um gerador de 75 kVA", "setenta e cinco quilovolts-ampères"),
+        ("pt", "A taxa subiu 2,5 p.p. no trimestre", "dois vírgula cinco pontos percentuais"),
+        ("pt", "Apartamento com 3 Dorm. e garagem", "três dormitórios"),
+        ("pt", "Uma vazão de 8 m³/s", "oito metros cúbicos por segundo"),
+        ("pt", "Teor de 4 mg/L na água", "quatro miligramas por litro"),
+        ("pt", "Um prejuízo de 30 M€", "trinta milhões de euros"),
+        ("pt", "RECIFE, 12 nov. (Agência)", "doze de novembro"),
+        ("pt", "Publicado em 3.mar.2021 às dez", "três de março de dois mil e vinte e um"),
+        ("pt", "Um revólver calibre .38 apreendido", "calibre ponto trinta e oito"),
+        ("pt", "Conforme o nº.7 do contrato", "número sete"),
+        ("pt", "Nos termos do artº.12 da lei", "artigo doze"),
+        ("pt", "Bônus 200 R$ 50 grátis", "cinquenta"),
+        ("pt", "Publicado às 09:15 120 visualizações", "cento e vinte"),
+    ],
+)
+def test_spanish_and_portuguese_gaps(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("fr", "Ajoutez 250 gr de farine", "grammes"),
+        ("fr", "Filmé à 60 fps", "images par seconde"),
+        ("fr", "Le repas coûte 300 THB", "bahts"),
+        ("fr", "Le moteur tourne à 3000 tr/min", "tours par minute"),
+        ("fr", "Un câble de 1,5 mm²", "millimètre carré"),
+        ("fr", "Les tomates à 2$/lb", "la livre"),
+        ("fr", "Publié le 4 sept. 2019", "septembre"),
+        ("fr", "Paris, Gallimard, 1998, 310 p.", "pages"),
+        ("fr", "Ajoutez 1 CaC de cannelle", "cuillère à café"),
+        ("fr", "Ajoutez 3 CS de sucre", "cuillères à soupe"),
+        ("fr", "Comptez 45 mins de cuisson", "minutes"),
+        ("fr", "Il a reçu 2 BTC", "bitcoins"),
+        ("fr", "La chambre coûte 400 AED", "dirhams"),
+        ("fr", "Un sac à 2.500 د.ج", "dinars algériens"),
+        ("fr", "Seulement 3€/semaine", "par semaine"),
+        ("fr", "Le livre à 9€99 seulement", "neuf euros quatre-vingt-dix-neuf"),
+        ("fr", "Avant 29,90 € après 19,90 €", "dix-neuf euros"),
+        ("fr", "Mis à jour 2015.06.30", "trente juin"),
+        ("fr", "Bureau au 12 av. Victor Hugo", "avenue Victor"),
+        ("fr", "Né en 52 av. J.-C.", "avant Jésus-Christ"),
+        ("it", "Confezione da 12 pz", "dodici pezzi"),
+        ("it", "Video a 60 fps", "fotogrammi al secondo"),
+        ("it", "Anello in oro 18kt", "diciotto carati"),
+        ("it", "Assumere 20 mg/die", "al giorno"),
+        ("it", "Una rete da 100 Mbit", "megabit"),
+        ("it", "Un processore a 32bit", "trentadue bit"),
+        ("it", "Roma, 1990, 250 pp.", "pagine"),
+        ("it", "Due 30enni arrestati", "trentenni"),
+        ("it", "Gol al 25'pt di Rossi", "minuto venticinque del primo tempo"),
+        ("it", "ai sensi dell'articolo 2043 c.c.", "codice civile"),
+        ("it", "Aggiornato il 2012.05.14", "quattordici maggio"),
+        ("it", "Prima 99,90 € ora 79,90 €", "settantanove euro"),
+    ],
+)
+def test_gaps_in_french_and_italian(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        # Hindi short forms, and a sign between two numbers.
+        ("hi", "बच्चों को 5 मि.ग्रा. दवा दें", "पाँच मिलीग्राम"),
+        ("hi", "हर बार 10 मि.ली. सिरप लें", "दस मिलीलीटर"),
+        ("hi", "खबर 3 hrs पहले आई", "तीन घंटे"),
+        ("hi", "मैच 1 hr बाद शुरू होगा", "एक घंटा"),
+        ("hi", "विज्ञापन 30 sec का है", "तीस सेकंड"),
+        ("hi", "इंजन 120 bhp की ताकत देता है", "एक सौ बीस बीएचपी"),
+        ("hi", "मोटर 200 Nm टॉर्क देती है", "दो सौ न्यूटन-मीटर"),
+        ("hi", "इनाम 500 ₹ 300 स्पिन", "पाँच सौ रुपये तीन सौ स्पिन"),
+        # Indonesian money, units and counted words.
+        ("id", "Motor bekas tahun 2019 Rp. 7.500.000 saja", "sembilan belas tujuh juta lima ratus ribu rupiah"),
+        ("id", "Pasang keramik Rp15.000/m2 sudah termasuk semen", "lima belas ribu rupiah per meter persegi"),
+        ("id", "Pasir urug Rp500.000/m3 diantar", "per meter kubik"),
+        ("id", "Bawang merah Rp 12.000/kg hari ini", "per kilogram"),
+        ("id", "Kos putri Rp 2.000.000/bulan dekat kampus", "dua juta rupiah per bulan"),
+        ("id", "Desa itu berada di 1.200 mdpl", "seribu dua ratus meter di atas permukaan laut"),
+        ("id", "Irit hingga 20 km/liter di jalan tol", "dua puluh kilometer per liter"),
+        ("id", "Banjir membuat 15 KK mengungsi", "lima belas kepala keluarga"),
+        ("id", "Masukkan 3 btg serai", "tiga batang serai"),
+        ("id", "Kocok 4 btr telur", "empat butir telur"),
+        ("id", "Iris 2 bh tomat", "dua buah tomat"),
+        ("id", "Mobil melaju 60 mph di jalan", "enam puluh mil per jam"),
+        ("id", "Siapkan 250 Gr. tepung terigu", "dua ratus lima puluh gram"),
+        ("id", "Selamat tahun baru 1446 H.", "seribu empat ratus empat puluh enam Hijriah"),
+        # Japanese money, ordinals, units and times.
+        ("ja", "料金は8,000yenです", "八千円"),
+        ("ja", "彼らの2nd アルバムが出た", "セカンド アルバム"),
+        ("ja", "営業時間:10:30から", "十時三十分"),
+        ("ja", "本日はPM6:30開店です", "午後六時三十分"),
+        ("ja", "窓口はAM9:00～PM5:00です", "午前九時から午後五時"),
+        ("ja", "発電所の出力は2GWです", "二ギガワット"),
+        ("ja", "年間5GWhの電力", "五ギガワット時"),
+        ("ja", "手数料は約3percentです", "三パーセント"),
+        # Korean money, words, ordinals and units.
+        ("ko", "가격은 12,000won입니다", "만 이천 원"),
+        ("ko", "매주 1on1 미팅을 한다", "원온원 미팅"),
+        ("ko", "그들의 3rd 앨범이 나왔다", "서드 앨범"),
+        ("ko", "연간 7GWh를 생산한다", "칠 기가와트시"),
+        ("ko", "약 2percent의 이자", "이 퍼센트"),
+        ("ko", "AM 10:00 ~ PM 6:00 영업", "오전 열 시에서 오후 여섯 시"),
+        # Chinese units and times glued to days.
+        ("zh", "净利率同比下降1.5pct", "一点五个百分点"),
+        ("zh", "新增装机容量4GW", "四吉瓦"),
+        ("zh", "储能项目规模8GWh", "八吉瓦时"),
+        ("zh", "2021-05-1709:30发布", "二零二一年五月十七日 九点三十分"),
+        ("zh", "更新于12:405月3日", "十二点四十分 五月三日"),
+        ("zh", "营业到PM22:00为止", "到二十二点"),
+    ],
+)
+def test_gaps_in_asian_languages(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Er lebt seit Jahren von Hartz IV und", "Hartz vier und"),
+        ("In Gruppe II und III spielen", "zwei und drei spielen"),
+        ("Siehe Kapitel V im Anhang", "Kapitel fünf im"),
+        ("Heinrich VIII heiratete sechsmal", "achte"),
+        ("Nach dem II. Weltkrieg", "zweite Weltkrieg"),
+        ("Die Frist steht in § 15 h UStG", "fünfzehn h UStG"),
+        ("gemäß Abs. 1d der Satzung", "eins d der"),
+        ("Damals kostete er 300 DM", "dreihundert D-Mark"),
+        ("Die Tour hat 850 hm", "Höhenmeter"),
+        ("Brille mit -1,5 dpt", "Dioptrien"),
+        ("Kabel mit 2,5 mm² Querschnitt", "Quadratmillimeter"),
+        ("Ab der 20. SSW wird es", "zwanzigste Schwangerschaftswoche"),
+        ("Der Motor liefert 250 Nm", "Newtonmeter"),
+        ("Handy mit 64 GByte Speicher", "Gigabyte"),
+        ("Das Ticket kostet 99 USD", "Dollar"),
+        ("Er stößt 95 g/km aus", "Gramm pro Kilometer"),
+        ("Der Wagen braucht 17 kWh/100 km", "pro hundert Kilometer"),
+        ("Im 3. Teil der Reihe", "dritte Teil der"),
+        ("Der Bau kostet 40 Mill. Euro", "vierzig Millionen Euro"),
+        ("Ein Zimmer für 4 Pers. Danach", "vier Personen. Danach"),
+        ("Packung mit 20 stk", "zwanzig Stück"),
+        ("Die Stadt wurde um 800 n. Chr. gegründet", "nach Christus"),
+        ("Hamburg, 3. Aufl., 1990", "Auflage"),
+        ("4 Vgl. dazu Meier", "Vergleiche dazu"),
+        ("Wie auf Seite 12 ff. beschrieben", "und folgende beschrieben"),
+        ("nach Art. 6 Abs. 1 lit. a DSGVO", "litera a"),
+        ("Im Paket: 2 x Akku", "zwei mal Akku"),
+        ("Musik der 70ziger Jahre", "siebziger Jahre"),
+        ("Geöffnet bis 20. Uhr", "zwanzig Uhr"),
+        ("Versand ab $40. Danach", "vierzig Dollar. Danach"),
+        ("Geöffnet 0800-1600 Uhr", "acht Uhr bis sechzehn Uhr"),
+    ],
+)
+def test_german_gaps(text, part):
+    assert part in Reader(Language("de")).read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Do ciasta dodaj 15 dag cukru.", "dekagram"),
+        ("Weź 30 dkg sera.", "dekagram"),
+        ("Powerbank ma 10000 mAh pojemności.", "miliamperogodzin"),
+        ("Akumulator 60 Ah do auta.", "amperogodzin"),
+        ("Bateria roweru 500 Wh wystarcza.", "watogodzin"),
+        ("Tabletka zawiera 25 µg jodu.", "mikrogramów"),
+        ("Folia ma grubość 80 µm.", "mikrometrów"),
+        ("Kamera z matrycą 12 MPx.", "megapikseli"),
+        ("Bilet kosztuje 200 UAH.", "hrywien"),
+        ("Zapłacił 15 GBP za książkę.", "funtami"),
+        ("Kurs wynosił 4,25 zł za 1 CHF.", "jeden frank"),
+        ("Obiad za 250 CZK w Pradze.", "koron"),
+        ("Mleko kosztuje 3 NZD.", "dolarach nowozelandzkich"),
+        ("Stopa wzrosła o 0,25 p.p. w maju.", "punktu procentowego"),
+        ("Nagroda wynosi 500 dol. dla zwycięzcy.", "dolarach"),
+        ("Laptop za 3 tyś. zł to okazja.", "tysiącach złotych"),
+        ("Silnik ma 150 KM mocy.", "koni mechanicznych"),
+        ("Papier 80 g/m2 do drukarki.", "gramów na metr kwadratowy"),
+        ("Najem za 45 zł/m2 miesięcznie.", "złotymi za metr kwadratowy"),
+        ("Woda ma 50 mg/l wapnia.", "na litr"),
+        ("Dawka 5 mg/kg masy ciała.", "na kilogram"),
+        ("Mamy 3 osobowy namiot.", "trzyosobowy"),
+        ("Cena wzrosła 4 krotnie w rok.", "czterokrotnie"),
+        ("Sklep ma 24 godzinny serwis.", "dwudziestoczterogodzinny"),
+        ("Zamek XVI wieczny stoi nad rzeką.", "szesnastowieczny"),
+        ("Mamy XVII-wieczne meble.", "siedemnastowieczne"),
+        ("Zjazd odbędzie się 12-14.03.2019 r. w Gdańsku.", "czternasta marca"),
+        ("Wystawa trwa 3.04.2019-5.04.2019 w muzeum.", " - piąci kwietnia"),
+        ("Próba chóru godz.18.30 w auli.", "godz. osiemnasta trzydziest"),
+        ("Msza o 17.30 w kościele.", "o siedemnasta trzydziest"),
+    ],
+)
+def test_polish_gaps(text, part):
+    assert part in Reader(Language("pl")).read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "option"),
+    [
+        ("Most zbudowano w XIV w. nad rzeką.", "czternastym wieku"),
+        ("Telefon z 8 GB pamięci.", "ośmioma gigabajtami"),
+        ("Wyjechał z 3000 zł w kieszeni.", "trzema tysiącami złotych"),
+    ],
+)
+def test_polish_options(text, option):
+    reader = Reader(Language("pl"))
+    prepared = reader.finder.prepare(text)
+    keys = [place.key for place in reader.finder.find(prepared) if place.key]
+    assert any(option in reader.language.choices(key) for key in keys)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("uk", "Кут між прямими становить 30° точно.", "градус"),
+        ("uk", "На зборах було 40 чол. з району.", "чоловік з"),
+        ("uk", "Посібник має 120 стор. з малюнками.", "сторінк"),
+        ("uk", "Брошура на 16 стр. вийшла.", "сторінк"),
+        ("uk", "Oxford, 2010, 215 pp. Видання", "сторінк"),
+        ("uk", "Ціна 500 руб. за кілограм.", "рубл"),
+        ("uk", "Зібрали 40 ц/га пшениці.", "центнер"),
+        ("uk", "Придбали 12 од. обладнання.", "одиниц"),
+        ("uk", "Кабель перерізом 1,5 мм² для ламп.", "квадратного міліметра"),
+        ("uk", "Юпітер на відстані 5,2 а. о. від Сонця.", "астрономічної одиниці"),
+        ("uk", "Квартира 54 кв.м у центрі.", "квадратн"),
+        ("uk", "Витратили 3 куб м води.", "кубічн"),
+        ("uk", "Двигун на 125 куб. см тягне.", "сантиметр"),
+        ("uk", "Ліси займають 12 тис. км2 території.", "квадратних кілометрів"),
+        ("uk", "Файл 640 KB завантажився.", "кілобайт"),
+        ("uk", "Архів 12,5 Mb завантажився.", "мегабайта"),
+        ("uk", "Внесок 200 UAH щомісяця.", "гривн"),
+        ("uk", "Внесли 3 т/га добрив.", "на гектар"),
+        ("uk", "Викид 5 мг/м3 пилу.", "на кубічний метр"),
+        ("uk", "Оренда 300 грн/доба влітку.", "на добу"),
+        ("uk", "Їхали 90 км/ч трасою.", "на годину трасою"),
+        ("uk", "Ціна 25 000 грн/кв.м у новобудові.", "за квадратний метр"),
+        ("uk", "Йшли 4 км/годину пішки.", "на годину пішки"),
+        ("uk", "Зерно по 6000 грн/т на елеваторі.", "за тонну"),
+        ("uk", "Оновлено 14 лис. 2021", "листопада"),
+        ("uk", "Зустріч о 18.10 біля школи.", "вісімнадцята десята"),
+        ("uk", "Голод 1932–1933 pp. забрав мільйони.", "роки"),
+        ("uk", "Купили 3 уп. бинтів.", "упаковк"),
+        ("uk", "Додати 1 фл. йоду.", "флакон"),
+        ("uk", "Налити 2 скл. молока.", "склянк"),
+    ],
+)
+def test_uk_gaps(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("uk", "У 1941–1944 рр. місто було окуповане.", "тисяча дев'ятсот сорок четвертому роках"),
+        ("uk", "Гравці чекають на Civilization VI давно.", "шість"),
+    ],
+)
+def test_uk_offers(code, text, part):
+    reader = Reader(Language(code))
+    prepared = reader.finder.prepare(text)
+    places = [place for place in reader.finder.find(prepared) if place.key]
+    assert any(part in reader.language.choices(place.key) for place in places)
