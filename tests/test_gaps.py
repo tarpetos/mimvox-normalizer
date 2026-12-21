@@ -136,6 +136,10 @@ def test_more_gaps(code, text, part):
         ("en", "a 6” pipe", "length-inch"),
         ("en", 'a 55" TV', "length-inch"),
         ("ru", "в 1941-1945 г.", "duration-year"),
+        ("ru", "В 1900-2000 г. население росло.", "duration-year"),
+        ("ru", "в начале 1900-2000 г.", "duration-year"),
+        ("ru", "Вес 1500-2000 г.", "mass-gram"),
+        ("ru", "1900-2000 г. были бурными.", "duration-year"),
     ],
 )
 def test_unit_of_the_last_number(code, text, unit):

@@ -239,6 +239,8 @@ class Language:
         # Words whose year is a genitive as well: "летом 1986".
         self.year_after = more.get("year_after", [])
         self.before_year = {*self.year_after, *self.months} if more.get("year_by_rule") else set()
+        # Words before a range that make its ends years: Russian "в 1900-2000 г." is no weight.
+        self.years_before = {*more.get("years_before", [])}
         # Words that tell the gender of the noun after them: "las", "los".
         self.articles = more.get("articles", {})
         # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.

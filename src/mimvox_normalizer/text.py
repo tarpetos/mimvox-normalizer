@@ -367,10 +367,16 @@ class Finder:
             return unit, found.end("unit"), False
         return unit, found.end(), bool(found["stop"])
 
-    @staticmethod
-    def _is_round_range(text: str, at: int, number: int) -> bool:
+    def _is_round_range(self, text: str, at: int, number: int) -> bool:
+        """Whether "1500-2000 г." weighs: both ends are round hundreds and no word before them asks for years."""
         low = re.search(rf"(?<![\d.,])(\d+){SPACE}?[-–—]{SPACE}?\d+$", ahead(text, at))
-        return bool(low) and not number % 100 and not int(low[1]) % 100
+        if not low or number % 100 or int(low[1]) % 100:
+            return False
+        # "В 1900-2000 г." and "в начале 1900-2000 г." are years.
+        word = re.search(rf"(\w+){SPACE}$", text[: at - len(low[0])])
+        language = self.language
+        # A range that starts the text has nothing to tell, so it stays years as before.
+        return bool(word) and word[1].lower() not in {*language.years_before, *language.before_year}
 
     @staticmethod
     def _no_unit(text: str, found: re.Match[str], unit: str, number: int) -> bool:
