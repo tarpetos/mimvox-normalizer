@@ -35,6 +35,17 @@ def plural_rule(rule: str) -> list[list[tuple[str, int, bool, list[tuple[int, in
     return out
 
 
+class Shorts(dict[str, list[str]]):
+    """Short forms by how they are written. Text may leave out or change the space of one: "US$" is "US $"."""
+
+    def __missing__(self, short: str) -> list[str]:
+        flat = re.sub(r"\s", "", short)
+        for key, names in self.items():
+            if re.sub(r"\s", "", key) == flat:
+                return names
+        raise KeyError(short)
+
+
 class Language:
     def __init__(self, code: str, folder: Path = LANGUAGES) -> None:
         self.code = code
@@ -270,7 +281,7 @@ class Language:
         # What is said for ":00" where the time has no form of its own, and what must not follow it.
         self.full_hour = more.get("full_hour", {})
         self.clock_table = more.get("clock_table") or next((n for n in plain if self.tables[n][1] == hour), self.first)
-        self.short: dict[str, list[str]] = {}
+        self.short = Shorts()
         for name, unit in self.units.items():
             for short in unit["short"]:
                 self.short.setdefault(short.rstrip("."), []).append(name)
