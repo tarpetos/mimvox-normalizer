@@ -1125,9 +1125,7 @@ class Finder:
     def ranges(self, text: str, place: Found) -> bool:
         """Whether a dash before this place means "to"."""
         hour = rf"(?:\d{{1,2}}:[0-5]\d(?:{SPACE}?[AaPp]\.?[Mm]\b\.?)?|\d{{1,2}}{SPACE}?[AaPp]\.?[Mm]\b\.?)"
-        clock = re.search(
-            rf"(?<![\d:.]){hour}(?:{SPACE}[A-Z]{{3,4}})?{SPACE}?[-–—]{SPACE}?$", ahead(text, place.start)
-        )
+        clock = re.search(rf"(?<![\d:.]){hour}(?:{SPACE}[A-Z]{{3,4}})?{SPACE}?[-–—]{SPACE}?$", ahead(text, place.start))
         if clock:
             if re.match(hour, text[place.start :]):
                 return True
@@ -1420,10 +1418,19 @@ class Reader:
         if not case:
             return first == second
         one, two = self.language.tables[first], self.language.tables[second]
-        return one[0] == two[0] and one[1] == two[1] and one[3] == two[3] and two[2] == case and (not both or one[2] == case)
+        return (
+            one[0] == two[0]
+            and one[1] == two[1]
+            and one[3] == two[3]
+            and two[2] == case
+            and (not both or one[2] == case)
+        )
 
     def _range_word(self, text: str, at: int) -> str:
-        """The word between the ends of a range: "entre 15-20" is "entre quince y veinte", "del 3-7" "del tres al siete"."""
+        """The word between the ends of a range.
+
+        "entre 15-20" is "entre quince y veinte", and "del 3-7" is "del tres al siete".
+        """
         language = self.language
         before = re.search(rf"({LETTER}+){SPACE}[^\s\d]{{0,3}}\d[\d.,:]*{SPACE}?[-–—]{SPACE}?$", ahead(text, at))
         return (before and language.range_by.get(before[1].lower())) or language.range_word

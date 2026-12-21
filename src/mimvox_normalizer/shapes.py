@@ -147,7 +147,7 @@ class Shapes:
         for part in re.split(rf"({SPACE}?[-–]{SPACE}?|[.,]{SPACE}?)", found[3]):
             if part and part[0].isdigit():
                 digits = re.match(r"\d+", part)[0]
-                said.append(language.unbent(int(digits)) + (f" {part[len(digits):]}" if part[len(digits):] else ""))
+                said.append(language.unbent(int(digits)) + (f" {part[len(digits) :]}" if part[len(digits) :] else ""))
             else:
                 said.append(to if re.search("[-–]", part) else ", ")
         return found[1] + "".join(said)
@@ -165,7 +165,9 @@ class Shapes:
         text = re.sub(r"(?<=\d),[-–—−]{1,2}(?=[^\W\d_])", " ", text)
         # "897,942,1050" and "1.32,1.33" are lists: no number has two commas unless they part groups of three.
         text = re.sub(r"(?<![\w.,])\d+(?:,\d+){2,}(?![\w.,]*\d)", self._list, text)
-        text = re.sub(r"(?<![\w.,])\d{1,3}\.\d{1,3}(?:,\d{1,3}\.\d{1,3})+(?![\w.,]*\d)", lambda m: m[0].replace(",", ", "), text)
+        text = re.sub(
+            r"(?<![\w.,])\d{1,3}\.\d{1,3}(?:,\d{1,3}\.\d{1,3})+(?![\w.,]*\d)", lambda m: m[0].replace(",", ", "), text
+        )
         # "EUR 15": the money stands after its number, as it is said.
         text = self.money.sub(r"\2 \1", text)
         if self.language.decimal == ".":
