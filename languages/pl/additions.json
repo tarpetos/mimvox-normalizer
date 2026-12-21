@@ -339,6 +339,12 @@
     ],
     "m": [
       "length-meter"
+    ],
+    "mkw": [
+      "area-square-meter"
+    ],
+    "m kw": [
+      "area-square-meter"
     ]
   },
   "words": {
@@ -461,6 +467,38 @@
     [
       "(?<=\\d) ?proc(?:\\.|(?!\\w))",
       "%"
+    ],
+    [
+      "(?<=\\d)-?t(?=(?:ych|ymi|ym|ej|ego|emu)(?!\\w))",
+      "-"
+    ],
+    [
+      "(?<=\\d) (?=calow)",
+      "-"
+    ],
+    [
+      "((?:ul\\.|[Uu]lica|al\\.) [^\\d\\n,]{2,30}?)(\\d+)/(\\d+)",
+      "\\1\\2 przez \\3"
+    ],
+    [
+      "(?<![\\w.][A-ZĄĆĘŁŃÓŚŹŻ])(?<=\\b[A-ZĄĆĘŁŃÓŚŹŻ]\\.)(?=\\d)",
+      " "
+    ],
+    [
+      "(?<=\\d:\\d\\d) min(?!\\w)\\.?",
+      " minut"
+    ],
+    [
+      "(?<![\\d.,–-])(\\d+) ?[-–] ?(\\d+)(?= ?(?:dni|cm|mm)(?!\\w))",
+      "\\1 do \\2"
+    ],
+    [
+      "(?<![\\d.,-])2-(?=\\d+-[a-ząćęłńóśźż]{4})",
+      "dwu-"
+    ],
+    [
+      "(?<=zł)/(zwierzę|osobę|psa|kota)/dob[ęa](?!\\w)",
+      " za \\1 za dobę"
     ]
   ],
   "short_if": {
@@ -566,13 +604,18 @@
     "m²": "za metr kwadratowy",
     "dzień": "dziennie",
     "rok": "rocznie",
-    "noc": "za noc"
+    "noc": "za noc",
+    "s": "na sekundę",
+    "ml": "na mililitr",
+    "dobę": "za dobę"
   },
   "number_short": {
     "nr": "numer",
     "Nr": "Numer",
     "nr.": "numer",
-    "§": "paragraf"
+    "§": "paragraf",
+    "s.": "strona",
+    "cz.": "część"
   },
   "point": "kropka",
   "point_after": "(?i)(?<!\\w)(?:wersj\\w+|ver)\\.? $",
@@ -829,5 +872,26 @@
     "wynik",
     "wyniku"
   ],
-  "plain_alone": true
+  "plain_alone": true,
+  "cents": {
+    "join": " ",
+    "one": " grosz",
+    "few": " grosze",
+    "other": " groszy",
+    "x-dollar": {
+      "one": " cent",
+      "few": " centy",
+      "other": " centów"
+    },
+    "x-euro": {
+      "one": " cent",
+      "few": " centy",
+      "other": " centów"
+    },
+    "x-pound": {
+      "one": " pens",
+      "few": " pensy",
+      "other": " pensów"
+    }
+  }
 }

@@ -249,6 +249,9 @@ class Language:
             (n for n, about in self.tables.items() if about[:3] == (False, "masculine", "")), self.first
         )
         self.units = cldr["units"] | {name: self._unit(unit) for name, unit in more.get("units", {}).items()}
+        # Forms people write in place of CLDR's: Russian "сто граммов", not "сто грамм".
+        for name, forms in more.get("unit_forms", {}).items():
+            self.units[name]["forms"] |= forms
         # "Ran 5 km" is "five kilometers", "a 5 km run" is "a five kilometer run".
         self.before_nouns = "%spellout-cardinal-attributive" if more.get("before_nouns") else ""
         if self.before_nouns:
@@ -262,6 +265,10 @@ class Language:
                 unit["forms"] = {count: self.tidy(form) for count, form in unit["forms"].items()}
         hour = self.units.get("duration-hour", {}).get("gender", "")
         plain = [name for name, (ordinal, gender, case, _) in self.tables.items() if not ordinal and not case]
+        # Czech "21 let" is "dvacet jedna let": how the last word of a compound number changes before the plural.
+        self.compound_one = more.get("compound_one", {})
+        # What is said for ":00" where the time has no form of its own, and what must not follow it.
+        self.full_hour = more.get("full_hour", {})
         self.clock_table = more.get("clock_table") or next((n for n in plain if self.tables[n][1] == hour), self.first)
         self.short: dict[str, list[str]] = {}
         for name, unit in self.units.items():
@@ -423,7 +430,12 @@ class Language:
                 out.append(self._write(part.group(3), value) or "")
             else:
                 out.append(part.group())
-        return "".join(out)
+        said = "".join(out)
+        if said == self._write(self.first, value):
+            # Polish reads the digits as a number of its own, and "01" keeps its zero.
+            zeros = len(decimals) - len(decimals.lstrip("0"))
+            said = " ".join([self._write(self.first, 0) or ""] * zeros + [said])
+        return said
 
     def tidy(self, text: str) -> str:
         text = clean(text)
@@ -482,6 +494,10 @@ class Language:
         zeros = len(decimals) - len(decimals.lstrip("0"))
         parts = [self._write(self.first, 0)] * zeros
         parts += [self._write(self.first, int(decimals))] if decimals.strip("0") else []
+        if number > 20 and number % 10 == 1 and whole:
+            # "Dvacet jedna celých": the whole part takes the form of "celá".
+            head, _, last = whole.rpartition(" ")
+            whole = f"{head} {self.compound_one.get(last, last)}"
         return " ".join(
             [whole or "", self.decimal_words.get(str(number), self.decimal_words[""]), *(p or "" for p in parts)]
         )
@@ -560,6 +576,9 @@ class Language:
                 if ordinal:
                     count = "few" if gender == "plural" or "plural" in table else "one"
                 noun = self.unit(unit, count, case)
+                if count == "other" and number > 20 and number % 10 == 1 and case in {"", "accusative"}:
+                    head, _, last = said.rpartition(" ")
+                    said = f"{head} {self.compound_one.get(last, last)}"
                 if noun and not ordinal and number and not number % 10**6:
                     noun = self.after_million(noun)
                 if noun and said.endswith(self.elided) and noun[0] in "aeiou":
