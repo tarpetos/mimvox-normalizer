@@ -3,7 +3,7 @@
 import pytest
 
 from mimvox_normalizer.language import Language
-from mimvox_normalizer.text import Reader
+from mimvox_normalizer.text import Finder, Reader
 
 
 @pytest.mark.parametrize(
@@ -93,3 +93,77 @@ def test_gaps(code, text, part):
 def test_a_sign_written_without_its_space():
     """German knows "US $"; "US$ 7" in a text must not break the reading."""
     assert "sieben Dollar" in Reader(Language("de")).read("Preis US$ 7.")
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        # A compound number before the plural of many has its plain last word.
+        ("cs", "trvá 52 min", "padesát dva minut"),
+        ("cs", "stojí 22 Kč", "dvacet dva korun"),
+        ("cs", "Čas 1:52:22", "padesát dva minut dvacet dva sekund"),
+        # "r." is the year in the case of the word before it.
+        ("cs", "v r. 2016 jsme", "v roce dva tisíce šestnáct jsme"),
+        ("cs", "před r. 2016", "před rokem dva tisíce šestnáct"),
+        ("cs", "v 2016 r. jsme", "v roce dva tisíce šestnáct jsme"),
+        ("cs", "Praha, 2016 r.", "Praha, roku dva tisíce šestnáct."),
+        # A time of the day with seconds names its hours.
+        ("es", "a las 10:30:15", "diez horas treinta minutos quince segundos"),
+        ("it", "alle 10:30:15", "dieci ore trenta minuti quindici secondi"),
+        # Inch marks, also curly ones.
+        ("pt", 'TV 32" Samsung', "trinta e duas polegadas Samsung"),
+        ("pt", "Smart TV 32” Samsung", "trinta e duas polegadas Samsung"),
+        ("de", "Ein 17” Monitor", "siebzehn Zoll Monitor"),
+        ("en", "a 3/8″ bolt", "three eighths inch bolt"),
+        ("en", "said “I have 2”", "two”"),
+        # ZIP codes, and codes of money.
+        ("en", "Beverly Hills, CA 90210", "nine zero two one zero"),
+        ("en", "Austin, TX 78701-1234", "seven eight seven zero one dash one two three four"),
+        ("en", "It costs 500 AED", "five hundred dirhams"),
+        ("en", "Pay AED 500", "five hundred dirhams"),
+        ("en", "Pay CAD$ 20", "twenty Canadian dollars"),
+        # Round ends of a range weigh: "1500-2000 г." are grams.
+        ("ru", "вес 1500-2000 г.", "граммов"),
+    ],
+)
+def test_more_gaps(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "unit"),
+    [
+        ("en", "a 6” pipe", "length-inch"),
+        ("en", 'a 55" TV', "length-inch"),
+        ("ru", "в 1941-1945 г.", "duration-year"),
+    ],
+)
+def test_unit_of_the_last_number(code, text, unit):
+    finder = Finder(Language(code))
+    assert [place.key for place in finder.find(finder.prepare(text)) if place.key][-1][2] == unit
+
+
+@pytest.mark.parametrize(
+    ("code", "text"),
+    [("cs", "od 3. až 12. třídy"), ("pl", "od 18. do 25 lat"), ("de", "vom 3. bis 12. Mai")],
+)
+def test_a_full_stop_before_a_small_letter_ends_no_sentence(code, text):
+    language = Language(code)
+    finder = Finder(language)
+    first = finder.find(finder.prepare(text))[0]
+    assert not any(said.endswith(".") for said in language.choices(first.key))
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("pt", 'o filme "1 dia"', ["um", "uma"]),
+        ("pt", "o filme “1 dia”", ["um", "uma"]),
+        ("pt", 'Ataque normal:"1, 2, 3"', ["um", "uma"]),
+        ("fr", 'le film "1 jour"', ["un", "une"]),
+    ],
+)
+def test_one_after_an_opening_quote_is_a_count(code, text, said):
+    language = Language(code)
+    finder = Finder(language)
+    assert language.choices(finder.find(finder.prepare(text))[0].key) == said

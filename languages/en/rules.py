@@ -54,6 +54,17 @@ BUILT = re.compile(
     r"(?<![\w.,:/$£€#+-])(?:1[1-9]|20)\d\d(?=-(?:built|born|era|style|made|founded|established|vintage|registered|formed|dated)(?!\w))"
 )
 IN = re.compile(r"(?<!\w)(?:in|since|until|till|by|during|late|early|mid|before|year) $", re.IGNORECASE)
+STATES = (
+    r"(?:A[LKZR]|C[AOT]|D[EC]|FL|GA|HI|I[DLNA]|K[SY]|LA|M[EDAINSOT]|N[EVHJMYCD]|O[HKR]|PA|PR|RI|S[CD]|T[NX]|UT|V[TA]"
+    r"|W[AVIY]|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho"
+    r"|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi"
+    r"|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio"
+    r"|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia"
+    r"|Washington|West Virginia|Wisconsin|Wyoming)"
+)
+ZIP_CODE = re.compile(
+    rf"(?<![\w.]){STATES},?{SPACE}(?P<zip>\d{{5}})(?:-(?P<plus>\d{{4}}))?(?![\w,.-]?\d)(?!{SPACE}[a-z])"
+)
 
 
 class Rules(rules.Rules):
@@ -74,7 +85,24 @@ class Rules(rules.Rules):
         )
 
     def fixed(self, text: str) -> list[Found]:
-        return self._month_days(text) + self._decades(text) + self._seasons(text) + self._built(text)
+        return (
+            self._month_days(text)
+            + self._decades(text)
+            + self._seasons(text)
+            + self._built(text)
+            + self._zip_codes(text)
+        )
+
+    def _zip_codes(self, text: str) -> list[Found]:
+        language = self.language
+
+        def digits(number: str) -> str:
+            return " ".join(language.say(language.first, int(digit)) or digit for digit in number)
+
+        return [
+            Found(m.start("zip"), m.end(), None, digits(m["zip"]) + (f" dash {digits(m['plus'])}" if m["plus"] else ""))
+            for m in ZIP_CODE.finditer(text)
+        ]
 
     def _built(self, text: str) -> list[Found]:
         """A 1982-built house."""

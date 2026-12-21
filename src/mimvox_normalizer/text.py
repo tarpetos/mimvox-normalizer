@@ -49,10 +49,12 @@ MASCULINE_A = {
     ),
     *("sofá", "monarca", "patriarca", "colega", "nómada", "psicópata", "cineasta", "pediatra"),
 }
-# Stands for a closing straight quote while the inch patterns run; it comes back as `"`.
-CLOSED = "\ue000"
+# Stand for a closing quote while the inch patterns run; each comes back as the quote it was.
+CLOSED = {'"': "\ue000", "”": "\ue001"}
+OPENED = {'"': re.compile(r"(?:^|[^\w\"])\"(?=\S)[^\"]*$"), "”": re.compile(r"“[^”]*$")}
 # The languages whose patterns read 17" as inches.
-INCH_LANGUAGES = {"de", "es", "it", "pt"}
+INCH_LANGUAGES = {"de", "en", "es", "it", "pt"}
+QUOTE_OPENED = re.compile(r"(?:^|[^\w\"“«„])[\"“«„]$")
 LINK = re.compile(r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # Links keep theirs, and so do "&nbsp;", "&#8230;" and "a=1&b=2", and what is left of such codes in broken web pages.
 # "&amp;" is a plain "&".
@@ -213,10 +215,11 @@ class Finder:
         text = self.shapes.dates(text)
         # A quote that closes one opened before is no inch mark: 'el "club de los 28".'
         if self.language.code in INCH_LANGUAGES:
-            text = re.sub(r"(?<=\d)\"(?=\W|$)", self._closing, text)
+            text = re.sub(r"(?<=\d)[\"”](?=\W|$)", self._closing, text)
         for what, by in self.language.patterns:
             text = what.sub(by, text)
-        text = text.replace(CLOSED, '"')
+        for quote, mark in CLOSED.items():
+            text = text.replace(mark, quote)
         if self.language.not_second:
             text = re.sub(rf"(^|[.!?…»]{SPACE})II(?={SPACE}[^\W\d_A-Z])", rf"\1{self.language.not_second}", text)
         for short, long in self.language.phrases.items():
@@ -273,8 +276,7 @@ class Finder:
     @staticmethod
     def _closing(found: re.Match[str]) -> str:
         before = found.string[max(0, found.start() - 200) : found.start()]
-        opened = re.search(r"(?:^|[^\w\"])\"(?=\S)[^\"]*$", before)
-        return CLOSED if opened else found[0]
+        return CLOSED[found[0]] if OPENED[found[0]].search(before) else found[0]
 
     def _often(self, found: re.Match[str]) -> str:
         """Say "3x" as "tres veces", "1x" as "una vez" and German "1x" as "einmal"."""
@@ -354,7 +356,7 @@ class Finder:
         if self.listed.search(ahead(text, at)) and re.match(rf"\.?{SPACE}?\d", text[found.end("unit") :]):
             # "П. 8 ч. 4 ст. 42" is a point, a part and an article, "2 ч. 30 мин" is a time.
             return "", at, False
-        unit = self.language.unit_of(short, number, roman=roman)
+        unit = self.language.unit_of(short, number, roman=roman, is_round_range=self._is_round_range(text, at, number))
         if text[at - 1] == "." and len(short) == 1 and short.isupper() and unit != "duration-year":
             # Polish "pkt 3. W latach" has the word "in", not watts.
             return "", at, False
@@ -364,6 +366,11 @@ class Finder:
             # "1990 roku." ends a sentence: this word is no abbreviation, and the pairs have no full stop there.
             return unit, found.end("unit"), False
         return unit, found.end(), bool(found["stop"])
+
+    @staticmethod
+    def _is_round_range(text: str, at: int, number: int) -> bool:
+        low = re.search(rf"(?<![\d.,])(\d+){SPACE}?[-–—]{SPACE}?\d+$", ahead(text, at))
+        return bool(low) and not number % 100 and not int(low[1]) % 100
 
     @staticmethod
     def _no_unit(text: str, found: re.Match[str], unit: str, number: int) -> bool:
@@ -610,8 +617,12 @@ class Finder:
                 if said := self.rules.said(m, number, decimals, unit, ending, end):
                     out.append(Found(start, end, None, said, stop=stop))
                     continue
+                if self._ends_no_sentence(text, m, ending):
+                    ending = "o"
                 dotted = language.sections and decimals and m["mark"] == "." and not unit + ending and end == m.end()
                 key = (number, decimals, unit, "§" if dotted else ending)
+                if self._is_quoted_one(text, start, key):
+                    key = (1, "", "", "#")
                 if (
                     language.counts_next
                     and key == (number, "", "", "")
@@ -649,6 +660,18 @@ class Finder:
                 space = key[2] != "" and not text[end - 1].isalnum() and text[end : end + 1].isalpha()
                 out.append(Found(start, end, key, stop=stop, space=space))
         return sorted([*out, *times])
+
+    def _is_quoted_one(self, text: str, start: int, key: Key) -> bool:
+        return (
+            key == (1, "", "", "")
+            and self.language.bare_ordinals == "one"
+            and QUOTE_OPENED.search(ahead(text, start)) is not None
+        )
+
+    @staticmethod
+    def _ends_no_sentence(text: str, found: re.Match[str], ending: str) -> bool:
+        letter = re.match(rf"{SPACE}+({LETTER})", text[found.end() :])
+        return ending == "." and bool(found.groupdict().get("dot")) and bool(letter) and letter[1].islower()
 
     def _plain(self, text: str, start: int, end: int, key: Key) -> str:
         """The plain reading of a number that nothing governs: "Boże Ciało 2021", "Квартал 95", "Opinie (0)".

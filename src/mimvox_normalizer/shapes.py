@@ -203,12 +203,18 @@ class Shapes:
         if language.clock_nominative and not (word and word[1].lower() in language.clock_before):
             # Without "о" before it, "14:52:59" is "чотирнадцять годин": a count, so the hour and its noun share a case.
             hour = self._first(before, self._counted("hour", hours))
+        elif not noun and self._hour_unnamed():
+            hour = self._first(before, self._counted("hour", hours))
         said = [
             hour,
             self._counted("minute", minutes) if minutes or seconds else "",
             self._counted("second", seconds),
         ]
         return " ".join(part for part in said if part) + ("," if DATE_AFTER.match(after) else "")
+
+    def _hour_unnamed(self) -> bool:
+        form = self.language.clock_form
+        return bool(form) and not form.get("hour") and not form.get("whole")
 
     def _first(self, before: str, said: str) -> str:
         """Words said here, not by the reader, take the capital of a sentence start ("2016 р. 14" has none)."""
@@ -226,7 +232,9 @@ class Shapes:
             ),
             language.first,
         )
-        return f"{language.say(table, number) or number} {language.unit(name, language.plural(number or 5), '')}"
+        count = language.plural(number or 5)
+        said = language.compound(language.say(table, number) or str(number), number, count, "")
+        return f"{said} {language.unit(name, count, '')}"
 
     @staticmethod
     def _time(found: re.Match[str]) -> str:
