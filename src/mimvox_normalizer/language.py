@@ -212,6 +212,15 @@ class Language:
         self.months, self.date, self.decimal = cldr["months"], more.get("date", cldr["date"]), cldr["decimal"]
         # "3 дек", "25 lis": the short names of the months, as lists in the order of the months.
         self.month_abbr = more.get("month_abbr", [])
+        # Short names that are no words, so a day before them is a date even alone: Italian "14 dic", but not "5 mar".
+        self.month_abbr_alone = {*more.get("month_abbr_alone", [])}
+        # Italian also writes a time with a comma after a word of the clock: "alle ore 10,30".
+        self.clock_comma = more.get("clock_comma", False)
+        # A line of a programme that starts with a time: "18.45 Concerto".
+        self.line_times = more.get("line_times", False)
+        # Words that make "8:06" after a word of "hms" minutes and seconds ("Durée de la vidéo: 8:06"); with the key,
+        # a first part above 24 is always minutes: "Durata 47:17".
+        self.hms_minutes = self._words(more.get("hms_minutes"))
         self.cyrillic = "а" <= self.months[0][0].lower() <= "ґ"
         self.tables = {name: self._about(name) for name in self.rules if re.match(r"%spellout-(card|ord)inal", name)}
         # Russian CLDR repeats the prepositional case under two more names, for which units have no forms.

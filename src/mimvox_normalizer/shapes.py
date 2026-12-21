@@ -58,8 +58,18 @@ class Shapes:
         codes = either(codes_of(language) or ["EUR"])
         self.money = re.compile(rf"(?<!\w)({codes}){SPACE}?(\d+(?:[., ]\d{{3}})*(?:[.,]\d{{1,2}})?)(?![\w.,]*\d)")
         before = either(sorted(language.clock_before))
+        # "alle 2,50 sterline" and "le 3,25 volte" are no times.
+        nouns = {f.split()[0] for unit in language.units.values() for f in unit["forms"].values() if f.strip()}
+        nouns |= {word for key, word in language.times.items() if key in {"one", "other"}}
+        counted = rf"(?!{SPACE}?(?:{either(sorted(nouns))})(?!\w))" if language.clock_comma else ""
         self.clock = re.compile(
-            rf"(?<!\w)({before})({SPACE})(\d{{1,2}})\.([0-5][05])(?!\d|[.,:]\d|\.\w){self.unit}", re.IGNORECASE
+            rf"(?<!\w)({before})({SPACE})(\d{{1,2}})[.{',' * language.clock_comma}]([0-5][05])(?!\d|[.,:]\d|\.\w)"
+            rf"{self.unit}{counted}",
+            re.IGNORECASE,
+        )
+        # "18.45 Concerto" at the start of a line; "2.15 Note" and "12.30 Analisi" may be sections.
+        self.line_time = re.compile(
+            rf"(?m)(^[ \t]*(?:[-–—•*·|]+[ \t]*)?)(1[3-9]|2[0-3])\.([0-5]\d)(?=[ \t]+[^\W\d_]){self.unit}{counted}"
         )
         after = either(language.clock_after)
         self.clock_word = re.compile(rf"(?<![\d.,:])(\d{{1,2}})\.([0-5]\d)(?={SPACE}?(?:{after})(?!\w))")
@@ -146,11 +156,15 @@ class Shapes:
             marker = rf"(?:{SPACE}?([AaPp]\.?[Mm]\.?)(?!\w))?" if self.language.hms_join else ""
             hms = rf"(?<![\d:.,])(\d{{1,2}}):([0-5]\d):([0-5]\d)(?![\d:]|[.,]\d){clock}{marker}"
             text = re.sub(hms, self._hms, text)
+        if self.language.hms and self.language.hms_minutes:
+            text = re.sub(r"(?<![\d:.,])(\d{1,2}):([0-5]\d)(?![\d:]|[.,]\d)", self._minutes, text)
         text = re.sub(r"(?<![\d:.,])(\d\d:[0-5]\d):00(?![\d:.,])", r"\1", text)
         if self.language.decimal == ".":
             return text
         if self.language.clock_before:
             text = self.clock.sub(self._time, text)
+        if self.language.line_times:
+            text = self.line_time.sub(r"\1\2:\3", text)
         if self.language.clock_after:
             text = self.clock_word.sub(lambda m: f"{m[1]}:{m[2]}" if int(m[1]) <= 24 else m[0], text)
         # The first hour of "Von 9.00 bis 18:00" and the second one of "8:30 - 10.30".
@@ -218,6 +232,25 @@ class Shapes:
         ]
         return " ".join(part for part in said if part) + ("," if DATE_AFTER.match(after) else "")
 
+    def _minutes(self, found: re.Match[str]) -> str:
+        """Say "Durata 47:17" and "Durée de la vidéo: 8:06" as minutes and seconds; "dure 1:30" is left to the clock."""
+        language, text = self.language, found.string
+        before = text[max(0, found.start() - 40) : found.start()]
+        near = " ".join(before.split()[-6:])
+        word = re.search(rf"({LETTER}+){SPACE}?$", before)
+        if not language.hms.search(near) or (word and word[1].lower() in language.clock_before | language.hms_at):
+            return found[0]
+        minutes, seconds = int(found[1]), int(found[2])
+        if minutes <= 24 and not language.hms_minutes.search(near):
+            return found[0]
+        # "dure de 8:30 à 10:00" is a span of the clock.
+        if re.match(rf"{SPACE}?(?:[-–—]|{LETTER}{{1,3}}{SPACE})\d", text[found.end() :]):
+            return found[0]
+        said = self._counted("minute", minutes)
+        if seconds:
+            said += f"{language.clock_form.get('join', ' ')}{self._counted('second', seconds)}"
+        return self._first(before, said)
+
     def _hour_unnamed(self) -> bool:
         form = self.language.clock_form
         return bool(form) and not form.get("hour") and not form.get("whole")
@@ -244,9 +277,9 @@ class Shapes:
 
     @staticmethod
     def _time(found: re.Match[str]) -> str:
-        # "Ab 10.10" may be a day.
+        # "Ab 10.10" may be a day, but a comma never marks one: "alle ore 10,10".
         hour, minute = int(found[3]), int(found[4])
-        if hour > 24 or 0 < minute <= MONTHS:
+        if hour > 24 or (0 < minute <= MONTHS and found.string[found.end(3)] != ","):
             return found[0]
         return f"{found[1]}{found[2]}{found[3]}:{found[4]}"
 
@@ -324,6 +357,7 @@ class Shapes:
         text = found.string
         if not (
             found[3]
+            or found[2].lower() in self.language.month_abbr_alone
             or self.abbr_clear.match(text, found.end())
             or self.abbr_before.search(text[max(0, found.start() - 40) : found.start()])
             or self.abbr_line.search(text[max(0, found.start() - 40) : found.start()])

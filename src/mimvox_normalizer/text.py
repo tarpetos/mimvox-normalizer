@@ -307,8 +307,12 @@ class Finder:
             return found[0]
         if not found[1]:
             said = fractions[found[2]]
+            after = found.string[found.end() :]
             # "1/2 xícara" is "meia", but "1/2 dia" is "meio".
-            word = re.match(rf"{SPACE}({LETTER}*a)(?!\w)", found.string[found.end() :])
+            word = re.match(rf"{SPACE}({LETTER}*a)(?!\w)", after)
+            noun = re.match(rf"{SPACE}({LETTER}+)(?!\w)", after)
+            low, high = (int(n) for n in found[2].split("/"))
+            plural = "or" in fractions and noun and re.fullmatch(fractions["plural"], noun[1].lower())
             if (
                 found[2] == "1/2"
                 and "feminine" in fractions
@@ -317,6 +321,12 @@ class Finder:
                 and not word[1].lower().endswith("ista")
             ):
                 said = fractions["feminine"]
+            elif found[2] == "1/2" and "masculine" in fractions and noun and re.fullmatch(fractions["noun"], noun[1]):
+                # Italian "1/2 bicchiere" is "mezzo bicchiere"; "un mezzo" stands alone.
+                said = fractions["masculine"]
+            elif plural and 1 < low == high - 1:
+                # "2/3 persone" are two or three people, "i 2/3 della popolazione" a part of them.
+                said = f"{self.language.unbent(low)} {fractions['or']} {self.language.unbent(high)}"
             return said if found.start() else self.language.capital(said)
         return found[1].rstrip() + (fractions["more"] if found[2] == "1/2" else f" {fractions[found[2]]}")
 
@@ -658,10 +668,14 @@ class Finder:
                 ):
                     # "1222 спортсмени" are a thousand two hundred and twenty-two, not the last one of them.
                     key = (number, "", "", "#")
-                if language.drops_vowel and end == m.end() and text.startswith(language.drops_vowel, end):
+                # "25 enne" is written apart at times.
+                drops = language.drops_vowel
+                apart = re.match(rf"{SPACE}(?={drops}[ei](?!\w))", text[end:]) if drops else None
+                if drops and end == m.end() and (text.startswith(drops, end) or apart):
                     said = language.say(language.first, number) or digits
                     # "Ventitreenne" and "ventiseienne" keep it.
                     said = said.removesuffix("é") + "e" * said.endswith("é")
+                    end += len(apart[0]) if apart else 0
                     out.append(Found(start, end, None, said if said.endswith(("tre", "sei")) else said[:-1]))
                     continue
                 if not ending and end == m.end() and self._stands_before(text, end):
@@ -864,6 +878,9 @@ class Finder:
         language = self.language
         if not language.cents or not unit.startswith("x-") or len(decimals) != 2:
             return ""
+        if unit in language.cents.get("no_cents", ()):
+            # "0,15 cent" is a part of a cent, not euros and cents.
+            return ""
         cents, names = int(decimals), language.cents.get(unit, language.cents)
         if not number and cents and (alone := language.cents.get("alone")):
             return f"{language.say(language.first, cents)} {alone[cents != 1]}"
@@ -900,7 +917,8 @@ class Finder:
         for m in self.clock.finditer(text):
             start = m.start("hour") if m["hour"] else m.start("dotted")
             hour, minute = int(m["hour"] or m["dotted"]), int(m["minute"] or m["after"])
-            if hour > 24:
+            # "48h00" is a time of two days, where the hours are named: "quarante-huit heures".
+            if hour > 24 and not (named is True and m["hour"] and text[m.end("hour")] != ":"):
                 continue
             said = language.say(language.clock_table, hour) or str(hour)
             if named is True or (named and not minute):
