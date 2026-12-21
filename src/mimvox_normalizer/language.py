@@ -239,6 +239,8 @@ class Language:
         # Words whose year is a genitive as well: "летом 1986".
         self.year_after = more.get("year_after", [])
         self.before_year = {*self.year_after, *self.months} if more.get("year_by_rule") else set()
+        # Words before a range that make its ends years: Russian "в 1900-2000 г." is no weight.
+        self.years_before = {*more.get("years_before", [])}
         # Words that tell the gender of the noun after them: "las", "los".
         self.articles = more.get("articles", {})
         # German says 1991 as "neunzehnhunderteinundneunzig", a form of its own.
@@ -276,8 +278,9 @@ class Language:
                 unit["forms"] = {count: self.tidy(form) for count, form in unit["forms"].items()}
         hour = self.units.get("duration-hour", {}).get("gender", "")
         plain = [name for name, (ordinal, gender, case, _) in self.tables.items() if not ordinal and not case]
-        # Czech "21 let" is "dvacet jedna let": how the last word of a compound number changes before the plural.
-        self.compound_one = more.get("compound_one", {})
+        # Czech "21 let" is "dvacet jedna let" and "52 minut" is "padesát dva minut": how the last word of a compound
+        # number changes before the plural.
+        self.compound_last = more.get("compound_last", {})
         # What is said for ":00" where the time has no form of its own, and what must not follow it.
         self.full_hour = more.get("full_hour", {})
         self.clock_table = more.get("clock_table") or next((n for n in plain if self.tables[n][1] == hour), self.first)
@@ -505,25 +508,29 @@ class Language:
         zeros = len(decimals) - len(decimals.lstrip("0"))
         parts = [self._write(self.first, 0)] * zeros
         parts += [self._write(self.first, int(decimals))] if decimals.strip("0") else []
-        if number > 20 and number % 10 == 1 and whole:
-            # "Dvacet jedna celých": the whole part takes the form of "celá".
-            head, _, last = whole.rpartition(" ")
-            whole = f"{head} {self.compound_one.get(last, last)}"
+        if whole:
+            whole = self.compound(whole, number, "other", "")
         return " ".join(
             [whole or "", self.decimal_words.get(str(number), self.decimal_words[""]), *(p or "" for p in parts)]
         )
+
+    def compound(self, said: str, number: int, count: str, case: str) -> str:
+        head, _, last = said.rpartition(" ")
+        if count != "other" or number <= 20 or case not in {"", "accusative"} or not head:
+            return said
+        return f"{head} {self.compound_last.get(last, last)}"
 
     def unit(self, name: str, count: str, case: str) -> str | None:
         forms = self.units[name]["forms"]
         keys = (f"{count}|{case}", f"{count}|", f"other|{case}", "other|")
         return next((forms[key] for key in keys if key in forms), None)
 
-    def unit_of(self, short: str, number: int, *, roman: bool = False) -> str:
-        """The unit of a short form: Russian "г." is a year after 2014 and grams after 250."""
+    def unit_of(self, short: str, number: int, *, roman: bool = False, is_round_range: bool = False) -> str:
+        """The unit of a short form: Russian "г." is a year after 2014 and grams after 250 and in "1500-2000 г."."""
         names = self.short[short]
         if roman and "duration-century" in names:
             return "duration-century"
-        year = names[0] != "duration-year" or 1000 <= number <= 2100
+        year = names[0] != "duration-year" or (1000 <= number <= 2100 and not is_round_range)
         return names[0] if year or short not in self.year_or_else else names[1]
 
     def ordinal(self, number: int, gender: str, case: str) -> str:
@@ -587,9 +594,7 @@ class Language:
                 if ordinal:
                     count = "few" if gender == "plural" or "plural" in table else "one"
                 noun = self.unit(unit, count, case)
-                if count == "other" and number > 20 and number % 10 == 1 and case in {"", "accusative"}:
-                    head, _, last = said.rpartition(" ")
-                    said = f"{head} {self.compound_one.get(last, last)}"
+                said = self.compound(said, number, count, case)
                 if noun and not ordinal and number and not number % 10**6:
                     noun = self.after_million(noun)
                 if noun and said.endswith(self.elided) and noun[0] in "aeiou":

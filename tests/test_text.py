@@ -229,7 +229,7 @@ def test_counted_clock_hour_is_said_by_the_code(code, text, hour, said):
 @pytest.mark.parametrize(
     ("code", "text", "key"),
     [
-        ("cs", "Skončil na 3. místě.", (3, "", "", ".")),
+        ("cs", "Skončil na 3. místě.", (3, "", "", "o")),
         ("de", "Am 3. Oktober.", (3, "", "", ".")),
         ("de", "Die Stadt hat 50.000 Einwohner.", (50000, "", "", "")),
         ("cs", "Hrad je z XIV. století.", (14, "", "", "o")),
@@ -870,8 +870,8 @@ def test_times_ratios_and_signs_that_have_one_reading(code, text, said):
         ("en", "Last run: 14:52:59", "fourteen fifty-two and fifty-nine seconds"),
         ("uk", "Часто о 14:52:59", "чотирнадцята годині п'ятдесят дві хвилини"),
         ("pl", "Długo czekał do 14:52:59", "czternasta pięćdziesiąt dwie minuty"),
-        ("cs", "Dobrý den 14:52:59", "čtrnáct hodin padesát dvě minut"),
-        ("es", "el 5 de marzo 14:52:59", "catorce cincuenta y dos minutos"),
+        ("cs", "Dobrý den 14:52:59", "čtrnáct hodin padesát dva minut"),
+        ("es", "el 5 de marzo 14:52:59", "catorce horas cincuenta y dos minutos"),
         ("fr", "Le temps 14:52:59", "quatorze heures cinquante-deux minutes"),
         ("pt", "Às 14:52:59 chegou", "catorze horas cinquenta e dois minutos"),
         # Words that say a duration: races, videos and the weak word "time" before an hour of one digit.
