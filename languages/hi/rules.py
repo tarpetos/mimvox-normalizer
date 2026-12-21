@@ -20,7 +20,7 @@ ORDINAL = re.compile(
 )
 TIME = re.compile(
     r"(?<![\w.,:])(?P<hour>[01]?\d|2[0-3]|24(?=:00))(?::(?P<minute>[0-5]\d)(?::(?P<second>[0-5]\d))?(?![\d:])"
-    r"|[.](?P<dotted>[0-5]\d)(?= ?बजे))"
+    r"|[.](?P<dotted>[0-5]\d)(?:(?= ?बजे)|(?P<loose>(?![\d.,]))))"
     r"(?: ?बजे| ?(?P<half>[AaPp])\.?[Mm](?:\.|(?!\w)))?"
 )
 PHONE = re.compile(
@@ -53,6 +53,13 @@ WRITTEN = (
     # "4-3-2021", "26 /02/2020"
     (r"(?<![\w/.-])(0?[1-9]|[12]\d|3[01])-(0?[1-9]|1[0-2])-([12]\d{3})(?![\w/-])", r"\1/\2/\3"),
     (r"(?<![\w/.-])(\d\d?) ?/ ?(\d\d?) ?/ ?([12]\d{3})(?![\w/-])", r"\1/\2/\3"),
+    # "capital/27/01/2022/": a slash after a word, not after digits, leaves the date whole.
+    (
+        r"(?<=[^\W\d_])/(?=\d\d?/\d\d?/[12]\d{3}(?!\d|/\d))",
+        lambda m: "/" if re.search(r"(?:://|www\.)\S*$", m.string[: m.start()]) else "/ ",
+    ),
+    # "22 .08.19" has a stray space.
+    (r"(?<![\w/.-])(0[1-9]|[12]\d|3[01]) ?([/.]) ?(0[1-9]|1[0-2])\2([0-4]\d)(?![\w/]|[.-]\d)", r"\1/\3/20\4"),
     # A year of two digits, and the month first: "8/14/2020".
     (r"(?<![\w/.-])(0[1-9]|[12]\d|3[01])([/.-])(0[1-9]|1[0-2])\2([0-4]\d)(?![\w/]|[.-]\d)", r"\1/\3/20\4"),
     (r"(?<![\w/.-])(0?[1-9]|1[0-2])/(1[3-9]|2\d|3[01])/([12]\d{3})(?![\w/-])", r"\2/\1/\3"),
@@ -60,7 +67,11 @@ WRITTEN = (
     (r"(?<!\S)[–—](?=[12]\d{3} ?[-–] ?[12]\d{3})", "– "),
     (r"(?<![\w/.-])24 ?[/xX×*] ?7(?![\w/])", "चौबीसों घंटे"),
     # English names of games and things.
-    (r"(?<![\w\u0900-\u097f])टी[ -]?20(?!\d)", "टी ट्वेंटी"),
+    # "T-20", "टी20", and "T20I" of a match between countries.
+    (
+        r"(?<![\w\u0900-\u097f])(?:टी|T)[ -]?20([iI])?(?![A-Za-z\d])",
+        lambda m: "टी ट्वेंटी" + (" आई" if m[1] else ""),
+    ),
     (r"(?<![\w\u0900-\u097f])एमपी ?([34])(?!\d)", lambda m: "एमपी " + {"3": "थ्री", "4": "फ़ोर"}[m[1]]),
     (
         r"(?<![\w.,\u0900-\u097f])([2-6]) ?(?:जी|G)(?![\w\u0900-\u097f])",
@@ -84,13 +95,15 @@ WRITTEN = (
     (r"(?<=\d) ?[Rr][Ss]\b\.?", " रुपये"),
     (r"(?<!\d),(?=\d)", ", "),
     (r"(?<!\S)-(?=0\d)", "- "),
+    # "भाग्य -3.8/5": a dash before a rating is no minus.
+    (r"(?<![\w.,])-(?=\d{1,2}\.\d{1,2} ?/ ?\d{1,2}(?![\w/]|[.,]\d))", ""),
     (r"(?<![\w.])([A-Z])\.(?=\d)", r"\1. "),
     (r"॥ ?(\d+)\.(\d+) ?॥", r"॥ \1, \2 ॥"),
     (r"(?<=\d)/ ?(?:kg|किलोग्राम|किलो|किग्रा)(?![\w\u0900-\u097f])", " प्रति किलो"),
     (r"(?<=\d) ?([KMGT]B)/(?=\d)", r" \1 / "),
 )
 # "373/22" of a case or a house, and a fraction such as "3/5".
-OVER = re.compile(r"(?<![\w/.,-])(\d{1,6}) ?/ ?(\d{1,4})(?![A-Za-z\d_/]|[.,-]\d)")
+OVER = re.compile(r"(?<![\w/.,-])(\d{1,6}(?:\.\d{1,2})?) ?/ ?(\d{1,4})(?![A-Za-z\d_/]|[.,-]\d)")
 # Numbers of telephones and accounts, said digit by digit.
 LONG = re.compile(r"(?<![A-Za-z\d+/_=-])(?<!\d\.)\d{8,}(?![A-Za-z\d/_]|\.\d)")
 
@@ -126,6 +139,9 @@ class Rules(rules.Rules):
 
     @staticmethod
     def _over(found: re.Match[str]) -> str:
+        if "." in found[1]:
+            # "3.8/5" of a rating.
+            return f"{found[1]} बटा {found[2]}" if float(found[1]) <= int(found[2]) else found[0]
         a, b = int(found[1]), int(found[2])
         season = a > 1900 and (a + 1) % 100 == b
         day = "0" in (found[1][0], found[2][0]) or (a, b) in {(9, 11), (26, 11)}
@@ -167,6 +183,8 @@ class Rules(rules.Rules):
     def _times(self, text: str) -> list[Found]:
         out = []
         for m in TIME.finditer(text):
+            if m["loose"] is not None and not self._loose(text, m):
+                continue
             hour, minute = self._say(int(m["hour"])), int(m["minute"] or m["dotted"])
             said = f"{hour} बजकर {self._say(minute)} मिनट" if minute else f"{hour} बजे"
             if int(m["second"] or 0):
@@ -177,6 +195,15 @@ class Rules(rules.Rules):
                 said = f"{self._part(int(m['hour']) % 12 + 12 * (m['half'] in 'Pp'))} {said}"
             out.append(Found(m.start(), m.end(), None, said))
         return out
+
+    def _loose(self, text: str, found: re.Match[str]) -> bool:
+        """A time without "बजे", as in "रात करीब 10.30": a part of the day before it and no unit after it, or "am"."""
+        if found["half"]:
+            return True
+        if not DAY_PART.search(ahead(text, found.start())):
+            return False
+        after = re.match(r" ?([^\s\d]+)", text[found.end() :])
+        return not after or (after[1][0] not in "%°" and after[1].rstrip(".,;:!?।") not in self.language.short)
 
     @staticmethod
     def _part(hour: int) -> str:

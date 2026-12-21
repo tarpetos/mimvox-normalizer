@@ -571,6 +571,45 @@
       "forms": {
         "other|": "बीएचपी"
       }
+    },
+    "x-megabit-per-second": {
+      "gender": "",
+      "short": [
+        "Mbps",
+        "MBPS",
+        "mbps",
+        "Mb/s",
+        "Mbit/s"
+      ],
+      "forms": {
+        "other|": "एमबीपीएस"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "",
+      "short": [
+        "Gbps",
+        "GBPS",
+        "gbps",
+        "Gb/s",
+        "Gbit/s"
+      ],
+      "forms": {
+        "other|": "जीबीपीएस"
+      }
+    },
+    "x-kilobit-per-second": {
+      "gender": "",
+      "short": [
+        "Kbps",
+        "KBPS",
+        "kbps",
+        "Kb/s",
+        "kbit/s"
+      ],
+      "forms": {
+        "other|": "केबीपीएस"
+      }
     }
   },
   "signs": [
