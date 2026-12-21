@@ -80,3 +80,8 @@ from mimvox_normalizer.text import Reader
 )
 def test_gaps(code, text, part):
     assert part in Reader(Language(code)).read(text)
+
+
+def test_a_sign_written_without_its_space():
+    """German knows "US $"; "US$ 7" in a text must not break the reading."""
+    assert "sieben Dollar" in Reader(Language("de")).read("Preis US$ 7.")
