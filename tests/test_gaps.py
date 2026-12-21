@@ -8,6 +8,14 @@ from mimvox_normalizer.text import Reader
 
 @pytest.mark.parametrize(
     ("code", "text", "part"),
+    [("pt", 'Ataque normal:"1, 2, 3" (teclado)', 'três"'), ("de", 'Taste="5" drücken', 'fünf"')],
+)
+def test_a_quote_opened_after_a_sign_is_no_inch_mark(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
     [
         # Units with a slash.
         ("cs", "Uhání 90 cm/s rychle", "centimetrů za sekundu"),

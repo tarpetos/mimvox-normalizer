@@ -273,7 +273,7 @@ class Finder:
     @staticmethod
     def _closing(found: re.Match[str]) -> str:
         before = found.string[max(0, found.start() - 200) : found.start()]
-        opened = re.search(r"(?:^|[\s(\[])\"(?=\S)[^\"]*$", before)
+        opened = re.search(r"(?:^|[^\w\"])\"(?=\S)[^\"]*$", before)
         return CLOSED if opened else found[0]
 
     def _often(self, found: re.Match[str]) -> str:
