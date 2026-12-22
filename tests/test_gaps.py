@@ -54,7 +54,8 @@ def test_a_quote_opened_after_a_sign_is_no_inch_mark(code, text, part):
         ("pl", "o 32,01 m²", "przecinek zero jeden metra"),
         # ":00", and minutes are no ordinals.
         ("ru", "Начало в 20:00.", "ноль ноль."),
-        ("cs", "od 15:00", "nula nula"),
+        ("cs", "od 15:00", "patnácti hodin"),
+        ("cs", "v 15:00", "nula nula"),
         ("ru", "в 9:00 утра", "девятая утра"),
         # Words glued to numbers and abbreviations.
         ("ru", "ул. Невского, д.14", "дом четырнадцат"),

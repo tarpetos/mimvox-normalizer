@@ -17,6 +17,8 @@
         "Kč",
         "kč",
         "KČ",
+        "Kc",
+        "kc",
         "CZK"
       ],
       "forms": {
@@ -1454,6 +1456,9 @@
     }
   },
   "short": {
+    "Amp": [
+      "electric-ampere"
+    ],
     "ML": [
       "volume-milliliter"
     ],
@@ -1583,6 +1588,7 @@
     "č.": "číslo",
     "m.n.m.": "m nad mořem",
     "m n. m.": "m nad mořem",
+    "čl.": "článek",
     "m. n. m.": "m nad mořem",
     "Sb.": "Sbírky",
     "písm.": "písmeno",
@@ -1684,7 +1690,7 @@
     "": "z",
     "5": "pěti",
     "10": "deseti",
-    "100": "sta"
+    "100": "ze sta"
   },
   "range_word": "až",
   "clock_after": [
@@ -1733,6 +1739,14 @@
     }
   },
   "per": {
+    "týden": "za týden",
+    "mesic": "za měsíc",
+    "školní rok": "za školní rok",
+    "kus": "na kus",
+    "osoba": "na osobu",
+    "osobu": "na osobu",
+    "hodina": "za hodinu",
+    "hodinu": "za hodinu",
     "min": "za minutu",
     "ks": "na kus",
     "měs": "za měsíc",
@@ -1763,6 +1777,42 @@
   },
   "patterns": [
     [
+      "(?<=\\d)( ?m) ?n\\. ?m\\.",
+      "\\1 nad mořem"
+    ],
+    [
+      "(?<=\\d)( ?kg) ?/ ?m ?[2²](?!\\w)",
+      "\\1/m²"
+    ],
+    [
+      "(?<=\\d)( ?(?:ml|cl|dl|kg|g|mm|cm|km|l))(?=[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]{2})",
+      "\\1 "
+    ],
+    [
+      "(?<=\\d)( ?(?:ml|kg|g))(?=\\d[\\d ]* ?Kč)",
+      "\\1 "
+    ],
+    [
+      "(?<=\\d)-?t(?=(?:ý|á|é|ou)(?!\\w))",
+      "-"
+    ],
+    [
+      "(\\d ?/ ?(?:5|10|100)) b\\.",
+      "\\1 bodů"
+    ],
+    [
+      "(?<![\\w./@-])(\\d{1,3}\\.)(?!(?:jpe?g|png|gif|pdf|docx?|xlsx?|html?|php|zip|txt|com|net|org)(?!\\w))(?=[a-záčďéěíňóřšťúůýž]{3,}(?![\\w/@-]|\\.\\w))",
+      "\\1 "
+    ],
+    [
+      "((?:miliard|milion|milión|tisíc|bili[oó]n)[a-zůý]*) ?(?:€|EUR)(?!\\w)",
+      "\\1 eur"
+    ],
+    [
+      "((?:miliard|milion|milión|tisíc|bili[oó]n)[a-zůý]*) ?(?:\\$|USD)(?!\\w)",
+      "\\1 dolarů"
+    ],
+    [
       "(?<=\\d)-?ti (?=let)",
       "-"
     ],
@@ -1783,7 +1833,7 @@
       "\\1 "
     ],
     [
-      "(miliard|milionů|miliónů|tisíc) Kč(?!\\w)",
+      "((?:miliard|milion|milión|tisíc|bili[oó]n)[a-zůý]*) (?:Kč|CZK)(?!\\w)",
       "\\1 korun"
     ],
     [
@@ -2211,6 +2261,14 @@
     }
   },
   "per_money": {
+    "týden": "za týden",
+    "mesic": "za měsíc",
+    "školní rok": "za školní rok",
+    "kus": "za kus",
+    "osoba": "za osobu",
+    "osobu": "za osobu",
+    "hodina": "za hodinu",
+    "hodinu": "za hodinu",
     "min": "za minutu",
     "ks": "za kus",
     "měs": "za měsíc",

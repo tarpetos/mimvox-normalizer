@@ -137,3 +137,11 @@ Puška Norinco {mod.56|model padesát šest} je stará.
 Vydal {op. 1|opus jedna} v Benátkách.
 GPS: {50,1150228|padesát celých jedna jedna pět nula dva dva osm} severní šířky.
 Tlak je {3,25|tři celé dvacet pět} baru.
+
+# round 7
+Pokladna je otevřená od {8:30|osmi třiceti} každý den.
+Na výlet jede {od 11|od jedenácti} do 15 dětí.
+Zásilku pošleme do {3|tří} dnů.
+Smlouva platí podle {§ 12|paragrafu dvanáct} zákona.
+Balíček vážil {1/4 kg|čtvrt kilogramu} i s krabicí.
+Vstupenka stála {103 Kč|sto tři koruny}.

@@ -688,6 +688,9 @@ class Language:
                 if table in self.more_tables and not decimals and forms.get("one|") != forms.get("other|"):
                     continue
                 count = self.plural(number, decimals)
+                if self.compound_last and not decimals and number > 100 and 1 < number % 100 < 5:
+                    # Czech "sto dvě koruny", but "dvacet dva korun".
+                    count = "few"
                 if ordinal:
                     count = "few" if gender == "plural" or "plural" in table else "one"
                 noun = self.unit(unit, count, case)

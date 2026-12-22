@@ -565,5 +565,7 @@ class Shapes:
         if not found.start():
             said = language.capital(said)
         if isinstance(word, dict):
-            return f"{said} {word['']} {word[found[2]]}"
+            # Czech "ze sta" has a form of the word of its own.
+            best_said = word[found[2]]
+            return f"{said} {best_said}" if " " in best_said else f"{said} {word['']} {best_said}"
         return f"{said} {word} {language.say(language.first, best)}"

@@ -1315,7 +1315,8 @@ class Reader:
             out.append(Piece(text[position : place.start]))
             touches = position == place.start and len(out) > 1 and out[-2].said[-1:].isalpha()
             position, written = place.end, text[place.start : place.end]
-            said = (options[0][0] if options else written) if place.key else place.said
+            # A place with both has one reading here; its key is there for the training.
+            said = place.said or (options[0][0] if options else written) if place.key else place.said
             if place.key and place.key[0] == "w":
                 word = (place.key[1], said)
             elif place.agrees and place.agrees[0] == word[0]:
