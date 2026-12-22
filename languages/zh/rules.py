@@ -147,6 +147,7 @@ class Rules(east_asian.Rules):
 
     def prepare(self, text: str) -> str:
         text = self._names(text)
+        text = re.sub(r"(?<![\d-])(1[3-9]\d) (\d{4}) (\d{4})(?![\d-])", r"\1-\2-\3", text)
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no)[.．] ?(?=\d)", "第", super().prepare(text))
         if TRADITIONAL.search(text):
             text = text.replace("正负", "正負")
@@ -301,6 +302,8 @@ class Rules(east_asian.Rules):
                 or (len(digits) in {4, 5} and re.search(r"[到在]$", before))
             )
         ):
+            return True
+        if len(digits) in {3, 4} and re.search(r"\d[栋棟幢]$", before) and re.match(r"室|号|號|\W|$", after):
             return True
         if re.search(r"公元前?$", before) and len(digits) > 2 and re.match(r"年|至|到|$|[-~～]", after):
             return True

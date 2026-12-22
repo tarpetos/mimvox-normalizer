@@ -1071,6 +1071,8 @@
       ["(?<=\\d) ?Mbps(?!\\w)", " megabit"],
       ["((?i:boy)\\w* )([12])[.,](\\d\\d)(?!\\d)", "\\1\\2 \\3"]
     ],
-    "sums": {"x": "çarpı", ":": "bölü"}
+    "sums": {"x": "çarpı", ":": "bölü"},
+    "counted": ["(?<!\\w)(?:[Bb]ölüm|[Ss]oru|[Aa]lıştırma|[Dd]ers|[Aa]dım) (\\d{1,3})(?=\\. [A-ZÇĞİÖŞÜ])"],
+    "said": [["(?<![\\w.,])([12]),(\\d\\d) ?m(?= (?:yüksek|geniş|uzun|boy|derin|en)|[.,]?$)", "{1:count} metre {2:count}"]]
   }
 }

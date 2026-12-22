@@ -351,7 +351,7 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
     ("code", "text", "said"),
     [
         ("uk", "Працює 24/7", "Працює двадцять чотири сім"),
-        ("uk", "Додайте 1/2 склянки", "Додайте одна друга склянки"),
+        ("uk", "Додайте 1/2 склянки", "Додайте пів склянки"),
         ("uk", "Дивись https://example.com/5?x=10", "Дивись https://example.com/5?x=10"),
         ("uk", "Пиши на me5@example.com", "Пиши на me5@example.com"),
         ("uk", "Фільм у 3D", "Фільм у три ді"),

@@ -2000,6 +2000,10 @@
   ],
   "everyday": {
     "early": [
+      ["(?<!\\w)Sat(?= \\d{1,2}(?::\\d\\d)? ?(?:[ap]m)? ?[-–])", "Saturday"],
+      ["(?<!\\w)Sun(?= \\d{1,2}(?::\\d\\d)? ?(?:[ap]m)? ?[-–])", "Sunday"],
+      ["(?i)((?:(?<!\\w)(?:mon|tue|wed|thu|thurs|fri|sat|sun)|day|days|daily|weekends|hours:?|open),?:? \\d{1,2}(?::\\d\\d)?) ?[-–] ?(\\d{1,2}(?::\\d\\d)?)(?=[.,;!?)](?!\\d)|$)", "\\1 to \\2"],
+      ["(?<!\\w)Ch\\. ?(?=\\d)", "Chapter "],
       ["(?<!\\w)FY ?(?=20\\d\\d(?!\\d))", "fiscal year "],
       ["(?<!\\w)(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?=, (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))", "\\1."],
       ["(?<!\\w)Mon\\.(?=, [A-Z])", "Monday"],
@@ -2020,7 +2024,7 @@
       ["(?<=\\d) W\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " West "]
     ],
     "sums": {"x": "times", ":": "divided by"},
-    "week": {"short": ["Mon", "Tue", "Wed", "Thu|Thurs", "Fri", "Sat", "Sun"], "names": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "join": " to ", "to": "to", "in": "on|On|by|every|until|this|next", "clear": ["Mon", "Tue", "Wed", "Thu", "Thurs", "Fri"]},
+    "week": {"short": ["Mon", "Tue", "Wed", "Thu|Thurs", "Fri", "Sat", "Sun"], "names": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "join": " to ", "to": "to", "in": "on|On|by|every|until|this|next", "clear": ["Mon", "Tue", "Wed", "Thu", "Thurs", "Fri"], "and": "and|or"},
     "counted": ["(?<=Super Bowl )[LXVI]{2,}(?!\\w)"]
   }
 }

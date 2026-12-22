@@ -32,8 +32,11 @@ class Everyday:
     # The words before "130/85", and what is said for the stroke.
     pressure = ("(?!)", "")
 
+    # The word before a unit without a number, and the names of the units: "何km".
+    how_many: ClassVar[tuple[str, dict[str, str]]] = ("(?!)", {})
+
     def everyday(self, text: str) -> str:
-        if not re.search(r"\d", text):
+        if not re.search(rf"\d|(?:{self.how_many[0]})", text):
             return text
         links = LINK.findall(text)
         parts = [self._everyday(part) for part in LINK.split(text)]
@@ -43,6 +46,8 @@ class Everyday:
         if self.hash_word:
             text = re.sub(r"(?<=\d)#(?![\w#])", self.hash_word, text)
         text = SETS.sub(self._sets, text)
+        word, names = self.how_many
+        text = re.sub(rf"((?:{word}) ?)([A-Za-z]+)(?![A-Za-z/²³])", lambda m: m[1] + names.get(m[2], m[2]), text)
         words, between = self.pressure
         text = re.sub(
             rf"((?:{words})[^\d\n]{{0,8}})(\d{{2,3}})/(\d{{2,3}})(?![\d/])",

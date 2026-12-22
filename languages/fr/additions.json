@@ -1800,6 +1800,7 @@
   ],
   "everyday": {
     "early": [
+      ["(?<!\\w)([Cc])hap\\. ?(?=\\d)", "\\1hapitre "],
       ["(?<!\\w)th\\. ?(?=\\d)", "thermostat "],
       ["(?<=\\d) ?pers\\.", " personnes"],
       ["(?<=\\d) cp(?!\\w)\\.?", " comprimés"],
@@ -1814,6 +1815,7 @@
       ["(?<!\\w)dim\\.(?= (?:vers|à|matin|soir|midi|\\d))", "dimanche"]
     ],
     "sums": {"x": "fois", ":": "divisé par"},
-    "week": {"short": ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], "names": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "join": " à ", "to": "au|à", "in": "le|ce|du|au", "clear": []}
+    "week": {"short": ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], "names": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "join": " à ", "to": "au|à", "in": "le|ce|du|au", "clear": [], "and": "et|ou"},
+    "said": [["(?<![\\w.,])1,([1-9]\\d) ?m(?= de (?:haut|large|long|prof)|[.,]?$)", "un mètre {1:count}"], ["(?<![\\w.,])([2-9]),([1-9]\\d) ?m(?= de (?:haut|large|long|prof)|[.,]?$)", "{1:count} mètres {2:count}"]]
   }
 }

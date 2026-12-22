@@ -1732,6 +1732,7 @@
   ],
   "everyday": {
     "early": [
+      ["(?<!\\w)(?<!\\bi )(?<!\\bdei )(?<!\\bai )([Cc])ap\\. ?(?=\\d)", "\\1apitolo "],
       ["(?<![\\w/])(\\d+)/([A-Z])(?!\\w)", "\\1 barra \\2"],
       ["(?<![\\w.,/])1/2 kg(?!\\w)", "mezzo chilo"],
       ["(?<!\\w)i cap\\. ?(?=\\d)", "i capitoli "],
@@ -1752,6 +1753,7 @@
       ["(?<!\\w)km (?=\\d)", "chilometro "]
     ],
     "sums": {"x": "per", ":": "diviso"},
-    "week": {"short": ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], "names": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"], "join": " – ", "in": "il|al|dal|ogni", "clear": []}
+    "week": {"short": ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], "names": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"], "join": " – ", "in": "il|al|dal|ogni", "clear": [], "and": "e|o"},
+    "said": [["(?<![\\w'])1'([0-5]\\d)[\\\"”](\\d\\d)(?!\\w)", "un minuto {1:count} secondi e {2:count} centesimi"], ["(?<![\\w'])(\\d{1,2})'([0-5]\\d)[\\\"”](\\d\\d)(?!\\w)", "{1:count} minuti {2:count} secondi e {3:count} centesimi"], ["(?i)((?<!\\w)(?:perso|vinto|vince|vinciamo|perde|perdiamo|finit[ao]|terminat[ao]|pareggi\\w*|batt\\w+)(?!\\w)[^.\\n]{0,40}?(?<![\\w.,])\\d{1,2} a) 1(?!\\w|[.,]\\d)", "{1} uno"]]
   }
 }

@@ -300,6 +300,8 @@ class Language:
         self.case_after = more.get("case_after", {})
         # Words that take one case and no other, so that the code picks it: "при 20 °C", "к 5 кг", "купи 2 кг".
         self.one_case = {word: case for case, words in more.get("one_case", {}).items() for word in words}
+        # A finished phrase before a price or a way that no preposition governs: "для дорослих 160 грн".
+        self.phrase = re.compile(more["phrase"]) if "phrase" in more else None
         # Word -> the case of a date after it, "" for any other word: "14 октября" is "четырнадцатого", "на 14 октября"
         # is "четырнадцатое". None: the sentence decides.
         self.date_cases = more.get("date_cases", {})

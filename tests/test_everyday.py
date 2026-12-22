@@ -145,3 +145,74 @@ def test_what_people_type_every_day(code, text, part):
 )
 def test_everyday_asian_text(code, text, said):
     assert Reader(Language(code)).read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("uk", "Каса працює з 8 до 20 год, далі ні", "з восьмої до двадцятої години,"),
+        ("uk", "Аптека: пн-пт 8-20, сб 9-18", "з восьмої до двадцятої, субота з дев'ятої до вісімнадцятої"),
+        ("uk", "Перерва 13:00–14:00.", "з 13:00 до 14:00."),
+        ("uk", "Дощитиме в сб і нд, чекай до пт.", "в суботу і неділю, чекай до п'ятниці."),
+        ("uk", "Запитання 1–4 і вправи 12-15", "від першого до четвертого і вправи від дванадцятої до п'ятнадцятої"),
+        ("uk", "Графік: 4 черга", "четверта черга"),
+        ("uk", "Сусід 1/2 землі віддав", "половину землі"),
+        ("uk", "Дитині 2,5 року.", "два з половиною роки."),
+        ("uk", "Батарея 5000 мА·год", "п'ять тисяч міліампер-годин"),
+        ("uk", "Революція 1917-1921 років", "сімнадцятого — тисяча дев'ятсот двадцять першого років"),
+        ("ru", "Созвон в 11:30 по мск", "по московскому времени"),
+        ("ru", "Опоздаю мин на 15", "минут на"),
+        ("ru", "Квартира, 9/16 эт., 38 м²", "9 этаж из 16,"),
+        ("ru", "Вопросы 1-4 и страницы 40-42", "с первого по четвёртый и страницы с сороковой по сорок вторую"),
+        ("ru", "Начало матча в 20:00", "в 20:00"),
+        ("pl", "Pobrania od 7 do 10.", "od siódmej do dziesiątej."),
+        ("pl", "Czynne wt.–niedz. 10–17, zapraszamy", "od dziesiątej do siedemnastej,"),
+        ("pl", "Będę za kwadrans 9, czekaj", "za kwadrans dziewiąta,"),
+        ("pl", "Ostatni set skończył się 15:13.", "piętnaście do trzynastu."),
+        ("pl", "Kod do bramy to 2580, wejdź", "dwa pięć osiem zero,"),
+        ("pl", "Serwis po 15 000 km", "po piętnastu tysiącach kilometrów"),
+        ("pl", "Brzuszki 3 serie po 20.", "po dwadzieścia."),
+        ("pl", "Dzwonić: 22 512 30 40 lub 601 234 567.", "lub sześćset jeden, dwieście trzydzieści cztery,"),
+        ("cs", "Objednávka 55210 byla odeslána", "padesát pět tisíc dvě stě deset byla"),
+        ("en", "Hours: Sat 10-6, Sun 12-5.", "Saturday 10 to 6, Sunday 12 to 5."),
+        ("it", "Il tempo di 1'44\"72 è buono", "un minuto quarantaquattro secondi e settantadue centesimi"),
+        ("it", "Ha perso 4 a 1 ma bene", "4 a uno ma"),
+        ("es", "Pon la lavadora a 40º y listo", "a 40 grados y"),
+        ("fr", "Il fait 1,90 m de haut", "un mètre quatre-vingt-dix de haut"),
+        ("tr", "Bölüm 9. Kasım geldi", "Bölüm dokuz. Kasım"),
+        ("id", "Menang 21-16, 19-21, 21-17 tadi", "dua puluh satu enam belas, sembilan belas dua puluh satu,"),
+        ("hi", "क्षेत्रफल 81 वर्ग सेमी होगा", "वर्ग सेंटीमीटर"),
+    ],
+)
+def test_hours_places_and_parts(code, text, part):
+    assert part in Finder(Language(code)).prepare(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("zh", "打我手机，139 0000 5678，住9号院4栋703。", "一三九，零零零零，五六七八，住九号院四栋七零三"),
+        ("ja", "2時間で何km進みますか", "何キロメートル"),
+        ("ko", "3시간에 몇 km를 갈까요?", "몇 킬로미터를"),
+    ],
+)
+def test_numbers_and_units_people_type_in_asia(code, text, part):
+    assert part in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("uk", "для дорослих 160 грн", {"сто шістдесят гривень"}),
+        ("pl", "do jeziora 400 m", {"czterysta metrów"}),
+        # A depth and an age govern the number.
+        ("uk", "до глибини 160 м", None),
+        ("pl", "od ukończenia 6 miesięcy", None),
+    ],
+)
+def test_prices_and_ways_stand_alone(code, text, said):
+    reader = Reader(Language(code))
+    place = reader.finder.find(text)[0]
+    options = [(option, 0.1) for option in reader.language.options(*place.key)]
+    free = {option for option, _ in reader._free(text[: place.start], place.key, options)}
+    assert free == (said or {option for option, _ in options})

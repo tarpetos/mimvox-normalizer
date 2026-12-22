@@ -1649,6 +1649,8 @@
   ],
   "everyday": {
     "early": [
+      ["(?i)((?:câmera|camera|foto|sensor|selfie)\\D{0,20}\\d+) ?MP(?!\\w)", "\\1 megapixels"],
+      ["(?<!\\w)([Cc])ap\\. ?(?=\\d)", "\\1apítulo "],
       ["(?<!\\w)apt?o?\\.? ?(?=\\d)", "apartamento "],
       ["(?i)(?<!\\w)(faz|dura|durou|leva|levou|tem|em|há|demora|demorou) 1 ?h ?([0-5]\\d)(?!\\w)", "\\1 1 hora e \\2 minutos"],
       ["(?i)(?<!\\w)(faz|dura|durou|leva|levou|tem|em|há|demora|demorou) ([2-9]) ?h ?([0-5]\\d)(?!\\w)", "\\1 \\2 horas e \\3 minutos"],
@@ -1665,6 +1667,6 @@
       ["(?i)((?:gol|empat|placar|venc|ganh|perd|derrot|jogo|time)[^\\n]{0,70}?(?<![\\w,.]))(\\d)x(\\d)(?!\\w)", "\\1\\2 a \\3"]
     ],
     "sums": {"x": "vezes", ":": "dividido por"},
-    "week": {"short": ["seg", "ter", "qua", "qui", "sex", "sáb|sab", "dom"], "names": ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"], "join": " a ", "to": "a", "in": "de|na|no|às|aos|e", "clear": ["sáb"]}
+    "week": {"short": ["seg", "ter", "qua", "qui", "sex", "sáb|sab", "dom"], "names": ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"], "join": " a ", "to": "a", "in": "de|na|no|às|aos|e", "clear": ["sáb"], "and": "e|ou"}
   }
 }

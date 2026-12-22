@@ -1448,7 +1448,7 @@ class Reader:
             # "Калий К 770" and "корпус 1, К 404": a letter and no word.
             return options
         if case is None:
-            return options
+            return self._free(ahead(text, place.start), place.key, options)
         # "При первом градусе" is no reading of "при 1 °C", but years and hours may be ordinals. What is bought or left
         # is counted.
         unit = place.key[2]
@@ -1465,6 +1465,21 @@ class Reader:
             if own == case and not (ordinal and counted)
         }
         return [option for option in options if option[0] in fitting] or options
+
+    def _free(self, before: str, key: Key, options: list[tuple[str, float]]) -> list[tuple[str, float]]:
+        """A price or a way after a finished phrase stands alone: "для дорослих 160 грн", "do jeziora 400 m"."""
+        language, unit = self.language, key[2]
+        if not language.phrase or not unit or unit.startswith(("duration-year", "duration-century")) or not key[0]:
+            return options
+        if not language.phrase.search(before):
+            return options
+        free = {
+            said
+            for said, tables in language.options(*key).items()
+            for ordinal, _, case, _ in (language.tables[table] for table in tables)
+            if case in {"", "accusative"} and not ordinal
+        }
+        return [option for option in options if option[0] in free] or options
 
     def _agree(self, text: str, found: list[Found], lists: list[list[tuple[str, float]]]) -> tuple[set[int], set[int]]:
         """The two ends of a range are one choice: "6-12 м/мин" is never "шесть двенадцати".

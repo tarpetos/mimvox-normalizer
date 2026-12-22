@@ -55,6 +55,23 @@ class Rules(east_asian.Rules):
     squared, cubed, plus, hash_word = "の二乗", "の三乗", "プラス", "シャープ"
     codes = r"認証(?:コード|番号)|確認(?:コード|番号)|暗証番号|パスワード|パスコード"
     pressure = ("血圧", "の")
+    how_many = (
+        "何",
+        {
+            "km": "キロメートル",
+            "cm": "センチメートル",
+            "mm": "ミリメートル",
+            "m": "メートル",
+            "kg": "キログラム",
+            "g": "グラム",
+            "mg": "ミリグラム",
+            "L": "リットル",
+            "ml": "ミリリットル",
+            "mL": "ミリリットル",
+            "GB": "ギガバイト",
+            "MB": "メガバイト",
+        },
+    )
     whole_and = "と"
     plus_minus = "プラスマイナス"
     in_one: ClassVar[dict[str, str]] = {"2": "ツーインワン", "3": "スリーインワン", "4": "フォーインワン"}
@@ -143,6 +160,11 @@ class Rules(east_asian.Rules):
             lambda m: f"{m[1]}の{self.digits(m[2])}",
             text,
         )
+        windows = {"7": "セブン", "8": "エイト", "10": "テン", "11": "イレブン"}
+        text = re.sub(r"(?<=Windows )(7|8|10|11)(?![\d.])", lambda m: windows[m[1]], text)
+        # "十分" alone reads as "enough".
+        text = re.sub(r"(?<![\d時])10分(?=[置待休歩走煮焼茹蒸寝])", "10分間", text)
+        text = re.sub(r"(?<=\d) ?mg/dL", "ミリグラムパーデシリットル", text)
         text = re.sub(r"(?<![\w&#/])#(?=\d{1,4}(?![\dA-Za-z]))", "ナンバー", text)
         text = re.sub(r"(?<=\d)(L|kg|g|ml|mL)(?=\d+円)", r"\1 ", text)
         # A Japanese code page shows "¥" as a backslash: "\4,990".

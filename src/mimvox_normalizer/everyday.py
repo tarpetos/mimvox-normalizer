@@ -21,6 +21,16 @@ CODES = re.compile(
     r"(?i)(?<!\w)(?:\w{0,14}code|код(?!екс|иф)|kod(?!im|ek|yf)|kód|código|codice|pin(?!\w)|otp|пароль|hasło|heslo"
     r"|passwor[dt]|kennwort|contraseña|clave|senha|sandi|şifre)\w{0,4}(?!\w)[^\d\n.!?|]{0,25}$"
 )
+# A second telephone number after the first: "22 512 30 40 lub 601 234 567".
+NEXT_PHONE = re.compile(
+    r"(?i)(?:tel|тел|call|phone|звон|дзвон|zadzw|dzwon|вайбер|viber|whatsapp|volej|ruf|appel|llam|chiam|lig)[^\n]{0,40}?"
+    r"\+?\d[\d ()-]{7,}\d(?:,|;|/| \w{1,6}),? $"
+)
+COPULA = re.compile(r"(?i)(?:[:=]|(?<!\w)(?:to|jest|je|is|ist|est|c['’]est|es|è|é|adalah|है))\s?$")
+# After these words even "1973" is no year.
+SECRET = re.compile(
+    r"(?i)(?:pin|пін|пин|parol|пароль|hasło|heslo|passwor|kennwort|contraseñ|senha|sandi|şifre)\w{0,4} "
+)
 # After "No." only a long number is no count: "Il pacco n. 4471902".
 NAMES = re.compile(
     r"(?i)(?<!\w)(?:n\.|n[r°º]\.?|no\.?|№|#|число|numero|número|numéro|nummer|numer|číslo|номер|number) ?$"
@@ -31,6 +41,8 @@ GROUPS = re.compile(
 )
 CARD = re.compile(r"(?<![\w.,/-])\d{4}(?:[ -]\d{4}){3}(?![\w.,/-]?\d)")
 LONG_CODE = re.compile(r"(?<![\w.,/-])\d{5,8}(?![\w/-]|[.,]\d| \d)")
+# Scores of the sets of a match: "21-16, 19-21, 21-17"
+SETS = re.compile(r"(?<![\w.,/-])\d{1,2}-\d{1,2}(?:, \d{1,2}-\d{1,2})+(?![\w/-]|[.,:]\d)")
 # The end of the number of a card or an account: "XX4521", "**** 4521".
 HIDDEN = re.compile(r"(?:(?<=XX)|(?<=xx)|(?<=\*\*)|(?<=\*\* )|(?<=••)|(?<=•• ))\d{4}(?![\w])")
 # Four digits after a word: "PIN 7304", "Ваш код: 7304".
@@ -59,6 +71,8 @@ MIXED = re.compile(
 )
 # "casa2023", "FY2026", "Pb95", "ВЕСНА25"
 WORD_CODE = re.compile(r"(?<![\w./@#:&_=-])([^\W\d_]{3,}|FY|Pb)(\d{1,4})(?![\w²³°'’%]|[./:@_-]\w|,\d)")
+# "{2:ordinal feminine genitive}", "{1:count}" and "{1:count  genitive}" in what a language says for a pattern.
+FORM = re.compile(r"\{(\d)(?::(count|ordinal)(?: (\w*) (\w*))?)?\}")
 LINK = re.compile(r"\S*(?:://|www\.|@)\S*")
 
 
@@ -83,6 +97,8 @@ class Everyday:
         self.tables = [
             (re.compile(what), table["words"]) for table in data.get("tables", []) for what in table["where"]
         ]
+        # Like "early", but numbers in it are said in the form that the place asks for.
+        self.said = [(re.compile(what), by) for what, by in data.get("said", [])]
         self.counted = [re.compile(what) for what in data.get("counted", [])]
         self.spelled = [HIDDEN, *(re.compile(what) for what in data.get("spelled", []))]
         self.week = data.get("week", {})
@@ -99,6 +115,15 @@ class Everyday:
             self.span = re.compile(
                 rf"(?<![\w.])({token})\.?{SPACE}?(?:[-–—]|{self.week.get('to', '(?!)')}){SPACE}?({token})(?!\w)\.?"
             )
+            # "в сб и вс", "w pn., śr. i pt."
+            self.days = re.compile(
+                rf"(?<![\w.])({self.week.get('in', '(?!)')}) "
+                rf"((?:{token})(?:\.?(?:, | (?:{self.week.get('and', '(?!)')}) )(?:{token}))+)(?![\w'])(\.?)"
+            )
+            # "до пт", "od pn."
+            self.of_names = dict(zip(self.week["names"], self.week.get("of_names", []), strict=False))
+            self.of = re.compile(rf"(?<![\w.])({self.week.get('of', '(?!)')}) ({token})(?![\w'])(\.?)")
+            self.token = re.compile(rf"(?:{token})(?!\w)\.?")
             self.day = re.compile(
                 rf"(?<![\w.])(?:(?P<in>{self.week.get('in', '(?!)')}) )?(?P<day>{token})(?!\w)(?P<stop>\.?)"
                 r"(?P<comma>,?)"
@@ -109,6 +134,8 @@ class Everyday:
         """What the data of the language says: short forms, numbers that are only counted or said digit by digit."""
         for what, by in self.early:
             text = what.sub(by, text)
+        for what, by in self.said:
+            text = what.sub(partial(self._said, by=by), text)
         for what in self.counted:
             text = what.sub(self._counted, text)
         for what, words in self.tables:
@@ -117,12 +144,41 @@ class Everyday:
             text = what.sub(lambda m: self._digits(m[0]), text)
         return text
 
+    def _said(self, found: re.Match[str], by: str) -> str:
+        """Fill in "{1:ordinal feminine genitive}"; a number without that form leaves the text as it is."""
+        out, position = "", 0
+        for form in FORM.finditer(by):
+            said: str | None = found[int(form[1])] or ""
+            if form[2] and said:
+                number, tables = int(re.sub(r"\D", "", said)), self.language.tables
+                about = (form[2] == "ordinal", form[3] or "", form[4] or "")
+                if form[3] is None and form[2] == "count":
+                    said = self.language.say(self.language.first, number)
+                else:
+                    ways = (self.language.say(table, number) for table, what in tables.items() if what[:3] == about)
+                    said = next((way for way in ways if way), "")
+                if not said:
+                    return found[0]
+            out, position = out + by[position : form.start()] + (said or ""), form.end()
+        return self._begun(found, out + by[position:])
+
+    @staticmethod
+    def _begun(found: re.Match[str], said: str) -> str:
+        """Words that begin a sentence begin with a capital: "2 группа" is "Вторая группа"."""
+        begins = found[0][:1].isdigit() and re.search(r"(?:^|[.!?\n]\s*)$", ahead(found.string, found.start()))
+        return said[0].upper() + said[1:] if begins and said else said
+
     def _counted(self, found: re.Match[str]) -> str:
-        number = int(found[0]) if found[0].isdigit() else from_roman(found[0])
-        return self.language.say(self.language.first, number) or found[0]
+        """The number, or only group 1 where the pattern has one: "Objednávka 55210"."""
+        at, start = found.lastindex or 0, found.start()
+        number = int(found[at]) if found[at].isdigit() else from_roman(found[at])
+        said = self.language.say(self.language.first, number) or found[at]
+        return self._begun(found, found[0][: found.start(at) - start] + said + found[0][found.end(at) - start :])
 
     def prepare(self, text: str) -> str:
         if self.week:
+            text = self.days.sub(self._days, text)
+            text = self.of.sub(self._of, text)
             text, spans = self.span.subn(self._span, text)
             text = self.day.sub(lambda m: self._day(m, spans > 0), text)
         if not re.search(r"\d", text):
@@ -133,6 +189,7 @@ class Everyday:
         if plus := self.language.between.get("+"):
             # "13 000 Kč + energie"
             text = re.sub(r"(?<=[\w.€$%)]) \+ (?=[^\W\d_]{2})", f" {plus} ", text)
+        text = SETS.sub(self._sets, text)
         text = CARD.sub(lambda m: ", ".join(self._digits(part) for part in re.findall(r"\d+", m[0])), text)
         text = GROUPS.sub(self._called, text)
         return SHORT_CODE.sub(self._short_code, LONG_CODE.sub(self._code, text))
@@ -166,6 +223,21 @@ class Everyday:
         # The full stop may end the sentence too.
         ends = found[0].endswith(".") and not found.string[found.end() :].strip()
         return f"{first}{self.week.get('join', ' – ')}{last}" + ("." if ends else "")
+
+    @staticmethod
+    def _stop(found: re.Match[str], stop: str) -> str:
+        """The full stop of a short form that ends the sentence too."""
+        return "." if stop and not found.string[found.end() :].strip() else ""
+
+    def _days(self, found: re.Match[str]) -> str:
+        named = self.token.sub(lambda m: self.targets[self.names[m[0].rstrip(".")]], found[2])
+        return f"{found[1]} {named}{self._stop(found, found[3])}"
+
+    def _of(self, found: re.Match[str]) -> str:
+        name = self.of_names.get(self.names[found[2]])
+        if not name or not (found[3] or found[2] in self.week.get("clear", [])):
+            return found[0]
+        return f"{found[1]} {name}{self._stop(found, found[3])}"
 
     @staticmethod
     def _dated(found: re.Match[str]) -> bool:
@@ -212,8 +284,7 @@ class Everyday:
         said = SIGN.sub(lambda m: f" {names.get(SAME.get(m[1], m[1])) or m[1]} ", terms)
         # Terms are plain counts, so that no case or gender is looked for.
         said = PLAIN.sub(lambda m: self.group(m[0], count=True), said)
-        if re.search(r"(?:^|[.!?\n]\s*)$", ahead(found.string, found.start())):
-            said = said[0].upper() + said[1:]
+        said = self._begun(found, said)
         if not found["equal"]:
             return said
         equals = self.sums.get("=") or between.get("=", "=")
@@ -229,6 +300,16 @@ class Everyday:
         value = float(result[2].replace(",", ".")) * (-1 if result[1] else 1)
         return abs(numbers[0] - sum(numbers[1:]) - value) < 0.01
 
+    def _sets(self, found: re.Match[str]) -> str:
+        """Ranges only rise, so one pair that falls makes all of them scores."""
+        pairs = [[int(end) for end in pair.split("-")] for pair in found[0].split(", ")]
+        if all(low < high for low, high in pairs) or max(map(max, pairs)) > 40:
+            return found[0]
+        between = self.language.score_word.get("word", "")
+        return ", ".join(
+            f" {between} ".replace("  ", " ").join(self.group(str(end), count=True) for end in pair) for pair in pairs
+        )
+
     def _called(self, found: re.Match[str]) -> str:
         """Groups of digits that no count has: "0151 23456078", or any groups after a word such as "Tel."."""
         written = found[0]
@@ -240,7 +321,7 @@ class Everyday:
         zero, dashed, brackets = groups[0][0] == "0", re.search(r"\d-\d", written) is not None, ")" in written
         thousands = "-" not in written and len(groups[0]) <= 3 and all(len(g) == 3 for g in groups[1:])
         thousands = thousands and not zero and not brackets
-        named = CALLS.search(before)
+        named = CALLS.search(before) or NEXT_PHONE.search(before)
         said = ", ".join([*map(self.group, groups[:-1]), groups[-1] if ending else self.group(groups[-1])])
         if CODES.search(before) and 6 <= total <= 9 and not groups[-1].endswith("000"):
             return said
@@ -262,9 +343,15 @@ class Everyday:
         """Four digits right after a word such as "PIN"; a year may follow "Código Penal de"."""
         named = CODES.search(ahead(found.string, found.start()))
         gap = named and re.search(r"\w+(\W+(?:\w{1,4}\W{1,3})?)$", named[0])
+        # "Kod do bramy to 2580", "Le code de la porte, c'est 1973"
+        told = named and (COPULA.search(named[0]) or SECRET.fullmatch(named[0]))
         # "Promo Code 2024" has a year, "PIN: 2024" none.
-        year = found[0][:2] in {"19", "20"} and not (gap and re.search(r"[:=]", gap[1]))
-        near = gap and gap.start() == 0 and not year
+        year = found[0][:2] in {"19", "20"} and not told and not (gap and re.search(r"[:=]", gap[1]))
+        near = (
+            told
+            or (named and re.search(r" [–—-] $", named[0]) and found[0][:2] not in {"19", "20"})
+            or (gap and gap.start() == 0 and not year)
+        )
         return self._digits(found[0]) if near else found[0]
 
     def _code(self, found: re.Match[str]) -> str:
