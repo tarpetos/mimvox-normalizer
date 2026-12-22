@@ -268,3 +268,19 @@ def test_polish_decimals(number, decimals, unit, said):
     if decimals:
         after = {option.split(" przecinek ")[1] for option in options}
         assert len(after) == 1
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        # The word for the year stands there already, so the date does not bring its own.
+        ("ru", "Письмо от 14.03.2018 года.", "восемнадцатого года."),
+        ("ru", "Письмо от 14.03.2018 г. Ответ", "восемнадцатого года. Ответ"),
+        ("ru", "Письмо от 14.03.2018 годно.", "восемнадцатого года годно."),
+        # The second number of a size is an accusative.
+        ("uk", "Аркуш 3000х1200", "три тисячі на одну тисячу двісті"),
+        ("uk", "Аркуш 1200х3000", "одна тисяча двісті на три тисячі"),
+    ],
+)
+def test_year_word_once_and_size(code, text, said):
+    assert Reader(Language(code)).read(text).endswith(said)

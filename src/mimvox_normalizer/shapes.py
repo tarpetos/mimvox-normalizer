@@ -439,9 +439,9 @@ class Shapes:
         """A date right after or before a letter gets a space."""
         text = found.string
         # "24.03.16р." has the word for the year already, and so has Polish "20.05.2017 roku" or "... rok", or
-        # Ukrainian "25.06.2023 року".
+        # Ukrainian "25.06.2023 року", or Russian "25.06.2023 года".
         noun = re.search(r" ([^\W\d_])\.$", said)
-        if noun and re.match(rf"\s?{noun[1]}(?:\.|(?:ok(?:u|iem)?|оку)(?!\w))", text[found.end() :]):
+        if noun and re.match(rf"\s?{noun[1]}(?:\.|(?:ok(?:u|iem)?|оку|од(?:а|у|ом)?)(?!\w))", text[found.end() :]):
             said = said[: noun.start()]
         left = found.start() > 0 and text[found.start() - 1].isalpha()
         right = text[found.end() : found.end() + 1].isalpha()

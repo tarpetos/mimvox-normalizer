@@ -1661,6 +1661,9 @@
     "x": "на",
     "+": "плюс"
   },
+  "between_case": {
+    "x": "accusative"
+  },
   "number_word": "номер",
   "out_of": {
     "": "з",
