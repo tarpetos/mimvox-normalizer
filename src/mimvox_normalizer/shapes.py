@@ -16,6 +16,8 @@ YEAR = r"(?:1[89]|20)\d\d"
 CENTURY_ENDS = 35
 # From here on a day and a month at the start of a line are no section: "28.2. mi skončila".
 SECTIONS = 12
+# Stands for "=" while the numbers before it get their form: its word is no noun that they count.
+EQUALS = "\ue000"
 MONTHS = 12
 DAYS = 31
 # The languages where big words after a code of money, the month before the day and grouped sizes were checked.
@@ -547,8 +549,18 @@ class Shapes:
         if language.out_of:
             rating = r"(?<![\w./,:-])(\d{1,3}(?:[.,]\d)?) ?/ ?(5|10|100)(?![\w/%:]|[.,]\d| \d{3}(?!\d))"
             text = re.sub(rating, self._rating, text)
+        if equals := language.between.get("="):
+            # "10-3=7" takes away, "10-3" alone is a range.
+            text = re.sub(
+                rf"(?<![\w.,/-])(\d+(?:[.,]\d+)?) ?[-–−] ?(\d+(?:[.,]\d+)?)(?={SPACE}?={SPACE}?\d)",
+                rf"\1 {language.minus} \2",
+                text,
+            )
+            text = re.sub(
+                rf"((?<=\d)(?:{SPACE}?[^\W\d_]{{1,3}}\.?)?|(?<=\))){SPACE}?={SPACE}?(?=[-−]?\d)", rf"\1 {EQUALS} ", text
+            )
         if language.between:
-            text = self._chains(text)
+            text = self._chains(text).replace(EQUALS, equals or "=")
         if not language.between.get("/"):
             # "По 10/30/50 пунктам" is a list.
             text = re.sub(r"(?<![\w./-])(\d+)/(\d+)/(\d+)(?![\w./-])", r"\1, \2, \3", text)

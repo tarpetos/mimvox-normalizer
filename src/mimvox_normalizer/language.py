@@ -158,6 +158,11 @@ class Language:
         # градусов", "к двум тысячам рублей". The models learnt with nouns that bend, so `settled` puts the form in
         # after the pick.
         self.zero_noun = more.get("zero_noun", "")
+        # English says a telephone number digit by digit, others in the groups it is written in.
+        self.phone_digits = more.get("phone_digits", False)
+        self.phone_plus = more.get("phone_plus", "")
+        # The rules.py of Hindi reads telephones and codes itself.
+        self.own_phones = more.get("own_phones", False)
         self.round_noun = more.get("round_noun", "")
         # Czech years stay as they are in every case: "v roce tisíc devět set devadesát dva". The words before them.
         self.plain_years = {*more.get("plain_years", [])}
@@ -289,8 +294,8 @@ class Language:
         self.tables = {n: about for n, about in self.tables.items() if about[2] not in more.get("skip_cases", [])}
         # The cases that may follow a word before the number: "к 2006 году" is a dative, "в 2006 году" is not.
         self.case_after = more.get("case_after", {})
-        # Words that take one case and no other, so that the code picks it: "при 20 °C", "к 5 кг".
-        self.one_case = {word: self.case_after[word][0] for word in more.get("one_case", [])}
+        # Words that take one case and no other, so that the code picks it: "при 20 °C", "к 5 кг", "купи 2 кг".
+        self.one_case = {word: case for case, words in more.get("one_case", {}).items() for word in words}
         # Word -> the case of a date after it, "" for any other word: "14 октября" is "четырнадцатого", "на 14 октября"
         # is "четырнадцатое". None: the sentence decides.
         self.date_cases = more.get("date_cases", {})

@@ -1,5 +1,40 @@
 {
-  "one_case": ["przy", "ku"],
+  "one_case": {
+    "locative": [
+      "przy"
+    ],
+    "dative": [
+      "ku"
+    ],
+    "accusative": [
+      "kup",
+      "kupcie",
+      "kupić",
+      "weź",
+      "weźcie",
+      "wziąć",
+      "dodaj",
+      "dodajcie",
+      "dodać",
+      "daj",
+      "dajcie",
+      "nalej",
+      "nalejcie",
+      "wlej",
+      "wlejcie",
+      "wsyp",
+      "wsypcie",
+      "przynieś",
+      "przynieście",
+      "zamów",
+      "zamówcie",
+      "zamówić"
+    ],
+    "": [
+      "zostało",
+      "kod"
+    ]
+  },
   "zero_noun": "many|genitive",
   "ordinal_mark": ".",
   "rules": {
@@ -2011,6 +2046,7 @@
   },
   "first_table": "%spellout-numbering",
   "patterns": [
+    ["((?<!\\w)(?:[Uu]l|[Aa]l|[Oo]s|[Pp]l)\\. ?[^\\n,;]{2,40}? \\d+[a-zA-Z]?) ?m\\. ?(?=\\d)", "\\1 mieszkanie "],
     [
       "(?:(?<=(?<![\\d.,])[12]\\d{3})|(?<=\\d\\.\\d\\.[12]\\d{3})|(?<=\\d\\.\\d\\d\\.[12]\\d{3})) ?r\\.(?=\\s*$|\\s*[A-ZĄĆĘŁŃÓŚŹŻ])",
       " roku."
@@ -2320,6 +2356,7 @@
   ],
   "clock_labels": "godzin\\w*(?: \\w+)?|początek|start|czas emisji",
   "between": {
+    "=": "równa się",
     "x": "na",
     "+": "plus"
   },

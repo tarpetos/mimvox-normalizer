@@ -79,6 +79,12 @@ LABEL = re.compile(
 )
 # The start of a line, after a bullet if there is one: "- 1.13 Merencanakan", "3.1 Materiały".
 LINE_START = re.compile(r"(?:^|[\n|])[ \t]*[-–—•*·]?[ \t]*$")
+# "+380 67 123 45 67", "+1 (555) 123-4567" and "+380671234567".
+PHONE = re.compile(r"(?<!\w)\+ ?(?:\d{9,14}|\d{1,3}(?:[ -]?\(?\d{2,4}\)?){3,5}|\d{1,3} \d{2,4} \d{5,8})(?![\w])")
+# What a version belongs to: "Android 4.4.2", "версия 2.0.1".
+VERSION_OF = re.compile(r"(?<![\w.])(?:(?![\d_])[A-Z]\w{2,}|(?i:верс|wersj|verz|vers|онов|обнов|sürüm)\w*) $")
+# A number of so many digits without a space is a telephone or a code.
+PHONE_DIGITS = 9
 # These stand before a number, so their full stop ends no sentence: "ст. 10", "art. 5", "Abs. 2".
 NUMBERED = re.compile(
     r"(?i)(?<![\w.])(?:ст|п|пп|ч|гл|розд|разд|с|стр|рис|табл|кв|godz|буд|вип|вып|[Aa]rt|ust|pkt|poz|str|rys|tab|ul|odst|čl|písm|obr|kap"
@@ -241,6 +247,7 @@ class Finder:
         text = re.sub(rf"(?<=\d)({SPACE}?[kcdmксдм]?[mм])([23])(?!\w)", lambda m: m[1] + "²³"[int(m[2]) - 2], text)
         text = self.before_number.sub(lambda m: f"{m[0].rstrip()} ", text)
         text = self.glued_before.sub(lambda m: f"{m[0]} ", text)
+        text = PHONE.sub(self._phone, text)
         text = self.shapes.dates(self.joints.prepare(text))
         text = self.joints.dates(text)
         # A quote that closes one opened before is no inch mark: 'el "club de los 28".'
@@ -278,10 +285,15 @@ class Finder:
             # Before "2x8" is split: the "8x" of a code such as "9884x-2x8x" is no "eight times".
             text = re.sub(r"(?<![\w.,/-])(\d{1,6})[xX×](?!\w)", self._often, text)
         text = re.sub(r"(?<=\d)[xх×](?=\d)", " x ", text)
-        # The commas keep "44 123" in a phone number and "192.168" in an address apart.
-        text = re.sub(r"(?<!\w)\+\d{1,3}(?:[ -]?\(?\d{2,4}\)?){3,5}(?!\w)", self._phone, text)
         # A version such as 3.5.1 is read number by number.
         return re.sub(r"(?<![\d.])(?:\b[vV])?\d{1,3}(?:\.\d{1,3}){2,}(?!\.?\d)", self._version, text)
+
+    def _is_code(self, found: re.Match[str], digits: str, decimals: str) -> bool:
+        """Whether a long number is a telephone or a code: people write "89 123 456" when they count."""
+        if int(digits) >= 10**12 or self.language.own_phones:
+            return int(digits) >= 10**12
+        long = len(digits) >= PHONE_DIGITS and found["digits"] == digits and not digits.endswith("000")
+        return long and not decimals and not found["sign"] and not self.unit.match(found.string, found.end("digits"))
 
     def _full_hour(self, text: str, end: int) -> str:
         """Say the ":00" of "20:00", unless a word such as "hours" follows."""
@@ -394,9 +406,18 @@ class Finder:
             said = f"{fractions[found[2]]} {fractions['of']} {one}"
         return (said if found.start() else language.capital(said)) + stop
 
-    @staticmethod
-    def _phone(found: re.Match[str]) -> str:
-        return "+" + ", ".join(re.findall(r"\d+", found[0]))
+    def _phone(self, found: re.Match[str]) -> str:
+        """The groups of a number with "+", and the commas keep "44 123" apart. Long groups are said digit by digit."""
+        groups = re.findall(r"\d+", found[0])
+        if self.language.own_phones:
+            return "+" + ", ".join(groups)
+        plus = self.language.phone_plus or self.language.between.get("+")
+        digits = self.language.phone_digits
+        said = [self._digits(group) if len(group) > 1 and (digits or len(group) > 3) else group for group in groups]
+        return (f"{plus} " if plus else "+") + ", ".join(said)
+
+    def _digits(self, digits: str) -> str:
+        return " ".join(self.language.say(self.language.first, int(digit)) or digit for digit in digits)
 
     def _version(self, found: re.Match[str]) -> str:
         if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", found[0]):
@@ -424,6 +445,13 @@ class Finder:
             )
             return ("v " if version else "") + f" {language.dot} ".join(words)
         text = re.sub(r"\.(?=\d{3})", ", ", found[0]).replace(".", " ")
+        if VERSION_OF.search(ahead(found.string, found.start())) and found.string[found.end() :][:1] not in {
+            "/",
+            "-",
+            "'",
+        }:
+            # In words, because a model may bend digits: "версія 2.0.1" is no "друга нуль першого".
+            text = re.sub(r"\d+", lambda part: language.say(language.first, int(part[0])) or part[0], text)
         return f"{text[0]} {text[1:]}" if version else text
 
     def _unit_at(self, text: str, at: int, number: int, *, roman: bool = False) -> tuple[str, int, bool]:
@@ -445,7 +473,8 @@ class Finder:
         if found["stop"] and found["unit"] in self.language.units[unit]["forms"].values():
             # "1990 roku." ends a sentence: this word is no abbreviation, and the pairs have no full stop there.
             return unit, found.end("unit"), False
-        return unit, found.end(), bool(found["stop"])
+        # "руб." has its full stop in the list of short forms.
+        return unit, found.end(), bool(found["stop"]) or found["unit"].endswith(".")
 
     def _is_round_range(self, text: str, at: int, number: int) -> bool:
         """Whether "1500-2000 г." weighs: both ends are round hundreds and no word before them asks for years."""
@@ -685,7 +714,7 @@ class Finder:
                 and len(digits) > 1
                 and not HOURS.match(text, start)
                 and not re.match(r"[hH](?!\w)", text[end:])
-            ) or number >= 10**12:
+            ) or self._is_code(m, digits, decimals):
                 said = " ".join(language.say(language.first, int(d)) or d for d in digits + decimals)
                 out.append(Found(start, end, None, said))
             else:
@@ -1419,9 +1448,15 @@ class Reader:
             return options
         if case is None:
             return options
-        # "При первом градусе" is no reading of "при 1 °C", but years and hours may be ordinals.
+        # "При первом градусе" is no reading of "при 1 °C", but years and hours may be ordinals. What is bought or left
+        # is counted.
         unit = place.key[2]
-        counted = not place.key[0] or word[2] or (unit and not unit.startswith("duration"))
+        counted = (
+            not place.key[0]
+            or word[2]
+            or (unit and not unit.startswith("duration"))
+            or (case in {"", "accusative"} and not place.key[3])
+        )
         fitting = {
             said
             for said, tables in self.language.options(*place.key).items()

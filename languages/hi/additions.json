@@ -1,4 +1,5 @@
 {
+  "own_phones": true,
   "needs_model": false,
   "first_table": "%spellout-cardinal",
   "inch": {

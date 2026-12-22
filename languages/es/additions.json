@@ -1728,6 +1728,7 @@
   },
   "clock_labels": "hora(?:rio)?|inicio",
   "between": {
+    "=": "es igual a",
     "x": "por",
     "+": "más"
   },

@@ -1501,6 +1501,7 @@
   },
   "clock_labels": "hora|horário|início",
   "between": {
+    "=": "é igual a",
     "x": "por",
     "+": "mais"
   },

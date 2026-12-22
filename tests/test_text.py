@@ -393,7 +393,7 @@ def test_first_option_without_a_model(code, text, said):
     [
         ("uk", "Минуло 5½ години", "Минуло 5 з половиною години"),
         ("uk", "Адреса 192.168.0.1", "Адреса 192, 168 0 1"),
-        ("uk", "Дзвоніть +380 44 123-45-67", "Дзвоніть +380, 44, 123, 45, 67"),
+        ("uk", "Дзвоніть +380 44 123-45-67", "Дзвоніть плюс 380, 44, 123, 45, 67"),
         ("uk", "У 90х роках, 5ти людям", "У 90-х роках, 5-ти людям"),
         ("cs", "Přišel 3.5. ráno", "Přišel 3. května ráno"),
         ("cs", "Přišel 3.5. Potom odešel", "Přišel 3. května. Potom odešel"),
@@ -752,7 +752,7 @@ def test_governed_number_stays_with_the_model(code, text):
         ("en", "14K Yellow Gold", "fourteen karat Yellow Gold"),
         # Money with a code before the number.
         ("pt", "INR 50 por dia", "cinquenta rupias por dia"),
-        ("es", "8.03 Bs.", "ocho coma cero tres bolívares"),
+        ("es", "8.03 Bs.", "ocho coma cero tres bolívares."),
         # "$" stays dollars however large the amount is, and the word of the money is not said twice.
         ("es", "los $160.000 de", "los ciento sesenta mil dólares de"),
         ("es", "de $3 millones", "de tres millones de dólares"),

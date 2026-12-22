@@ -1,5 +1,40 @@
 {
-  "one_case": ["při", "k", "ke"],
+  "one_case": {
+    "locative": [
+      "při"
+    ],
+    "dative": [
+      "k",
+      "ke"
+    ],
+    "accusative": [
+      "kup",
+      "kupte",
+      "koupit",
+      "vezmi",
+      "vezměte",
+      "vzít",
+      "přidej",
+      "přidejte",
+      "přidat",
+      "dej",
+      "dejte",
+      "nalij",
+      "nalijte",
+      "nasyp",
+      "nasypte",
+      "přines",
+      "přineste",
+      "objednej",
+      "objednejte",
+      "objednat"
+    ],
+    "": [
+      "zbývá",
+      "zbývají",
+      "kód"
+    ]
+  },
   "zero_noun": "other|genitive",
   "ordinal_mark": ".",
   "foreign_letters": "[äôĺŕľ]",
@@ -1701,6 +1736,7 @@
   },
   "clock_labels": "začátek|hodina",
   "between": {
+    "=": "rovná se",
     "x": "krát",
     "+": "plus",
     "/": "lomeno"

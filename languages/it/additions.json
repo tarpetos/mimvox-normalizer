@@ -1404,6 +1404,7 @@
   },
   "clock_labels": "ora|orario|inizio",
   "between": {
+    "=": "è uguale a",
     "x": "per",
     "+": "più"
   },

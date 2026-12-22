@@ -265,6 +265,9 @@ These are read in the same way in every language:
 
 - "1,000,000" and "1.000.000" are both a million, also where the language groups thousands with another sign.
 - "2024-05-03" is a date. "3.5.1", "192.168.0.1" and "+380 44 123 45 67" are read number by number.
+- A number of nine digits or more is read digit by digit, because it is a telephone or a code: "601234567". It is a count
+  if it is round, has a unit or money, or is written in groups: "250000000", "$123456789", "123,456,789".
+- "=" between numbers is a word, and "-" before it is "minus": "10-3=7".
 - "24/7" is two counts. "½" and "1/2" are words from the language's data.
 - Letters right after the digits stand apart ("3D", "2x"), except where the language writes such words as one, as in
   German "40jährig".

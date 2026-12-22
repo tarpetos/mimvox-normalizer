@@ -60,7 +60,7 @@ class FirstOption(Reader):
         # A plus before a number, but not in a phone number.
         ("cs", "Změna +557,5", "Změna plus 557,5"),
         ("ru", "Воздух +15 °C", "Воздух плюс 15°C"),
-        ("ru", "звоните +7 495 123 45 67", "звоните +7, 495, 123, 45, 67"),
+        ("ru", "звоните +7 495 123 45 67", "звоните плюс 7, 495, 123, 45, 67"),
     ],
 )
 def test_written(code, text, written):
