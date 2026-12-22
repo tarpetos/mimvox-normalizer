@@ -292,3 +292,25 @@ def test_a_day_after_a_verb_of_going_is_no_count():
     place = reader.finder.find(text)[0]
     assert reader._dated(text, place)
     assert not reader._dated("Он прошёл 17 километров", place)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("pl", "Wracam w pon. Odstawić to", "poniedziałek. Odstawić"),
+        ("pl", "Czekam w sali 207. Potem idę", "siedem. Potem"),
+        ("uk", "Додай 1 ч. л. Потім чекай", "ложку. Потім"),
+        ("uk", "Хліб, сіль та ін. Потім їдемо", "інші. Потім"),
+        ("ru", "Живёт 20 тыс. Потом больше", "тысяч. Потом"),
+        ("de", "Offen von Mo.-Fr. Danach zu", "Freitag. Danach"),
+        ("de", "Offen bis 29.6. Danach zu", "Juni. Danach"),
+        # A name, a noun and a street go on.
+        ("de", "Offen für Fr. Müller", "Müller"),
+        ("pl", "Mieszka tu 5 tys. Polaków", "tysiącami Polaków"),
+        ("fr", "Bureau au 12 av. Victor Hugo", "avenue Victor"),
+        ("ru", "Дом 77, ул. Мира", "улица Мира"),
+        ("pl", "1. W Polsce", "W Polsce"),
+    ],
+)
+def test_a_stop_that_ends_a_short_form_and_the_sentence_stays(code, text, said):
+    assert said in Reader(Language(code)).read(text)

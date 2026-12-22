@@ -1263,6 +1263,7 @@
       ["(?i)((?<!\\w)(?:tensi|tekanan)[^\\n.]{0,25}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 per \\2"]
     ],
     "sums": {"x": "kali", ":": "dibagi"},
-    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "dll|dsb|dst", "before": ["Ada", "Akan", "Aku", "Apa", "Atau", "Bagaimana", "Besok", "Bisa", "Dan", "Dari", "Di", "Dia", "Hari", "Harap", "Ini", "Itu", "Jangan", "Jika", "Kalau", "Kami", "Kamu", "Kapan", "Kemudian", "Ke", "Kita", "Lalu", "Mereka", "Mohon", "Nanti", "Pada", "Saya", "Sekarang", "Setelah", "Siapa", "Silakan", "Tapi", "Tetapi", "Tolong", "Untuk", "Yang"]}
   }
 }

@@ -242,6 +242,9 @@ class Finder:
             )
 
     def prepare(self, text: str) -> str:
+        return self.everyday.stops(text, self._prepare(text))
+
+    def _prepare(self, text: str) -> str:
         if "&" in text or "＆" in text:
             text = AMPERSAND.sub(self._ampersand, text)
         text = self.rules.prepare(text)
@@ -612,7 +615,11 @@ class Finder:
             digits, decimals = re.sub(r"\D", "", m["digits"]), m["decimals"] or ""
             ending = m["glued"] or m["ending"] or ("." if m.groupdict().get("dot") else "")
             number = int(digits)
-            if m.groupdict().get("dot") and self._cardinal(text, m) and not self._ends_no_sentence(text, m, ending):
+            if (
+                m.groupdict().get("dot")
+                and (self._cardinal(text, m) or self._last(text, m))
+                and not self._ends_no_sentence(text, m, ending)
+            ):
                 # "24/7. Dzwoń" and "o 6:47. Autobus": the stop is the sentence's.
                 end, ending = m.start("dot"), ""
             if MODEL_LETTER.match(text, m.end("digits")) and DEVICE.search(ahead(text, start)):
@@ -752,13 +759,17 @@ class Finder:
                             # what follows has one form, "миллиона", whatever the case.
                             out.append(Found(start, m.end("decimals"), (number, decimals, "", "")))
                             rest = f"{word} {noun}" if noun else word
-                            out.append(Found(scale.start("scale"), after if noun else scale.end(), None, rest))
+                            last = stop if noun else self._scale_ends(text, scale.end())
+                            out.append(
+                                Found(scale.start("scale"), after if noun else scale.end(), None, rest, stop=last)
+                            )
                             continue
                         # "1,3 Mio" is "eins Komma drei Millionen".
                         said = f"{language.say(language.first, number, decimals) or digits} {word}"
                         if noun:
                             said = f"{said} {noun}"
-                        out.append(Found(start, after if noun else scale.end(), None, said, stop=stop and bool(noun)))
+                        last = stop if noun else self._scale_ends(text, scale.end())
+                        out.append(Found(start, after if noun else scale.end(), None, said, stop=last))
                         continue
                     value = int(str(number) + decimals) * language.scales[scale["scale"]]
                     if value % 10 ** len(decimals) == 0:
@@ -768,7 +779,8 @@ class Finder:
                     continue
                 unit, stop = language.short[m["sign"]][0] if m["sign"] else "", False
                 if not unit:
-                    unit, end, stop = self._unit_at(text, end, number)
+                    scaled, (unit, end, stop) = end > m.end(), self._unit_at(text, end, number)
+                    stop = stop or (scaled and not unit and self._scale_ends(text, end))
                 if (unit.startswith("x-") or unit.endswith("percent") or (unit and len(decimals) == 2)) and not (
                     decimals.strip("0")
                 ):
@@ -889,6 +901,11 @@ class Finder:
         """Whether a number above one stands before a noun in the singular, so that it is an ordinal: "4 jornada"."""
         nouns = self.language.ordinal_nouns
         return bool(nouns) and 1 < number < 100 and nouns.match(text, end) is not None
+
+    def _last(self, text: str, found: re.Match[str]) -> bool:
+        """Whether a number ends its sentence: "w sali 207. Potem", but not the heading "1. W Polsce"."""
+        starts = self.everyday.begins and self.everyday.begins_at(text, found.end())
+        return bool(starts) and bool(re.search(rf"[^\W\d_]{{2,}}[,)]?{SPACE}$", ahead(text, found.start())))
 
     @staticmethod
     def _cardinal(text: str, found: re.Match[str]) -> bool:
@@ -1044,6 +1061,10 @@ class Finder:
             return True
         joined = self.language.joined_words
         return len(letters[0]) > 1 and not (self.language.joins_words and (not joined or joined.fullmatch(letters[0])))
+
+    def _scale_ends(self, text: str, at: int) -> bool:
+        """Whether the full stop of "20 тыс." also ends the sentence."""
+        return text[at - 1] == "." and (not text[at:].strip() or self.everyday.begins_at(text, at))
 
     def _scale_at(self, text: str, at: int) -> re.Match[str] | None:
         scale = self.scale.match(text, at)

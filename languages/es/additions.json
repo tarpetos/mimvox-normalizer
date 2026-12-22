@@ -1899,6 +1899,7 @@
     ],
     "sums": {"x": "por", ":": "entre"},
     "week": {"short": ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"], "names": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"], "join": " a ", "to": "a", "in": "el|El|los|del|al", "clear": ["sáb", "mié"], "and": "y|o"},
-    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "etc|a\\. ?m|p\\. ?m"}
   }
 }
