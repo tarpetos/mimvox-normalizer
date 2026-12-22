@@ -56,6 +56,9 @@ class Language:
         for table, changes in more.get("rules", {}).items():
             rules = self.rules[table]["int"]
             self.rules[table]["int"] = [[first, by, changes.get(str(first), body)] for first, by, body in rules]
+            if "dec" in changes:
+                # How the table says decimals: Polish says the digits after the comma in one form, whatever the case.
+                self.rules[table]["dec"] = changes["dec"]
         self.plurals = {c: plural_rule(r) for c, r in (cldr["plurals"] or more.get("plurals", {})).items()}
         self.corrections = more.get("corrections", {})
         self.phrases = more.get("phrases", {})

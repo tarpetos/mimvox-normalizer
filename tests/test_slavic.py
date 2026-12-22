@@ -192,7 +192,7 @@ def test_ukrainian_web_text(text, part):
         ("Pierścionek ze złota pr. 585 z rubinem.", "złota próby pięciuset"),
         # The point of a section is said, that of a list item is not.
         ("Opisano to w punkcie 6.2 umowy.", "sześć kropka dwa umowy"),
-        ("Wynik 6.2 procent.", " przecinek dwiema procent"),
+        ("Wynik 6.2 procent.", " przecinek dwa procent"),
     ],
 )
 def test_polish_faults(text, part):
@@ -246,3 +246,25 @@ def test_ukrainian_kinds():
 )
 def test_polish_written(text, written):
     assert Finder(Language("pl")).prepare(text) == written
+
+
+@pytest.mark.parametrize(
+    ("number", "decimals", "unit", "said"),
+    [
+        # The whole part has the case of the sentence, the digits after the comma have one form.
+        (226, "43", "area-square-meter", "dwustu dwudziestu sześciu przecinek czterdzieści trzy metra kwadratowego"),
+        (70, "78", "area-square-meter", "siedemdziesięcioma przecinek siedemdziesiąt osiem metra kwadratowego"),
+        (1, "5", "", "jednemu przecinek pięć"),
+        (1, "5", "", "jedną przecinek pięć"),
+        (0, "01", "", "zera przecinek zero jeden"),
+        # The nominative is as before, and so is a whole number.
+        (226, "43", "", "dwieście dwadzieścia sześć przecinek czterdzieści trzy"),
+        (43, "", "", "czterdziestu trzech"),
+    ],
+)
+def test_polish_decimals(number, decimals, unit, said):
+    options = Language("pl").choices((number, decimals, unit, ""))
+    assert said in options
+    if decimals:
+        after = {option.split(" przecinek ")[1] for option in options}
+        assert len(after) == 1

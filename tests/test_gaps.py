@@ -51,7 +51,7 @@ def test_a_quote_opened_after_a_sign_is_no_inch_mark(code, text, part):
         ("tr", "1k$ bonus", "bin dolar"),
         # Zeros after the point: none for a unit, kept inside a number.
         ("pl", "a 1664.00 m²", "cztery metry kwadratowe"),
-        ("pl", "o 32,01 m²", "przecinek zerem jednym"),
+        ("pl", "o 32,01 m²", "przecinek zero jeden metra"),
         # ":00", and minutes are no ordinals.
         ("ru", "Начало в 20:00.", "ноль ноль."),
         ("cs", "od 15:00", "nula nula"),

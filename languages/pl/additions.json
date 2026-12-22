@@ -1,5 +1,46 @@
 {
   "ordinal_mark": ".",
+  "rules": {
+    "%spellout-cardinal-masculine-personal": {
+      "dec": "<%spellout-cardinal-masculine-personal< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-genitive": {
+      "dec": "<%spellout-cardinal-masculine-genitive< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-genitive": {
+      "dec": "<%spellout-cardinal-feminine-genitive< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-dative": {
+      "dec": "<%spellout-cardinal-masculine-dative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-dative": {
+      "dec": "<%spellout-cardinal-feminine-dative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-accusative-animate": {
+      "dec": "<%spellout-cardinal-masculine-accusative-animate< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-accusative-personal": {
+      "dec": "<%spellout-cardinal-masculine-accusative-personal< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-accusative": {
+      "dec": "<%spellout-cardinal-feminine-accusative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-neuter-accusative": {
+      "dec": "<%spellout-cardinal-neuter-accusative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-instrumental": {
+      "dec": "<%spellout-cardinal-masculine-instrumental< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-instrumental": {
+      "dec": "<%spellout-cardinal-feminine-instrumental< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-locative": {
+      "dec": "<%spellout-cardinal-masculine-locative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-locative": {
+      "dec": "<%spellout-cardinal-feminine-locative< przecinek >%%spellout-fraction>"
+    }
+  },
   "count_endings": [
     "ciu",
     "miu",
