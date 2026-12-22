@@ -915,6 +915,7 @@
     "sums": {"x": "mal", ":": "geteilt durch"},
     "week": {"short": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], "names": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"], "join": " bis ", "to": "bis", "in": "am|Am|bis|ab|jeden|vom", "clear": [], "and": "und|oder"},
     "counted": ["(?<!\\w)(?:[Aa]ufgabe|[Üü]bung|[Kk]apitel|[Ll]ektion|[Ff]rage|[Ss]chritt) (\\d{1,3})(?=\\. [A-ZÄÖÜ])"],
-    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "usw|etc|u\\. ?a|o\\. ?ä|v\\. ?Chr|n\\. ?Chr", "before": ["Aber", "Ab", "Als", "Am", "An", "Auch", "Auf", "Aus", "Bei", "Bitte", "Da", "Danach", "Dann", "Das", "Dazu", "Den", "Der", "Dies", "Diese", "Dieser", "Die", "Du", "Ein", "Eine", "Er", "Es", "Für", "Gestern", "Heute", "Hier", "Ich", "Ihr", "Im", "In", "Ist", "Jetzt", "Man", "Mit", "Nach", "Nicht", "Oder", "Seit", "Sie", "Sind", "So", "Und", "Vom", "Von", "Vor", "Wann", "Warum", "Was", "Wenn", "Wer", "Wie", "Wir", "Wo", "Zu", "Zum", "Zur"]}
   }
 }

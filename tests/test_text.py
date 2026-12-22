@@ -1042,3 +1042,13 @@ def test_years_of_a_range_with_a_unit_are_ordinals(uk):
     reader._agree(text, found, lists)
     assert "двох тисяч" not in lists[1][0][0]
     assert "одної" not in lists[0][0][0]
+
+
+def test_a_long_text_is_never_cut_inside_a_number():
+    text = "Перше речення тут. " * 16 + "Чекай 5 хв. Потім їдемо. " + "Друге речення тут. " * 9
+    start = text.index("5 хв.")
+    whole = (start, start + len("5 хв. П"))
+    assert any(whole[0] < end < whole[1] for _, end in parts(text))
+    found = parts(text, [whole])
+    assert not any(whole[0] < end < whole[1] for _, end in found)
+    assert "".join(text[start:end] for start, end in found) == text

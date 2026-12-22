@@ -1671,6 +1671,7 @@
     ],
     "sums": {"x": "vezes", ":": "dividido por"},
     "week": {"short": ["seg", "ter", "qua", "qui", "sex", "sáb|sab", "dom"], "names": ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"], "join": " a ", "to": "a", "in": "de|na|no|às|aos|e", "clear": ["sáb"], "and": "e|ou"},
-    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "etc|a\\. ?C|d\\. ?C"}
   }
 }

@@ -163,7 +163,7 @@ def test_ukrainian_web_text(text, part):
         ("Dyżur w godz. od 10 do 18.", "godz. od dziesiątej do osiemnastej."),
         ("Wykład trwał 8-10 godzin.", "trwał osiem do dziesięciu godzin"),
         # The minutes stood above the line.
-        ("Msza o godz. 930, potem procesja.", "godzinie dziewiąci trzydziesta, potem"),
+        ("Msza o godz. 930, potem procesja.", "godzinie dziewiątej trzydzieści, potem"),
         ("Zapłacił za 5 godz. 900 zł.", "dziewięciuset złotych"),
         # Years after "w latach" and "na lata", but not decades.
         (

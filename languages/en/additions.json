@@ -2029,6 +2029,7 @@
     "sums": {"x": "times", ":": "divided by"},
     "week": {"short": ["Mon", "Tue", "Wed", "Thu|Thurs", "Fri", "Sat", "Sun"], "names": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "join": " to ", "to": "to", "in": "on|On|by|every|until|this|next", "clear": ["Mon", "Tue", "Wed", "Thu", "Thurs", "Fri"], "and": "and|or"},
     "counted": ["(?<=Super Bowl )[LXVI]{2,}(?!\\w)"],
-    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "etc|a\\.m|p\\.m", "before": ["A", "After", "All", "Also", "An", "And", "Any", "Are", "As", "At", "Be", "Before", "But", "By", "Can", "Do", "For", "From", "He", "Here", "How", "I", "If", "In", "Is", "It", "Just", "Let", "My", "Next", "No", "Not", "On", "One", "Or", "Our", "Please", "She", "So", "Some", "That", "The", "Then", "There", "These", "They", "This", "Those", "To", "We", "What", "When", "Where", "Which", "Who", "Why", "With", "You", "Your"]}
   }
 }

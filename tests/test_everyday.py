@@ -292,3 +292,43 @@ def test_a_day_after_a_verb_of_going_is_no_count():
     place = reader.finder.find(text)[0]
     assert reader._dated(text, place)
     assert not reader._dated("Он прошёл 17 километров", place)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("pl", "Wracam w pon. Odstawić to", "poniedziałek. Odstawić"),
+        ("pl", "Czekam w sali 207. Potem idę", "siedem. Potem"),
+        ("uk", "Додай 1 ч. л. Потім чекай", "ложку. Потім"),
+        ("uk", "Хліб, сіль та ін. Потім їдемо", "інші. Потім"),
+        ("ru", "Живёт 20 тыс. Потом больше", "тысяч. Потом"),
+        ("de", "Offen von Mo.-Fr. Danach zu", "Freitag. Danach"),
+        ("de", "Offen bis 29.6. Danach zu", "Juni. Danach"),
+        ("pl", "Dziś jest ich 15 tys. Miasto rośnie", ". Miasto"),
+        ("cs", "Přišlo jich 15 tis. Město roste", "tisíc. Město"),
+        # A name, a noun and a street go on.
+        ("de", "Offen für Fr. Müller", "Müller"),
+        ("pl", "Mieszka tu 5 tys. Polaków", "tysiącami Polaków"),
+        ("fr", "Bureau au 12 av. Victor Hugo", "avenue Victor"),
+        ("ru", "Дом 77, ул. Мира", "улица Мира"),
+        ("pl", "1. W Polsce", "W Polsce"),
+        ("cs", "Stálo to 15 tis. Kč celkem", "tisíc korun"),
+    ],
+)
+def test_a_stop_that_ends_a_short_form_and_the_sentence_stays(code, text, said):
+    assert said in Reader(Language(code)).read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Wyszli o godz. 6.30.", "o godzinie szóstej trzydzieści."),
+        ("Autobus o godz. 20.15 i 22.30.", "dwudziestej piętnaście i dwudziestej drugiej trzydzieści."),
+        ("Zdążymy przed godz. 7.15.", "przed godziną siódmą piętnaście."),
+        ("Przyjdź przed godz. 7", "przed godziną siódmą"),
+        ("Czekam między godz. 7 a 8", "między godziną siódmą a ósmą"),
+        ("Wrócę po godz. 17", "po godzinie siedemnastej"),
+    ],
+)
+def test_polish_hours_take_the_case_of_the_preposition(text, said):
+    assert said in Reader(Language("pl")).read(text)
