@@ -7,6 +7,7 @@ import re
 from typing import TYPE_CHECKING, ClassVar
 
 from . import rules
+from .east_everyday import Everyday
 from .rules import Found, ahead, quoted
 from .written import DEVICE, chapter
 
@@ -27,6 +28,8 @@ SQUARE = {
     "㎡": "m²",
     "㎢": "km²",
     "㎥": "m³",
+    "㎠": "cm²",
+    "㎤": "cm³",
     "㏄": "cc",
     "℃": "°C",
     "℉": "°F",
@@ -121,6 +124,7 @@ OVER = {
     "mass-gram": ("g",),
     "mass-milligram": ("mg",),
     "mass-microgram": ("μg", "µg"),
+    "x-millimole": ("mmol",),
     "volume-milliliter": ("ml", "mL"),
     "volume-liter": ("L", "l", "ℓ"),
     "volume-cubic-meter": ("m³", "m3"),
@@ -130,6 +134,7 @@ OVER = {
     "length-kilometer": ("km",),
 }
 UNDER = OVER | {
+    "volume-deciliter": ("dL", "dl"),
     "duration-second": ("s",),
     "duration-minute": ("min",),
     "duration-day": ("d",),
@@ -192,7 +197,7 @@ def longest(words: object) -> str:
     return "|".join(map(re.escape, sorted(words, key=len, reverse=True))) or "(?!)"
 
 
-class Rules(rules.Rules):
+class Rules(Everyday, rules.Rules):
     alone = True
     # The words between two numbers of a range, of a score and of a product, before a number below zero, and between
     # digits and decimals.
@@ -360,6 +365,7 @@ class Rules(rules.Rules):
         text = re.sub(r"(?<!\d)[½⅓⅔¼¾]", lambda m: self.fraction(*VULGAR[m[0]]), text)
         for square, letters in SQUARE.items():
             text = re.sub(square + r"(?=\d)", letters + " ", text).replace(square, letters)
+        text = self.everyday(text)
         text = re.sub(r"(?<=\d)([/－−])(?=\d)", lambda m: "/" if m[0] == "/" else "-", text.replace("／", "/"))
         text = re.sub(r"(?<=\d) ?(?:-{2,}|―+|—{2,}) ?(?=\d)", "~", text)
         text = re.sub(r"\$(\d[\d.,]*) ?\\?%\$", r"\1%", text).replace("° C", "°C").replace("ﾟC", "°C").replace("∼", "~")
@@ -717,6 +723,7 @@ class Rules(rules.Rules):
             and self.names_by_digits
             and len(m["a"]) >= 2
             and before[-1:] not in {"=", "＝"}
+            and not before.endswith(self.sums.get("=", "="))
         ):
             # "365bet" and "2823AM" are a name: digit by digit, but "3Dmax" and "25th" stay. Other lowercase letters
             # are a quantity: "816jia" (pinyin), "25mm2".

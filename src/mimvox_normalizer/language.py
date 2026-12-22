@@ -87,6 +87,8 @@ class Language:
         self.joins = set(more.get("and", []))
         self.not_numbers = set(more.get("not_numbers", []))
         self.not_roman = set(more.get("not_roman", []))
+        # Czech "V noci" is "at night", not five nights.
+        self.no_unit = set(more.get("no_roman_unit", []))
         # Czech and German say the hour of the clock as a count ("v devět třicet"), Ukrainian as an ordinal.
         # Russian also counts the hour, but in the case of the sentence ("до восемнадцати"), so the model picks it.
         self.clock = more.get("clock", "ordinal")
@@ -161,6 +163,8 @@ class Language:
         # English says a telephone number digit by digit, others in the groups it is written in.
         self.phone_digits = more.get("phone_digits", False)
         self.phone_plus = more.get("phone_plus", "")
+        # Data of everyday.py: days of the week, sums and short forms that are read before dates and times.
+        self.everyday: dict = more.get("everyday", {})
         # The rules.py of Hindi reads telephones and codes itself.
         self.own_phones = more.get("own_phones", False)
         self.round_noun = more.get("round_noun", "")

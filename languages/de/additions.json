@@ -8,6 +8,7 @@
     "": "und"
   },
   "patterns": [
+    ["(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\\.(?= [a-zäöüß])", "\\1"],
     [
       "(?<![\\w./,-])1/16[- ]?(?:[Ff]inal(?=e|s|\\w))",
       "Sechzehntelfinal"
@@ -876,5 +877,38 @@
   },
   "money_codes": [
     "JPY"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?1/(?=20\\d\\d(?!\\d))", "\\1 Januar "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?2/(?=20\\d\\d(?!\\d))", "\\1 Februar "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?3/(?=20\\d\\d(?!\\d))", "\\1 März "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?4/(?=20\\d\\d(?!\\d))", "\\1 April "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?5/(?=20\\d\\d(?!\\d))", "\\1 Mai "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?6/(?=20\\d\\d(?!\\d))", "\\1 Juni "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?7/(?=20\\d\\d(?!\\d))", "\\1 Juli "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?8/(?=20\\d\\d(?!\\d))", "\\1 August "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?9/(?=20\\d\\d(?!\\d))", "\\1 September "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?10/(?=20\\d\\d(?!\\d))", "\\1 Oktober "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?11/(?=20\\d\\d(?!\\d))", "\\1 November "],
+      ["(?<!\\w)(von|bis|ab|seit|EZ|HU|TÜV|Erstzulassung) 0?12/(?=20\\d\\d(?!\\d))", "\\1 Dezember "],
+      ["(?<!\\w)ca\\. ?(?=\\d|[A-ZÄÖÜa-zäöü])", "circa "],
+      ["(?<!\\w)rd\\. ?(?=\\d|[A-ZÄÖÜa-zäöü])", "rund "],
+      ["(?<!\\w)lt\\. ?(?=\\d|[A-ZÄÖÜa-zäöü])", "laut "],
+      ["(?<!\\w)gg\\. ?(?=\\d|[A-ZÄÖÜa-zäöü])", "gegen "],
+      ["(?<!\\w)Bj\\. ?(?=\\d|[A-ZÄÖÜa-zäöü])", "Baujahr "],
+      ["(?<=\\d) ?Pck\\.", " Päckchen"],
+      ["(?<=[a-zäöüß])str\\. ?(?=\\d)", "straße "],
+      ["(?<![\\w.,/])1/2 (?=Bund|Glas|Pfund|Päckchen|Stück|Kilo)", "ein halbes "],
+      ["(?<![\\w.,/])1/2 (?=Zwiebel|Tasse|Stunde|Zitrone|Gurke|Dose|Packung|Flasche)", "eine halbe "],
+      ["(?<![\\d,.])([12]),([1-9]\\d) ?m (?=groß|hoch|lang|breit|tief)", "\\1 Meter \\2 "],
+      ["(?<![\\d,.])([12]),0([1-9]) ?m (?=groß|hoch|lang|breit|tief)", "\\1 Meter \\2 "],
+      ["(?<!\\w)(die|der|Notruf) 112(?!\\d|[.,]\\d)", "\\1 eins eins zwei"],
+      ["(?<!\\w)(die|der|Notruf) 110(?!\\d|[.,]\\d)", "\\1 eins eins null"],
+      ["(?i)((?:blutdruck|(?<!\\w)RR)[^\\n.]{0,25}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 zu \\2"],
+      ["(?<=\\d{4}) K(?!\\w)", " Kelvin"]
+    ],
+    "sums": {"x": "mal", ":": "geteilt durch"},
+    "week": {"short": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], "names": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"], "join": " bis ", "to": "bis", "in": "am|Am|bis|ab|jeden|vom", "clear": []}
+  }
 }

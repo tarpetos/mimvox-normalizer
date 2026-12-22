@@ -13,7 +13,7 @@ DEVICE = re.compile(
     r"(?:'?[^\W\d_]{1,3})?|Mi|Honor|Note)|아이폰|アイフォン|苹果) ?"
     r"(?:\d{1,4}[A-Za-z]?(?: (?:Plus|Pro|Max))?(?:[,、，] ?| ?/ ?| [^\W\d_]{1,3} )){0,3}$"
 )
-ROMAN_VALUES = {"I": 1, "V": 5, "X": 10}
+ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50}
 
 
 def from_roman(digits: str) -> int:

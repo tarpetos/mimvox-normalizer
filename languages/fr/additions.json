@@ -1797,5 +1797,23 @@
     "SEK",
     "NOK",
     "DKK"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["(?<!\\w)th\\. ?(?=\\d)", "thermostat "],
+      ["(?<=\\d) ?pers\\.", " personnes"],
+      ["(?<=\\d) cp(?!\\w)\\.?", " comprimés"],
+      ["(?<![\\w.,])([2-9])m([1-9]\\d)(?!\\w)", "\\1 mètres \\2"],
+      ["(?<![\\w.,])1m([1-9]\\d)(?!\\w)", "un mètre \\1"],
+      ["(?i)(?<!\\w)(terminal|porte|hall|quai|bâtiment) (\\d{1,2}) ?F(?!\\w)", "\\1 \\2, F"],
+      ["(?<![\\w.,/])(\\d{1,2}(?:,\\d+)?)/20(?![\\d/])", "\\1 sur 20"],
+      ["(?<!\\w)lun\\.(?= (?:vers|à|matin|soir|midi|\\d))", "lundi"],
+      ["(?<!\\w)jeu\\.(?= (?:vers|à|matin|soir|midi|\\d))", "jeudi"],
+      ["(?<!\\w)ven\\.(?= (?:vers|à|matin|soir|midi|\\d))", "vendredi"],
+      ["(?<!\\w)sam\\.(?= (?:vers|à|matin|soir|midi|\\d))", "samedi"],
+      ["(?<!\\w)dim\\.(?= (?:vers|à|matin|soir|midi|\\d))", "dimanche"]
+    ],
+    "sums": {"x": "fois", ":": "divisé par"},
+    "week": {"short": ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], "names": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "join": " à ", "to": "au|à", "in": "le|ce|du|au", "clear": []}
+  }
 }

@@ -75,7 +75,7 @@ def test_everyday_places_brought_to_one_form(code, text, written):
         ("uk", "Візьми 5 л води.", "п'ять літрів", "п'ятьма літрами"),
         ("uk", "Залишилось 1 год.", "одна година", "одну годину"),
         ("ru", "Возьми 5 л воды.", "пять литров", "пятью литрами"),
-        ("pl", "Kod 4821.", "cztery tysiące osiemset dwadzieścia jeden", "czterech tysięcy ośmiuset dwudziestu jeden"),
+        ("pl", "Zostało 821 zł.", "osiemset dwadzieścia jeden złotych", "ośmiuset dwudziestu jeden złotych"),
         ("cs", "Kup 5 kg brambor.", "pět kilogramů", "pěti kilogramů"),
     ],
 )
@@ -87,3 +87,61 @@ def test_the_word_before_gives_the_case(code, text, fits, not_offered):
     options = [said for piece in AllOptions(Language(code)).pieces(text) for said, _ in piece.options]
     assert fits in options
     assert not_offered not in options
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("en", "What is 12 x 8? Easy.", "What is twelve times eight?"),
+        ("en", "Open Mon-Fri, closed Sundays", "Open Monday to Friday,"),
+        ("en", "Gate B17 is far", "Gate B seventeen is"),
+        ("en", "Your code is 482 917.", "is four eight two, nine one seven."),
+        ("en", "A list of 10 A4 sheets", "10 A4 sheets"),
+        ("en", "See https://a.com/x?v=DB2&e=1 now", "https://a.com/x?v=DB2&e=1"),
+        ("en", "Times of 34-11-35=80 here", "34-11-35 equals 80"),
+        ("de", "Kaiser Wilhelm II. dankte ab.", "Kaiser Wilhelm der Zweite dankte"),
+        ("de", "Königin Elisabeth II. kam an.", "Elisabeth die Zweite kam"),
+        ("de", "Ich bin 1,82 m groß", "1 Meter 82 groß"),
+        ("de", "Offen Mo-Fr 9 Uhr", "Offen Montag bis Freitag 9"),
+        ("de", "Das kostet Fr. 50 heute", "Fr. 50"),
+        ("fr", "Elle a eu 15,5/20 en maths", "15,5 sur 20"),
+        ("es", "Corrí en 52'30\" hoy", "52 minutos 30 segundos"),
+        ("it", "In via Roma 27/B, Milano", "27 barra B,"),
+        ("pt", "Aberto seg. a sex. das 9h", "Aberto segunda a sexta das"),
+        ("tr", "Öğrencilerin 1/3'ü geldi", "üçte biri geldi"),
+        ("id", "Rp800.000/bulan saja", "per bulan"),
+        ("hi", "12 × 8 = 96 है", "बारह गुणा आठ बराबर"),
+        ("hi", "₹12,340.75 बाकी", "रुपये 75 पैसे"),
+        ("uk", "Працюємо пн-пт з 9:00", "Працюємо понеділок — п'ятниця з"),
+        ("uk", "Додай ½ ч. л. солі", "Додай пів чайної ложки солі"),
+        ("uk", "Зустріч о пів на 9", "пів на дев'яту"),
+        ("ru", "В чай 1 ч. л. мёда", "одна чайная ложка мёда"),
+        ("ru", "Шли более 1,5 часа", "более полутора часов"),
+        ("pl", "Spotkanie o godz. 10 w sali", "o godzinie dziesiątej w"),
+        ("pl", "Zapisy do 15.09, potem koniec", "do 15 września, potem"),
+        ("cs", "Přijď v půl 9 ráno", "v půl deváté ráno"),
+        ("cs", "Pobyt od 2. do 9. srpna", "od druhého do"),
+    ],
+)
+def test_what_people_type_every_day(code, text, part):
+    assert part in Finder(Language(code)).prepare(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("zh", "25×4+36÷6=106", "二十五乘四加三十六除以六等于一百零六"),
+        ("zh", "【验证码】629481，请勿泄露", "【验证码】六二九四八一，请勿泄露"),
+        ("zh", "CA1831航班和G4高速", "CA幺八三幺航班和G四高速"),
+        ("zh", "局分为25-21、23-25", "局分为二十五比二十一、二十三比二十五"),
+        ("zh", "买2送1，9.5折", "买二送一，九五折"),
+        ("ja", "36÷4+7=16", "三十六わる四たす七は十六"),
+        ("ja", "24%→21%に減った", "二十四パーセントから二十一パーセントに減った"),
+        ("ja", "ANA061便", "ANA六十一便"),
+        ("ko", "24 + 38 = 62, 7×8=56", "이십사 더하기 삼십팔은 육십이, 칠 곱하기 팔은 오십육"),
+        ("ko", "인증번호 [482017]", "인증번호 [사팔이공일칠]"),
+        ("ko", "1번부터 10번까지", "일 번부터 십 번까지"),
+    ],
+)
+def test_everyday_asian_text(code, text, said):
+    assert Reader(Language(code)).read(text) == said

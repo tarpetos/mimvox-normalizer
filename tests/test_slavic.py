@@ -60,7 +60,11 @@ class FirstOption(Reader):
         # A plus before a number, but not in a phone number.
         ("cs", "Změna +557,5", "Změna plus 557,5"),
         ("ru", "Воздух +15 °C", "Воздух плюс 15°C"),
-        ("ru", "звоните +7 495 123 45 67", "звоните плюс 7, 495, 123, 45, 67"),
+        (
+            "ru",
+            "звоните +7 495 123 45 67",
+            "звоните плюс семь, четыреста девяносто пять, сто двадцать три, сорок пять, шестьдесят семь",
+        ),
     ],
 )
 def test_written(code, text, written):
@@ -121,7 +125,7 @@ def test_article_agrees(code, word, form, number, said):
         ("Київ, 2011. – 344 с.", "сторін"),
         ("Забіг тривав 44 с.", "секунд"),
         ("Дивись [3, с. 27].", "сторінка двадцять сім"),
-        ("Збірник. – С. 27-31.", "сторінки двадцять сім"),
+        ("Збірник. – С. 27-31.", "сторінки від двадцяти семи до тридцяти одного"),
         ("Твори. Т. 3. Київ", "том"),
         ("Дзвоніть т. 067 123-45-67", "телефон нуль шість сім"),
         ("Привезли 5 т. 20 кг зерна.", "тонн"),
@@ -154,12 +158,12 @@ def test_ukrainian_web_text(text, part):
     ("text", "part"),
     [
         # Hours after "godz.": both ends are genitives. "Do godz. 15-16" has a word that governs, so the model reads it.
-        ("Sklep czynny w godz. 9-17 codziennie.", "godz. od dziewiątej do siedemnastej codziennie"),
+        ("Sklep czynny w godz. 9-17 codziennie.", "godzinach od dziewiątej do siedemnastej codziennie"),
         ("Zajęcia w godzinach 8.30 – 14.05.", "od ósmej trzydzieści do czternastej zero pięć"),
         ("Dyżur w godz. od 10 do 18.", "godz. od dziesiątej do osiemnastej."),
         ("Wykład trwał 8-10 godzin.", "trwał osiem do dziesiąci godzin"),
         # The minutes stood above the line.
-        ("Msza o godz. 930, potem procesja.", "godz. dziewiąci trzydziesta, potem"),
+        ("Msza o godz. 930, potem procesja.", "godzinie dziewiąci trzydziesta, potem"),
         ("Zapłacił za 5 godz. 900 zł.", "dziewięciuset złotych"),
         # Years after "w latach" and "na lata", but not decades.
         (

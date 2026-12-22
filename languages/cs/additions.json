@@ -1637,6 +1637,7 @@
     "s": "(?<=\\ds)|\\.?\\s*(?:$|[,;:)!?/–-])|\\.|\\s+(?:a|i|nebo|až|od|do|na|v|ve|je|za|po|pak|poté|před|při|by|se|jsem|později|k|z|to|mezi|\\d+)(?!\\w)",
     "st": "(?<=\\d\\. st)\\."
   },
+  "no_roman_unit": ["V"],
   "roman_before": [
     "století",
     "stol.",
@@ -2361,5 +2362,41 @@
     "m3": "za metr krychlový",
     "USD": "za dolar",
     "EUR": "za euro"
+  },
+  "everyday": {
+    "early": [
+      ["(?<!\\w)(do|od) 0?1/(?=20\\d\\d(?!\\d))", "\\1 ledna "],
+      ["(?<!\\w)(do|od) 0?2/(?=20\\d\\d(?!\\d))", "\\1 února "],
+      ["(?<!\\w)(do|od) 0?3/(?=20\\d\\d(?!\\d))", "\\1 března "],
+      ["(?<!\\w)(do|od) 0?4/(?=20\\d\\d(?!\\d))", "\\1 dubna "],
+      ["(?<!\\w)(do|od) 0?5/(?=20\\d\\d(?!\\d))", "\\1 května "],
+      ["(?<!\\w)(do|od) 0?6/(?=20\\d\\d(?!\\d))", "\\1 června "],
+      ["(?<!\\w)(do|od) 0?7/(?=20\\d\\d(?!\\d))", "\\1 července "],
+      ["(?<!\\w)(do|od) 0?8/(?=20\\d\\d(?!\\d))", "\\1 srpna "],
+      ["(?<!\\w)(do|od) 0?9/(?=20\\d\\d(?!\\d))", "\\1 září "],
+      ["(?<!\\w)(do|od) 0?10/(?=20\\d\\d(?!\\d))", "\\1 října "],
+      ["(?<!\\w)(do|od) 0?11/(?=20\\d\\d(?!\\d))", "\\1 listopadu "],
+      ["(?<!\\w)(do|od) 0?12/(?=20\\d\\d(?!\\d))", "\\1 prosince "],
+      ["(?<!\\w)(za) (\\d{1,3}),(\\d\\d)(?=[,.;!?](?!\\d)|$| (?:за|в|у|на|і|и|а|але|но|w|ale|a|i|v)(?!\\w))", "\\1 \\2 \\3"],
+      ["(?<=\\d{4}) K(?!\\w)", " kelvinů"],
+      ["(?<=\\d) ?dkg(?!\\w)", " deka"],
+      ["(?<!\\w)max\\. ?(?=\\d)", "maximálně "],
+      ["(?<!\\w)min\\. ?(?=\\d)", "minimálně "],
+      ["(?<!\\w)vč\\. (?=\\w)", "včetně "],
+      ["(?<!\\w)cv\\. ?(?=\\d)", "cvičení "],
+      ["(?<!\\w)cca\\.? ?(?=\\w)", "cirka "],
+      ["(?<!\\w)[Rr]\\. ?v\\. ?(?=\\d)", "rok výroby "],
+      ["(?<!\\w)dv\\. ?č\\. ?(?=\\d)", "dveře číslo "],
+      ["(?<!\\w)š\\. ?(?=\\d)", "šířka "],
+      ["(?<!\\w)v\\. ?(?=\\d+ ?c?m)", "výška "],
+      ["(?<!\\w)hl\\. ?(?=\\d)", "hloubka "],
+      ["(?<!\\w)dl\\. ?(?=\\d)", "délka "],
+      ["(?<!\\d)(?<!\\d )½ (?=[a-záčďéěíňóřšťúůýž]{3,})", "půl "],
+      ["(?<!\\w)1,5 ?(?:h|hod\\.?|hodiny)(?!\\w)", "jeden a půl hodiny"],
+      ["((?:začíná|začátek)\\w* )([01]?\\d|2[0-3])\\.([0-5]\\d)(?!\\d)", "\\1\\2:\\3"]
+    ],
+    "sums": {"x": "krát", ":": "děleno"},
+    "week": {"short": ["po", "út", "st", "čt", "pá", "so", "ne"], "names": ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"], "in_names": ["pondělí", "úterý", "středu", "čtvrtek", "pátek", "sobotu", "neděli"], "join": " až ", "in": "v|ve|V|Ve", "clear": ["út", "čt", "pá"]},
+    "tables": [{"words": ["prvního", "druhého", "třetího", "čtvrtého", "pátého", "šestého", "sedmého", "osmého", "devátého", "desátého", "jedenáctého", "dvanáctého", "třináctého", "čtrnáctého", "patnáctého", "šestnáctého", "sedmnáctého", "osmnáctého", "devatenáctého", "dvacátého", "dvacátého prvního", "dvacátého druhého", "dvacátého třetího", "dvacátého čtvrtého", "dvacátého pátého", "dvacátého šestého", "dvacátého sedmého", "dvacátého osmého", "dvacátého devátého", "třicátého", "třicátého prvního"], "where": ["(?<!\\w)[Oo]d ((\\d{1,2})\\.) (?:do|–|-) ?\\d{1,2}\\. ?(?:ledna|února|března|dubna|května|června|července|srpna|září|října|listopadu|prosince)"]}, {"words": ["jedné", "druhé", "třetí", "čtvrté", "páté", "šesté", "sedmé", "osmé", "deváté", "desáté", "jedenácté", "dvanácté"], "where": ["(?<!\\w)půl ((\\d{1,2}))(?![\\w:%°]|[.,]\\d)"]}]
   }
 }

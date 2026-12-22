@@ -1729,5 +1729,29 @@
     "SEK",
     "NOK",
     "DKK"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["(?<![\\w/])(\\d+)/([A-Z])(?!\\w)", "\\1 barra \\2"],
+      ["(?<![\\w.,/])1/2 kg(?!\\w)", "mezzo chilo"],
+      ["(?<!\\w)i cap\\. ?(?=\\d)", "i capitoli "],
+      ["(?<!\\w)([2-9]|[1-9]\\d) ?h ([1-9]\\d) ?min(?!\\w)", "\\1 ore e \\2 minuti"],
+      ["(?<!\\w)1ª(?= [A-Z])", "prima"],
+      ["(?<!\\w)2ª(?= [A-Z])", "seconda"],
+      ["(?<!\\w)3ª(?= [A-Z])", "terza"],
+      ["(?<!\\w)4ª(?= [A-Z])", "quarta"],
+      ["(?<!\\w)5ª(?= [A-Z])", "quinta"],
+      ["(?<!\\w)6ª(?= [A-Z])", "sesta"],
+      ["(?<!\\w)7ª(?= [A-Z])", "settima"],
+      ["(?<!\\w)8ª(?= [A-Z])", "ottava"],
+      ["(?<!\\w)9ª(?= [A-Z])", "nona"],
+      ["(?<!\\w)10ª(?= [A-Z])", "decima"],
+      ["(?<=\\d) pt(?!\\w)", " punti"],
+      ["(?<=\\w) \\+ (?=IVA)", " più "],
+      ["(?<=di )km(?!\\w)", "chilometri"],
+      ["(?<!\\w)km (?=\\d)", "chilometro "]
+    ],
+    "sums": {"x": "per", ":": "diviso"},
+    "week": {"short": ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], "names": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"], "join": " – ", "in": "il|al|dal|ogni", "clear": []}
+  }
 }

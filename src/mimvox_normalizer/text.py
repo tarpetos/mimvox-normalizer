@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 import numpy as np
 
+from .everyday import Everyday
 from .joints import Joints
 from .rules import LETTER, SPACE, Found, ahead, either, load
 from .shapes import Shapes
@@ -161,7 +162,7 @@ def parts(text: str) -> list[tuple[int, int]]:
 class Finder:
     def __init__(self, language: Language) -> None:
         self.language, self.rules, self.shapes = language, load(language), Shapes(language)
-        self.joints = Joints(language, self.shapes)
+        self.joints, self.everyday = Joints(language, self.shapes), Everyday(language)
         signs = either([*(s for s in language.short if s[-1] in SIGNS), *language.signs])
         comma = language.groups == ","
         group = "," if comma else "[  .]" if "." in language.groups else SPACE
@@ -247,7 +248,7 @@ class Finder:
         text = re.sub(rf"(?<=\d)({SPACE}?[kcdmксдм]?[mм])([23])(?!\w)", lambda m: m[1] + "²³"[int(m[2]) - 2], text)
         text = self.before_number.sub(lambda m: f"{m[0].rstrip()} ", text)
         text = self.glued_before.sub(lambda m: f"{m[0]} ", text)
-        text = PHONE.sub(self._phone, text)
+        text = self.everyday.prepare(PHONE.sub(self._phone, self.everyday.shorts(text)))
         text = self.shapes.dates(self.joints.prepare(text))
         text = self.joints.dates(text)
         # A quote that closes one opened before is no inch mark: 'el "club de los 28".'
@@ -285,6 +286,7 @@ class Finder:
             # Before "2x8" is split: the "8x" of a code such as "9884x-2x8x" is no "eight times".
             text = re.sub(r"(?<![\w.,/-])(\d{1,6})[xX×](?!\w)", self._often, text)
         text = re.sub(r"(?<=\d)[xх×](?=\d)", " x ", text)
+        text = self.everyday.codes(text)
         # A version such as 3.5.1 is read number by number.
         return re.sub(r"(?<![\d.])(?:\b[vV])?\d{1,3}(?:\.\d{1,3}){2,}(?!\.?\d)", self._version, text)
 
@@ -412,12 +414,7 @@ class Finder:
         if self.language.own_phones:
             return "+" + ", ".join(groups)
         plus = self.language.phone_plus or self.language.between.get("+")
-        digits = self.language.phone_digits
-        said = [self._digits(group) if len(group) > 1 and (digits or len(group) > 3) else group for group in groups]
-        return (f"{plus} " if plus else "+") + ", ".join(said)
-
-    def _digits(self, digits: str) -> str:
-        return " ".join(self.language.say(self.language.first, int(digit)) or digit for digit in digits)
+        return (f"{plus} " if plus else "+") + ", ".join(map(self.everyday.group, groups))
 
     def _version(self, found: re.Match[str]) -> str:
         if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", found[0]):
@@ -1155,10 +1152,14 @@ class Finder:
             unit, end, stop = self._unit_at(text, m.end(), number, roman=True)
             dot = int(bool(self.language.mark) and re.match(rf"\.{SPACE}{LETTER}", text[m.end() :]) is not None)
             noun = re.match(rf"{SPACE}({LETTER}+)", text[m.end() + dot :])
-            if unit and any(
-                len(short) > 1
-                for short in self.language.units[unit]["short"]
-                if short.rstrip(".") in text[m.end() : end]
+            if (
+                unit
+                and m["digits"] not in self.language.no_unit
+                and any(
+                    len(short) > 1
+                    for short in self.language.units[unit]["short"]
+                    if short.rstrip(".") in text[m.end() : end]
+                )
             ):
                 out.append(Found(m.start(), end, (number, "", unit, "o"), stop=stop))
             elif (own := self.rules.roman(m, noun[1] if noun else "", dot)) is not None:

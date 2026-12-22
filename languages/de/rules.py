@@ -19,6 +19,13 @@ RULERS = (
     r"|Felipe|Carlos|Mehmed|Selim|Süleyman|Adolf|Ernst|Ulrich|Eberhard|Berthold|Hermann|Bernhard|Johanna|Anna"
     r"|Antiochos|Seleukos|Ptolemäus|Darius|Xerxes|Artaxerxes|Ramses|Sethos|Tutanchamun|Mithridates|Tigranes"
 )
+# At the start of a sentence and before a verb.
+RULER = re.compile(
+    rf"(?P<name>(?:^|(?<=[.!?]\s))(?:(?:Kaiser|König|Papst|Zar|Kurfürst|Herzog)(?:in)? )?(?:{RULERS}))"
+    r" (?P<digits>[IVX]+)\.(?= [a-zäöü])",
+    re.MULTILINE,
+)
+QUEEN = re.compile(r"in (?=[A-Z])|(?:Katharina|Elisabeth|Elizabeth|Maria|Viktoria|Victoria|Kleopatra|Johanna|Anna)$")
 NUMBERED = (
     r"kapitel|teil|band|buch|artikel|absatz|abschnitt|akt|szene|typ|stufe|klasse|kategorie|phase|folge|staffel"
     r"|anhang|anlage|titel|liga|gruppe|welle|serie|serien|version|episode|stadium|abteilung|division|level"
@@ -138,6 +145,7 @@ class Rules(rules.Rules):
 
     def prepare(self, text: str) -> str:
         text = RACE.sub(self._race, text)
+        text = RULER.sub(self._ruler, text)
         text = ZERO_POINT.sub(lambda m: m[0] if SOFTWARE.search(ahead(m.string, m.start())) else f"0,{m[1]}", text)
         text = SWISS.sub(lambda m: re.sub(r"\D", ".", m[1]), text)
         text = HYPHEN.sub("-", text)
@@ -150,6 +158,14 @@ class Rules(rules.Rules):
         text = TIMES_GLUED.sub(r"\1x ", text)
         text = FRACTION_RANGE.sub(lambda m: f"{m[1]} {self.language.range_word} ", text)
         return self._dates(text)
+
+    def _ruler(self, found: re.Match[str]) -> str:
+        """The one who does something: "Kaiser Wilhelm II. dankte ab" is "Wilhelm der Zweite"."""
+        number = self.language.say("%spellout-ordinal", from_roman(found["digits"]))
+        if not number:
+            return found[0]
+        article = "die" if QUEEN.search(found["name"]) else "der"
+        return f"{found['name']} {article} {number[0].upper()}{number[1:]}"
 
     def _race(self, found: re.Match[str]) -> str:
         language = self.language

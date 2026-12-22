@@ -51,6 +51,10 @@ LETTERS = {"D": "ディー", "G": "ジー", "K": "ケー"}
 class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause = "から", "対", "かける", "マイナス", "点", "ゼロ", "、"
     hyphen = "の"
+    sums: ClassVar[dict[str, str]] = {"+": "たす", "-": "ひく", "×": "かける", "÷": "わる", "=": "は"}
+    squared, cubed, plus, hash_word = "の二乗", "の三乗", "プラス", "シャープ"
+    codes = r"認証(?:コード|番号)|確認(?:コード|番号)|暗証番号|パスワード|パスコード"
+    pressure = ("血圧", "の")
     whole_and = "と"
     plus_minus = "プラスマイナス"
     in_one: ClassVar[dict[str, str]] = {"2": "ツーインワン", "3": "スリーインワン", "4": "フォーインワン"}
@@ -97,6 +101,7 @@ class Rules(east_asian.Rules):
         "x-gigabit": "ギガビーピーエス",
         "x-gigawatt-hour": "ギガワット時",
         "x-cc": "シーシー",
+        "x-millimole": "ミリモル",
     }
     money: ClassVar[dict[str, str]] = {
         "¥": "円",
@@ -131,6 +136,15 @@ class Rules(east_asian.Rules):
         text = re.sub(
             r"(?<![A-Za-z.])[Pp]{1,2}\. ?(\d+(?:[-~～]\d+)?)(?![\dA-Za-z.,]|[-~～]\d)(?!ページ)", r"\1ページ", text
         )
+        # "ANA061便", "会員番号A-10582", "#12" and "1L175円".
+        text = re.sub(r"(?<![A-Z\d])([A-Z]{2,3}|[A-Z]\d)0*(\d{1,4})(?=便)", lambda m: m[1] + self._said(m[2]), text)
+        text = re.sub(
+            r"((?:会員|予約|受付|注文|整理|管理)番号[はが:： ]{0,2}[A-Z]{1,3})-?(\d{4,})(?![\d-])",
+            lambda m: f"{m[1]}の{self.digits(m[2])}",
+            text,
+        )
+        text = re.sub(r"(?<![\w&#/])#(?=\d{1,4}(?![\dA-Za-z]))", "ナンバー", text)
+        text = re.sub(r"(?<=\d)(L|kg|g|ml|mL)(?=\d+円)", r"\1 ", text)
         # A Japanese code page shows "¥" as a backslash: "\4,990".
         text = re.sub(r"(?<![\w:\\])\\(?=\d)", "¥", text, flags=re.ASCII)
         for square, name in SQUARE.items():
@@ -199,7 +213,7 @@ class Rules(east_asian.Rules):
         )
         text = re.sub(
             r"(?<![\w.,/-])([1-9])([DGK](?![A-Za-z])|D(?=[A-Z]{1,3}(?![A-Za-z])))",
-            lambda m: ENGLISH[int(m[1])] + LETTERS[m[2]],
+            lambda m: ({"4": "ヨン", "8": "ハチ"} if m[2] == "K" else {}).get(m[1], ENGLISH[int(m[1])]) + LETTERS[m[2]],
             text,
             flags=re.ASCII,
         )
@@ -214,6 +228,10 @@ class Rules(east_asian.Rules):
         # "+3" in a game, but "090+" is not.
         text = re.sub(r"(?<![A-Za-z\d+])\+(?=\d{1,3}(?:\.\d+)?(?!\d|[ -]\d))", "プラス", text)
         return re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?(?=\d)", "ナンバー", text)
+
+    def equals(self, before: str) -> str:
+        """A sum has "は", two amounts such as "1ドル=149円" have "イコール"."""
+        return "は" if before[-1].isdigit() else "イコール"
 
     @staticmethod
     def _english_ordinal(found: re.Match[str]) -> str:

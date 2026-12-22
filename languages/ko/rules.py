@@ -10,13 +10,14 @@ from mimvox_normalizer.rules import ahead
 PEOPLE = r"명(?!령)|사람|살|개(?!월|년|국|소|사|조|교|동|항|[가-힣]?부[처문])|마리|가지|곳|여자|남자|번째|째|시간"
 THINGS = (
     r"달(?!러)|번(?!지|길|가|호|방|대|홀|타자|출구|국도|버스|선발|주자|시드|트랙|레인|게이트|마"
-    r"| ?(?:출구|타자|버스|국도|홀|트랙|문제|문항|질문|확진|환자|선수|후보|자리|채널|창구|좌석))"
+    r"| ?(?:출구|타자|버스|국도|홀|트랙|문제|문항|질문|확진|환자|선수|후보|자리|채널|창구|좌석"
+    r"|게이트|승강장|탑승구|플랫폼))"
     r"|잔|권(?! ?분립)|장(?!조|관)|배(?!럴|당|송|터)|병|컵|통|벌|켤레|송이|그루|자루|봉지|상자|박스|팀"
     r"|경기(?!도)|골|차례|군데|척|쌍|줄|끼|모금|방울"
     r"|숟가락|큰술|작은술|스푼|캡슐|조각|글자|나라|세트|판|채|표|곡|작품|자리|방(?!향)|알|편|종류|건(?!물)"
     r"|가구|마디|바퀴|걸음|갈래|문장|그릇"
     r"|뿌리|접시|포기|다발|시즌|과목|칸|잎|발(?![표행전생견매])|부분|요소|그룹|브랜드|회사|제품|옵션|플랫폼|컬러"
-    r"|교회|학교|도시|기관|분야|자녀|아들|딸|친구|소년"
+    r"|모(?=[만를와랑은는도]|[ ,.]|$)|교회|학교|도시|기관|분야|자녀|아들|딸|친구|소년"
     r"|소녀|단어|근(?![거접로])|줌|티스푼|컨테이너|꼬집|계단|축(?![구제])"
 )
 NATIVE, SMALL = re.compile(rf" ?(?:{PEOPLE})"), re.compile(rf" ?(?:{THINGS})")
@@ -78,6 +79,10 @@ SPACED = re.compile(r"원|주(?!년|차|기)|달러|유로|엔|퍼센트|킬로|
 class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause, gap = "에서 ", " 대 ", " 곱하기 ", "마이너스 ", "점", "공", ", ", " "
     hyphen = " 다시 "
+    sums: ClassVar[dict[str, str]] = {"+": " 더하기 ", "-": " 빼기 ", "×": " 곱하기 ", "÷": " 나누기 ", "=": "은 "}
+    squared, cubed, plus, hash_word = "의 제곱", "의 세제곱", " 플러스 ", " 샵"
+    codes = r"인증 ?번호|비밀 ?번호|비번|인증 ?코드|암호|패스워드"
+    pressure = ("혈압", "에 ")
     formation = "포메이션|전술|전형|시스템"
     scales = "백천만억조"
     plus_minus = "플러스마이너스 "
@@ -133,6 +138,7 @@ class Rules(east_asian.Rules):
         "x-gigabit": "기가비피에스",
         "x-gigawatt-hour": "기가와트시",
         "x-cc": "시시",
+        "x-millimole": "밀리몰",
     }
     money: ClassVar[dict[str, str]] = {
         "₩": "원",
@@ -151,6 +157,17 @@ class Rules(east_asian.Rules):
     }
 
     def prepare(self, text: str) -> str:
+        # "1번부터 10번까지" are numbers, and "견적서 2부" two copies.
+        text = re.sub(
+            r"(?<!\d)(\d{1,3})번부터 (\d{1,3})번(?=까지)",
+            lambda m: f"{self._sino(m[1])} 번부터 {self._sino(m[2])} 번",
+            text,
+        )
+        text = re.sub(
+            r"(?<=[가-힣]서|서류|자료|신문|사본|책자|원본) ([1-9])부(?=[를만씩 ,.]|$)",
+            lambda m: f" {self.language.say('%spellout-cardinal-native-attributive', int(m[1]))} 부",
+            text,
+        )
         for square, name in (("㎥", "세제곱미터"), ("㎡", "제곱미터"), ("㎏", "킬로그램")):
             text = text.replace(f"{square}당", f"{name}당")
         # "4ㅡ5년" has a letter for a dash.
@@ -257,6 +274,22 @@ class Rules(east_asian.Rules):
         return re.sub(
             r"(?<!\d)([12]\d{3})\. ?(0?[1-9]|1[0-2])\. ?(0?[1-9]|[12]\d|3[01])\.(?=\s?[^\s\d])", r"\1. \2. \3", text
         )
+
+    def _sino(self, digits: str) -> str:
+        return self.language.say("%spellout-cardinal-sinokorean", int(digits)) or digits
+
+    def equals(self, before: str) -> str:
+        """A closed syllable takes "은", an open one "는": "오십육은", "삼십이는"."""
+        # "1/2" ends with its first number: "이분의 일".
+        part = re.search(r"(\d)/\d+$", before)
+        last = part[1] if part else before[-1]
+        opened = last in "2459" or ("가" <= last <= "힣" and not (ord(last) - 0xAC00) % 28)
+        return "는 " if opened else "은 "
+
+    def code(self, found: re.Match[str]) -> str:
+        """As in "S25" and "KE705편". One digit is often said in English: "A4", "G7"."""
+        letters, digits = found.groups()
+        return found[0] if len(digits) == 1 or digits[0] == "0" else f"{letters} {self._sino(digits)}"
 
     @staticmethod
     def _english_ordinal(found: re.Match[str]) -> str:

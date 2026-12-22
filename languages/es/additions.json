@@ -1878,5 +1878,21 @@
     "trimestre",
     "año de primaria",
     "año de secundaria"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["(?<![\\d°'])(?<!° )(\\d{1,3})'([0-5]?\\d)(?:\\\"|”|'')(?!\\w)", "\\1 minutos \\2 segundos"],
+      ["(?<!\\w)# ?(?=\\d)", "número "],
+      ["(?<!\\w)(?:Cra|Kra|Cr)\\. ?(?=\\d)", "carrera "],
+      ["(?<!\\w)Cl\\. ?(?=\\d)", "calle "],
+      ["(?<!\\w)min (?=\\d)", "minuto "],
+      ["(?<!\\w)L a V(?!\\w)", "lunes a viernes"],
+      ["(?<!\\w)km (?=\\d)", "kilómetro "],
+      ["(?<=de )km(?!\\w)", "kilómetros"],
+      ["(?<=\\d)am(?!\\w)", " a. m."],
+      ["(?<=\\d)pm(?!\\w)", " p. m."]
+    ],
+    "sums": {"x": "por", ":": "entre"},
+    "week": {"short": ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"], "names": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"], "join": " a ", "to": "a", "in": "el|El|los|del|al", "clear": ["sáb", "mié"]}
+  }
 }

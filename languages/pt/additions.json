@@ -1646,5 +1646,25 @@
     "colocada",
     "jornada",
     "temporada"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["(?<!\\w)apt?o?\\.? ?(?=\\d)", "apartamento "],
+      ["(?i)(?<!\\w)(faz|dura|durou|leva|levou|tem|em|há|demora|demorou) 1 ?h ?([0-5]\\d)(?!\\w)", "\\1 1 hora e \\2 minutos"],
+      ["(?i)(?<!\\w)(faz|dura|durou|leva|levou|tem|em|há|demora|demorou) ([2-9]) ?h ?([0-5]\\d)(?!\\w)", "\\1 \\2 horas e \\3 minutos"],
+      ["(?<!\\w)km (?=\\d)", "quilômetro "],
+      ["(?<=de )km(?!\\w)", "quilômetros"],
+      ["(?<!\\w)1 pct(?!\\w)\\.?", "1 pacote"],
+      ["(?<=\\d) pct(?!\\w)\\.?", " pacotes"],
+      ["(?<!\\w)p/ ?(?=[^\\W\\d])", "para "],
+      ["(?<!\\w)c/ ?(?=[^\\W\\d])", "com "],
+      ["(?<!\\w)s/ (?=[^\\W\\d])", "sem "],
+      ["(?<!\\w)[Ee]p\\. ?(?=\\d)", "episódio "],
+      ["(?<![\\w.,/])(\\d+) 1/2 (xícaras|colheres|horas)", "\\1 \\2 e meia"],
+      ["(?<![\\w.,/])(\\d+) 1/2 (copos|litros|quilos|anos|meses|metros)", "\\1 \\2 e meio"],
+      ["(?i)((?:gol|empat|placar|venc|ganh|perd|derrot|jogo|time)[^\\n]{0,70}?(?<![\\w,.]))(\\d)x(\\d)(?!\\w)", "\\1\\2 a \\3"]
+    ],
+    "sums": {"x": "vezes", ":": "dividido por"},
+    "week": {"short": ["seg", "ter", "qua", "qui", "sex", "sáb|sab", "dom"], "names": ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"], "join": " a ", "to": "a", "in": "de|na|no|às|aos|e", "clear": ["sáb"]}
+  }
 }

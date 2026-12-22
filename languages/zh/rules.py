@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 SECOND = re.compile(
     r"月|日|号(?!人)|號(?!人)|[楼樓]|[级級]|期|区|區|班(?!次)|季度|年[级級]|维|維|次元|元[一二三论論]|代|等|[战戰]|胎|本|手(?![机機](?!械))|审|審|路"
     r"|[线線]|进制|進制|[队隊]|院|[环環]|中(?![队隊])|[的是和与與或及、比至到就在第加减減乘除]|甲|品|[点點][一二三四五六七八九〇零]|航站|合一|[选選]一"
-    r"|[幢栋棟]\d|平台|了|攻略|手游|下[载載]|官[网網]|以[上下]|[没沒]有|表示",
+    r"|[幢栋棟]\d|[单單]元|平台|了|攻略|手游|下[载載]|官[网網]|以[上下]|[没沒]有|表示",
 )
 # After these words 2 is a name and no count: "周二", "初二", "光绪二年".
 NAMED = re.compile(
@@ -53,6 +53,10 @@ YEARS = re.compile(r"年(?!前|期|[历歷]史|的[历歷]史|[来來]|[间間]|
 class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause = "到", "比", "乘", "负", "点", "零", "，"
     hyphen = "杠"
+    sums: ClassVar[dict[str, str]] = {"+": "加", "-": "减", "×": "乘", "÷": "除以", "=": "等于"}
+    squared, cubed, plus, hash_word = "的平方", "的立方", "加", "井号"
+    codes = r"[验驗][证證][码碼]|校[验驗][码碼]|[动動][态態][码碼]|取件[码碼]|提取[码碼]|密[码碼]|尾[号號]"
+    pressure = ("血[压壓]", "，")
     whole_and = "又"
     plus_minus = "正负"
     in_one: ClassVar[dict[str, str]] = {"2": "二合一", "3": "三合一", "4": "四合一"}
@@ -119,6 +123,7 @@ class Rules(east_asian.Rules):
         "x-percentage-point": "{}个百分点",
         "x-gigawatt-hour": "吉瓦时",
         "x-cc": "毫升",
+        "x-millimole": "毫摩尔",
     }
     money: ClassVar[dict[str, str]] = {
         "¥": "元",
@@ -141,6 +146,7 @@ class Rules(east_asian.Rules):
     }
 
     def prepare(self, text: str) -> str:
+        text = self._names(text)
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no)[.．] ?(?=\d)", "第", super().prepare(text))
         if TRADITIONAL.search(text):
             text = text.replace("正负", "正負")
@@ -191,6 +197,35 @@ class Rules(east_asian.Rules):
             self._per,
             text,
         )
+
+    def _names(self, text: str) -> str:
+        """Numbers said digit by digit or in a way of their own: "转806", "9.5折", "9秒97", "买2送1", "RTX 4060"."""
+        for what in (
+            r"(?<=\d)()[转轉](\d{2,6})(?!\d)",
+            r"(?<![A-Za-z])((?:RTX|GTX|RX) ?)(\d{3,4})(?!\d)",
+            r"(?<=\d)(秒)(\d\d)(?!\d|[.:]\d)",
+        ):
+            text = re.sub(what, lambda m: m[0][: -len(m[2])] + self.digits(m[2]), text)
+        text = re.sub(r"(?<![\d.])([1-9])\.([1-9])(?=折)", lambda m: self.digits(m[1] + m[2]), text)
+        text = re.sub(r"([买買滿满])([1-9])([送减減赠贈])([1-9])(?!\d)", self._gift, text)
+        # "18:00" after "周五" would be "五十八点".
+        text = re.sub(r"((?:[周週]|星期)[一二三四五六日天]) ?(?=\d{1,2}[:：]\d\d)", r"\1，", text)
+        text = re.sub(r"(体重[^\d\n]{0,4}\d+(?:\.\d+)?) ?(?:kg|KG|Kg)(?![A-Za-z/])", r"\1公斤", text)
+        return re.sub(r"(?<=\d)\.00(?=元)", "", text)
+
+    def _gift(self, m: re.Match[str]) -> str:
+        return f"{m[1]}{self.digits(m[2])}{m[3]}{self.digits(m[4])}"
+
+    def code(self, found: re.Match[str]) -> str:
+        """As in "G4" and "CA1831航班". Trains, flights and roads say 幺 for 1."""
+        letters, digits = found.groups()
+        if found.string[: found.start()].endswith("第"):
+            return found[0]
+        if len(digits) < 3 and digits[0] != "0":
+            return letters + self._said(digits)
+        said = self.digits(digits)
+        travels = re.match(r"次|航班|班机|班機|列[车車]|高[速铁鐵]|[动動][车車]|国道|國道", found.string[found.end() :])
+        return letters + (said.replace("一", "幺") if travels else said)
 
     @staticmethod
     def _per(m: re.Match[str]) -> str:

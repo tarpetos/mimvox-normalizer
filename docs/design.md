@@ -26,8 +26,10 @@ so the worst mistake is a wrong case or gender.
 | `model.py` | Normox itself |
 | `text.py` | finds the places in a text and puts the words in |
 | `shapes.py` | dates, times, big numbers and signs between numbers, brought to one form |
+| `everyday.py` | sums, telephone numbers, days of the week, codes and short forms of everyday text, from the key `everyday` in `languages/<code>/additions.json` |
 | `written.py` | signs, Roman numerals and endings as people write them |
 | `east_asian.py` | reads Chinese, Japanese and Korean, which put no spaces around numbers |
+| `east_everyday.py` | the same everyday text in Chinese, Japanese and Korean |
 | `rules.py` | loads `languages/<code>/rules.py`, the code that only one language needs |
 | `light.py` | Normox with NumPy instead of PyTorch, for the demo |
 | `score.py` | the test sentences and the real sentences kept apart |

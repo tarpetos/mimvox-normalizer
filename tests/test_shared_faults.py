@@ -104,7 +104,7 @@ def test_no_verses(code, text, kept):
     [
         ("pl", "gdzie 9,8 mln zł trafiło", (9, "8", "", ""), "miliona złotych"),
         ("uk", "— 3,7 млн грн застави", (3, "7", "", ""), "мільйона гривень"),
-        ("ru", "Около 1,5 млн. человек", (1, "5", "", ""), "миллиона"),
+        ("ru", "Всего 1,5 млн. человек", (1, "5", "", ""), "миллиона"),
     ],
 )
 def test_decimals_before_millions(code, text, found, rest):

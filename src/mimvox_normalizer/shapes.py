@@ -545,7 +545,7 @@ class Shapes:
             text = self.per_money.sub(lambda m: f"{m[1]} {language.per_money[m[2]]}", text)
             text = self.per.sub(self._per, text)
         if language.number_word:
-            text = re.sub(rf"(?<![\w&#])#{SPACE}?(?=\d{{1,3}}(?!\d))", f"{language.number_word} ", text)
+            text = re.sub(rf"(?<![\w&#])#{SPACE}?(?=\d{{1,8}}(?![\d]))", f"{language.number_word} ", text)
         if language.out_of:
             rating = r"(?<![\w./,:-])(\d{1,3}(?:[.,]\d)?) ?/ ?(5|10|100)(?![\w/%:]|[.,]\d| \d{3}(?!\d))"
             text = re.sub(rating, self._rating, text)
@@ -556,9 +556,9 @@ class Shapes:
                 rf"\1 {language.minus} \2",
                 text,
             )
-            text = re.sub(
-                rf"((?<=\d)(?:{SPACE}?[^\W\d_]{{1,3}}\.?)?|(?<=\))){SPACE}?={SPACE}?(?=[-−]?\d)", rf"\1 {EQUALS} ", text
-            )
+            text = re.sub(rf"(?<=[\d)]){SPACE}?={SPACE}?(?=[-−]?\d)", f" {EQUALS} ", text)
+            # After units, letters and words too: "1 kg = 1000 g", "x = 27", "1 lusin = 12".
+            text = re.sub(r"(?<=[\w)²³%.])[  ]=[  ](?=[-−]?\d)", f" {EQUALS} ", text)
         if language.between:
             text = self._chains(text).replace(EQUALS, equals or "=")
         if not language.between.get("/"):

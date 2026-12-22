@@ -1997,5 +1997,30 @@
     "SEK",
     "NOK",
     "DKK"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["(?<!\\w)FY ?(?=20\\d\\d(?!\\d))", "fiscal year "],
+      ["(?<!\\w)(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?=, (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))", "\\1."],
+      ["(?<!\\w)Mon\\.(?=, [A-Z])", "Monday"],
+      ["(?<!\\w)Tue\\.(?=, [A-Z])", "Tuesday"],
+      ["(?<!\\w)Wed\\.(?=, [A-Z])", "Wednesday"],
+      ["(?<!\\w)Thu\\.(?=, [A-Z])", "Thursday"],
+      ["(?<!\\w)Fri\\.(?=, [A-Z])", "Friday"],
+      ["(?<!\\w)Sat\\.(?=, [A-Z])", "Saturday"],
+      ["(?<!\\w)Sun\\.(?=, [A-Z])", "Sunday"],
+      ["(?<!\\w)Apt\\.? ?#?(?=\\d)", "Apartment "],
+      ["(?<!\\w)b4(?!\\w)", "before"],
+      ["(?<![\\d.,])(?!1 ?g)(\\d+) ?g (?=(?:of )?(?:protein|fat|carb|sugar|fib|sodium|salt|butter|flour))", "\\1 grams "],
+      ["(?i)(?<=\\d)#(?=[.,;:!?\\s]|$)", " pound"],
+      ["(?i)((?:blood pressure|(?<!\\w)BP)[^\\n.]{0,20}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 over \\2"],
+      ["(?<=\\d) N\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " North "],
+      ["(?<=\\d) S\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " South "],
+      ["(?<=\\d) E\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " East "],
+      ["(?<=\\d) W\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " West "]
+    ],
+    "sums": {"x": "times", ":": "divided by"},
+    "week": {"short": ["Mon", "Tue", "Wed", "Thu|Thurs", "Fri", "Sat", "Sun"], "names": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "join": " to ", "to": "to", "in": "on|On|by|every|until|this|next", "clear": ["Mon", "Tue", "Wed", "Thu", "Thurs", "Fri"]},
+    "counted": ["(?<=Super Bowl )[LXVI]{2,}(?!\\w)"]
+  }
 }
