@@ -51,10 +51,11 @@ def test_a_quote_opened_after_a_sign_is_no_inch_mark(code, text, part):
         ("tr", "1k$ bonus", "bin dolar"),
         # Zeros after the point: none for a unit, kept inside a number.
         ("pl", "a 1664.00 m²", "cztery metry kwadratowe"),
-        ("pl", "o 32,01 m²", "przecinek zerem jednym"),
+        ("pl", "o 32,01 m²", "przecinek zero jeden metra"),
         # ":00", and minutes are no ordinals.
         ("ru", "Начало в 20:00.", "ноль ноль."),
-        ("cs", "od 15:00", "nula nula"),
+        ("cs", "od 15:00", "patnácti hodin"),
+        ("cs", "v 15:00", "nula nula"),
         ("ru", "в 9:00 утра", "девятая утра"),
         # Words glued to numbers and abbreviations.
         ("ru", "ул. Невского, д.14", "дом четырнадцат"),
@@ -513,7 +514,7 @@ def test_german_gaps(text, part):
         ("Zamek XVI wieczny stoi nad rzeką.", "szesnastowieczny"),
         ("Mamy XVII-wieczne meble.", "siedemnastowieczne"),
         ("Zjazd odbędzie się 12-14.03.2019 r. w Gdańsku.", "czternasta marca"),
-        ("Wystawa trwa 3.04.2019-5.04.2019 w muzeum.", " - piąci kwietnia"),
+        ("Wystawa trwa 3.04.2019-5.04.2019 w muzeum.", " do piąci kwietnia"),
         ("Próba chóru godz.18.30 w auli.", "godz. osiemnasta trzydziest"),
         ("Msza o 17.30 w kościele.", "o siedemnasta trzydziest"),
     ],
@@ -588,3 +589,54 @@ def test_uk_offers(code, text, part):
     prepared = reader.finder.prepare(text)
     places = [place for place in reader.finder.find(prepared) if place.key]
     assert any(part in reader.language.choices(place.key) for place in places)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        # Each case is followed by a near one that must stay as it was.
+        ("Скидка от 0 до 30 рублей", "от нуля до"),
+        ("Счёт 0 после тайма", "Счёт ноль"),
+        ("Шланг длиной 0,7 метра", "целых семь десятых метра"),
+        ("Билет за 2500 р у входа", "рубл"),
+        ("В Чернигове в 2013 р было", " р было"),
+        ("Видео 1080р на экране", "восемьдесят пэ"),
+        ("Цена 1080р. за пару", "рубл"),
+        ("Отчёт 6-НДФЛ сдан", "шесть-НДФЛ"),
+        ("Большое 100-ЛЕТИЕ завода", "стоЛЕТИЕ"),
+        ("Плита 1200х1500.", "двести на одну тысячу пятьсот"),
+        ("Плита 1200х600.", "двести на шестьсот"),
+        ("Жильцы дома 7/2 спят", " дробь "),
+        ("Дорога 7/2 закрыта", "семь два"),
+        ("На улице Гоголя, 15А, вход", "пятнадцать а,"),
+        ("Нужен автомат на 16А, новый", "ампер"),
+        ("Бумага 80 г/м² белая", "на квадратный метр"),
+        ("Плитка 900 ₽/м² белая", "за квадратный метр"),
+        ("Урок для 7б класса", "седьмого бэ класса"),
+        ("Их было 5 в классе", " в классе"),
+        ("Шли 1,5 часа", "полтора часа"),
+        ("Шли около 1,5 часа", "одной целой пяти десятых часа"),
+        ("Шли 11,5 часа", "десятым часа"),
+        ("Память 6/128GB у него", "гигабайт у"),
+        ("Звонок в 18.07 на пульт", " ноль седьмая на"),
+        ("Вырос в 18.07 раза", "сотым раза"),
+        ("Наука, 1991. - 240 с.", "страниц"),
+        ("Пауза в 240 с.", "секунд"),
+        ("Слова (1 Петра 2:9) о нас", "первое Петра"),
+        ("У 2 Петров и 3 Иванов", " Петров"),
+        ("Май 2016 указан", "две тысячи шестнадцатого"),
+        ("Они жили в Анапе.21.08.2017 вернулись", "Анапе. "),
+        ("Прибыл в 21:00 ч. Потом ушёл", "час"),
+    ],
+)
+def test_ru_gaps(text, part):
+    assert part in Reader(Language("ru")).read(text)
+
+
+def test_ru_whole_hour_is_a_count():
+    """The hour before "ч" may bend, but it is no ordinal: "в двадцать первый час" is wrong."""
+    reader = Reader(Language("ru"))
+    place = reader.finder.find(reader.finder.prepare("Прибыл в 21:00 ч."))[0]
+    offered = reader.language.choices(place.key)
+    assert {"двадцать один час", "двадцати одного часа"} <= set(offered)
+    assert not any("перв" in said for said in offered)

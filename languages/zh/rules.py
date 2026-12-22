@@ -43,6 +43,8 @@ LONG = re.compile(r"(?:[近约約]|[长長]?[达達]|[经經][过過]|[历歷][�
 NUMBERED = re.compile(r"号(?!人)|號(?!人)|路|室|[栋棟幢]|[楼樓]|期|[届屆]|次列[车車]")
 # Before these words "2月" are two months: "连降2月".
 MONTHS = re.compile(r"(?:[连連][降涨漲跌升增减減续續]?|[近共已]|持[续續]|[长長][达達])$")
+# Kinds of batteries: "18650电池".
+CELLS = {"14500", "16340", "18350", "18650", "20700", "21700", "26650", "32650", "32700"}
 # Names said digit by digit: "360网站".
 BRANDS = {"360": r"[网網]站|安全|[浏瀏][览覽]器|[杀殺]毒|[卫衛]士|手[机機]|搜索|公司|云|雲|游[戏戲]|遊戲"}
 YEARS = re.compile(r"年(?!前|期|[历歷]史|的[历歷]史|[来來]|[间間]|以[上来來前]|之[久前]|多|左右|的[时時][间間光])")
@@ -52,11 +54,13 @@ class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause = "到", "比", "乘", "负", "点", "零", "，"
     hyphen = "杠"
     whole_and = "又"
+    plus_minus = "正负"
+    in_one: ClassVar[dict[str, str]] = {"2": "二合一", "3": "三合一", "4": "四合一"}
     formation = "[阵陣]型|[阵陣]容|[战戰]术|[战戰]術"
     counted = "个"
     calls = (
         r"[电電][话話]|[热熱][线線]|[传傳]真|手[机機][号號]|[帐账帳賬][号號]|[编編][号號]|ICP[备備证證]|[邮郵][编編]"
-        r"|QQ群?|微信|TEL|Tel|tel|FAX|[号號][码碼]|[证證][号號]|端口"
+        r"|尾[号號]|QQ群?|微信|TEL|Tel|tel|FAX|[号號][码碼]|[证證][号號]|端口"
     )
     parts = r"[个個杯寸处處强強量部以左的]|比例|[决決][赛賽]|多|[页頁]|包|大?匙|步"
     about = r"[约約近的占佔达達过過]|[评評]分|步[骤驟]|[页頁]"
@@ -138,6 +142,14 @@ class Rules(east_asian.Rules):
 
     def prepare(self, text: str) -> str:
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no)[.．] ?(?=\d)", "第", super().prepare(text))
+        if TRADITIONAL.search(text):
+            text = text.replace("正负", "正負")
+        # "7k7k" is a name.
+        text = re.sub(
+            r"(?<![A-Za-z\d])\d[a-z]\d[a-z](?![A-Za-z\d])",
+            lambda m: re.sub(r"\d", lambda d: self.digits(d[0]), m[0]),
+            text,
+        )
         text = re.sub(r"(?<![\d-])([12]\d{3}-[01]\d-[0-3]\d)(?=[0-2]\d:[0-5]\d)", r"\1 ", text)
         text = re.sub(r"(?<![\d:])([0-2]?\d:[0-5]\d)(?=(?:1[0-2]|[1-9])月)", r"\1 ", text)
         text = re.sub(r"(?<!\d)(\d\d)(?=[xX×*]{2}年)", lambda m: self.digits(m[1]), text)
@@ -233,13 +245,29 @@ class Rules(east_asian.Rules):
     @staticmethod
     def _by_digits(number: int, digits: str, before: str, after: str) -> bool:
         """Years, birth years such as "90后" and numbers for calling."""
+        if (
+            digits.isdecimal()
+            and re.match(r"期", after)
+            and re.fullmatch(r"20\d{5}|[12]\d{4}", digits)
+            and number % 100
+        ):
+            # An issue of a lottery has the year in front: "2020116期".
+            return True
         if not digits.isdecimal() or re.search(r"第 ?$", before):
             return False
+        if digits in CELLS and re.match(r"(?:[锂鋰]|充)?[电電]", after):
+            return True
+        # "教四楼204信息化室", "到11402会计实验室"
         if (
-            re.search(r"公元前?$", before)
-            and (len(digits) > 2 or before[-1] == "前")
-            and re.match(r"年|至|到|$|[-~～]", after)
+            number % 100
+            and re.match(r"[^\s\d，。、；,.的个個]{1,12}(?:室|教室)", after)
+            and (
+                (len(digits) in {3, 4} and re.search(r"[楼樓层層栋棟]$", before))
+                or (len(digits) in {4, 5} and re.search(r"[到在]$", before))
+            )
         ):
+            return True
+        if re.search(r"公元前?$", before) and len(digits) > 2 and re.match(r"年|至|到|$|[-~～]", after):
             return True
         # A price is a count, but "房价2022新楼盘" has a year.
         if re.search(r"(?:[价價]值?|售|[仅僅只]需|只要)$", before) and not re.match(rf"{OTHER}(?<!元)", after):
@@ -281,7 +309,7 @@ class Rules(east_asian.Rules):
             )
         if len(digits) == 2 and re.match(r"[级級届屆]", after):
             return 70 <= number <= 99
-        if len(digits) == 2 and after.startswith("年") and not re.search(r"[民建][国國] ?$", before):
+        if len(digits) == 2 and after.startswith("年") and not re.search(r"(?:[民建][国國]|公元前?) ?$", before):
             return (
                 70 <= number <= 99
                 and YEARS.match(after) is not None
@@ -316,6 +344,13 @@ class Rules(east_asian.Rules):
             not (first or last or NAMED_COUNT.match(after))
             and all(re.fullmatch(r"19\d\d|20[0-4]\d", n) for n in (a, b))
             and a < b
+        ) or (
+            # The life of a person in brackets: "（Tyrus Cobb, 1886-1961）".
+            re.fullmatch(r"1[0-8]\d\d", a)
+            and re.fullmatch(r"1\d\d\d|20[0-4]\d", b)
+            and 0 < int(b) - int(a) < 120
+            and re.match(r" ?[)）]", after)
+            and re.search(r"[(（,，] ?$", before)
         ):
             return self.digits(a) + self.to + self.digits(b)
         if not last and m["to"] in DASH and re.search(r"第$", before) and a[0] != "0" and float(b) < float(a):

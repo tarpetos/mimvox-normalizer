@@ -25,6 +25,15 @@ COMPACT = re.compile(
 # "15ABR19" is 2019 and "3MAR98" is 1998.
 CENTURY_ENDS = 35
 SHORT_MONTHS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"]
+# "01/2020-12/2020": from one month to another.
+MONTHS = re.compile(
+    r"(?<![\w./-])(0[1-9]|1[0-2])/((?:19|20)\d\d) ?[-–] ?(0[1-9]|1[0-2])/((?:19|20)\d\d)(?![\w/-]|[.,]\d)"
+)
+# "empate de 1-1": a score after its word.
+SCORE = re.compile(
+    r"(?<!\w)((?:[Ee]mpat\w+|[Vv]enc\w+|[Vv]itória|[Dd]errot\w*|[Pp]lacar|[Pp]erd\w+|[Gg]ole\w+)(?: [^\W\d_]+){0,2} )"
+    r"(\d)-(\d)(?![\w%-]|[.,:/]\d| [^\W\d_]*(?:anos|horas|dias|meses|pontos))"
+)
 # "2ºAno": an ordinal sign glued to the next word.
 SIGN_GLUED = re.compile(r"(?<=\d[ºª])(?=[^\W\d_a-z])")
 # "11:42Citação": a time glued to the next word.
@@ -38,7 +47,16 @@ class Rules(rules.Rules):
         months = rules.either([*self.months])
         self.dotted_date = re.compile(rf"(?<![\w.,])(\d{{1,2}})\.((?i:{months}))\.((?:19|20)\d\d)(?![\w.]|,\d)")
 
+        # "Gn 16.14": the chapter and the verse, with a full stop as in Brazil.
+        self.verse = re.compile(
+            rf"(?<![\w.])((?:{rules.either(language.books)}) )(\d{{1,3}})\.(\d{{1,3}})(?=[-–,;:)\]\s]|\.?$|\.\s)"
+        )
+
     def prepare(self, text: str) -> str:
+        text = self.verse.sub(r"\1\2:\3", text)
+        text = MONTHS.sub(self._months, text)
+        say = self.language.unbent
+        text = SCORE.sub(lambda m: f"{m[1]}{say(int(m[2]))} a {say(int(m[3]))}", text)
         text = self.dotted_date.sub(lambda m: f"{m[1]} de {self.months[m[2].lower()]} de {m[3]}", text)
         language = self.language
         text = GLUED.sub(r"\1 ", text)
@@ -48,6 +66,10 @@ class Rules(rules.Rules):
         text = PLURAL_ORDINAL.sub(self._plural_ordinal, text)
         text = DEGREES.sub(r"\1°", text)
         return CALIBER.sub(lambda m: f"ponto {language.say(language.counting, int(m[1])) or m[1]}", text)
+
+    def _months(self, found: re.Match[str]) -> str:
+        names = self.language.months
+        return f"{names[int(found[1]) - 1]} de {found[2]} a {names[int(found[3]) - 1]} de {found[4]}"
 
     def _compact(self, found: re.Match[str]) -> str:
         century = "20" if int(found[3]) <= CENTURY_ENDS else "19"

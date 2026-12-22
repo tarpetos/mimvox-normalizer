@@ -106,7 +106,8 @@
       "gender": "masculine",
       "short": [
         "dB",
-        "dBA"
+        "dBA",
+        "db"
       ],
       "forms": {
         "one|": "decibel",
@@ -238,6 +239,64 @@
       "forms": {
         "one|": "milhão de euros",
         "other|": "milhões de euros"
+      }
+    },
+    "x-swedish-krona": {
+      "gender": "feminine",
+      "short": [
+        "SEK",
+        "sek"
+      ],
+      "forms": {
+        "one|": "coroa sueca",
+        "other|": "coroas suecas"
+      }
+    },
+    "x-norwegian-krona": {
+      "gender": "feminine",
+      "short": [
+        "NOK"
+      ],
+      "forms": {
+        "one|": "coroa norueguesa",
+        "other|": "coroas norueguesas"
+      }
+    },
+    "x-danish-krona": {
+      "gender": "feminine",
+      "short": [
+        "DKK"
+      ],
+      "forms": {
+        "one|": "coroa dinamarquesa",
+        "other|": "coroas dinamarquesas"
+      }
+    },
+    "electric-kilohm": {
+      "gender": "masculine",
+      "short": [
+        "kΩ",
+        "kOhm",
+        "kOhms",
+        "KOhm",
+        "kohm"
+      ],
+      "forms": {
+        "one|": "quilo-ohm",
+        "other|": "quilo-ohms"
+      }
+    },
+    "electric-megohm": {
+      "gender": "masculine",
+      "short": [
+        "MΩ",
+        "MOhm",
+        "MOhms",
+        "Mohm"
+      ],
+      "forms": {
+        "one|": "megaohm",
+        "other|": "megaohms"
       }
     }
   },
@@ -561,6 +620,58 @@
   ],
   "patterns": [
     [
+      "(?<![\\w./,-])1/8(?= de final)",
+      "oitavas"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?= de final)",
+      "quartas"
+    ],
+    [
+      "(?<=\\d)\\.?º(?= (?i:copa|edição|semana|feira|festa|etapa|rodada|temporada|corrida|mostra|conferência|jornada|noite|vez|série|turma|parte|fase|divisão|vara|câmara|região|reunião|sessão|caminhada|aula|posição)(?!\\w))",
+      "ª"
+    ],
+    [
+      "(?<=\\d)@(?!\\w)",
+      " arroba"
+    ],
+    [
+      "(?<![\\w.,/-])([1-9])\\.([13]/[24])(?![\\d/]|[.,]\\d)",
+      "\\1 \\2"
+    ],
+    [
+      "(?<=\\d/[24]) [xX×] (?=\\d)",
+      " por "
+    ],
+    [
+      "(?<![\\w.,'′°])([1-9]\\d?)(?:[\\\"″”]|'')0?([1-9]\\d?)(?![\\w'\\\"”″]|[.,]\\d)",
+      "\\1 segundos e \\2 centésimos"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}) ?° ?0?(\\d{1,2}) ?['′] ?0?(\\d{1,2}(?:[.,]\\d+)?) ?(?:[\\\"″”]|'')",
+      "\\1 graus \\2 min e \\3 seg"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}) ?° ?0?(\\d{1,2}(?:[.,]\\d+)?) ?['′](?![\\w'\\\"])",
+      "\\1 graus \\2 min"
+    ],
+    [
+      "(?<![\\d.,-])((?:1[5-9]|20)\\d\\d) ([-–])(?=(?:1[5-9]|20)\\d\\d(?![\\d-]|[.,]\\d))",
+      "\\1 \\2 "
+    ],
+    [
+      "((?:RGB|rgb)[^\\d\\n]{0,15})(\\d{1,3}),(\\d{1,3}),(\\d{1,3})(?!\\d|[.,]\\d)",
+      "\\1\\2, \\3, \\4"
+    ],
+    [
+      "(?<=\\d) [xX×](?=\\d+(?:[.,]\\d+)?(?: ?[xX×] ?\\d+(?:[.,]\\d+)?)* ?(?:cm|mm|m|km|px)(?!\\w))",
+      " x "
+    ],
+    [
+      "(?<![\\w/])([fF])/(?=\\d{1,2}(?:[.,]\\d)?(?![\\w/]|[.,]\\d))",
+      "\\1 "
+    ],
+    [
       "(?<![\\w.,\\\\])(\\d{1,3})o(?=\\.? ?(?:[CF]\\b|graus?\\b))",
       "\\1°"
     ],
@@ -611,6 +722,50 @@
     [
       "(?<=\\w )-(?=\\d{1,2}:[0-5]\\d(?!\\d))",
       "menos "
+    ],
+    [
+      "(?<![\\d.,/])1 ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      "uma estrela"
+    ],
+    [
+      "(?<=\\d) ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      " estrelas"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúâêôãõç]{3,}s)/(?:min|minuto)(?![\\w/])",
+      "\\1 por minuto"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúâêôãõç]{3,}s)/(?:hora|h)(?![\\w/])",
+      "\\1 por hora"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúâêôãõç]{3,}s)/(?:dia)(?![\\w/])",
+      "\\1 por dia"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúâêôãõç]{3,}s)/(?:semana|sem)(?![\\w/])",
+      "\\1 por semana"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúâêôãõç]{3,}s)/(?:mês)(?![\\w/])",
+      "\\1 por mês"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúâêôãõç]{3,}s)/(?:ano)(?![\\w/])",
+      "\\1 por ano"
+    ],
+    [
+      "(?<!\\w)([Dd]ia|[Ss]emana|[Pp]asso|[Cc]apítulo|[Pp]arte|[Ee]pisódio|[Aa]ula) 0([1-9])(?![\\w%]|[.,:/-]\\w| \\d)",
+      "\\1 \\2"
+    ],
+    [
+      "(?<=\\d) ?'(?= de (?:comprimento|altura|largura|profundidade)(?!\\w))",
+      " pés"
+    ],
+    [
+      "(?<=\\()(?<!feira \\()(?<!sábado \\()(?<!domingo \\()1(?=\\))",
+      "um"
     ]
   ],
   "short_if": {
@@ -1290,7 +1445,8 @@
     "n.": "número",
     "N.": "número",
     "p.": "página",
-    "Art": "artigo"
+    "Art": "artigo",
+    "≈": "cerca de"
   },
   "default_gender": "masculine",
   "articles": {
@@ -1328,6 +1484,22 @@
       "feminine": "meia"
     }
   },
+  "in_one": {
+    "words": [
+      "em"
+    ],
+    "said": "em um",
+    "counts": "hora|dia|semana|m[êe]s|ano|minuto|jogo|e |de "
+  },
+  "proportion": {
+    "before": "propor\\w+|escala|relação|razão",
+    "word": "para"
+  },
+  "score_word": {
+    "word": "a",
+    "near": "empat\\w*|placar|venc\\w+|vit[óo]ria\\w*|derrot\\w+|perd\\w+|ganh\\w+|gol\\w+|bat\\w+|triunf\\w+"
+  },
+  "clock_labels": "hora|horário|início",
   "between": {
     "x": "por",
     "+": "mais"
@@ -1394,7 +1566,10 @@
   },
   "money_codes": [
     "INR",
-    "BRL"
+    "BRL",
+    "SEK",
+    "NOK",
+    "DKK"
   ],
   "hms_at": [
     "às"

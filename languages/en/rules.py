@@ -75,6 +75,20 @@ ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI
 ROMAN_DATE = re.compile(
     rf"(?<![\w./-])(\d{{1,2}}(?:[-–]\d{{1,2}})?)([/.])({'|'.join(reversed(ROMAN_MONTHS))})\2(\d{{4}})(?![\w/]|[.,]\d)"
 )
+# "Thursday 9.30 – 10.20": hours with a full stop, after a day of the week.
+DAY_HOURS = re.compile(
+    rf"(?<!\w)((?:(?:Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?|Sun)(?:days?)?|[Dd]aily|[Ww]eekdays|[Ww]eekends)[,:]?"
+    rf"{SPACE})(\d{{1,2}})\.([0-5]\d)({SPACE}?[-–—]{SPACE}?|{SPACE}to{SPACE})(\d{{1,2}})\.([0-5]\d)(?!\d|[.,]\d)"
+)
+# "1080p" is "ten eighty p", "401K" is "four oh one K", "Boeing 787" is "seven eighty-seven", and a house has two
+# halves too: "3636 Iron Street".
+LINES = re.compile(r"(?<![\w.,$£€])(?:(?:480|540|720|1080|1440|2160)(?= ?[pPi](?!\w))|401(?= K(?!\w)))")
+BOEING = re.compile(r"(?<=Boeing )7\d7(?![\w.,]\d|\w)|(?<![\w.,$£€-])7\d7(?= (?:Dreamliner|MAX|Max|jumbo)s?(?!\w))")
+HOUSE = re.compile(
+    rf"(?<![\w.,:/$£€#+-])[1-9]\d{{3}}(?={SPACE}(?:[NSEW]\.?{SPACE}|(?:North|South|East|West){SPACE})?"
+    rf"(?:[A-Z][a-z]+{SPACE}){{1,3}}(?:Street|St|Avenue|Ave|Boulevard|Blvd|Road|Rd|Drive|Dr|Lane|Ln|Highway|Hwy|Court|Ct"
+    rf"|Parkway|Pkwy)(?![\w-]))"
+)
 # "The Philadelphia 76ers" are "seventy-sixers".
 ERS = re.compile(r"(?<![\w.,:/$£€-])(\d{2})ers(?![\w'])")
 # "Rugby 7s" and "Glaring 7s Casino": a single digit with "s" between names is a plural, not seconds.
@@ -101,7 +115,14 @@ class Rules(rules.Rules):
         )
 
     def prepare(self, text: str) -> str:
+        text = DAY_HOURS.sub(self._day_hours, text)
         return ROMAN_DATE.sub(self._roman_date, text)
+
+    @staticmethod
+    def _day_hours(found: re.Match[str]) -> str:
+        if int(found[2]) > 24 or int(found[5]) > 24:
+            return found[0]
+        return f"{found[1]}{found[2]}:{found[3]}{found[4]}{found[5]}:{found[6]}"
 
     def _roman_date(self, found: re.Match[str]) -> str:
         days, month = found[1], ROMAN_MONTHS.index(found[3])
@@ -117,7 +138,24 @@ class Rules(rules.Rules):
             + self._seasons(text)
             + self._built(text)
             + self._zip_codes(text)
+            + self._names(text)
         )
+
+    def _names(self, text: str) -> list[Found]:
+        """Numbers that are said in two halves: "1080p", "Boeing 787", "3636 Iron Street"."""
+        language = self.language
+        out = []
+        for m in [*LINES.finditer(text), *BOEING.finditer(text)]:
+            head, tail = divmod(int(m[0]), 100)
+            half = language.say(language.first, tail) or ""
+            said = f"{language.say(language.first, head)} {'oh ' * (tail < 10)}{half}"
+            letter = text[m.end() : m.end() + 1].isalpha()
+            out.append(Found(m.start(), m.end(), None, said + " " * letter))
+        return out + [
+            Found(m.start(), m.end(), None, said)
+            for m in HOUSE.finditer(text)
+            if (said := language.say(language.year_table, int(m[0])))
+        ]
 
     def _zip_codes(self, text: str) -> list[Found]:
         language = self.language
@@ -172,7 +210,9 @@ class Rules(rules.Rules):
                 said = said.removeprefix(f"{language.say(language.first, first // 100)} ")
                 if first // 100 == 20 and last < 10:
                     said = f"oh {language.say(language.first, last)}"
-            join = " " if following else " to "
+            # "Resolution 1979-91" has a year and a number, no years from one to another.
+            numbered = re.search(r"(?<!\w)(?:Resolution|Ordinance) $", ahead(text, m.start()))
+            join = " " if following or numbered else " to "
             out.append(Found(m.start(), m.end(), None, f"{language.say(language.year_table, first)}{join}{said}"))
         return out
 
@@ -234,7 +274,7 @@ class Rules(rules.Rules):
         if found["ending"] in language.short:
             # "A 10-km run".
             return f"{count}-{language.unit(language.short[found['ending']][0], 'other', 'attributive')}"
-        if unit and not ending and not re.match(rf"{SPACE}?{LETTER}", found.string[end:]):
+        if unit and not ending and not re.match(rf"{SPACE}?(?!times{SPACE}){LETTER}", found.string[end:]):
             # No noun follows, so it is "five minutes" and never "five minute".
             return f"{count} {language.unit(unit, 'one' if number == 1 and not decimals else 'other', '')}"
         if unit or ending or decimals:

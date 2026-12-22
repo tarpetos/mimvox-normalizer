@@ -165,7 +165,8 @@
       "gender": "masculine",
       "short": [
         "dB",
-        "dBA"
+        "dBA",
+        "db"
       ],
       "forms": {
         "one|": "décibel",
@@ -333,6 +334,75 @@
       "forms": {
         "one|": "mégajoule",
         "other|": "mégajoules"
+      }
+    },
+    "x-swedish-krona": {
+      "gender": "feminine",
+      "short": [
+        "SEK",
+        "sek"
+      ],
+      "forms": {
+        "one|": "couronne suédoise",
+        "other|": "couronnes suédoises"
+      }
+    },
+    "x-norwegian-krona": {
+      "gender": "feminine",
+      "short": [
+        "NOK"
+      ],
+      "forms": {
+        "one|": "couronne norvégienne",
+        "other|": "couronnes norvégiennes"
+      }
+    },
+    "x-danish-krona": {
+      "gender": "feminine",
+      "short": [
+        "DKK"
+      ],
+      "forms": {
+        "one|": "couronne danoise",
+        "other|": "couronnes danoises"
+      }
+    },
+    "electric-kilohm": {
+      "gender": "masculine",
+      "short": [
+        "kΩ",
+        "kOhm",
+        "kOhms",
+        "KOhm",
+        "kohm"
+      ],
+      "forms": {
+        "one|": "kilohm",
+        "other|": "kilohms"
+      }
+    },
+    "electric-megohm": {
+      "gender": "masculine",
+      "short": [
+        "MΩ",
+        "MOhm",
+        "MOhms",
+        "Mohm"
+      ],
+      "forms": {
+        "one|": "mégohm",
+        "other|": "mégohms"
+      }
+    },
+    "flow-tonne-per-hour": {
+      "gender": "feminine",
+      "short": [
+        "tph",
+        "t/h"
+      ],
+      "forms": {
+        "one|": "tonne par heure",
+        "other|": "tonnes par heure"
       }
     }
   },
@@ -562,6 +632,12 @@
     ],
     "w": [
       "power-watt"
+    ],
+    "hr": [
+      "duration-hour"
+    ],
+    "hrs": [
+      "duration-hour"
     ]
   },
   "not_short": [
@@ -1365,12 +1441,13 @@
     "Mrds": 1000000000
   },
   "number_short": {
+    "§§": "paragraphes",
     "p.": "page",
     "art.": "article",
     "Art.": "Article",
     "§": "paragraphe",
-    "§§": "paragraphes",
-    "Art": "article"
+    "Art": "article",
+    "≈": "environ"
   },
   "default_gender": "masculine",
   "articles": {
@@ -1438,6 +1515,26 @@
     "3/4": "trois quarts",
     "more": " et demi"
   },
+  "in_one": {
+    "words": [
+      "en"
+    ],
+    "said": "en un",
+    "counts": "heure|jour|semaine|mois|an|minute|match|et |de |seul"
+  },
+  "proportion": {
+    "before": "proportions?|rapport|ratio|échelle",
+    "word": "pour"
+  },
+  "inch": {
+    "word": "pouces",
+    "of": "de pouce",
+    "signs": [
+      "\"",
+      "”",
+      "″"
+    ]
+  },
   "between": {
     "x": "sur",
     "+": "plus"
@@ -1467,6 +1564,62 @@
     "t": "la tonne"
   },
   "patterns": [
+    [
+      "(?<=[Ll]es |[Dd]es |[Aa]ux )1/16e?s?(?= de finale)",
+      "seizièmes"
+    ],
+    [
+      "(?<=[Ll]es |[Dd]es |[Aa]ux )1/8e?s?(?= de finale)",
+      "huitièmes"
+    ],
+    [
+      "(?<=[Ll]es |[Dd]es |[Aa]ux )1/4s?(?= de finale)",
+      "quarts"
+    ],
+    [
+      "(?<![\\w./,-])1/16e?(?= de finale)",
+      "seizième"
+    ],
+    [
+      "(?<![\\w./,-])1/8e?(?= de finale)",
+      "huitième"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?= de finale)",
+      "quart"
+    ],
+    [
+      "(?<![\\w.,])(?<!\\d )([1-9]\\d?) (\\d{3})(?= ?[x×] ?\\d{3}(?!\\d))",
+      "\\1\\2"
+    ],
+    [
+      "(?<![\\w.,'′°])([1-9]\\d?)(?:[\\\"″”]|'')0?([1-9]\\d?)(?![\\w'\\\"”″]|[.,]\\d)",
+      "\\1 secondes et \\2 centièmes"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}) ?° ?0?(\\d{1,2}) ?['′] ?0?(\\d{1,2}(?:[.,]\\d+)?) ?(?:[\\\"″”]|'')",
+      "\\1 degrés \\2 min \\3 s"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}) ?° ?0?(\\d{1,2}(?:[.,]\\d+)?) ?['′](?![\\w'\\\"])",
+      "\\1 degrés \\2 min"
+    ],
+    [
+      "(?<![\\d.,-])((?:1[5-9]|20)\\d\\d) ([-–])(?=(?:1[5-9]|20)\\d\\d(?![\\d-]|[.,]\\d))",
+      "\\1 \\2 "
+    ],
+    [
+      "((?:RGB|rgb)[^\\d\\n]{0,15})(\\d{1,3}),(\\d{1,3}),(\\d{1,3})(?!\\d|[.,]\\d)",
+      "\\1\\2, \\3, \\4"
+    ],
+    [
+      "(?<=\\d) [xX×](?=\\d+(?:[.,]\\d+)?(?: ?[xX×] ?\\d+(?:[.,]\\d+)?)* ?(?:cm|mm|m|km|px)(?!\\w))",
+      " x "
+    ],
+    [
+      "(?<![\\w/])([fF])/(?=\\d{1,2}(?:[.,]\\d)?(?![\\w/]|[.,]\\d))",
+      "\\1 "
+    ],
     [
       "(?<=\\d) ?€uros?(?!\\w)",
       " €"
@@ -1526,6 +1679,50 @@
     [
       "(?<![\\w'.,])(\\d{1,3})'(\\d{3})(?![\\w']|[.,]\\d)",
       "\\1\\2"
+    ],
+    [
+      "(?<![\\w~/])~(?=\\d)",
+      "environ "
+    ],
+    [
+      "(?<![\\d.,/])1 ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      "une étoile"
+    ],
+    [
+      "(?<=\\d) ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      " étoiles"
+    ],
+    [
+      "(?<![^\\s(])\\.(\\d{2,3})(?!\\w|[.,]\\d)",
+      "point \\1"
+    ],
+    [
+      "(?<=\\d )([a-zàâçéèêëîïôûœ]{3,}[sx])/(?:min|minute)(?![\\w/])",
+      "\\1 par minute"
+    ],
+    [
+      "(?<=\\d )([a-zàâçéèêëîïôûœ]{3,}[sx])/(?:heure|h)(?![\\w/])",
+      "\\1 par heure"
+    ],
+    [
+      "(?<=\\d )([a-zàâçéèêëîïôûœ]{3,}[sx])/(?:jour|j)(?![\\w/])",
+      "\\1 par jour"
+    ],
+    [
+      "(?<=\\d )([a-zàâçéèêëîïôûœ]{3,}[sx])/(?:semaine|sem)(?![\\w/])",
+      "\\1 par semaine"
+    ],
+    [
+      "(?<=\\d )([a-zàâçéèêëîïôûœ]{3,}[sx])/(?:mois)(?![\\w/])",
+      "\\1 par mois"
+    ],
+    [
+      "(?<=\\d )([a-zàâçéèêëîïôûœ]{3,}[sx])/(?:an)(?![\\w/])",
+      "\\1 par an"
+    ],
+    [
+      "(?<!\\w)([Jj]our|[Ss]emaine|[Cc]hapitre|[Pp]artie|[ÉéEe]pisode|[Ll]eçon|[ÉéEe]tape) 0([1-9])(?![\\w%]|[.,:/-]\\w| \\d)",
+      "\\1 \\2"
     ]
   ],
   "dot": "point",
@@ -1594,5 +1791,10 @@
     "titre",
     "piste",
     "extrait"
+  ],
+  "money_codes": [
+    "SEK",
+    "NOK",
+    "DKK"
   ]
 }

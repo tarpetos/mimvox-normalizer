@@ -1,5 +1,57 @@
 {
   "ordinal_mark": ".",
+  "rules": {
+    "%spellout-cardinal-masculine-personal": {
+      "dec": "<%spellout-cardinal-masculine-personal< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-genitive": {
+      "dec": "<%spellout-cardinal-masculine-genitive< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-genitive": {
+      "dec": "<%spellout-cardinal-feminine-genitive< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-dative": {
+      "dec": "<%spellout-cardinal-masculine-dative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-dative": {
+      "dec": "<%spellout-cardinal-feminine-dative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-accusative-animate": {
+      "dec": "<%spellout-cardinal-masculine-accusative-animate< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-accusative-personal": {
+      "dec": "<%spellout-cardinal-masculine-accusative-personal< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-accusative": {
+      "dec": "<%spellout-cardinal-feminine-accusative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-neuter-accusative": {
+      "dec": "<%spellout-cardinal-neuter-accusative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-instrumental": {
+      "dec": "<%spellout-cardinal-masculine-instrumental< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-instrumental": {
+      "dec": "<%spellout-cardinal-feminine-instrumental< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-locative": {
+      "dec": "<%spellout-cardinal-masculine-locative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-locative": {
+      "dec": "<%spellout-cardinal-feminine-locative< przecinek >%%spellout-fraction>"
+    }
+  },
+  "count_endings": [
+    "ciu",
+    "miu",
+    "stu",
+    "tu",
+    "ma",
+    "ema",
+    "ch",
+    "óch",
+    "ech"
+  ],
   "minus": "minus",
   "scale_words": {
     "tys": "tysiąca",
@@ -717,6 +769,148 @@
         "miesiące życia",
         "miesiącami życia",
         "miesiącach życia"
+      ]
+    },
+    "x-person": {
+      "gender": "feminine",
+      "short": [
+        "os"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "osoba",
+        "osoby",
+        "osobie",
+        "osobę",
+        "osobą",
+        "osobie",
+        "osoby",
+        "osób",
+        "osobom",
+        "osoby",
+        "osobami",
+        "osobach"
+      ]
+    },
+    "x-room": {
+      "gender": "masculine",
+      "short": [
+        "pok"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "pokój",
+        "pokoju",
+        "pokojowi",
+        "pokój",
+        "pokojem",
+        "pokoju",
+        "pokoje",
+        "pokoi",
+        "pokojom",
+        "pokoje",
+        "pokojami",
+        "pokojach"
+      ]
+    },
+    "x-capsule": {
+      "gender": "feminine",
+      "short": [
+        "kaps"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "kapsułka",
+        "kapsułki",
+        "kapsułce",
+        "kapsułkę",
+        "kapsułką",
+        "kapsułce",
+        "kapsułki",
+        "kapsułek",
+        "kapsułkom",
+        "kapsułki",
+        "kapsułkami",
+        "kapsułkach"
+      ]
+    },
+    "x-international-unit": {
+      "gender": "feminine",
+      "short": [
+        "j.m",
+        "j. m",
+        "IU"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "jednostka międzynarodowa",
+        "jednostki międzynarodowej",
+        "jednostce międzynarodowej",
+        "jednostkę międzynarodową",
+        "jednostką międzynarodową",
+        "jednostce międzynarodowej",
+        "jednostki międzynarodowe",
+        "jednostek międzynarodowych",
+        "jednostkom międzynarodowym",
+        "jednostki międzynarodowe",
+        "jednostkami międzynarodowymi",
+        "jednostkach międzynarodowych"
+      ]
+    },
+    "area-square-millimeter": {
+      "gender": "masculine",
+      "short": [
+        "mm²"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "milimetr kwadratowy",
+        "milimetra kwadratowego",
+        "milimetrowi kwadratowemu",
+        "milimetr kwadratowy",
+        "milimetrem kwadratowym",
+        "milimetrze kwadratowym",
+        "milimetry kwadratowe",
+        "milimetrów kwadratowych",
+        "milimetrom kwadratowym",
+        "milimetry kwadratowe",
+        "milimetrami kwadratowymi",
+        "milimetrach kwadratowych"
       ]
     }
   },
@@ -1623,6 +1817,15 @@
     "µs": [
       "duration-microsecond"
     ],
+    "Mpix": [
+      "graphics-megapixel"
+    ],
+    "MPix": [
+      "graphics-megapixel"
+    ],
+    "Kw": [
+      "power-kilowatt"
+    ],
     "MPx": [
       "graphics-megapixel"
     ],
@@ -1831,7 +2034,7 @@
       "-"
     ],
     [
-      "(?<=\\d) (?=(?:calow|osobow|krotn|godzinn|minutow|sekundow|dniow|pokojow|drzwiow|biegow|metrow|litrow|procentow)(?:y|a|e|ego|ej|emu|ym|ymi|ych|ą|ie|ość|ości|ością)(?!\\w))",
+      "(?<=\\d) (?=(?:calow|osobow|krotn|godzinn|minutow|sekundow|dniow|pokojow|drzwiow|biegow|metrow|litrow|procentow|rzędow|cylindrow|kondygnacyjn|kilometrow|milimetrow|centymetrow|gramow|kilogramow|stopniow|gwiazdkow|strunow|tomow|tonow|tygodniow|watow)(?:y|a|e|ego|ej|emu|ym|ymi|ych|ą|ie|ość|ości|ością)(?!\\w))",
       "-"
     ],
     [
@@ -1997,6 +2200,8 @@
   ],
   "short_if": {
     "G": "(?!)",
+    "os": "\\.(?!\\s+[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]{3})",
+    "pok": "(?!\\.?\\s?\\d)",
     "w": "\\.|(?<=[XVI] w)\\s*(?:$|[,;)])|(?:(?<= X w)|(?<=IX w)|(?<=X[XVI] w)|(?<=X[XVI][XVI] w)|(?<=X[XVI][XVI][XVI] w)|(?<=X[XVI][XVI][XVI][XVI] w))(?!\\s+[A-ZĄĆĘŁŃÓŚŹŻ])"
   },
   "roman_before": [
@@ -2079,6 +2284,39 @@
     "godziny",
     "godzina"
   ],
+  "in_one": {
+    "words": [
+      "w",
+      "v"
+    ],
+    "said": "w jednym",
+    "counts": "klas|grup|rzęd|dzień|dni|tydz|tygod|miesi|rok|godzin|minut|raz|mecz|rund|etap|i |z "
+  },
+  "proportion": {
+    "before": "proporcj\\w*|stosunk\\w*|skal\\w*|rozcieńcz\\w*",
+    "word": "do",
+    "case": "genitive"
+  },
+  "rounds": "finał",
+  "inch": {
+    "word": "cali",
+    "of": "cala",
+    "signs": [
+      "\"",
+      "”",
+      "“",
+      "″",
+      "''"
+    ]
+  },
+  "clock_at_dot": [
+    "o",
+    "godz.",
+    "godzinie",
+    "godziny",
+    "godzina"
+  ],
+  "clock_labels": "godzin\\w*(?: \\w+)?|początek|start|czas emisji",
   "between": {
     "x": "na",
     "+": "plus"
@@ -2110,6 +2348,9 @@
     "l": "na litr"
   },
   "per_money": {
+    "pokój": "za pokój",
+    "osobę": "za osobę",
+    "osoba": "za osobę",
     "kg": "za kilogram",
     "m²": "za metr kwadratowy",
     "m2": "za metr kwadratowy",
@@ -2129,7 +2370,7 @@
     "cz.": "część"
   },
   "point": "kropka",
-  "point_after": "(?i)(?<!\\w)(?:wersj\\w+|ver)\\.? $",
+  "point_after": "(?i)(?<!\\w)(?:wersj\\w+|ver|(?:pod)?punk(?:t|tu|tem|cie|ty)|pkt|(?:pod)?rozdzia\\w+|rozdz|sekcj\\w+|tabel\\w+|tab|rysun\\w+|rys)\\.? $",
   "dash_money": "zł",
   "not_short": [
     "A",

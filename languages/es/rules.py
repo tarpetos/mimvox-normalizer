@@ -21,6 +21,27 @@ MONTH_YEAR = re.compile(r"(?<![\w/.,-])(0[1-9]|1[0-2])/((?:19|20)\d\d)(?![\w/]|[
 LAW = re.compile(
     r"(?i)(?:ley|decreto|resoluci[oó]n|orden|expediente|circular|acuerdo|n[º°o]\.?|n\.º|número|nro\.?)\W{0,3}$"
 )
+# "rodeando 180º en la vertiente": an angle, but "el 90º lugar" and "180º aniversario" are ordinals.
+ANGLE = re.compile(
+    r"(?<![\w.,])(?<!\b[Ee]l )(?<!\b[Ll]a )(?<!\b[Dd]el )(?<!\b[Aa]l )(?<!\bsu )(45|90|120|180|270|360)º"
+    r"(?=\s*(?:[.,;:)!?]|$)|\s+(?:en|de|y|con|a|hacia|por|sobre|para|alrededor|desde|hasta|respecto|durante|la|el)(?!\w))"
+)
+# "$6,590" in a text about Colombia is in pesos, unless the text speaks of dollars too.
+PESOS = re.compile(
+    r"(?i)(?<!\w)(?:colombia|colombian[oa]s?|chile|chilen[oa]s?|bogotá|medellín|argentina|argentin[oa]s?|buenos aires"
+    r"|méxico|mexican[oa]s?|uruguay|uruguay[oa]s?)(?!\w)"
+)
+DOLLARS = re.compile(r"(?i)d[oó]lar|(?<!\w)(?:USD?|U\$S|EE\. ?UU|estados unidos|export\w+|import\w+)(?!\w)")
+PRICE = re.compile(
+    r"(?<![\w$])\$ ?([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)"
+    r"(?![\w$/]|[.,]\d| ?(?:pesos|mil|mill\w*|[A-Z]{3}|M|bill\w+)(?!\w))"
+)
+# "empate 1-1": a score after its word.
+SCORE = re.compile(
+    r"(?<!\w)((?:[Ee]mpat\w+|[Vv]enci\w+|[Vv]ictoria|[Dd]errot\w*|[Mm]arcador|[Pp]erdi\w+|[Gg]ole\w+)"
+    r"(?: [^\W\d_]+){0,2} )"
+    r"(\d)-(\d)(?![\w%-]|[.,:/]\d| [^\W\d_]*(?:años|horas|días|meses|puntos))"
+)
 # "2ºNI": an ordinal sign glued to the next word.
 SIGN_GLUED = re.compile(r"(?<=\d[ºª])(?=[^\W\d_a-z])")
 # "11:42Citación": a time glued to the next word.
@@ -44,6 +65,11 @@ class Rules(rules.Rules):
         text = self.dotted_date.sub(lambda m: f"{m[1]} de {self.months[m[3].lower()]} de {m[4]}", text)
         text = GLUED.sub(r"\1 ", text)
         text = ORDINAL.sub(ordinal, text)
+        say = self.language.unbent
+        text = SCORE.sub(lambda m: f"{m[1]}{say(int(m[2]))} a {say(int(m[3]))}", text)
+        text = ANGLE.sub(r"\1°", text)
+        if "$" in text and PESOS.search(text) and not DOLLARS.search(text):
+            text = PRICE.sub(lambda m: f"{m[1].replace(',', '.')} pesos", text)
         text = SIGN_GLUED.sub(" ", text)
         text = MONTH_YEAR.sub(self._month_year, text)
         return HOURS.sub(lambda m: hours_and_minutes(self.language, m, " "), text)
