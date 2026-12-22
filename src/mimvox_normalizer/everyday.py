@@ -112,7 +112,7 @@ class Everyday:
         week = "|".join(re.escape(short) for shorts in self.week.get("short", ()) for short in shorts.split("|"))
         # "27 av. Jean-Jaurès" and "77, ул. Мира" go on with a name.
         street = (
-            r"(?!(?:av|ave|avda|bd|blvd|pl|pza|rd|sq|st|str|ul|al|os|cad|sok|jl"
+            r"(?!(?:av|ave|avda|bd|blvd|pl|pza|rd|sq|st|str|ul|al|os|cad|sok|jl|im|ks|św|ім|им|св"
             r"|ул|пр|просп|пер|пл|наб|вул|пров|бул|г|м|с)\.)"
         )
         amount = (
@@ -202,7 +202,8 @@ class Everyday:
                 if form[2] == "group":
                     out, position = out + by[position : form.start()] + self.group(said), form.end()
                     continue
-                number, tables = int(re.sub(r"\D", "", said)), self.language.tables
+                digits, tables = re.sub(r"\D", "", said), self.language.tables
+                number = int(digits) if digits else from_roman(said)
                 about = (form[2] == "ordinal", form[3] or "", form[4] or "")
                 if form[3] is None and form[2] == "count":
                     said = self.language.say(self.language.first, number)

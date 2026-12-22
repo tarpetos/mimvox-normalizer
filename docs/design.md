@@ -27,6 +27,8 @@ so the worst mistake is a wrong case or gender.
 | `text.py` | finds the places in a text and puts the words in |
 | `shapes.py` | dates, times, big numbers and signs between numbers, brought to one form |
 | `everyday.py` | sums, telephone numbers, days of the week, codes and short forms of everyday text, from the key `everyday` in `languages/<code>/additions.json` |
+| `cases.py` | short forms that stand for words ("woj.", "ст.", "соц."), from `languages/<code>/shorts.json`, and the case of the word |
+| `case_training.py` | the weights for it, `languages/<code>/cases.npz`, from real text |
 | `written.py` | signs, Roman numerals and endings as people write them |
 | `east_asian.py` | reads Chinese, Japanese and Korean, which put no spaces around numbers |
 | `east_everyday.py` | the same everyday text in Chinese, Japanese and Korean |
@@ -50,6 +52,14 @@ in every language and are in `shapes.py`. The words for them ("krát", "na", "ma
 number ("szesnasto-", "dvou-") are data in `additions.json`.
 
 A number that is a part of a name ("CO2", "MP3") stays as it is. The speech program knows such names.
+
+## Short forms
+
+"woj." is "województwo", "województwa" or "województwie". The words are data in `shorts.json`, each with its 6 or 12 cases
+or the 11 forms of an adjective. A small table picks the form from the words before and after and from their endings. It is
+no part of Normox, so a new word needs no training of the model. `python -m mimvox_normalizer.case_training pl <text.parquet>`
+makes the table: it takes places where people wrote the word in full, so the text itself says which form is right.
+For words that Normox has learned too, such as "м." and "ul.", both have a say.
 
 ## Training pairs
 
