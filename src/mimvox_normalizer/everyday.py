@@ -107,6 +107,8 @@ class Everyday:
         # with a capital does: names of people and, in German, nouns have one too.
         ends = data.get("ends", {})
         self.begins = frozenset(ends.get("before", ()))
+        # After an amount only names of peoples and money go on with a capital: "5 tys. Polaków", "2 mld. Kč".
+        self.goes_on = re.compile(ends["goes_on"]) if "goes_on" in ends else None
         week = "|".join(re.escape(short) for shorts in self.week.get("short", ()) for short in shorts.split("|"))
         # "27 av. Jean-Jaurès" and "77, ул. Мира" go on with a name.
         street = (
@@ -119,7 +121,8 @@ class Everyday:
         # "Am 29.6. Danach": a day and a month, where a list of words says that a sentence begins.
         amount += rf"|(?<![\w.,])\d\d?\.{SPACE}?\d\d?" if self.begins else ""
         self.ends = ends and re.compile(
-            rf"(?:(?<!\w)(?:{ends['after']}{'|' + week if week else ''})|{amount})\.{SPACE}+(?P<next>[^\W\d_a-z]\w*)"
+            rf"(?:(?<!\w)(?:{ends['after']}{'|' + week if week else ''})"
+            rf"|(?P<amount>{amount}))\.{SPACE}+(?P<next>[^\W\d_a-z]\w*)"
         )
         if self.week:
             self.names = {
@@ -149,15 +152,22 @@ class Everyday:
                 rf"(?={SPACE}?(?P<next>(?:[сз]|od|from|von|de) \d|\d|[-–—] )|(?P<other>\W|$))"
             )
 
-    def begins_at(self, text: str, at: int) -> bool:
-        """Whether a sentence begins with the next word."""
+    def begins_at(self, text: str, at: int, amount: bool = False) -> bool:
+        """Whether a sentence begins with the next word, which comes after an amount or after another short form."""
         word = re.match(rf"{SPACE}+([^\W\d_a-z]\w*)", text[at:])
-        return bool(word) and word[1][0].isupper() and (not self.begins or word[1] in self.begins)
+        if not word or not word[1][0].isupper():
+            return False
+        if amount and self.goes_on:
+            # "2 mln. EUR" is money.
+            return not self.goes_on.fullmatch(word[1]) and (len(word[1]) == 1 or not word[1].isupper())
+        return not self.begins or word[1] in self.begins
 
     def stops(self, before: str, after: str) -> str:
         """`after` with the full stops that ended a short form and the sentence at once: "в пт. Потом"."""
         found = (
-            [m for m in self.ends.finditer(before) if self.begins_at(before, m.start("next") - 1)] if self.ends else []
+            [m for m in self.ends.finditer(before) if self.begins_at(before, m.start("next") - 1, bool(m["amount"]))]
+            if self.ends
+            else []
         )
         for m in reversed(found):
             word = re.compile(rf"(?<!\w){re.escape(m['next'])}(?!\w)")

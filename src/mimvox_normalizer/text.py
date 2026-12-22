@@ -1064,7 +1064,7 @@ class Finder:
 
     def _scale_ends(self, text: str, at: int) -> bool:
         """Whether the full stop of "20 тыс." also ends the sentence."""
-        return text[at - 1] == "." and (not text[at:].strip() or self.everyday.begins_at(text, at))
+        return text[at - 1] == "." and (not text[at:].strip() or self.everyday.begins_at(text, at, amount=True))
 
     def _scale_at(self, text: str, at: int) -> re.Match[str] | None:
         scale = self.scale.match(text, at)
