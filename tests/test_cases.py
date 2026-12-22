@@ -84,3 +84,18 @@ def test_everyday_dates_and_codes(code, text, part):
     said = Finder(Language(code)).prepare(text)
     assert part.lower() in said.lower()
     assert "икс" not in said
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Офис переехал на пр-т Мира, 87, стр. 2, 5-й этаж.", "строение 2"),
+        ("Москва, Лялин переулок, дом 21, стр. 2", "строение 2"),
+        ("Варшавское шоссе, 125 стр. 1", "строение 1"),
+        ("ул. Ленина, д. 5, корп. 2, стр. 1", "строение 1"),
+        ("Смотри рис. 3, стр. 12", "стр. 12"),
+        ("Издательство «Проспект», 2010, стр. 45", "стр. 45"),
+    ],
+)
+def test_russian_building_or_page(text, part):
+    assert part in Finder(Language("ru")).prepare(text)
