@@ -68,6 +68,34 @@ DAY_MONTH = re.compile(
     rf"(?<!\w)(?P<word>am|vom|zum|seit|bis zum|und|bis|[-–]){SPACE}?{DAY}\.(\d\d)"
     rf"(?![\d%€$]|[.,:]\d|{SPACE}?(?:Uhr|h)(?!\w))"
 )
+# "14/05-2019", "1/28/2003": a slash date with a dash before the year, and one with the month first.
+DASH_YEAR = re.compile(rf"(?<![\w./-])(0[1-9]|[12]\d|3[01])/(0[1-9]|1[0-2])-{YEAR}(?![\w/-]|[.,]\d)")
+MONTH_FIRST = re.compile(rf"(?<![\w./-])(0?[1-9]|1[0-2])/(1[3-9]|2\d|3[01])/{YEAR}(?![\w/-]|[.,]\d)")
+# "01/2020-12/2020": from one month to another.
+MONTHS = re.compile(rf"(?<![\w./-]){MONTH}/{YEAR}{SPACE}?[-–]{SPACE}?{MONTH}/{YEAR}(?![\w/-]|[.,]\d)")
+# "Nachtrag 27.8.16": no version goes so high, unless the name of a program stands before it.
+SHORT_DATE = re.compile(r"(?<![\w.,/:-])(1[3-9]|2\d|3[01])\.([1-9]|1[0-2])\.([01]\d|2\d|[5-9]\d)(?![\w%]|[.,:/-]\w)")
+SOFTWARE = re.compile(
+    rf"(?i)(?<!\w)(?:version|ver\.|v\.?|release|update|build|firmware|kernel|treiber|patch|ios|ipados|macos|android|windows"
+    rf"|linux|ubuntu|firefox|chrome|safari|opera|java|python|php|abschnitt|kapitel|punkt|ziffer|nr\.|nummer){SPACE}?$"
+)
+# "am 01. und 02.Juni": the first of two days before one month.
+ZERO_DAY = re.compile(
+    rf"(?<![\w.,:/-])0([1-9])\.(?={SPACE}(?:und|oder|bis){SPACE}(?:0?[1-9]|[12]\d|3[01])\.{SPACE}?[A-ZÄÖÜ])"
+)
+# "38.25,379": minutes, seconds and their parts in a race. A number has three digits between a full stop and a comma.
+RACE = re.compile(
+    rf"(?<![\w.,:/-])(\d{{1,2}})([.:])([0-5]\d),(\d{{1,3}})(?:{SPACE}?(?:Minuten|min|Min\.?))?(?![\w%]|[.,:]\d)"
+)
+# "0.17" is no version.
+ZERO_POINT = re.compile(r"(?<![\w.,:/-])0\.(\d+)(?![\w./-]|,\d)")
+# "2.1-Update", but "2.5-Liter-Motor" measures.
+POINTED = re.compile(rf"(?<![\w.,:/-])([1-9]\d?)\.(\d)(?=-(?P<word>[A-ZÄÖÜ]{LETTER}+))")
+# "(1)", "Schlafzimmer: 1" and "(1-9)": nothing follows that the number counts.
+ONE = re.compile(
+    r"(?m)(?<![\w.,:/'+€$£-])(?<![\d€$£] )(?<!\b[au]m )1"
+    r"(?=[ \t]*(?:$|[)\]|]|:(?!\d))|(?<=[(\[]1)[ ]?[-–][ ]?\d{1,3}[)\]])"
+)
 # "• 10.8. Talib": a bullet stands before a list of days. A section after one ("• 3.2. Grundlagen") has a small number.
 BULLET_DATE = re.compile(rf"(?m)^([ \t]*•{SPACE}*)(1\d|2\d|3[01])\.{MONTH}\.(?={SPACE}+[A-ZÄÖÜ])")
 # Postal codes are said digit by digit: "60308 Frankfurt", "Goethestr. 7, 80336 München", "CH-6313 Menzingen".
@@ -109,6 +137,8 @@ class Rules(rules.Rules):
         self.date = date
 
     def prepare(self, text: str) -> str:
+        text = RACE.sub(self._race, text)
+        text = ZERO_POINT.sub(lambda m: m[0] if SOFTWARE.search(ahead(m.string, m.start())) else f"0,{m[1]}", text)
         text = SWISS.sub(lambda m: re.sub(r"\D", ".", m[1]), text)
         text = HYPHEN.sub("-", text)
         text = ENGLISH_ORDINAL.sub(lambda m: ENGLISH[m[1]], text)
@@ -121,6 +151,11 @@ class Rules(rules.Rules):
         text = FRACTION_RANGE.sub(lambda m: f"{m[1]} {self.language.range_word} ", text)
         return self._dates(text)
 
+    def _race(self, found: re.Match[str]) -> str:
+        language = self.language
+        seconds = language.say(language.first, int(found[3]), found[4])
+        return f"{self._counted(found[1], 'Minute')} {seconds} Sekunden"
+
     def _counted(self, digits: str, noun: str) -> str:
         """Minutes and seconds are feminine: "eine Minute", "zwei Minuten"."""
         number = int(digits)
@@ -132,6 +167,14 @@ class Rules(rules.Rules):
         """Dates that the shapes of all languages leave: they are written here as "5. Juni 2013"."""
         date = self.date
         text = SLASH_DATE.sub(lambda m: date(m[1], m[2], m[3]), text)
+        text = DASH_YEAR.sub(lambda m: date(m[1], m[2], m[3]), text)
+        text = MONTH_FIRST.sub(lambda m: date(m[2], m[1], m[3]), text)
+        text = ZERO_DAY.sub(r"\1.", text)
+        text = re.sub(rf"(?<![\w.,:/-])0([1-9])\.(?=(?:{'|'.join(self.language.months)})(?!\w))", r"\1. ", text)
+        text = SHORT_DATE.sub(self._short_date, text)
+        names = self.language.months
+        to = self.language.range_word
+        text = MONTHS.sub(lambda m: f"{names[int(m[1]) - 1]} {m[2]} {to} {names[int(m[3]) - 1]} {m[4]}", text)
 
         def short_year(m: re.Match[str]) -> str:
             day, month, year = m.group(2, 3, 4)
@@ -160,8 +203,26 @@ class Rules(rules.Rules):
             text = DAY_MONTH.sub(day_month, text)
         return BULLET_DATE.sub(lambda m: f"{m[1]}{date(m[2], m[3])}", text)
 
+    def _short_date(self, found: re.Match[str]) -> str:
+        if SOFTWARE.search(ahead(found.string, found.start())):
+            return found[0]
+        return self.date(found[1], found[2], ("20" if int(found[3]) < 50 else "19") + found[3])
+
     def fixed(self, text: str) -> list[Found]:
-        return self._postal(text) + self._years(text)
+        return self._postal(text) + self._years(text) + self._pointed(text) + self._ones(text)
+
+    def _pointed(self, text: str) -> list[Found]:
+        """Say "2.1-Update" as "zwei Punkt eins-Update"."""
+        language = self.language
+        return [
+            Found(m.start(), m.end(), None, language.say(language.first, int(m[1])) + f" {language.point} {part}")
+            for m in POINTED.finditer(text)
+            if m["word"].lower() not in language.unit_words and (part := language.say(language.first, int(m[2])))
+        ]
+
+    def _ones(self, text: str) -> list[Found]:
+        one = self.language.say(self.language.first, 1)
+        return [Found(m.start(), m.end(), None, one) for m in ONE.finditer(text)]
 
     def _postal(self, text: str) -> list[Found]:
         language, out = self.language, []
@@ -191,9 +252,11 @@ class Rules(rules.Rules):
         language, out = self.language, []
         for m in YEARS.finditer(text):
             first, last = int(m[1]), int(m[2])
-            if not 0 < last - first % 100 < 10:
-                continue
             before = ahead(text, m.start())
+            # "Um 1520/30": from one round year to another.
+            tens = not first % 10 and not last % 10 and re.search(r"(?i)(?<!\w)(?:um|ca\.|circa|gegen) $", before)
+            if not 0 < last - first % 100 < (30 if tens else 10):
+                continue
             if YEARS_CODE.search(before) or CODE.search(before) or CASE.search(before):
                 continue
             year = language.say(language.year_table, first)

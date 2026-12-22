@@ -18,6 +18,8 @@ CENTURY_ENDS = 35
 SECTIONS = 12
 MONTHS = 12
 DAYS = 31
+# The languages where big words after a code of money, the month before the day and grouped sizes were checked.
+WESTERN = {"de", "en", "es", "fr", "it", "pt", "tr"}
 # After these words "08.02.03" and "05/02" are codes.
 CODE = re.compile(
     r"(?i)(?<!\w)(?:спеціальн\w*|специальн\w*|код\w*|шифр\w*|верс\w*|номер\w*|rt|rw|ver\w*|no|nr)[.:]? ?$"
@@ -65,7 +67,14 @@ class Shapes:
         # "EUR 15" and "INR 50" stand before the number.
         codes = either(codes_of(language) or ["EUR"])
         # "Chf 700" is written so too.
-        self.money = re.compile(rf"(?<!\w)((?i:{codes})){SPACE}?(\d+(?:[., ]\d{{3}})*(?:[.,]\d{{1,2}})?)(?![\w.,]*\d)")
+        # "USD 20 million": the money stands after the big word.
+        big = language.big_words or sorted(set(language.scale_words.values()))
+        big = big if language.code in WESTERN else []
+        big = [*big, "mil"] if big and language.million_join else big
+        self.money = re.compile(
+            rf"(?<!\w)((?i:{codes})){SPACE}?(\d+(?:[., ]\d{{3}})*(?:[.,]\d{{1,2}})?)(?![\w.,]*\d)"
+            rf"(?P<big>{SPACE}(?:{either(big)})(?!\w))?"
+        )
         before = either(sorted(language.clock_before))
         # "alle 2,50 sterline" and "le 3,25 volte" are no times.
         nouns = {f.split()[0] for unit in language.units.values() for f in unit["forms"].values() if f.strip()}
@@ -119,6 +128,16 @@ class Shapes:
         days = either(language.weekdays)
         self.weekday_before = re.compile(rf"(?<!\w)(?:{days}),?{SPACE}?(?:[(]|[-–]{SPACE})?$", re.IGNORECASE)
         self.day_word = re.compile(rf"(?<!\w)(?:{either(language.day_words)}),?{SPACE}$", re.IGNORECASE)
+        # "dal 28/1 al 5/2": two days with their months, and "dal 6/2", which is no fraction.
+        self.day_pair = re.compile(
+            rf"(?<!\w)((?:{either(language.slash_dates)}) )(\d{{1,2}})/(\d{{1,2}})( (?:al|a|au|até|ao|hasta el|hasta) )"
+            rf"(\d{{1,2}})/(\d{{1,2}})(?![\w/%]|[.,-]\d)",
+            re.IGNORECASE,
+        )
+        self.day_one = re.compile(
+            r"(?<!\w)((?:dal|al|entro il|il|del|el|le|du|au|até) )(\d{1,2})/([1-9])(?![\w/%]|[.,-]\d| ?[\"″”'])",
+            re.IGNORECASE,
+        )
         self.weekday_after = re.compile(rf"{SPACE}?(?:[(]|[-–,]{SPACE}?)?(?:{days})(?!\w)", re.IGNORECASE)
         self.per = re.compile(
             rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?({either([*language.per_money])})(?![\w/²³])"
@@ -169,13 +188,21 @@ class Shapes:
             r"(?<![\w.,])\d{1,3}\.\d{1,3}(?:,\d{1,3}\.\d{1,3})+(?![\w.,]*\d)", lambda m: m[0].replace(",", ", "), text
         )
         # "EUR 15": the money stands after its number, as it is said.
-        text = self.money.sub(r"\2 \1", text)
+        text = self.money.sub(self._money, text)
         if self.language.decimal == ".":
             return text
         text = re.sub(r"(?<=\d)(?:\.{2,3}|…)(?=[+−-]?\d)", "-", text)
         groups = r"(?<![\w.,])([1-9]\d{0,2}(?:%s\d{3})+)%s"
         text = re.sub(groups % (r"\.", r"(?=,\d{1,2}(?!\d|[.,]\d))"), lambda m: m[1].replace(".", ""), text)
         return re.sub(groups % (",", r"\.(\d\d)(?!\d|[.,]\d)"), lambda m: f"{m[1].replace(',', '')},{m[2]}", text)
+
+    def _money(self, found: re.Match[str]) -> str:
+        """Put the money after its number: "EUR 15" is "15 EUR", "USD 20 millones" is "20 millones de dólares"."""
+        language, big = self.language, found["big"]
+        if not big:
+            return f"{found[2]} {found[1]}"
+        noun = language.unit(language.short[found[1].upper()][0], "other", "") or found[1]
+        return f"{found[2]}{big} {noun if big.strip() == 'mil' else language.after_million(noun)}"
 
     def _list(self, found: re.Match[str]) -> str:
         # "1,234,567" and the lakhs of "2,29,631" are one number.
@@ -382,6 +409,9 @@ class Shapes:
         if language.date.endswith("."):
             # "13.05.2020." at the end: the stop of "р." is enough.
             text = re.sub(rf"({YEAR} {LETTER}\.)\.(?=\s*$)", r"\1", text)
+        if language.slash_dates and language.code in WESTERN:
+            text = self.day_pair.sub(self._day_pair, text)
+            text = self.day_one.sub(self._day_one, text)
         if language.slash_dates:
             text = re.sub(r"(?<![\w./,-])([0-3]?\d)/([01]\d)(?![\w/%]|[.,-]\d)", self._slash_day, text)
         if language.weekdays:
@@ -398,8 +428,28 @@ class Shapes:
             return self._full(found, int(found[1]), int(found[3]), "")
         return found[0]
 
+    def _day_pair(self, found: re.Match[str]) -> str:
+        """Say both ends of "dal 28/1 al 5/2" as days; "de 1/2 a 3/4" may be two fractions."""
+        days = [(int(found[2]), int(found[3])), (int(found[5]), int(found[6]))]
+        if not all(1 <= day <= DAYS and 1 <= month <= MONTHS for day, month in days):
+            return found[0]
+        if all(day < month for day, month in days):
+            return found[0]
+        one, two = (self.day_of(day, month, "") for day, month in days)
+        return f"{found[1]}{one}{found[4]}{two}"
+
+    def _day_one(self, found: re.Match[str]) -> str:
+        """Say "dal 6/2" as a day: a fraction is less than one, and "24/7" is no day."""
+        day, month = int(found[2]), int(found[3])
+        if not month < day <= DAYS or (day, month) == (24, 7):
+            return found[0]
+        return found[1] + self.day_of(day, month, "")
+
     def _day(self, found: re.Match[str]) -> str:
         day, month, year = int(found[1]), int(found[3]), found[4]
+        if self.language.slash_dates and self.language.code in WESTERN and found[2] == "/" and day <= MONTHS < month:
+            # "1/28/2003" has the month first, as there is no month 28.
+            day, month = month, day
         if self.language.month_days and (day <= MONTHS or month > MONTHS) and found[2] != ".":
             day, month = month, day
         if len(year) == 2:
@@ -535,6 +585,10 @@ class Shapes:
         bent = next((n for n, about in language.tables.items() if about[:3] == (False, "masculine", case)), "")
         numbers = re.split(sign, found[0])
         for digits in numbers:
+            group = language.groups if language.code in WESTERN else ""
+            if group in {".", ","} and re.fullmatch(rf"[1-9]\d{{0,2}}\{group}\d{{3}}", digits):
+                # "1.280 x 800" is one thousand two hundred and eighty.
+                digits = digits.replace(group, "")  # noqa: PLW2901
             whole, _, decimals = digits.replace(",", ".").partition(".")
             decimals = decimals if decimals.strip("0") else ""
             said = language.say(bent, int(whole), decimals) if case and out else ""

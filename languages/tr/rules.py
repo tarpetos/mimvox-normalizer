@@ -19,6 +19,8 @@ SOFT = ("saat", "gol")
 DATE_RANGE = re.compile(r"(?<![\d.])(\d{1,2}\.\d{1,2}\.\d{4})[-–](?=\d{1,2}\.\d{1,2}\.\d{4}(?!\d))")
 # "29/03.2020": a day, a month and a year with two different marks between them.
 MIXED_DATE = re.compile(r"(?<![\w./-])(\d{1,2})([./-])(\d{1,2})(?!\2)[./-](\d{4})(?!\w|/\S|[.,]\d)")
+# "1/28/2003" has the month first, as there is no month 28.
+MONTH_FIRST = re.compile(r"(?<![\w./-])(0?[1-9]|1[0-2])/(1[3-9]|2\d|3[01])/((?:19|20)\d\d)(?!\w|/\S|[.,]\d)")
 # The first three letters of each month: "25.Ağu.11", "3 Kas 2020".
 MONTH_ABBR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 
@@ -42,6 +44,7 @@ class Rules(rules.Rules):
         """Dates in one shape: "01.01.2012-30.09.2012" with spaces around the dash, "29/03.2020" as "29.03.2020"."""
         text = DATE_RANGE.sub(r"\1 - ", text)
         text = MIXED_DATE.sub(self._mixed, text)
+        text = MONTH_FIRST.sub(r"\2.\1.\3", text)
         text = self.short_month.sub(self._short_month, text)
         return self.zero_days.sub(r"\1\2\3", text)
 
