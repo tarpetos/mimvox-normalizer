@@ -57,6 +57,7 @@ SUM = re.compile(
 )
 # A term without decimals and thousands.
 PLAIN = re.compile(r"(?<![\d.,])(?<!\d[ \u00a0])\d{1,6}(?!\d|[.,]\d|[ \u00a0]\d)")
+PART = re.compile(r"(?<![\d.,/])([1-9]/(?:[2-9]|1[0-2]))(?![\d.,/])")
 SIZE = re.compile(rf"{SPACE}?(?:[mcdk]?m|[мсдк]?м|kg|кг|px)(?!\w)")
 SIGN = re.compile(rf"{SPACE}?([-+−–×xх*:÷/]){SPACE}?")
 SAME = {"−": "-", "–": "-", "×": "x", "х": "x", "*": "x", "÷": ":", "/": ":"}
@@ -72,7 +73,7 @@ MIXED = re.compile(
 # "casa2023", "FY2026", "Pb95", "ВЕСНА25"
 WORD_CODE = re.compile(r"(?<![\w./@#:&_=-])([^\W\d_]{3,}|FY|Pb)(\d{1,4})(?![\w²³°'’%]|[./:@_-]\w|,\d)")
 # "{2:ordinal feminine genitive}", "{1:count}" and "{1:count  genitive}" in what a language says for a pattern.
-FORM = re.compile(r"\{(\d)(?::(count|ordinal)(?: (\w*) (\w*))?)?\}")
+FORM = re.compile(r"\{(\d)(?::(count|ordinal|group)(?: (\w*) (\w*))?)?\}")
 LINK = re.compile(r"\S*(?:://|www\.|@)\S*")
 
 
@@ -127,7 +128,7 @@ class Everyday:
             self.day = re.compile(
                 rf"(?<![\w.])(?:(?P<in>{self.week.get('in', '(?!)')}) )?(?P<day>{token})(?!\w)(?P<stop>\.?)"
                 r"(?P<comma>,?)"
-                rf"(?={SPACE}?(?P<next>\d|[-–—] )|(?P<other>\W|$))"
+                rf"(?={SPACE}?(?P<next>(?:[сз]|od|from|von|de) \d|\d|[-–—] )|(?P<other>\W|$))"
             )
 
     def shorts(self, text: str) -> str:
@@ -150,6 +151,9 @@ class Everyday:
         for form in FORM.finditer(by):
             said: str | None = found[int(form[1])] or ""
             if form[2] and said:
+                if form[2] == "group":
+                    out, position = out + by[position : form.start()] + self.group(said), form.end()
+                    continue
                 number, tables = int(re.sub(r"\D", "", said)), self.language.tables
                 about = (form[2] == "ordinal", form[3] or "", form[4] or "")
                 if form[3] is None and form[2] == "count":
@@ -184,6 +188,8 @@ class Everyday:
         if not re.search(r"\d", text):
             return text
         if self.sums:
+            # A dot for "times", and a sign before a bracket.
+            text = re.sub(r"(?<=\d) ?[·⋅∙•] ?(?=[\d(])|(?<=\d) ?[×*] ?(?=\()", f" {self.sums.get('x', '×')} ", text)
             text = SUM.sub(self._sum, text)
         text = re.sub(r"(?<=\w) − (?=\d)", f" {self.language.minus} ", text)
         if plus := self.language.between.get("+"):
@@ -281,9 +287,19 @@ class Everyday:
             return found[0]
         between, language = self.language.between, self.language
         names = {"+": between.get("+", ""), "-": language.minus, "x": between.get("x", "")} | self.sums
-        said = SIGN.sub(lambda m: f" {names.get(SAME.get(m[1], m[1])) or m[1]} ", terms)
-        # Terms are plain counts, so that no case or gender is looked for.
-        said = PLAIN.sub(lambda m: self.group(m[0], count=True), said)
+        # "0,5 + 1/4": a part of one beside another sign is a fraction, which is read later.
+        pieces = PART.split(terms)
+        if (
+            len(pieces) == 1
+            or not SIGN.search("".join(pieces[::2]))
+            or any(int(p[0]) >= int(p[2:]) for p in pieces[1::2])
+        ):
+            pieces = [terms]
+        for i in range(0, len(pieces), 2):
+            said = SIGN.sub(lambda m: f" {names.get(SAME.get(m[1], m[1])) or m[1]} ", pieces[i])
+            # Terms are plain counts, so that no case or gender is looked for.
+            pieces[i] = PLAIN.sub(lambda m: self.group(m[0], count=True), said)
+        said = "".join(pieces)
         said = self._begun(found, said)
         if not found["equal"]:
             return said

@@ -37,6 +37,13 @@ def codes_of(language: Language) -> list[str]:
     return [s for s in known if s in language.short]
 
 
+# Words before two days such as "7.07–18.07".
+DAYS_OFF = re.compile(
+    r"(?i)(?:отпуск|відпуст|канікул|лікарнян|больничн|каникул|(?:^|\s)дн[іи]|період|период|dniach|dniami|urlop|ferie|termin|акці|акци|promocj"
+    r"|dovolen|akce|urlaub|ferien)\w*[^\d\n]{0,20}$"
+)
+
+
 class Shapes:
     def __init__(self, language: Language) -> None:
         self.language = language
@@ -372,8 +379,7 @@ class Shapes:
             )
         # "26.10-30.11.2009": the first day has no year.
         if language.mark or language.cyrillic:
-            first = rf"(?<![\d.,])(\d\d)\.(\d\d)\.?(?={SPACE}?[-–—]{SPACE}?\d\d\.\d\d\.(?:\d{{4}}|\d\d)(?!\d))"
-            text = re.sub(first, lambda m: self._full(m, int(m[1]), int(m[2]), ""), text)
+            text = self._day_ranges(text)
             # Nobody writes a decimal such as 03.02 where decimals have a comma.
             day = r"(?<![\w.,:/-])(0[1-9])\.(0[1-9])(?![\d:/-]|[.,]\d)"
             text = re.sub(day, lambda m: self._full(m, int(m[1]), int(m[2]), ""), text)
@@ -420,6 +426,32 @@ class Shapes:
             # "quarta-feira (11/8)" has a month of one digit, and "dia 19-01" a hyphen.
             text = re.sub(r"(?<![\w./,-])([0-3]?\d)([/-])([1-9]|0[1-9]|1[0-2])(?![\w/%-]|[.,]\d)", self._weekday, text)
         return text
+
+    def _day_ranges(self, text: str) -> str:
+        """Both ends of "26.10-30.11.2009", "7.07–18.07" and "с 7.07 по 18.07" are dates."""
+        month, dash = r"(0[1-9]|1[0-2])", rf"{SPACE}?[-–—]{SPACE}?"
+        # A year after the second end is sure enough for a month of one digit. Without a year the same digits may be
+        # hours, so a word before them has to speak of days.
+        for number, year in ((r"(0?[1-9]|1[0-2])", r"\.(?:\d{4}|\d\d)"), (month, "")):
+            first = rf"(?<![\d.,/-])(\d\d?)\.{number}\.?(?={dash}\d\d?\.{number}{year}(?!\d|,\d))"
+
+            def start(found: re.Match[str], *, sure: bool = bool(year)) -> str:
+                days = sure or DAYS_OFF.search(ahead(found.string, found.start()))
+                return self._full(found, int(found[1]), int(found[2]), "") if days else found[0]
+
+            text = re.sub(first, start, text)
+        words = r"(?:[ЗзСсOo]|[Вв]ід|[Оо]т|[Пп]о|[Дд]о|[Oo]d|[Dd]o)"
+        both = rf"(?<!\w)({words}) (\d\d?)\.{month}(?=\.? (?:по|до|do) \d\d?\.{month}(?!\d|,\d))"
+        text = re.sub(both, lambda m: f"{m[1]} {self.day_of(int(m[2]), int(m[3]), '')}", text)
+        months = either(self.language.months)
+        last = rf"(?<=[^\W\d])({dash}| (?:по|до|do) )(\d\d?)\.{month}(?!\d|[.,]\d)"
+
+        def end(found: re.Match[str]) -> str:
+            if not re.search(rf"\d\.? (?:{months})$", ahead(found.string, found.start())):
+                return found[0]
+            return f"{found[1]}{self.day_of(int(found[2]), int(found[3]), '')}"
+
+        return re.sub(last, end, text)
 
     def _weekday(self, found: re.Match[str]) -> str:
         """A day and a month with a weekday beside them, or "dia 19-01" with the word for a day and a leading zero."""

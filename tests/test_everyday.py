@@ -216,3 +216,79 @@ def test_prices_and_ways_stand_alone(code, text, said):
     options = [(option, 0.1) for option in reader.language.options(*place.key)]
     free = {option for option, _ in reader._free(text[: place.start], place.key, options)}
     assert free == (said or {option for option, _ in options})
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("uk", "Скільки хвилин у 2,5 години?", "у двох з половиною годинах"),
+        ("uk", "лікарняний з 3 по 7, вийду", "з третього по сьоме,"),
+        ("uk", "Випий 1–2 склянки води", "одну-дві склянки"),
+        ("uk", "флешка на 64гб за 250 грн", "64 ГБ"),
+        ("uk", "Набираємо дітей 5-7 років", "від п'яти до семи років"),
+        ("uk", "самовивіз, с. Вільшанка", "село Вільшанка"),
+        ("uk", "Труба Ø 32 мм", "діаметр 32"),
+        ("uk", "Авто 2012 р. в., дизель", "2012 року випуску, дизель"),
+        ("uk", "У відпустці 7.07–18.07.2025", "7 липня–18 липня 2025"),
+        ("ru", "Мы в отпуске с 7.07 по 18.07, потом дома", "с 7 июля по 18 июля,"),
+        ("ru", "Заедем числа 25-26, не раньше", "двадцать пятого — двадцать шестого,"),
+        ("ru", "залить водой 1:2 и накрыть", "один к двум и"),
+        ("ru", "Запись: каб. 17, пр. Ленина, 77, стр. 1", "проспект Ленина, 77, строение 1"),
+        ("ru", "Нормой считается 1-2 бутылки", "считается одна-две бутылки"),
+        ("ru", "Варить в течение 1-2 минут", "в течение 1-2 минут"),
+        ("ru", "сын принёс две 5 и одну 2 по русскому", "две пятёрки и одну двойку"),
+        ("ru", "скорость до 100 МБ/с.", "МБ в секунду"),
+        ("ru", "состояние отл, з/п 45 тыс", "отличное, зарплата"),
+        ("ru", "Отдам щенков, 1,5 мес., привиты", "полтора месяца, привиты"),
+        ("pl", "zwolnienie mam do 16, wracam", "do szesnastego,"),
+        ("pl", "oddam w pon, kartkówka w pt, tak", "w poniedziałek, kartkówka w piątek,"),
+        ("pl", "Odstawić na 30–40 minut", "trzydzieści do czterdziestu minut"),
+        ("pl", "Dzieci w wieku 6–10 lat", "w wieku 6–10 lat"),
+        ("pl", "Hydraulik, 695 113 842, można dzwonić do 21.", "sto trzynaście, osiemset czterdzieści dwa,"),
+        ("pl", "Hydraulik Marek, można dzwonić do 21.", "do dwudziestej pierwszej."),
+        ("pl", "Odbiór paczki od 8,70 zł", "od 8,70"),
+        ("pl", "Trasa: 2 godz. 20 min i jesteś", "dwie godziny dwadzieścia minut i"),
+        ("pl", "Jazda trwa ok. 1 godz. 8 min.", "jednej godziny ośmiu minut."),
+        ("pl", "Hotel ***, 310 zł", "Hotel trzygwiazdkowy,"),
+        ("pl", "3/4 z 60 to 45", "z sześćdziesięciu to"),
+        ("pl", "Obwód: 2 · (7 + 4) = 22", "razy (siedem plus cztery)"),
+        ("pl", "nie ma jeszcze 12.", "dwunastej."),
+        ("pl", "Opony 205/55 R16, tanio", "R szesnaście,"),
+        ("pl", "22 mb listwy", "22 metry bieżące"),
+        ("pl", "W dniach 7.07–18.07 zamknięte", "7 lipca do 18 lipca"),
+        ("cs", "Hotel Angelina06.05 - 13.05.2017, 8 dní", "Angelina 6. května"),
+        ("de", "Urlaub vom 7.07.–18.07.2025", "7. Juli bis 18. Juli 2025"),
+        ("en", "1/2 + 1/4 = 3/4", "one half plus one quarter equals three quarters"),
+    ],
+)
+def test_ranges_marks_and_ways(code, text, part):
+    assert part in Finder(Language(code)).prepare(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("ru", "Проехали 1240 км за день", {"одну тысячу двести сорок километров"}),
+        ("ru", "магнитудой 6,1 произошло", {"шесть целых одна десятая"}),
+        ("pl", "Matura, rozszerzenie 54%", {"pięćdziesiąt cztery procent"}),
+    ],
+)
+def test_counts_after_ways_and_labels(code, text, said):
+    reader = Reader(Language(code))
+    found = reader.finder.find(text)
+    options = [(option, 0.1) for option in reader.language.options(*found[0].key)]
+    assert {option for option, _ in reader._one_case(text, found, 0, options)} == said
+
+
+def test_a_century_at_the_start_ends_no_sentence():
+    finder = Finder(Language("pl"))
+    assert not finder.find("W XIX w. Łódź była duża")[0].stop
+    assert finder.find("Miasto powstało w XIX w. Potem rosło")[0].stop
+
+
+def test_a_day_after_a_verb_of_going_is_no_count():
+    reader = Reader(Language("ru"))
+    text = "Он прошёл 17 октября"
+    place = reader.finder.find(text)[0]
+    assert reader._dated(text, place)
+    assert not reader._dated("Он прошёл 17 километров", place)

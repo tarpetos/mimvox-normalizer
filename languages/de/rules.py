@@ -217,6 +217,8 @@ class Rules(rules.Rules):
 
         for _ in range(3):
             text = DAY_MONTH.sub(day_month, text)
+            # "7.07.–18.07.2025": the full stop of the month is no part of its name.
+            text = re.sub(rf"((?:{'|'.join(months)}))\.(?={SPACE}?[-–]{SPACE}?\d)", r"\1", text)
         return BULLET_DATE.sub(lambda m: f"{m[1]}{date(m[2], m[3])}", text)
 
     def _short_date(self, found: re.Match[str]) -> str:

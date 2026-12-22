@@ -1055,6 +1055,8 @@
   },
   "everyday": {
     "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "çap "],
+      ["çap çap ", "çap "],
       ["((?:No|no): ?\\d+\\w?,? )D: ?(?=\\d)", "\\1daire "],
       ["(?<![\\w/])1/2'?s?i(?!\\w)", "yarısı"],
       ["(?<![\\w/])1/3'[ıiüuö]n?[üiıu]?(?!\\w)", "üçte biri"],
@@ -1073,6 +1075,6 @@
     ],
     "sums": {"x": "çarpı", ":": "bölü"},
     "counted": ["(?<!\\w)(?:[Bb]ölüm|[Ss]oru|[Aa]lıştırma|[Dd]ers|[Aa]dım) (\\d{1,3})(?=\\. [A-ZÇĞİÖŞÜ])"],
-    "said": [["(?<![\\w.,])([12]),(\\d\\d) ?m(?= (?:yüksek|geniş|uzun|boy|derin|en)|[.,]?$)", "{1:count} metre {2:count}"]]
+    "said": [["(?<![\\w.,])([12]),(\\d\\d) ?m(?= (?:yüksek|geniş|uzun|boy|derin|en)|[.,]?$)", "{1:count} metre {2:count}"], ["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
   }
 }

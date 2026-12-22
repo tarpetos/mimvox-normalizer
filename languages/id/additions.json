@@ -1230,6 +1230,9 @@
   },
   "everyday": {
     "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diameter "],
+      ["diameter diameter ", "diameter "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 per detik"],
       ["(?<![\\w/])(\\d+)/([A-Z]{2,})/([IVX]+)/(\\d{4})(?![\\w/])", "\\1 garis miring \\2 garis miring \\3 garis miring \\4"],
       ["(RT ?\\d+) ?/ ?(?=RW)", "\\1 "],
       ["(?<!\\w)th (?=(?:19|20)\\d\\d)", "tahun "],
@@ -1259,6 +1262,7 @@
       ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?12(?![\\d/%])", "\\1 \\2 Desember"],
       ["(?i)((?<!\\w)(?:tensi|tekanan)[^\\n.]{0,25}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 per \\2"]
     ],
-    "sums": {"x": "kali", ":": "dibagi"}
+    "sums": {"x": "kali", ":": "dibagi"},
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
   }
 }

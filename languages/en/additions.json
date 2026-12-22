@@ -2000,6 +2000,9 @@
   ],
   "everyday": {
     "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diameter "],
+      ["diameter diameter ", "diameter "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 per second"],
       ["(?<!\\w)Sat(?= \\d{1,2}(?::\\d\\d)? ?(?:[ap]m)? ?[-–])", "Saturday"],
       ["(?<!\\w)Sun(?= \\d{1,2}(?::\\d\\d)? ?(?:[ap]m)? ?[-–])", "Sunday"],
       ["(?i)((?:(?<!\\w)(?:mon|tue|wed|thu|thurs|fri|sat|sun)|day|days|daily|weekends|hours:?|open),?:? \\d{1,2}(?::\\d\\d)?) ?[-–] ?(\\d{1,2}(?::\\d\\d)?)(?=[.,;!?)](?!\\d)|$)", "\\1 to \\2"],
@@ -2025,6 +2028,7 @@
     ],
     "sums": {"x": "times", ":": "divided by"},
     "week": {"short": ["Mon", "Tue", "Wed", "Thu|Thurs", "Fri", "Sat", "Sun"], "names": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "join": " to ", "to": "to", "in": "on|On|by|every|until|this|next", "clear": ["Mon", "Tue", "Wed", "Thu", "Thurs", "Fri"], "and": "and|or"},
-    "counted": ["(?<=Super Bowl )[LXVI]{2,}(?!\\w)"]
+    "counted": ["(?<=Super Bowl )[LXVI]{2,}(?!\\w)"],
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
   }
 }

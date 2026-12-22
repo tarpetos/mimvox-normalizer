@@ -161,7 +161,7 @@ def test_ukrainian_web_text(text, part):
         ("Sklep czynny w godz. 9-17 codziennie.", "godzinach od dziewiątej do siedemnastej codziennie"),
         ("Zajęcia w godzinach 8.30 – 14.05.", "od ósmej trzydzieści do czternastej zero pięć"),
         ("Dyżur w godz. od 10 do 18.", "godz. od dziesiątej do osiemnastej."),
-        ("Wykład trwał 8-10 godzin.", "trwał osiem do dziesiąci godzin"),
+        ("Wykład trwał 8-10 godzin.", "trwał osiem do dziesięciu godzin"),
         # The minutes stood above the line.
         ("Msza o godz. 930, potem procesja.", "godzinie dziewiąci trzydziesta, potem"),
         ("Zapłacił za 5 godz. 900 zł.", "dziewięciuset złotych"),
@@ -199,7 +199,7 @@ def test_ukrainian_web_text(text, part):
         ("Schronisko leży 950 m n.p.m. Szlak jest łatwy.", "metrami nad poziomem morza. Szlak"),
         ("Dno leży 5 m p.p.m. w zatoce.", "metry pod poziomem morza w zatoce"),
         ("Bus na 15 os. do wynajęcia.", "osobami do wynajęcia"),
-        ("Mieszka na os. Zielonym 15.", "os. Zielonym piętnaście."),
+        ("Mieszka na os. Zielonym 15.", "osiedlu Zielonym piętnaście."),
         ("Pokój 3 os. od zaraz.", "Pokój trzyosobowy od zaraz"),
         ("Lokal ma 5 pok. i kuchnię.", "pokojami i kuchnię"),
         ("Piętro 5 pok. 12", " pok. Dwanaście"),

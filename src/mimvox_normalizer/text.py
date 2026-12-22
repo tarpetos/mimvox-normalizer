@@ -1161,7 +1161,9 @@ class Finder:
                     if short.rstrip(".") in text[m.end() : end]
                 )
             ):
-                out.append(Found(m.start(), end, (number, "", unit, "o"), stop=stop))
+                # "W XIX w. Łódź była": a sentence of nothing but a century does not end there.
+                begins = re.search(rf"(?:^|[.!?]{SPACE}){LETTER}{{1,2}}{SPACE}$", ahead(text, m.start()))
+                out.append(Found(m.start(), end, (number, "", unit, "o"), stop=stop and not begins))
             elif (own := self.rules.roman(m, noun[1] if noun else "", dot)) is not None:
                 out += own
             elif self.language.roman_ordinals_to:
@@ -1447,6 +1449,9 @@ class Reader:
         if word and word[1][0].isupper() and re.search(rf"[\w,]{SPACE}?$", ahead(text, place.start)[: word.start()]):
             # "Калий К 770" and "корпус 1, К 404": a letter and no word.
             return options
+        if case == "accusative" and self._dated(text, place):
+            # "Прошёл 17 октября" is a day, and nothing that somebody passed.
+            return options
         if case is None:
             return self._free(ahead(text, place.start), place.key, options)
         # "При первом градусе" is no reading of "при 1 °C", but years and hours may be ordinals. What is bought or left
@@ -1466,18 +1471,22 @@ class Reader:
         }
         return [option for option in options if option[0] in fitting] or options
 
+    def _dated(self, text: str, place: Found) -> bool:
+        month = re.match(rf"{SPACE}({LETTER}+)", text[place.end :])
+        return bool(month) and month[1].lower() in self.language.months
+
     def _free(self, before: str, key: Key, options: list[tuple[str, float]]) -> list[tuple[str, float]]:
         """A price or a way after a finished phrase stands alone: "для дорослих 160 грн", "do jeziora 400 m"."""
         language, unit = self.language, key[2]
-        if not language.phrase or not unit or unit.startswith(("duration-year", "duration-century")) or not key[0]:
+        if not language.phrase or not (unit or key[1]) or unit.startswith(("duration-year", "duration-century")):
             return options
-        if not language.phrase.search(before):
+        if not key[0] or not language.phrase.search(before):
             return options
         free = {
             said
             for said, tables in language.options(*key).items()
             for ordinal, _, case, _ in (language.tables[table] for table in tables)
-            if case in {"", "accusative"} and not ordinal
+            if (not case or (unit and case == "accusative")) and not ordinal
         }
         return [option for option in options if option[0] in free] or options
 
