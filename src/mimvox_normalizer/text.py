@@ -13,6 +13,8 @@ from .shapes import Shapes
 from .written import DEVICE, SIGNS, from_roman, glued, roman
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from .language import Key, Language
     from .pack import Letters
 
@@ -145,12 +147,17 @@ def amount(digits: str) -> float:
     return float(re.sub(r"\D", "", digits))
 
 
-def parts(text: str) -> list[tuple[int, int]]:
-    """A long text in parts of whole sentences, each about as long as the training sentences."""
+def parts(text: str, whole: Iterable[tuple[int, int]] = ()) -> list[tuple[int, int]]:
+    """A long text in parts of whole sentences, each about as long as the training sentences.
+
+    No part ends inside a stretch of `whole`: "5 min. 20 s" may be one number, though its full stop looks like the last.
+    """
     if len(text) <= LONGEST:
         return [(0, len(text))]
-    out = [(0, 0)]
+    out, held = [(0, 0)], {i for start, end in whole for i in range(start + 1, end)}
     for stop in [*(m.end() for m in re.finditer(r"[.!?…][\"»”')]*\s+(?=[^\W\d_a-z])|\n+", text)), len(text)]:
+        if stop in held:
+            continue
         start, end = out[-1]
         if stop - start <= LONGEST or start == end:
             out[-1] = (start, stop)
@@ -1344,7 +1351,7 @@ class Reader:
         if not self.model or not self.letters:
             return [[(said, 1.0) for said in self.language.choices(key)[:1]] for _, _, key in places]
         out = []
-        for first, last in parts(text):
+        for first, last in parts(text, ((start, end) for start, end, _ in places)):
             inside = [(start - first, end - first, key) for start, end, key in places if first <= start < last]
             if inside:
                 out += self._pick_in(text[first:last], inside)
