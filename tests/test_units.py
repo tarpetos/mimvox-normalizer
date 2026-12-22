@@ -75,6 +75,8 @@ def test_signs_beside_numbers(code: str, text: str, said: str) -> None:
         ("pl", "20. letnie doświadczenie", "dwudziestoletnie"),
         ("uk", "6-ти місячного сина", "шестимісячного"),
         ("uk", "5-ти поверхового будинку", "п'ятиповерхового"),
+        # The eighteenth day of the moon is no day of eighteen months.
+        ("uk", "18 місячний день", " місячний день"),
         ("uk", "3 місячні зарплати", " місячні зарплати"),
         ("ru", "50-ти летии", "пятидесятилетии"),
         ("ru", "2 комнатная квартира", "двухкомнатная"),
