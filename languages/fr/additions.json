@@ -1536,6 +1536,7 @@
     ]
   },
   "between": {
+    "=": "égale",
     "x": "sur",
     "+": "plus"
   },
@@ -1796,5 +1797,28 @@
     "SEK",
     "NOK",
     "DKK"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diamètre "],
+      ["diamètre diamètre ", "diamètre "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 par seconde"],
+      ["(?<!\\w)([Cc])hap\\. ?(?=\\d)", "\\1hapitre "],
+      ["(?<!\\w)th\\. ?(?=\\d)", "thermostat "],
+      ["(?<=\\d) ?pers\\.", " personnes"],
+      ["(?<=\\d) cp(?!\\w)\\.?", " comprimés"],
+      ["(?<![\\w.,])([2-9])m([1-9]\\d)(?!\\w)", "\\1 mètres \\2"],
+      ["(?<![\\w.,])1m([1-9]\\d)(?!\\w)", "un mètre \\1"],
+      ["(?i)(?<!\\w)(terminal|porte|hall|quai|bâtiment) (\\d{1,2}) ?F(?!\\w)", "\\1 \\2, F"],
+      ["(?<![\\w.,/])(\\d{1,2}(?:,\\d+)?)/20(?![\\d/])", "\\1 sur 20"],
+      ["(?<!\\w)lun\\.(?= (?:vers|à|matin|soir|midi|\\d))", "lundi"],
+      ["(?<!\\w)jeu\\.(?= (?:vers|à|matin|soir|midi|\\d))", "jeudi"],
+      ["(?<!\\w)ven\\.(?= (?:vers|à|matin|soir|midi|\\d))", "vendredi"],
+      ["(?<!\\w)sam\\.(?= (?:vers|à|matin|soir|midi|\\d))", "samedi"],
+      ["(?<!\\w)dim\\.(?= (?:vers|à|matin|soir|midi|\\d))", "dimanche"]
+    ],
+    "sums": {"x": "fois", ":": "divisé par"},
+    "week": {"short": ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], "names": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "join": " à ", "to": "au|à", "in": "le|ce|du|au", "clear": [], "and": "et|ou"},
+    "said": [["(?<![\\w.,])1,([1-9]\\d) ?m(?= de (?:haut|large|long|prof)|[.,]?$)", "un mètre {1:count}"], ["(?<![\\w.,])([2-9]),([1-9]\\d) ?m(?= de (?:haut|large|long|prof)|[.,]?$)", "{1:count} mètres {2:count}"], ["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
+  }
 }

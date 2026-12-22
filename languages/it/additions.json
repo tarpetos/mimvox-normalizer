@@ -1404,6 +1404,7 @@
   },
   "clock_labels": "ora|orario|inizio",
   "between": {
+    "=": "è uguale a",
     "x": "per",
     "+": "più"
   },
@@ -1728,5 +1729,34 @@
     "SEK",
     "NOK",
     "DKK"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diametro "],
+      ["diametro diametro ", "diametro "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 al secondo"],
+      ["(?<!\\w)(?<!\\bi )(?<!\\bdei )(?<!\\bai )([Cc])ap\\. ?(?=\\d)", "\\1apitolo "],
+      ["(?<![\\w/])(\\d+)/([A-Z])(?!\\w)", "\\1 barra \\2"],
+      ["(?<![\\w.,/])1/2 kg(?!\\w)", "mezzo chilo"],
+      ["(?<!\\w)i cap\\. ?(?=\\d)", "i capitoli "],
+      ["(?<!\\w)([2-9]|[1-9]\\d) ?h ([1-9]\\d) ?min(?!\\w)", "\\1 ore e \\2 minuti"],
+      ["(?<!\\w)1ª(?= [A-Z])", "prima"],
+      ["(?<!\\w)2ª(?= [A-Z])", "seconda"],
+      ["(?<!\\w)3ª(?= [A-Z])", "terza"],
+      ["(?<!\\w)4ª(?= [A-Z])", "quarta"],
+      ["(?<!\\w)5ª(?= [A-Z])", "quinta"],
+      ["(?<!\\w)6ª(?= [A-Z])", "sesta"],
+      ["(?<!\\w)7ª(?= [A-Z])", "settima"],
+      ["(?<!\\w)8ª(?= [A-Z])", "ottava"],
+      ["(?<!\\w)9ª(?= [A-Z])", "nona"],
+      ["(?<!\\w)10ª(?= [A-Z])", "decima"],
+      ["(?<=\\d) pt(?!\\w)", " punti"],
+      ["(?<=\\w) \\+ (?=IVA)", " più "],
+      ["(?<=di )km(?!\\w)", "chilometri"],
+      ["(?<!\\w)km (?=\\d)", "chilometro "]
+    ],
+    "sums": {"x": "per", ":": "diviso"},
+    "week": {"short": ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], "names": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"], "join": " – ", "in": "il|al|dal|ogni", "clear": [], "and": "e|o"},
+    "said": [["(?<![\\w'])1'([0-5]\\d)[\\\"”](\\d\\d)(?!\\w)", "un minuto {1:count} secondi e {2:count} centesimi"], ["(?<![\\w'])(\\d{1,2})'([0-5]\\d)[\\\"”](\\d\\d)(?!\\w)", "{1:count} minuti {2:count} secondi e {3:count} centesimi"], ["(?i)((?<!\\w)(?:perso|vinto|vince|vinciamo|perde|perdiamo|finit[ao]|terminat[ao]|pareggi\\w*|batt\\w+)(?!\\w)[^.\\n]{0,40}?(?<![\\w.,])\\d{1,2} a) 1(?!\\w|[.,]\\d)", "{1} uno"], ["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
+  }
 }

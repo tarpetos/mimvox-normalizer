@@ -87,6 +87,8 @@ class Language:
         self.joins = set(more.get("and", []))
         self.not_numbers = set(more.get("not_numbers", []))
         self.not_roman = set(more.get("not_roman", []))
+        # Czech "V noci" is "at night", not five nights.
+        self.no_unit = set(more.get("no_roman_unit", []))
         # Czech and German say the hour of the clock as a count ("v devět třicet"), Ukrainian as an ordinal.
         # Russian also counts the hour, but in the case of the sentence ("до восемнадцати"), so the model picks it.
         self.clock = more.get("clock", "ordinal")
@@ -158,6 +160,13 @@ class Language:
         # градусов", "к двум тысячам рублей". The models learnt with nouns that bend, so `settled` puts the form in
         # after the pick.
         self.zero_noun = more.get("zero_noun", "")
+        # English says a telephone number digit by digit, others in the groups it is written in.
+        self.phone_digits = more.get("phone_digits", False)
+        self.phone_plus = more.get("phone_plus", "")
+        # Data of everyday.py: days of the week, sums and short forms that are read before dates and times.
+        self.everyday: dict = more.get("everyday", {})
+        # The rules.py of Hindi reads telephones and codes itself.
+        self.own_phones = more.get("own_phones", False)
         self.round_noun = more.get("round_noun", "")
         # Czech years stay as they are in every case: "v roce tisíc devět set devadesát dva". The words before them.
         self.plain_years = {*more.get("plain_years", [])}
@@ -289,8 +298,10 @@ class Language:
         self.tables = {n: about for n, about in self.tables.items() if about[2] not in more.get("skip_cases", [])}
         # The cases that may follow a word before the number: "к 2006 году" is a dative, "в 2006 году" is not.
         self.case_after = more.get("case_after", {})
-        # Words that take one case and no other, so that the code picks it: "при 20 °C", "к 5 кг".
-        self.one_case = {word: self.case_after[word][0] for word in more.get("one_case", [])}
+        # Words that take one case and no other, so that the code picks it: "при 20 °C", "к 5 кг", "купи 2 кг".
+        self.one_case = {word: case for case, words in more.get("one_case", {}).items() for word in words}
+        # A finished phrase before a price or a way that no preposition governs: "для дорослих 160 грн".
+        self.phrase = re.compile(more["phrase"]) if "phrase" in more else None
         # Word -> the case of a date after it, "" for any other word: "14 октября" is "четырнадцатого", "на 14 октября"
         # is "четырнадцатое". None: the sentence decides.
         self.date_cases = more.get("date_cases", {})

@@ -101,7 +101,7 @@ def test_numbers_of_asian_languages(code, text, said):
     [
         ("zh", "周2美国，初2下午，共 2 个，2km", "周二美国，初二下午，共两个，两公里"),
         ("zh", "第1976章，民国78年，1976年", "第一千九百七十六章，民国七十八年，一九七六年"),
-        ("zh", "RNG3周年，A4纸，7808.cn", "RNG三周年，A4纸，7808.cn"),
+        ("zh", "RNG3周年，A4纸，7808.cn", "RNG三周年，A四纸，7808.cn"),
         ("zh", "从14-15赛季到18-19赛季", "从一四一五赛季到一八一九赛季"),
         ("zh", "电话24226963，电话费1500", "电话二四二二六九六三，电话费一千五百"),
         ("zh", "WS/T 79-2011，GDP6.5%", "WS/T 七十九杠二零一一，GDP百分之六点五"),
@@ -351,7 +351,7 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
     ("code", "text", "said"),
     [
         ("uk", "Працює 24/7", "Працює двадцять чотири сім"),
-        ("uk", "Додайте 1/2 склянки", "Додайте одна друга склянки"),
+        ("uk", "Додайте 1/2 склянки", "Додайте пів склянки"),
         ("uk", "Дивись https://example.com/5?x=10", "Дивись https://example.com/5?x=10"),
         ("uk", "Пиши на me5@example.com", "Пиши на me5@example.com"),
         ("uk", "Фільм у 3D", "Фільм у три ді"),
@@ -393,7 +393,11 @@ def test_first_option_without_a_model(code, text, said):
     [
         ("uk", "Минуло 5½ години", "Минуло 5 з половиною години"),
         ("uk", "Адреса 192.168.0.1", "Адреса 192, 168 0 1"),
-        ("uk", "Дзвоніть +380 44 123-45-67", "Дзвоніть +380, 44, 123, 45, 67"),
+        (
+            "uk",
+            "Дзвоніть +380 44 123-45-67",
+            "Дзвоніть плюс триста вісімдесят, сорок чотири, сто двадцять три, сорок п'ять, шістдесят сім",
+        ),
         ("uk", "У 90х роках, 5ти людям", "У 90-х роках, 5-ти людям"),
         ("cs", "Přišel 3.5. ráno", "Přišel 3. května ráno"),
         ("cs", "Přišel 3.5. Potom odešel", "Přišel 3. května. Potom odešel"),
@@ -752,7 +756,7 @@ def test_governed_number_stays_with_the_model(code, text):
         ("en", "14K Yellow Gold", "fourteen karat Yellow Gold"),
         # Money with a code before the number.
         ("pt", "INR 50 por dia", "cinquenta rupias por dia"),
-        ("es", "8.03 Bs.", "ocho coma cero tres bolívares"),
+        ("es", "8.03 Bs.", "ocho coma cero tres bolívares."),
         # "$" stays dollars however large the amount is, and the word of the money is not said twice.
         ("es", "los $160.000 de", "los ciento sesenta mil dólares de"),
         ("es", "de $3 millones", "de tres millones de dólares"),
@@ -836,7 +840,7 @@ def test_kinds_of_faults_found_in_real_web_lines_of_eight_languages(code, text, 
         ("pt", "12x de 28,94", "doze vezes de vinte e oito vírgula noventa e quatro"),
         ("pt", "2x", "duas vezes"),
         ("es", "1x y 4x", "una vez y cuatro veces"),
-        ("de", "E1 siegt 8:1 gg. A und 2:1", "E1 siegt acht zu eins gg. A und zwei zu eins"),
+        ("de", "E1 siegt 8:1 gg. A und 2:1", "E eins siegt acht zu eins gegen A und zwei zu eins"),
         ("de", "Zeit 4:28:59", "Zeit vier Stunden achtundzwanzig Minuten neunundfünfzig Sekunden"),
         ("de", "Er lief 1:11:35", "Er lief eine Stunde elf Minuten fünfunddreißig Sekunden"),
         ("de", "Zeit 2:01:09", "Zeit zwei Stunden eine Minute neun Sekunden"),
@@ -986,7 +990,7 @@ def test_money_per_month_keeps_its_amount():
         ("es", 'un monitor de 17" nuevo', "un monitor de diecisiete pulgadas nuevo"),
         # The slash is said for a number of a file after "nº", not for scores, months or a ratio.
         ("en", "20/20 vision and 50/50", "Twenty twenty vision and fifty fifty"),
-        ("de", "von 03/2002 bis 10/2007", "von drei zweitausendzwei bis zehn zweitausendsieben"),
+        ("de", "von 03/2002 bis 10/2007", "von März zweitausendzwei bis Oktober zweitausendsieben"),
         ("fr", "numéro 3/5", "numéro trois cinq"),
         ("es", "nº 70/2016 de la ley", "número setenta barra dos mil dieciséis de la ley"),
         # A telephone number with dots is no version.

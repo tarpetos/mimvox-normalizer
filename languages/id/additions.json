@@ -1,4 +1,5 @@
 {
+  "phone_plus": "plus",
   "needs_model": false,
   "groups": ".",
   "minus": "minus",
@@ -1212,6 +1213,7 @@
     ]
   },
   "between": {
+    "=": "sama dengan",
     "x": "kali",
     "+": "tambah"
   },
@@ -1225,5 +1227,42 @@
   "letter_names": {
     "D": "de",
     "G": "ge"
+  },
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diameter "],
+      ["diameter diameter ", "diameter "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 per detik"],
+      ["(?<![\\w/])(\\d+)/([A-Z]{2,})/([IVX]+)/(\\d{4})(?![\\w/])", "\\1 garis miring \\2 garis miring \\3 garis miring \\4"],
+      ["(RT ?\\d+) ?/ ?(?=RW)", "\\1 "],
+      ["(?<!\\w)th (?=(?:19|20)\\d\\d)", "tahun "],
+      ["(?<!\\w)km (?=\\d)", "kilometer "],
+      ["(?<!\\w)sdt(?!\\w)\\.?", "sendok teh"],
+      ["(?<!\\w)sdm(?!\\w)\\.?(?= \\w)", "sendok makan"],
+      ["(?<=\\w)/(?=(?:bulan|bln|hari|tahun|orang|malam|jam|gram|minggu|porsi|unit|pcs|meter|liter|ekor|butir|pax|kamar)(?!\\w))", " per "],
+      ["(?<!\\w)M (?=\\d,\\d(?!\\d))", "magnitudo "],
+      ["(?<!\\w)[Ee]ps?\\. ?(?=\\d)", "episode "],
+      ["(?<!\\w)maks\\.", "maksimal"],
+      ["(?<!\\w)min\\. (?=\\w)", "minimal "],
+      ["(?<=meter) x (?=\\d)", " kali "],
+      ["(?<![\\w.,/])1/4 kg(?!\\w)", "seperempat kilo"],
+      ["(?<![\\w.,/])1/2 kg(?!\\w)", "setengah kilo"],
+      ["(?i)(tekanan darah[^\\n.]{0,25}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 per \\2"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?1(?![\\d/%])", "\\1 \\2 Januari"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?2(?![\\d/%])", "\\1 \\2 Februari"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?3(?![\\d/%])", "\\1 \\2 Maret"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?4(?![\\d/%])", "\\1 \\2 April"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?5(?![\\d/%])", "\\1 \\2 Mei"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?6(?![\\d/%])", "\\1 \\2 Juni"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?7(?![\\d/%])", "\\1 \\2 Juli"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?8(?![\\d/%])", "\\1 \\2 Agustus"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?9(?![\\d/%])", "\\1 \\2 September"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?10(?![\\d/%])", "\\1 \\2 Oktober"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?11(?![\\d/%])", "\\1 \\2 November"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?12(?![\\d/%])", "\\1 \\2 Desember"],
+      ["(?i)((?<!\\w)(?:tensi|tekanan)[^\\n.]{0,25}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 per \\2"]
+    ],
+    "sums": {"x": "kali", ":": "dibagi"},
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
   }
 }

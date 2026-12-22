@@ -1,4 +1,5 @@
 {
+  "phone_digits": true,
   "signs": [
     "Rs.",
     "Rs"
@@ -1049,6 +1050,19 @@
     "um": "(?<=\\dum)(?!\\w)"
   },
   "patterns": [
+    ["(?<![\\w.$€£¥])(\\d+\\.\\d+)M(?!\\w)", "\\1 million"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?1/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 January \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?2/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 February \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?3/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 March \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?4/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 April \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?5/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 May \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?6/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 June \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?7/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 July \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?8/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 August \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?9/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 September \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?10/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 October \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?11/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 November \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?12/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 December \\2"],
     [
       "(?<!\\w)((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?:? )(\\d{1,2})\\.([0-5]\\d)( ?[–-] ?| to )(\\d{1,2})\\.([0-5]\\d)(?![\\d%]|[.,]\\d)",
       "\\1\\2:\\3\\4\\5:\\6"
@@ -1902,6 +1916,7 @@
     "word": "to"
   },
   "between": {
+    "=": "equals",
     "x": "by",
     "+": "plus"
   },
@@ -1982,5 +1997,38 @@
     "SEK",
     "NOK",
     "DKK"
-  ]
+  ],
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diameter "],
+      ["diameter diameter ", "diameter "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 per second"],
+      ["(?<!\\w)Sat(?= \\d{1,2}(?::\\d\\d)? ?(?:[ap]m)? ?[-–])", "Saturday"],
+      ["(?<!\\w)Sun(?= \\d{1,2}(?::\\d\\d)? ?(?:[ap]m)? ?[-–])", "Sunday"],
+      ["(?i)((?:(?<!\\w)(?:mon|tue|wed|thu|thurs|fri|sat|sun)|day|days|daily|weekends|hours:?|open),?:? \\d{1,2}(?::\\d\\d)?) ?[-–] ?(\\d{1,2}(?::\\d\\d)?)(?=[.,;!?)](?!\\d)|$)", "\\1 to \\2"],
+      ["(?<!\\w)Ch\\. ?(?=\\d)", "Chapter "],
+      ["(?<!\\w)FY ?(?=20\\d\\d(?!\\d))", "fiscal year "],
+      ["(?<!\\w)(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?=, (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))", "\\1."],
+      ["(?<!\\w)Mon\\.(?=, [A-Z])", "Monday"],
+      ["(?<!\\w)Tue\\.(?=, [A-Z])", "Tuesday"],
+      ["(?<!\\w)Wed\\.(?=, [A-Z])", "Wednesday"],
+      ["(?<!\\w)Thu\\.(?=, [A-Z])", "Thursday"],
+      ["(?<!\\w)Fri\\.(?=, [A-Z])", "Friday"],
+      ["(?<!\\w)Sat\\.(?=, [A-Z])", "Saturday"],
+      ["(?<!\\w)Sun\\.(?=, [A-Z])", "Sunday"],
+      ["(?<!\\w)Apt\\.? ?#?(?=\\d)", "Apartment "],
+      ["(?<!\\w)b4(?!\\w)", "before"],
+      ["(?<![\\d.,])(?!1 ?g)(\\d+) ?g (?=(?:of )?(?:protein|fat|carb|sugar|fib|sodium|salt|butter|flour))", "\\1 grams "],
+      ["(?i)(?<=\\d)#(?=[.,;:!?\\s]|$)", " pound"],
+      ["(?i)((?:blood pressure|(?<!\\w)BP)[^\\n.]{0,20}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 over \\2"],
+      ["(?<=\\d) N\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " North "],
+      ["(?<=\\d) S\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " South "],
+      ["(?<=\\d) E\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " East "],
+      ["(?<=\\d) W\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " West "]
+    ],
+    "sums": {"x": "times", ":": "divided by"},
+    "week": {"short": ["Mon", "Tue", "Wed", "Thu|Thurs", "Fri", "Sat", "Sun"], "names": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "join": " to ", "to": "to", "in": "on|On|by|every|until|this|next", "clear": ["Mon", "Tue", "Wed", "Thu", "Thurs", "Fri"], "and": "and|or"},
+    "counted": ["(?<=Super Bowl )[LXVI]{2,}(?!\\w)"],
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
+  }
 }

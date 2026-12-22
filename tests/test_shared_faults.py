@@ -104,7 +104,7 @@ def test_no_verses(code, text, kept):
     [
         ("pl", "gdzie 9,8 mln zł trafiło", (9, "8", "", ""), "miliona złotych"),
         ("uk", "— 3,7 млн грн застави", (3, "7", "", ""), "мільйона гривень"),
-        ("ru", "Около 1,5 млн. человек", (1, "5", "", ""), "миллиона"),
+        ("ru", "Всего 1,5 млн. человек", (1, "5", "", ""), "миллиона"),
     ],
 )
 def test_decimals_before_millions(code, text, found, rest):
@@ -294,7 +294,7 @@ def test_slavic_rounds_offer_every_case():
         ("pl", "Pociąg odjechał o 7.48", "Pociąg odjechał o 7:48"),
         ("uk", "Початок: 19.45", "Початок: 19:45"),
         ("de", "Einlass: 19.45", "Einlass: 19:45"),
-        ("en", "Friday 9.30-11.20", "Friday 9:30-11:20"),
+        ("en", "Friday 9.30-11.20", "Friday 9:30 to 11:20"),
         # "7.48 раза" and a day after the label.
         ("ru", "Вырос в 7.48 раза", "Вырос в 7.48 раза"),
         ("en", "Costs 9.30-11.20", "Costs 9.30-11.20"),

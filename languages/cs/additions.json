@@ -1,5 +1,40 @@
 {
-  "one_case": ["při", "k", "ke"],
+  "one_case": {
+    "locative": [
+      "při"
+    ],
+    "dative": [
+      "k",
+      "ke"
+    ],
+    "accusative": [
+      "kup",
+      "kupte",
+      "koupit",
+      "vezmi",
+      "vezměte",
+      "vzít",
+      "přidej",
+      "přidejte",
+      "přidat",
+      "dej",
+      "dejte",
+      "nalij",
+      "nalijte",
+      "nasyp",
+      "nasypte",
+      "přines",
+      "přineste",
+      "objednej",
+      "objednejte",
+      "objednat"
+    ],
+    "": [
+      "zbývá",
+      "zbývají",
+      "kód"
+    ]
+  },
   "zero_noun": "other|genitive",
   "ordinal_mark": ".",
   "foreign_letters": "[äôĺŕľ]",
@@ -1602,6 +1637,7 @@
     "s": "(?<=\\ds)|\\.?\\s*(?:$|[,;:)!?/–-])|\\.|\\s+(?:a|i|nebo|až|od|do|na|v|ve|je|za|po|pak|poté|před|při|by|se|jsem|později|k|z|to|mezi|\\d+)(?!\\w)",
     "st": "(?<=\\d\\. st)\\."
   },
+  "no_roman_unit": ["V"],
   "roman_before": [
     "století",
     "stol.",
@@ -1701,6 +1737,7 @@
   },
   "clock_labels": "začátek|hodina",
   "between": {
+    "=": "rovná se",
     "x": "krát",
     "+": "plus",
     "/": "lomeno"
@@ -2325,5 +2362,52 @@
     "m3": "za metr krychlový",
     "USD": "za dolar",
     "EUR": "za euro"
+  },
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "průměr "],
+      ["průměr průměr ", "průměr "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 za sekundu"],
+      ["(?<=\\d) x (?=denně|týdně|ročně|za )", "x "],
+      ["(?<!\\w)([Kk])ap\\. ?(?=\\d)", "\\1apitola "],
+      ["(?<!\\w)([Tt])el\\. ?(?=[+(\\d])", "\\1elefon "],
+      ["(\\d ?(?:Kč)(?!\\w)\\.?(?:/\\w+)?\\.?,? (?:а |і |и |i |a )?[^\\W\\d]+(?: [^\\W\\d]+)? \\d+),(\\d\\d)(?=[,.;!]?(?:\\s|$))(?! ?(?:Kč|грив|рубл|kor|złot)\\w*)", "\\1 \\2"],
+      ["(\\d ?(?:Kč)(?!\\w)[^\\n]{3,40}? \\d+ \\d\\d, [^\\W\\d]+ \\d+),(\\d\\d)(?=[,.;!]?(?:\\s|$))", "\\1 \\2"],
+      ["§§ ?(?=\\d)", "paragrafy "],
+      ["(?<!\\w)(do|od) 0?1/(?=20\\d\\d(?!\\d))", "\\1 ledna "],
+      ["(?<!\\w)(do|od) 0?2/(?=20\\d\\d(?!\\d))", "\\1 února "],
+      ["(?<!\\w)(do|od) 0?3/(?=20\\d\\d(?!\\d))", "\\1 března "],
+      ["(?<!\\w)(do|od) 0?4/(?=20\\d\\d(?!\\d))", "\\1 dubna "],
+      ["(?<!\\w)(do|od) 0?5/(?=20\\d\\d(?!\\d))", "\\1 května "],
+      ["(?<!\\w)(do|od) 0?6/(?=20\\d\\d(?!\\d))", "\\1 června "],
+      ["(?<!\\w)(do|od) 0?7/(?=20\\d\\d(?!\\d))", "\\1 července "],
+      ["(?<!\\w)(do|od) 0?8/(?=20\\d\\d(?!\\d))", "\\1 srpna "],
+      ["(?<!\\w)(do|od) 0?9/(?=20\\d\\d(?!\\d))", "\\1 září "],
+      ["(?<!\\w)(do|od) 0?10/(?=20\\d\\d(?!\\d))", "\\1 října "],
+      ["(?<!\\w)(do|od) 0?11/(?=20\\d\\d(?!\\d))", "\\1 listopadu "],
+      ["(?<!\\w)(do|od) 0?12/(?=20\\d\\d(?!\\d))", "\\1 prosince "],
+      ["(?<!\\w)(za) (\\d{1,3}),(\\d\\d)(?=[,.;!?](?!\\d)|$| (?:за|в|у|на|і|и|а|але|но|w|ale|a|i|v)(?!\\w))", "\\1 \\2 \\3"],
+      ["(?<=\\d{4}) K(?!\\w)", " kelvinů"],
+      ["(?<=\\d) ?dkg(?!\\w)", " deka"],
+      ["(?<!\\w)max\\. ?(?=\\d)", "maximálně "],
+      ["(?<!\\w)min\\. ?(?=\\d)", "minimálně "],
+      ["(?<!\\w)vč\\. (?=\\w)", "včetně "],
+      ["(?<!\\w)cv\\. ?(?=\\d)", "cvičení "],
+      ["(?<!\\w)cca\\.? ?(?=\\w)", "cirka "],
+      ["(?<!\\w)[Rr]\\. ?v\\. ?(?=\\d)", "rok výroby "],
+      ["(?<!\\w)dv\\. ?č\\. ?(?=\\d)", "dveře číslo "],
+      ["(?<!\\w)š\\. ?(?=\\d)", "šířka "],
+      ["(?<!\\w)v\\. ?(?=\\d+ ?c?m)", "výška "],
+      ["(?<!\\w)hl\\. ?(?=\\d)", "hloubka "],
+      ["(?<!\\w)dl\\. ?(?=\\d)", "délka "],
+      ["(?<!\\d)(?<!\\d )½ (?=[a-záčďéěíňóřšťúůýž]{3,})", "půl "],
+      ["(?<!\\w)1,5 ?(?:h|hod\\.?|hodiny)(?!\\w)", "jeden a půl hodiny"],
+      ["((?:začíná|začátek)\\w* )([01]?\\d|2[0-3])\\.([0-5]\\d)(?!\\d)", "\\1\\2:\\3"]
+    ],
+    "sums": {"x": "krát", ":": "děleno"},
+    "week": {"short": ["po", "út", "st", "čt", "pá", "so", "ne"], "names": ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"], "in_names": ["pondělí", "úterý", "středu", "čtvrtek", "pátek", "sobotu", "neděli"], "join": " až ", "in": "v|ve|V|Ve", "clear": ["út", "čt", "pá"], "and": "a|i|nebo", "of": "do|od|z|Do|Od|Z", "of_names": ["pondělí", "úterý", "středy", "čtvrtka", "pátku", "soboty", "neděle"]},
+    "tables": [{"words": ["prvního", "druhého", "třetího", "čtvrtého", "pátého", "šestého", "sedmého", "osmého", "devátého", "desátého", "jedenáctého", "dvanáctého", "třináctého", "čtrnáctého", "patnáctého", "šestnáctého", "sedmnáctého", "osmnáctého", "devatenáctého", "dvacátého", "dvacátého prvního", "dvacátého druhého", "dvacátého třetího", "dvacátého čtvrtého", "dvacátého pátého", "dvacátého šestého", "dvacátého sedmého", "dvacátého osmého", "dvacátého devátého", "třicátého", "třicátého prvního"], "where": ["(?<!\\w)[Oo]d ((\\d{1,2})\\.) (?:do|–|-) ?\\d{1,2}\\. ?(?:ledna|února|března|dubna|května|června|července|srpna|září|října|listopadu|prosince)"]}, {"words": ["jedné", "druhé", "třetí", "čtvrté", "páté", "šesté", "sedmé", "osmé", "deváté", "desáté", "jedenácté", "dvanácté"], "where": ["(?<!\\w)půl ((\\d{1,2}))(?![\\w:%°]|[.,]\\d)"]}],
+    "counted": ["(?<!\\w)(?:[Oo]bjednávka|[Oo]bjednávku|[Ff]aktura|[Ff]akturu|[Mm]ísto|[Vv]ůz|[Ss]edadlo|[Vv]agon|[Ll]inka|[Ll]inku|[Pp]okoj|[Aa]utobus|[Tt]ramvaj|[Zz]ásilka|[Zz]ásilku|[Kk]analizace|[Dd]veře|[Bb]yt) (\\d{2,6})(?![\\w%°]|[.,:/-]\\d| ?(?:[.] )?(?:[-–]|%|°)| (?:кв|cal|лист|груд|січ|лют|бер|квіт|трав|черв|лип|серп|верес|жовт|рок|год|янв|фев|мар|апр|мая|июн|июл|авг|сент|окт|нояб|дек|листоп|stycz|lut|mar|kwie|maj|czer|lip|sier|wrz|paź|list|grud|led|únor|břez|dub|květ|červ|srp|září|říj|pros|грн|руб|zł|Kč|км|м|km|m|kg|кг|хв|мин|min|люд|чел|osób|osob|lidí)\\w*)", "(?<!\\w)(?:[Úú]loha|[Cc]vičení|[Kk]apitola|[Ll]ekce|[Oo]tázka|[Kk]rok) (\\d{1,3})(?=\\. [A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])"],
+    "said": [["(?i)((?<!\\w)(?:set\\w*|vyhrál\\w*|prohrál\\w*|porazil\\w*|čtvrtin\\w*|vede\\w*|skóre)(?!\\w)[^.\\n\\d]{0,30}(?<! [воузсwovzu])(?<! (?:об|на|до|от|od|do|na|ve|we|ke))) (\\d{1,3}):(?!00)(\\d{2})(?![\\d:]| (?:rano|ввечері|вечора|ранку))(?=[.,;!?)]|$| )", "{1} {2:count} {3:count}"], ["(?<![\\w.,+-])(?<!\\d )([67]\\d\\d) (\\d{3}) (\\d{3})(?=[,;!?](?!\\d)|\\.?$|\\. | (?:nebo|volejte|po|v)(?!\\w))", "{1:group}, {2:group}, {3:group}"], ["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]]
   }
 }

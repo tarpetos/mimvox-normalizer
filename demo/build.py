@@ -10,7 +10,9 @@ HERE = Path(__file__).parent
 PROGRAM = HERE.parent / "src" / "mimvox_normalizer"
 MODULES = (
     "__init__",
+    "east_everyday",
     "east_asian",
+    "everyday",
     "joints",
     "language",
     "light",
