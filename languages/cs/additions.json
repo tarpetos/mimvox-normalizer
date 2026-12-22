@@ -1,4 +1,6 @@
 {
+  "one_case": ["při", "k", "ke"],
+  "zero_noun": "other|genitive",
   "ordinal_mark": ".",
   "foreign_letters": "[äôĺŕľ]",
   "minus": "mínus",

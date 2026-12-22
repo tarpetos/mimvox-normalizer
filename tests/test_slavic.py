@@ -6,6 +6,20 @@ from mimvox_normalizer.language import Language
 from mimvox_normalizer.text import Finder, Reader
 
 
+class FirstOption(Reader):
+    """Stands for a model that likes the wrong options best: the nominative first."""
+
+    def _pick(self, _, places):
+        picked = []
+        for _, _, key in places:
+            bent = {
+                said: all(self.language.tables[table][0] or self.language.tables[table][2] for table in tables)
+                for said, tables in self.language.options(*key).items()
+            }
+            picked.append([(said, 1 / (n + 2)) for n, said in enumerate(sorted(bent, key=bent.get))])
+        return picked
+
+
 @pytest.mark.parametrize(
     ("code", "text", "written"),
     [
@@ -284,3 +298,41 @@ def test_polish_decimals(number, decimals, unit, said):
 )
 def test_year_word_once_and_size(code, text, said):
     assert Reader(Language(code)).read(text).endswith(said)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("ru", "Хранить при 5 °C.", "Хранить при пяти градусах Цельсия."),
+        ("ru", "Хранить при 20 °C.", "Хранить при двадцати градусах Цельсия."),
+        ("ru", "Хранить при 21 °C.", "Хранить при двадцати одном градусе Цельсия."),
+        ("ru", "Хранить при 35 °C.", "Хранить при тридцати пяти градусах Цельсия."),
+        ("ru", "Хранить при -5 °C.", "Хранить при минус пяти градусах Цельсия."),
+        ("ru", "Хранить при 15-20 °C.", "Хранить при пятнадцати двадцати градусах Цельсия."),
+        ("ru", "Вода замерзает при 0 °C.", "Вода замерзает при нуле градусов Цельсия."),
+        ("ru", "Плавится при 1000 °C.", "Плавится при одной тысяче градусов Цельсия."),
+        ("ru", "Работает при 220 В.", "Работает при двухстах двадцати вольтах."),
+        ("ru", "Добавьте к 5 кг муки.", "Добавьте к пяти килограммам муки."),
+        ("uk", "Працює при 220 В.", "Працює при двохстах двадцяти вольтах."),
+        ("uk", "Вода замерзає при 0 °C.", "Вода замерзає при нулі градусів Цельсія."),
+        ("pl", "Woda zamarza przy 0 °C.", "Woda zamarza przy zerze stopni Celsjusza."),
+        ("cs", "Voda mrzne při 0 °C.", "Voda mrzne při nula stupňů Celsia."),
+        ("pl", "Ma komfort przy 10-15 °C.", "Ma komfort przy dziesięciu do piętnastu stopni Celsjusza."),
+        # A letter that looks like the word.
+        ("ru", "Калий К 5 кг", "Калий К пять килограммов"),
+        ("ru", "Система КО 5 кг", "Система КО пять килограммов"),
+        ("ru", "К 5 кг муки", "К пяти килограммам муки"),
+    ],
+)
+def test_a_word_with_one_case_gives_the_case(code, text, said):
+    assert FirstOption(Language(code)).read(text) == said
+
+
+def test_the_hours_of_a_time_do_not_bend_alone():
+    assert FirstOption(Language("ru")).read("Приходите к 19:30.") == "Приходите к девятнадцать тридцать."
+
+
+def test_russian_prepositional_of_the_twenties_and_thirties():
+    language = Language("ru")
+    table = "%spellout-cardinal-masculine-prepositional"
+    assert [language.say(table, n) for n in (20, 25, 33)] == ["двадцати", "двадцати пяти", "тридцати трёх"]
