@@ -322,6 +322,13 @@ def test_year_word_once_and_size(code, text, said):
         ("pl", "Woda zamarza przy 0 °C.", "Woda zamarza przy zerze stopni Celsjusza."),
         ("cs", "Voda mrzne při 0 °C.", "Voda mrzne při nula stupňů Celsia."),
         ("pl", "Ma komfort przy 10-15 °C.", "Ma komfort przy dziesięciu do piętnastu stopni Celsjusza."),
+        ("pl", "Zna blisko 50 języków.", "Zna blisko pięćdziesięciu języków."),
+        ("pl", "Trwało blisko 2 tygodnie.", "Trwało blisko dwa tygodnie."),
+        ("pl", "Trwało blisko 2 godziny.", "Trwało blisko dwie godziny."),
+        ("pl", "Trwało blisko 22 tysiące lat.", "Trwało blisko dwadzieścia dwa tysiące lat."),
+        ("uk", "Важить близько 150 кг.", "Важить близько ста п'ятдесяти кілограмів."),
+        ("ru", "Ехали около 100 км.", "Ехали около ста километров."),
+        ("cs", "Váží okolo 5 kg.", "Váží okolo pěti kilogramů."),
         # A letter that looks like the word.
         ("ru", "Калий К 5 кг", "Калий К пять килограммов"),
         ("ru", "Система КО 5 кг", "Система КО пять килограммов"),
@@ -330,6 +337,20 @@ def test_year_word_once_and_size(code, text, said):
 )
 def test_a_word_with_one_case_gives_the_case(code, text, said):
     assert FirstOption(Language(code)).read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("pl", "Październik 2003", "Październik dwa tysiące trzeciego"),
+        ("pl", "Było to w maju 2020", "Było to w maju dwa tysiące dwudziestego"),
+        ("uk", "Оновлено 13 травня, 2018", "дві тисячі вісімнадцятого"),
+        ("ru", "Обновлено 5 февраля, 2023", "две тысячи двадцать третьего"),
+        ("ru", "Это было в мае 2020", "в мае две тысячи двадцатого"),
+    ],
+)
+def test_a_year_after_a_month(code, text, said):
+    assert FirstOption(Language(code)).read(text).endswith(said)
 
 
 def test_the_hours_of_a_time_do_not_bend_alone():
