@@ -341,3 +341,11 @@ def test_a_group_of_zeros_after_a_space():
 )
 def test_the_stop_of_a_sentence_stays_after_a_number_that_is_no_ordinal(code, text, stop):
     assert reader(code).read(text).endswith(stop)
+
+
+@pytest.mark.parametrize(
+    ("code", "text"),
+    [("cs", "Hrálo se o 3/3 a do 2/2 bodů."), ("cs", "Zbylo od 2/4 dál."), ("de", "Der 1th Level und 2st Class.")],
+)
+def test_odd_numbers_do_not_stop_the_reading(code, text):
+    assert Reader(Language(code)).read(text)

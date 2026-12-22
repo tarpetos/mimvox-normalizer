@@ -226,7 +226,9 @@ CASE_OF_PART = {
     **dict.fromkeys(("o", "na", "za", "přes"), "accusative"),
     **dict.fromkeys(("v", "ve"), "locative"),
 }
-PART_IN_CASE = re.compile(rf"(?<!\w)((?i:{'|'.join(CASE_OF_PART)})){SPACE}([123]/[234]|[½⅓⅔¼¾])(?![\w/.,-]*\d|\w|/)")
+PART_IN_CASE = re.compile(
+    rf"(?<!\w)((?i:{'|'.join(CASE_OF_PART)})){SPACE}(1/[234]|2/3|3/4|[½⅓⅔¼¾])(?![\w/.,-]*\d|\w|/)"
+)
 # Times on the clock: "od devíti dvaceti", "do šestnácti hodin", "po osmnácté hodině", "mezi osmou a devatenáctou".
 TIME = r"(\d{1,2}):([0-5]\d)(?![\d:]|[.,]\d)"
 HOURS_WORD = rf"(?:{SPACE}?(?:hodin(?:ou|y|ě|ami)?|hod|h)(?!\w)(?P<stop>\.?))?"

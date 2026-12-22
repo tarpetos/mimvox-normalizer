@@ -141,7 +141,7 @@ class Rules(rules.Rules):
         text = ZERO_POINT.sub(lambda m: m[0] if SOFTWARE.search(ahead(m.string, m.start())) else f"0,{m[1]}", text)
         text = SWISS.sub(lambda m: re.sub(r"\D", ".", m[1]), text)
         text = HYPHEN.sub("-", text)
-        text = ENGLISH_ORDINAL.sub(lambda m: ENGLISH[m[1]], text)
+        text = ENGLISH_ORDINAL.sub(lambda m: ENGLISH.get(m[1], m[1]), text)
         text = MINUTES_SECONDS.sub(lambda m: f"{self._counted(m[1], 'Minute')} {self._counted(m[2], 'Sekunde')}", text)
         text = MINUTES.sub(
             lambda m: self._counted(m[1], "Minute") + (f" {self._counted(m[2], 'Sekunde')}" if int(m[2]) else ""), text
