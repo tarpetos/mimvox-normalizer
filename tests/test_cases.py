@@ -99,3 +99,26 @@ def test_everyday_dates_and_codes(code, text, part):
 )
 def test_russian_building_or_page(text, part):
     assert part in Finder(Language("ru")).prepare(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        ("ru", "Вырастают до 1,5 метра", "до полутора метров"),
+        ("ru", "Не менее 1,5 литра воды", "менее полутора литров"),
+        ("ru", "Детям до 1,5 года", "до полутора лет"),
+        ("ru", "В 1,5 километрах от дома", "в полутора километрах"),
+        ("ru", "Залейте 1,5 литрами воды", "полутора литрами"),
+        ("ru", "Купи 1,5 литра молока", "полтора литра"),
+        ("ru", "Ждали 1,5 часа", "полтора часа"),
+        ("pl", "- 1/2 puszki kukurydzy", "pół puszki"),
+        ("pl", "Temat 1/2 omawia ułamki", "temat jeden dwa"),
+        ("pl", "Patrz strona 1/2", "strona jeden dwa"),
+        ("uk", "Дивись сторінка 1/2", "сторінка один два"),
+        ("uk", "Частка становить 1/2.", "половину"),
+        ("ru", "Смотри страница 1/2", "страница один два"),
+        ("ru", "Доля составляет 1/2.", "половину"),
+    ],
+)
+def test_one_and_a_half_and_a_half(code, text, part):
+    assert part in Reader(Language(code)).read(text).lower()
