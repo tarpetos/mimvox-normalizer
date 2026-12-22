@@ -1341,7 +1341,16 @@ class Reader:
         asked = [(p.start + p.minutes, p.end, p.key) for p in found if p.key]
         picked = iter(self._pick(text, asked) if asked else [])
         lists = [next(picked) if place.key else [] for place in found]
+        if self.language.one_case:
+            lists = [self._one_case(text, found, n, options) for n, options in enumerate(lists)]
         ranged, froms = self._agree(text, found, lists)
+        if self.language.zero_noun:
+            lists = [
+                [(self.language.settled(place.key, said), share) for said, share in options]
+                if place.key and place.key[0] != "w"
+                else options
+                for place, options in zip(found, lists, strict=True)
+            ]
         out, position, word = [], 0, ("", "")
         for n, (place, options) in enumerate(zip(found, lists, strict=True)):
             out.append(Piece(text[position : place.start]))
@@ -1394,6 +1403,33 @@ class Reader:
             out.append(Piece(said, written, tuple(options)))
         return [piece for piece in [*out, Piece(text[position:])] if piece.said or piece.written]
 
+    def _one_case(
+        self, text: str, found: list[Found], n: int, options: list[tuple[str, float]]
+    ) -> list[tuple[str, float]]:
+        """The options that the word before the number allows: "при 20 °C" is never "при двадцать градусов"."""
+        place, following = found[n], found[n + 1] if n + 1 < len(found) else None
+        # People say "к девятнадцать тридцать", and half of a time never bends alone.
+        timed = place.minutes or (following and following.minutes and following.start == place.end)
+        if not options or timed or place.key[0] == "w" or place.key[3] == "§":
+            return options
+        word = re.search(rf"(?<!\w)({LETTER}+){SPACE}([-–−+]?)$", ahead(text, place.start))
+        case = self.language.one_case.get(word[1][0].lower() + word[1][1:]) if word else None
+        if word and word[1][0].isupper() and re.search(rf"[\w,]{SPACE}?$", ahead(text, place.start)[: word.start()]):
+            # "Калий К 770" and "корпус 1, К 404": a letter and no word.
+            return options
+        if case is None:
+            return options
+        # "При первом градусе" is no reading of "при 1 °C", but years and hours may be ordinals.
+        unit = place.key[2]
+        counted = not place.key[0] or word[2] or (unit and not unit.startswith("duration"))
+        fitting = {
+            said
+            for said, tables in self.language.options(*place.key).items()
+            for ordinal, _, own, _ in (self.language.tables[table] for table in tables)
+            if own == case and not (ordinal and counted)
+        }
+        return [option for option in options if option[0] in fitting] or options
+
     def _agree(self, text: str, found: list[Found], lists: list[list[tuple[str, float]]]) -> tuple[set[int], set[int]]:
         """The two ends of a range are one choice: "6-12 м/мин" is never "шесть двенадцати".
 
@@ -1429,6 +1465,8 @@ class Reader:
                     case = ""
                 else:
                     start = "" if word in language.range_from else language.range_from[0]
+            # Polish has a case for the second end: "przy dziesięciu do piętnastu stopni".
+            only = None if case else language.one_case.get(word)
             tables = [language.options(*place.key) for place in (one, two)]
             # The best option of each end in each table.
             best_of: list[dict[str, tuple[str, float]]] = [{}, {}]
@@ -1446,6 +1484,9 @@ class Reader:
                 if years and not language.tables[first][0]:
                     continue
                 for second, high in best_of[1].items():
+                    if only and language.tables[second][2] != only:
+                        # "При 15-20 °C": "пятнадцати" is also a genitive, "градусов" is not what "при" takes.
+                        continue
                     if not self._pairs(first, second, case, both=bool(language.range_from)):
                         continue
                     if not best or low[1] * high[1] > best[0]:

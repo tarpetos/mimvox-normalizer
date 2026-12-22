@@ -154,6 +154,11 @@ class Language:
         self.per = more.get("per", {})
         self.per_money = self.per | more.get("per_money", {})
         self.thousands_case = more.get("thousands_case", "")
+        # Zero, and in Russian and Ukrainian a round thousand, has its noun in one form in every case: "при нуле
+        # градусов", "к двум тысячам рублей". The models learnt with nouns that bend, so `settled` puts the form in
+        # after the pick.
+        self.zero_noun = more.get("zero_noun", "")
+        self.round_noun = more.get("round_noun", "")
         # Czech years stay as they are in every case: "v roce tisíc devět set devadesát dva". The words before them.
         self.plain_years = {*more.get("plain_years", [])}
         # "Jeden" at the end of such a year and of a lone number is "jedna".
@@ -284,6 +289,8 @@ class Language:
         self.tables = {n: about for n, about in self.tables.items() if about[2] not in more.get("skip_cases", [])}
         # The cases that may follow a word before the number: "к 2006 году" is a dative, "в 2006 году" is not.
         self.case_after = more.get("case_after", {})
+        # Words that take one case and no other, so that the code picks it: "при 20 °C", "к 5 кг".
+        self.one_case = {word: self.case_after[word][0] for word in more.get("one_case", [])}
         # Word -> the case of a date after it, "" for any other word: "14 октября" is "четырнадцатого", "на 14 октября"
         # is "четырнадцатое". None: the sentence decides.
         self.date_cases = more.get("date_cases", {})
@@ -749,6 +756,19 @@ class Language:
             # "2nd" is "deuxième": the letters differ, the number is still an ordinal.
             return self.options(number, decimals, unit, "o")
         return {said: frozenset(tables) for said, tables in sorted(out.items())}
+
+    def settled(self, key: Key, said: str) -> str:
+        """A picked option with the noun that zero or a round thousand has: "нуле градусах" is "нуле градусов"."""
+        number, decimals, unit, _ = key
+        form = self.zero_noun if not number else self.round_noun if not number % 1000 else ""
+        if not form or not unit or decimals:
+            return said
+        for table in self.options(*key).get(said, ()):
+            ordinal, _, case, _ = self.tables[table]
+            noun = self.unit(unit, self.plural(number), case)
+            if not ordinal and noun and said.endswith(f" {noun}"):
+                return said.removesuffix(noun) + (self.unit(unit, *form.split("|")) or noun)
+        return said
 
     def section(self, number: int, decimals: str) -> str:
         """The number of a section: "2.1" is "два один", and "2.05" has its zero."""

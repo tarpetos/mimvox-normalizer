@@ -1,4 +1,13 @@
 {
+  "rules": {
+    "%spellout-cardinal-masculine-prepositional": {
+      "20": "двадцати[ >>]",
+      "30": "тридцати[ >>]"
+    }
+  },
+  "one_case": ["при", "к", "ко"],
+  "zero_noun": "many|genitive",
+  "round_noun": "many|genitive",
   "minus": "минус",
   "scale_words": {
     "тыс": "тысячи",

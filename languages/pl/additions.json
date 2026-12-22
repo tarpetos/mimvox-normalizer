@@ -1,4 +1,6 @@
 {
+  "one_case": ["przy", "ku"],
+  "zero_noun": "many|genitive",
   "ordinal_mark": ".",
   "rules": {
     "%spellout-cardinal-masculine-personal": {
