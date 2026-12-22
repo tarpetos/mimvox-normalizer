@@ -76,7 +76,7 @@ def said(code: str, text: str) -> str:
         ("es", "Un empate 1-1 en casa", "empate uno a uno"),
         ("es", "El distrito 22@ crece.", "veintidós arroba"),
         ("es", "Está a 42°08'15\" norte", "cuarenta y dos grados ocho minutos quince segundos"),
-        ("es", "Una escala de 100:1", "cien uno"),
+        ("es", "Una escala de 100:1", "cien a uno"),
         ("pt", "O ponto (1) fala disso.", "(um)"),
         ("pt", "Na segunda-feira (1) choveu.", "(primeir"),
         ("de", "Es kommen ~40 Leute.", "etwa vierzig"),
