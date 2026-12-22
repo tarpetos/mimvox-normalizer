@@ -608,7 +608,7 @@ def test_seasons_and_short_ranges_of_years_in_english(text, said):
     [
         ("uk", "ч. 3 ст. 594 ЦК України", []),
         ("uk", "на початку 20 ст. були", ["duration-century"]),
-        ("pl", "pkt 3. W latach", [""]),
+        ("pl", "pkt 3. W latach", []),
         ("cs", "čl. 5. V letech", [""]),
         ("cs", "Měří napětí 230 V.", ["electric-volt"]),
     ],

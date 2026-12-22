@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import units
+from .cases import Cases
 from .tables import clean
 
 GENDERS = {"masculine", "feminine", "neuter", "plural", "common", "personal", "inanimate"}
@@ -85,6 +86,14 @@ class Language:
         # Codes of money besides EUR, USD, CHF, GBP, PLN and CZK that stand before the number: "INR 50".
         self.money_codes = more.get("money_codes", [])
         self.words = more.get("words", {})
+        self.cases = Cases(self.folder)
+        # The model has learned these too, and before a name both know more than one: "м. Київ".
+        self.both = {n for n, word in self.cases.words.items() if n in self.words and word["where"] != "number"}
+        for name, word in self.cases.words.items():
+            forms = list(dict.fromkeys(word["forms"]))
+            agrees = {"ordinal": word["ordinal"]} if "ordinal" in word else {}
+            said = {"forms": forms, **agrees, **self.words.get(name, {})}
+            self.words[name] = {**said, "short": word["short"], "where": word["where"]}
         self.joins = set(more.get("and", []))
         self.not_numbers = set(more.get("not_numbers", []))
         self.not_roman = set(more.get("not_roman", []))

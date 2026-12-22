@@ -10,6 +10,7 @@ HERE = Path(__file__).parent
 PROGRAM = HERE.parent / "src" / "mimvox_normalizer"
 MODULES = (
     "__init__",
+    "cases",
     "east_everyday",
     "east_asian",
     "everyday",
@@ -43,7 +44,7 @@ def build(models: Path, target: Path) -> None:
             codes[folder.name] = needs_model
             if needs_model:
                 shutil.copy(model, target / "models" / f"{folder.name}.safetensors")
-            for part in ("cldr.json", "additions.json", "rules.py"):
+            for part in ("cldr.json", "additions.json", "shorts.json", "cases.npz", "rules.py"):
                 if (folder / part).exists():
                     program.write(folder / part, f"languages/{folder.name}/{part}")
     (target / "languages.json").write_text(json.dumps(codes))

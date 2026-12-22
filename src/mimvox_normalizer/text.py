@@ -212,11 +212,14 @@ class Finder:
             rf"(?<!\w){re.escape(language.ordinal_prefix)}(?:(?P<digits>\d{{1,3}}(?:\.\d{{3}})+|\d+)|(?P<roman>[XVI]+))(?![\w-])",
             re.IGNORECASE,
         )
-        self.named = {s.rstrip("."): name for name, word in language.words.items() for s in word["short"]}
-        sides = {
-            side: [s for s, n in self.named.items() if language.words[n]["where"] == side]
+        # By side: "с." is a village before a name and a page before a number.
+        self.named = {
+            side: {
+                s.rstrip("."): n for n, word in language.words.items() if word["where"] == side for s in word["short"]
+            }
             for side in ("before", "after", "number")
         }
+        sides = {side: [*shorts] for side, shorts in self.named.items()}
         # "Пр-т" needs no full stop.
         whole = either([short for short in sides["before"] if "-" in short])
         self.before = re.compile(
@@ -228,7 +231,9 @@ class Finder:
         )
         # "ul.3-go Maja" has no space between the word and its number.
         self.glued_before = re.compile(rf"(?<![\w.])(?i:{either(sides['before'])})\.(?=\d)")
-        self.listed = re.compile(rf"(?<!\w)(?i:{either(sides['number'])})\.{SPACE}?\d+$")
+        # "§ 7 pkt 3" is a paragraph and a point: its sign is a word by now.
+        listed = either([*dict.fromkeys(language.number_short.values())])
+        self.listed = re.compile(rf"(?<!\w)(?i:(?:{either(sides['number'])})\.|{listed}){SPACE}?\d+$")
         # Their full stop ends no sentence either: "z kl. 1" is "z klasy pierwszej".
         self.names_number = re.compile(rf"(?<![\w.])(?i:{either(sides['number'])})\.{SPACE}$")
         self.after = re.compile(rf"(?<={LETTER}{{2}} )(?P<word>{either(sides['after'])})(?P<whole>)(?P<stop>\.?)(?!\w)")
@@ -255,6 +260,7 @@ class Finder:
             return text
         text = re.sub(r"[’ʼ‘`´]", "'", text)
         text = re.sub(r"[   ]", " ", text)
+        text = self.language.cases.said(text)
         text = re.sub(rf"(?<=\d)({SPACE}?[kcdmксдм]?[mм])([23])(?!\w)", lambda m: m[1] + "²³"[int(m[2]) - 2], text)
         text = self.before_number.sub(lambda m: f"{m[0].rstrip()} ", text)
         text = self.glued_before.sub(lambda m: f"{m[0]} ", text)
@@ -514,12 +520,16 @@ class Finder:
             return [p for p in self.rules.fixed(text) if not any(a <= p.start < b for a, b in links)]
         text = GIANT.sub(lambda m: "\0" * len(m[0]), text)
         found = [*self._numbers(text), *self._romans(text)]
-        for side in (self.before, self.before_number, self.after):
-            for m in side.finditer(text):
-                short = m["word"] or m["whole"]
-                key = ("w", self.named.get(short) or self.named[short.lower()])
-                before = side is not self.after
+        for shape, side in ((self.before, "before"), (self.before_number, "number"), (self.after, "after")):
+            for m in shape.finditer(text):
+                short, named = m["word"] or m["whole"], self.named[side]
+                key = ("w", named.get(short) or named[short.lower()])
+                before = side != "after"
                 found.append(Found(m.start(), m.end(), key, stop=not before and bool(m["stop"]), space=before))
+        for shape, named in self.language.cases.places:
+            found += [
+                Found(m.start(), m.end(), ("w", named[m["short"]]), space=bool(m["next"])) for m in shape.finditer(text)
+            ]
         links = [m.span() for m in LINK.finditer(text)]
         out: list[Found] = []
         for place in sorted(found):
@@ -1405,6 +1415,18 @@ class Reader:
         asked = [(p.start + p.minutes, p.end, p.key) for p in found if p.key]
         picked = iter(self._pick(text, asked) if asked else [])
         lists = [next(picked) if place.key else [] for place in found]
+        cases = self.language.cases
+        lists = [
+            cases.choose(
+                place.key[1],
+                text[: place.start],
+                text[place.end :],
+                options if place.key[1] in self.language.both else [],
+            )
+            if place.key and place.key[0] == "w" and place.key[1] in cases.words
+            else options
+            for place, options in zip(found, lists, strict=True)
+        ]
         if self.language.one_case:
             lists = [self._one_case(text, found, n, options) for n, options in enumerate(lists)]
         ranged, froms = self._agree(text, found, lists)
@@ -1424,6 +1446,8 @@ class Reader:
             said = place.said or (options[0][0] if options else written) if place.key else place.said
             if place.key and place.key[0] == "w":
                 word = (place.key[1], said)
+                if written[:1].isupper() and written[1:2].islower():
+                    said = self.language.capital(said)
             elif place.agrees and place.agrees[0] == word[0]:
                 said = self.language.ordinal_of_word(*word, place.agrees[1]) or said
             if place.minutes and place.key:
@@ -1444,8 +1468,10 @@ class Reader:
                 score = f" {self.language.score_word['word']} " if self.finder.is_score(text, place) else " "
                 out[-1] = Piece(out[-1].said[:-1] + score)
             before = ahead(text, place.start)
+            shortened = n and found[n - 1].end == place.start and found[n - 1].key and found[n - 1].key[0] == "w"
             if not place.start or (
                 re.search(r"[.!?…]\s+$", before)
+                and not shortened
                 and not NUMBERED.search(before)
                 and not self.finder.names_number.search(before)
             ):

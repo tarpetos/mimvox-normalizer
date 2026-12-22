@@ -42,7 +42,7 @@ class FirstOption(Reader):
         ("ru", "Время 34:24:00", "Время тридцать четыре часа двадцать четыре минуты"),
         ("uk", "Працюємо до 14.00 год. сьогодні", "Працюємо до 14:00 години сьогодні"),
         # After "о" the hour is a locative.
-        ("uk", "о 09.00 год. почнемо", "о 09:00 годині почнемо"),
+        ("uk", "о 09.00 год. почнемо", "о 9:00 годині почнемо"),
         # A time of the day keeps its clock with the minutes and seconds counted; a duration is counted.
         ("uk", "Початок о 10:00:26.", "Початок о 10:00 годині нуль хвилин двадцять шість секунд."),
         (
@@ -202,7 +202,7 @@ def test_ukrainian_web_text(text, part):
         ("Mieszka na os. Zielonym 15.", "osiedlu Zielonym piętnaście."),
         ("Pokój 3 os. od zaraz.", "Pokój trzyosobowy od zaraz"),
         ("Lokal ma 5 pok. i kuchnię.", "pokojami i kuchnię"),
-        ("Piętro 5 pok. 12", " pok. Dwanaście"),
+        ("Piętro 5 pok. 12", " pokój dwanaście"),
         ("Dawka 800 j.m. na dobę.", "osiemset jednostek międzynarodowych na dobę"),
         ("Słoik 90 kaps. za darmo.", "dziewięćdziesiąt kapsułek za"),
         ("Drut 25 mm2 w rolce.", "pięć milimetrów kwadratowych"),

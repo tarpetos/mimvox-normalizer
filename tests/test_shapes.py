@@ -29,7 +29,7 @@ from mimvox_normalizer.text import Finder, Reader
         ("de", "Mit LibreOffice 5.2. Das Video", "Mit LibreOffice 5.2. Das Video"),
         ("pl", "PrestaShop w wersji 1.6.x", "PrestaShop w wersji 1.6.x"),
         # Times.
-        ("uk", "Початок о 08.00", "Початок о 08:00"),
+        ("uk", "Початок о 08.00", "Початок о 8:00"),
         ("de", "Von 9.00 bis 18.00 Uhr", "Von 9:00 bis 18:00 Uhr"),
         ("pl", "Otwarte 8.30 - 10.30", "Otwarte 8:30 - 10:30"),
         ("cs", "Od 12.00 do 18.00", "Od 12:00 do 18:00"),
