@@ -151,6 +151,11 @@ class Shapes:
         self.per = re.compile(
             rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?({either([*language.per_money])})(?![\w/²³])"
         )
+        self.per_hundred = re.compile(
+            rf"(?<=\d)({SPACE}?(?:{either([*language.short])})\.?){SPACE}?/{SPACE}?(?=100{SPACE}?(?:g|ml|km|m²|г|мл|км|м²)(?!\w))"
+        )
+        sure = either([short for short in language.short if short not in language.short_if])
+        self.two_of_unit = re.compile(rf"(?<![\w.,/:-])(\d{{1,4}})/(?=(\d{{1,4}}){SPACE}?(?:{sure})(?![\w/]))")
         self.per_known = {s.replace(" ", "") for s in language.short if "/" in s}
         # "R$ 29,90/mês" and "$20/mo": the money before the slash.
         money = [
@@ -573,14 +578,36 @@ class Shapes:
     def signs(self, text: str) -> str:
         language = self.language
         text = re.sub(rf"(?<=\d){SPACE}?[°º]{SPACE}?([CFСK])(?!\w)", lambda m: "°" + m[1].replace("С", "C"), text)
+        # "180oC", with the letter in place of the sign.
+        text = re.sub(rf"(?<=\d){SPACE}?[oо][CС](?!\w)", "°C", text)
         if language.per:
             text = self.per_money.sub(lambda m: f"{m[1]} {language.per_money[m[2]]}", text)
             text = self.per.sub(self._per, text)
+        if language.per_hundred:
+            # "330 kcal/100 g".
+            text = self.per_hundred.sub(self._per_hundred, text)
+        if language.plus_minus:
+            text = re.sub(
+                rf"(?<=[\d%])?{SPACE}?(?:±|\+/[-−–]){SPACE}?(?=\d)", f" {language.plus_minus} ", text
+            ).lstrip()
+        # "Euro 2.400" and "Euro 19,90" are amounts, "Euro 2024" and "Euro 6" are not.
+        text = re.sub(
+            rf"(?<![\w€])(?<!\d )[Ee]uro{SPACE}(\d{{1,3}}(?:[.]\d{{3}})+(?:,\d\d)?|\d+,\d\d)"
+            rf"(?![\w%]|[.,]\d|{SPACE}?[€$])",
+            r"\1 €",
+            text,
+        )
+        if not language.between.get("/"):
+            text = self.two_of_unit.sub(self._two_of_unit, text)
         if language.number_word:
             text = re.sub(rf"(?<![\w&#])#{SPACE}?(?=\d{{1,8}}(?![\d]))", f"{language.number_word} ", text)
         if language.out_of:
             rating = r"(?<![\w./,:-])(\d{1,3}(?:[.,]\d)?) ?/ ?(5|10|100)(?![\w/%:]|[.,]\d| \d{3}(?!\d))"
             text = re.sub(rating, self._rating, text)
+        if language.out_of and language.rated:
+            mark = r"(\d{1,2}(?:[.,]\d)?) ?/ ?(\d{1,2})(?![\w/%:]|[.,]\d)"
+            rating = rf"(?i)(?<!\w)((?:{language.rated})[^\w\n]{{1,3}}){mark}"
+            text = re.sub(rating, self._rated, text)
         if equals := language.between.get("="):
             # "10-3=7" takes away, "10-3" alone is a range.
             text = re.sub(
@@ -652,6 +679,30 @@ class Shapes:
         money = language.short[found[1].strip(" \xa0.")][0].startswith("x-")
         word = language.per_money[found[2]] if money else language.per.get(found[2], language.per_money[found[2]])
         return f"{found[1]} {word}"
+
+    def _per_hundred(self, found: re.Match[str]) -> str:
+        # "17 kWh/100 km" is a unit of its own in some languages.
+        whole = re.match(r"100\s?\w+[²³]?", found.string[found.end() :])
+        if whole and f"{found[1]}/{whole[0]}".replace(" ", "").replace("\u00a0", "") in self.per_known:
+            return found[0]
+        return f"{found[1]} {self.language.per_hundred} "
+
+    def _two_of_unit(self, found: re.Match[str]) -> str:
+        """Say the first number of "75/35 cm": the second one stays with its unit."""
+        if int(found[1]) < 10 and int(found[2]) in {8, 16, 32, 64}:
+            # "5/8 in" is a part of an inch.
+            return found[0]
+        said = self.language.unbent(int(found[1]), "")
+        return (said if found.start() else self.language.capital(said)) + " "
+
+    def _rated(self, found: re.Match[str]) -> str:
+        """Read "Ocena: 4/6" as four out of six: the word before tells that it is no fraction and no date."""
+        language = self.language
+        if float(found[2].replace(",", ".")) > int(found[3]) or isinstance(language.out_of, dict):
+            return found[0]
+        whole, _, decimals = found[2].replace(",", ".").partition(".")
+        said = language.say(language.first, int(whole), decimals.strip("0") and decimals) or found[2]
+        return f"{found[1]}{said} {language.out_of} {language.say(language.first, int(found[3]))}"
 
     def _rating(self, found: re.Match[str]) -> str:
         """Read "9/10" as nine out of ten, but "3/5" may be a fraction."""

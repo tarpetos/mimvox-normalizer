@@ -1,4 +1,7 @@
 {
+  "per_hundred": "per",
+  "plus_minus": "più o meno",
+  "rated": "voto|valutazione|punteggio",
   "joins_words": true,
   "groups": ".",
   "minus": "meno",
@@ -1419,6 +1422,11 @@
     "entro"
   ],
   "per": {
+    "s": "al secondo",
+    "l": "al litro",
+    "L": "al litro",
+    "ml": "al millilitro",
+    "dl": "al decilitro",
     "mese": "al mese",
     "anno": "all'anno",
     "giorno": "al giorno",

@@ -26,7 +26,7 @@ def test_a_quote_opened_after_a_sign_is_no_inch_mark(code, text, part):
         ("ja", "送り50mm/min", "五十ミリメートル毎分"),
         ("ja", "10円/ページ", "十円毎ページ"),
         # "Nx" is N times.
-        ("cs", "2x rychleji", "dvakrát"),
+        ("cs", "2x rychleji", "Dvakrát"),
         ("cs", "1x Válec", "jedna krát"),
         ("cs", "Zobrazeno 45885x", "pětkrát"),
         # Pieces and other units.

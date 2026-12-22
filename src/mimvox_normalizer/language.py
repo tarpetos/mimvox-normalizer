@@ -6,6 +6,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from . import units
 from .tables import clean
 
 GENDERS = {"masculine", "feminine", "neuter", "plural", "common", "personal", "inanimate"}
@@ -154,6 +155,11 @@ class Language:
         self.point = more.get("point", "")
         # "300 zł/m-c", "5 l/min": what stands after the slash -> how it is said with the word for "per".
         self.per = more.get("per", {})
+        # What is said for the slash of "330 kcal/100 g", and for "±".
+        self.per_hundred = more.get("per_hundred", "")
+        self.plus_minus = more.get("plus_minus", "")
+        # Words before a mark such as "4/6": "Ocena: 4/6" is four out of six.
+        self.rated = more.get("rated", "")
         self.per_money = self.per | more.get("per_money", {})
         self.thousands_case = more.get("thousands_case", "")
         # Zero, and in Russian and Ukrainian a round thousand, has its noun in one form in every case: "при нуле
@@ -353,6 +359,7 @@ class Language:
         # Forms people write in place of CLDR's: Russian "сто граммов", not "сто грамм".
         for name, forms in more.get("unit_forms", {}).items():
             self.units[name]["forms"] |= forms
+        self.units |= units.built(code, self.units)
         # The first words of the units written out: "6.99 euro" measures, so its full stop is a decimal.
         self.unit_words = {
             form.split()[0].lower() for unit in self.units.values() for form in unit["forms"].values() if form.split()
@@ -384,6 +391,8 @@ class Language:
         for name in more.get("units", {}):
             for short in self.units[name]["short"]:
                 self.short[short] = [name]
+        for short, names in units.written(code, self.units).items():
+            self.short.setdefault(short, names)
         self.short |= more.get("short", {})
         # Only these may be a year or something else by the number: German "J" is a year and almost never a joule.
         self.year_or_else = {short for short, names in more.get("short", {}).items() if len(names) > 1}
@@ -392,10 +401,23 @@ class Language:
         # "ha" is hectares in "5 ha de tierra" and a verb in "en 2020 ha subido": what must follow the short form.
         self.short_if = {short: re.compile(rule) for short, rule in more.get("short_if", {}).items()}
         self._fold_shorts({short.rstrip(".") for short in more.get("not_short", [])})
+        # CLDR has only "kWh/100 km" for that unit in most languages: its parts are read apart.
+        for short in [short for short, names in self.short.items() if self._unsaid(names[0])]:
+            del self.short[short]
         # Caches belong to the object; processes that read text make millions of calls.
         self.say = lru_cache(200_000)(self._say)
         self.options = lru_cache(300_000)(self._options)
         self._write = lru_cache(400_000)(self._write_once)
+        for unit in self.units.values():
+            # CLDR writes "Liter pro 100 Kilometer".
+            unit["forms"] = {
+                count: re.sub(r"\d+", lambda m: self.unbent(int(m[0]), ""), form)
+                for count, form in unit["forms"].items()
+            }
+
+    def _unsaid(self, unit: str) -> bool:
+        """Whether CLDR leaves a part of the unit short: "kilowatogodzina na 100 km"."""
+        return any(re.search(r"/|(?<!\w)km(?!\w)", form) for form in self.units[unit]["forms"].values())
 
     def _fold_shorts(self, refused: set[str]) -> None:
         """Short forms in another case: "Ghz", "LBS", "Kcal", and "KW" for "kW".
