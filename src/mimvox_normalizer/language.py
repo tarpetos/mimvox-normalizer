@@ -74,6 +74,8 @@ class Language:
         self.slash_numbers = more.get("slash_numbers", False)
         # "279,8 Mrd." is "zweihundertneunundsiebzig Komma acht Milliarden", not a number of its own.
         self.scale_words = more.get("scale_words", {})
+        # Russian says "ноль целых пять десятых", not only "пять десятых".
+        self.zero_whole = more.get("zero_whole", False)
         # The form of the noun after such a scale: German "Milliarden Euro", Polish "miliona złotych" ("many|genitive").
         self.scale_noun = tuple(more.get("scale_noun", "other|").split("|"))
         # Codes of money besides EUR, USD, CHF, GBP, PLN and CZK that stand before the number: "INR 50".
@@ -122,6 +124,8 @@ class Language:
         self.day_words = more.get("day_words", [])
         # What signs between two numbers are called: "x" in "30 x 40", "+" in "1+1", "/" in "294/20".
         self.between = more.get("between", {})
+        # Russian "2000х1500" is "две тысячи на тысячу пятьсот": the case of the numbers after such a word.
+        self.between_case = more.get("between_case", {})
         # "#5", "9/10" and "LibreOffice 5.2" where decimals have a comma.
         self.number_word, self.out_of = more.get("number_word", ""), more.get("out_of", "")
         self.point = more.get("point", "")
@@ -319,8 +323,9 @@ class Language:
             self.tables[self.before_nouns] = (False, "", "attributive", False)
             for unit in self.units.values():
                 unit["forms"]["other|attributive"] = unit["forms"].get("one|", unit["forms"]["other|"])
-        for unit in self.units.values():
-            unit["gender"] = unit["gender"] or more.get("default_gender", "")
+        genders = more.get("unit_genders", {})
+        for name, unit in self.units.items():
+            unit["gender"] = unit["gender"] or genders.get(name) or more.get("default_gender", "")
             if self.corrections:
                 unit["forms"] = {count: self.tidy(form) for count, form in unit["forms"].items()}
         hour = self.units.get("duration-hour", {}).get("gender", "")
@@ -477,7 +482,7 @@ class Language:
             said: str | None = part.group()
             if said in {"[", "]"}:
                 # "[две целых ]пять десятых": the whole part goes when it is zero.
-                hidden = said == "[" and number == 0
+                hidden = said == "[" and number == 0 and not self.zero_whole
                 continue
             if hidden:
                 continue

@@ -529,11 +529,14 @@ class Shapes:
 
     def _chain(self, found: re.Match[str], sign: str, word: str) -> str:
         language, out = self.language, []
+        case = next((c for name, c in language.between_case.items() if language.between.get(name) == word), "")
+        bent = next((n for n, about in language.tables.items() if about[:3] == (False, "masculine", case)), "")
         numbers = re.split(sign, found[0])
         for digits in numbers:
             whole, _, decimals = digits.replace(",", ".").partition(".")
             decimals = decimals if decimals.strip("0") else ""
-            out.append(language.unbent(int(whole), decimals))
+            said = language.say(bent, int(whole), decimals) if case and out else ""
+            out.append(said or language.unbent(int(whole), decimals))
         rest = found.string[found.end() :]
         if re.match(rf"{SPACE}?(?:{LETTER}|[%°\"″$€£-])", rest):
             # The last number goes with what follows it.
