@@ -3,6 +3,7 @@
   "ordinal_mark": ".",
   "groups": ".",
   "minus": "minus",
+  "books": ["Genesis", "Mose", "Exodus", "Levitikus", "Numeri", "Deuteronomium", "Dtn", "Josua", "Jos", "Richter", "Rut", "Samuel", "Könige", "Kön", "Chronik", "Chr", "Esra", "Esr", "Nehemia", "Neh", "Tobit", "Tob", "Judit", "Jdt", "Ester", "Makkabäer", "Makk", "Hiob", "Ijob", "Psalm", "Psalmen", "Sprüche", "Spr", "Prediger", "Pred", "Kohelet", "Koh", "Hohelied", "Hld", "Weisheit", "Weish", "Jesus Sirach", "Sir", "Jesaja", "Jeremia", "Jer", "Klagelieder", "Klgl", "Baruch", "Hesekiel", "Ezechiel", "Hes", "Ez", "Daniel", "Hosea", "Joel", "Amos", "Obadja", "Obd", "Jona", "Micha", "Nahum", "Nah", "Habakuk", "Zefanja", "Zef", "Haggai", "Sacharja", "Sach", "Maleachi", "Matthäus", "Markus", "Mk", "Lukas", "Lk", "Johannes", "Joh", "Apostelgeschichte", "Apg", "Römer", "Röm", "Korinther", "Kor", "Galater", "Gal", "Epheser", "Eph", "Philipper", "Phil", "Kolosser", "Thessalonicher", "Thess", "Timotheus", "Titus", "Philemon", "Phlm", "Hebräer", "Hebr", "Jakobus", "Petrus", "Petr", "Judas", "Offenbarung", "Offb", "Mt"],
   "ampersand": {
     "": "und"
   },
@@ -332,6 +333,67 @@
         "other|dative": "Personen",
         "other|accusative": "Personen"
       }
+    },
+    "x-pound": {
+      "gender": "neuter",
+      "short": [
+        "£",
+        "GBP"
+      ],
+      "forms": {
+        "one|": "Pfund",
+        "one|genitive": "Pfund",
+        "one|dative": "Pfund",
+        "one|accusative": "Pfund",
+        "other|": "Pfund",
+        "other|genitive": "Pfund",
+        "other|dative": "Pfund",
+        "other|accusative": "Pfund"
+      }
+    },
+    "x-yen": {
+      "gender": "masculine",
+      "short": [
+        "¥",
+        "JPY"
+      ],
+      "forms": {
+        "one|": "Yen",
+        "one|genitive": "Yen",
+        "one|dative": "Yen",
+        "one|accusative": "Yen",
+        "other|": "Yen",
+        "other|genitive": "Yen",
+        "other|dative": "Yen",
+        "other|accusative": "Yen"
+      }
+    },
+    "x-thousand-kilometer": {
+      "gender": "masculine",
+      "short": [
+        "Tkm",
+        "TKM"
+      ],
+      "forms": {
+        "one|": "{}tausend Kilometer",
+        "other|": "{}tausend Kilometer"
+      }
+    },
+    "count-adult": {
+      "gender": "masculine",
+      "short": [
+        "Erw"
+      ],
+      "forms": {
+        "one|": "Erwachsener",
+        "one|genitive": "Erwachsenen",
+        "one|dative": "Erwachsenen",
+        "one|accusative": "Erwachsenen",
+        "other|": "Erwachsene",
+        "other|genitive": "Erwachsenen",
+        "other|dative": "Erwachsenen",
+        "other|accusative": "Erwachsene"
+      }
     }
   },
   "short": {
@@ -421,6 +483,24 @@
     ],
     "KByte": [
       "digital-kilobyte"
+    ],
+    "Ghz": [
+      "frequency-gigahertz"
+    ],
+    "GHZ": [
+      "frequency-gigahertz"
+    ],
+    "ghz": [
+      "frequency-gigahertz"
+    ],
+    "Mhz": [
+      "frequency-megahertz"
+    ],
+    "MHZ": [
+      "frequency-megahertz"
+    ],
+    "mhz": [
+      "frequency-megahertz"
     ]
   },
   "phrases": {
@@ -440,7 +520,10 @@
     "v.Chr.": "vor Christus",
     "Aufl.": "Auflage",
     "vgl.": "vergleiche",
-    "Vgl.": "Vergleiche"
+    "Vgl.": "Vergleiche",
+    "Mind.": "Mindestens",
+    "mind.": "mindestens",
+    "max.": "maximal"
   },
   "same": {
     "\\bein(hundert|tausend)": "\\1"
@@ -639,5 +722,8 @@
   },
   "scales": {
     "Mill": 1000000
-  }
+  },
+  "money_codes": [
+    "JPY"
+  ]
 }

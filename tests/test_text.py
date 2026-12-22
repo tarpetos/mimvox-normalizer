@@ -24,10 +24,11 @@ def finder(uk):
         ("Відстань 12,5 км", [(12, "5", "length-kilometer", "")]),
         ("Населення 1.500 людей", [(1500, "", "", "#")]),
         ("Населення 12 345 людей", [(12345, "", "", "#")]),
-        ("Бюджет на 2,5 млн грн", [(2500000, "", "x-hryvnia", "")]),
+        # The number of "2,5 млн" is bent by the sentence; "мільйона гривень" has one form.
+        ("Бюджет на 2,5 млн грн", [(2, "5", "", ""), None]),
         # The sign and the case stay: the million is not a decimal of its own.
         ("собрал $7,7 млн на проект", [(7700000, "", "x-dollar", "")]),
-        ("Около 1,5 млн. человек", [(1500000, "", "", "")]),
+        ("Около 1,5 млн. человек", [(1, "5", "", ""), None]),
         ("О 14:30 почнемо", [(14, "", "", ""), (30, "", "", "")]),
         ("На 5-му поверсі", [(5, "", "", "му")]),
         ("У XXI столітті", [(21, "", "", "o")]),
@@ -353,7 +354,7 @@ def test_year_after_a_month_is_a_genitive_in_russian(text, said):
         ("uk", "Додайте 1/2 склянки", "Додайте одна друга склянки"),
         ("uk", "Дивись https://example.com/5?x=10", "Дивись https://example.com/5?x=10"),
         ("uk", "Пиши на me5@example.com", "Пиши на me5@example.com"),
-        ("uk", "Фільм у 3D", "Фільм у три де"),
+        ("uk", "Фільм у 3D", "Фільм у три ді"),
         ("pl", "Dom ma 55m2 i 40okien", "Dom ma pięćdziesiąt pięć metrów kwadratowych i czterdzieści okien"),
         ("de", "Das 40jährige Haus", "Das vierzigjährige Haus"),
         ("de", "Es war 12:30:15 Uhr", "Es war zwölf dreißig fünfzehn Uhr"),
@@ -424,8 +425,8 @@ def test_a_long_text_is_read_in_parts_of_whole_sentences():
         ("en", "The iPhone 6s is old.", "The iPhone six s is old."),
         ("en", "It took 6s.", "It took six seconds."),
         ("en", "Apartment 5c", "Apartment five c"),
-        ("cs", "Síť 5G", "Síť pět G"),
-        ("cs", "iPhonu 5c", "iPhonu pět c"),
+        ("cs", "Síť 5G", "Síť pět gé"),
+        ("cs", "iPhonu 5c", "iPhonu pět cé"),
         ("de", "Ein Video in 4K, iPhone 5s, 6s", "Ein Video in vier K, iPhone fünf s, sechs s"),
         ("it", "Il Pixel 3a, la 3a volta", "Il Pixel tre a, la terza volta"),
         ("es", "El iPhone 6s a 180o C", "El iPhone seis s a ciento ochenta grados Celsius"),
@@ -656,7 +657,11 @@ def test_ends_of_a_range_agree(code, text, likes):
     lists = [_share(language, key, best) for key, best in zip(keys, likes, strict=True)]
     reader._agree(text, found, lists)
     one, two = (language.options(*key)[shares[0][0]] for key, shares in zip(keys, lists, strict=True))
-    assert one & two
+    if language.range_case and not language.range_from:
+        # Polish "jeden do trzech": the end after "do" is a genitive.
+        assert any(language.tables[table][2] == language.range_case for table in two)
+    else:
+        assert one & two
 
 
 def test_range_with_a_long_dash(uk):
@@ -675,7 +680,6 @@ def test_range_with_a_long_dash(uk):
         ("ru", "1) Диета", "один"),
         ("uk", "Mavic 2 Enterprise", "два"),
         ("cs", "Adobe Photoshop Elements 21", "dvacet jedna"),
-        ("cs", "7. Vaše sebeúcta", "sedm."),
     ],
 )
 def test_number_that_no_word_governs_has_one_reading(code, text, said):

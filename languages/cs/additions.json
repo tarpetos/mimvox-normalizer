@@ -2,6 +2,8 @@
   "ordinal_mark": ".",
   "foreign_letters": "[äôĺŕľ]",
   "minus": "mínus",
+  "list_ordinals": true,
+  "books": ["Genesis", "Gn", "Exodus", "Ex", "Leviticus", "Lv", "Numeri", "Deuteronomium", "Dt", "Jozue", "Joz", "Soudců", "Rút", "Samuelova", "Královská", "Král", "Paralipomenon", "Ezdráš", "Ezd", "Nehemjáš", "Neh", "Ester", "Jób", "Žalm", "Žalmy", "Přísloví", "Kazatel", "Píseň písní", "Pís", "Izajáš", "Iz", "Jeremjáš", "Jr", "Pláč", "Ezechiel", "Ez", "Daniel", "Ozeáš", "Oz", "Jóel", "Jl", "Ámos", "Abdijáš", "Abd", "Jonáš", "Micheáš", "Nahum", "Abakuk", "Abk", "Sofonjáš", "Sf", "Ageus", "Zacharjáš", "Malachiáš", "Matouš", "Marek", "Mk", "Lukáš", "Lk", "Skutky", "Římanům", "Řím", "Korintským", "Kor", "Galatským", "Efezským", "Filipským", "Fp", "Koloským", "Tesalonickým", "Timoteovi", "Tm", "Titovi", "Tt", "Filemonovi", "Fm", "Židům", "Žd", "Jakubův", "Jk", "Petrův", "Pt", "Judův", "Zjevení", "Zj", "Mt"],
   "ampersand": {
     "": "a"
   },
@@ -1414,6 +1416,41 @@
         "other|instrumental": "kunami",
         "other|locative": "kunách"
       }
+    },
+    "length-inch": {
+      "gender": "inanimate",
+      "short": [
+        "in",
+        "palec",
+        "palce",
+        "palců"
+      ],
+      "forms": {
+        "one|": "palec",
+        "one|genitive": "palce",
+        "one|dative": "palci",
+        "one|accusative": "palec",
+        "one|instrumental": "palcem",
+        "one|locative": "palci",
+        "few|": "palce",
+        "few|genitive": "palců",
+        "few|dative": "palcům",
+        "few|accusative": "palce",
+        "few|instrumental": "palci",
+        "few|locative": "palcích",
+        "many|": "palce",
+        "many|genitive": "palce",
+        "many|dative": "palce",
+        "many|accusative": "palce",
+        "many|instrumental": "palce",
+        "many|locative": "palce",
+        "other|": "palců",
+        "other|genitive": "palců",
+        "other|dative": "palcům",
+        "other|accusative": "palců",
+        "other|instrumental": "palci",
+        "other|locative": "palcích"
+      }
     }
   },
   "short": {
@@ -1548,7 +1585,9 @@
     "m n. m.": "m nad mořem",
     "m. n. m.": "m nad mořem",
     "Sb.": "Sbírky",
-    "písm.": "písmeno"
+    "písm.": "písmeno",
+    "≤": "menší nebo rovno ",
+    "≥": "větší nebo rovno "
   },
   "short_if": {
     "G": "(?!)",
@@ -1587,7 +1626,7 @@
     "do",
     "kolem"
   ],
-  "clock_table": "%spellout-cardinal-feminine-accusative",
+  "clock_table": "%spellout-cardinal-feminine",
   "fractions": {
     "1/2": "jedna polovina",
     "1/3": "jedna třetina",
@@ -1695,23 +1734,23 @@
   },
   "per": {
     "min": "za minutu",
-    "ks": "za kus",
+    "ks": "na kus",
     "měs": "za měsíc",
     "měsíc": "za měsíc",
     "rok": "za rok",
     "den": "za den",
     "hod": "za hodinu",
-    "os": "za osobu",
+    "os": "na osobu",
     "noc": "za noc",
-    "kg": "za kilogram",
-    "m²": "za metr čtvereční",
+    "kg": "na kilogram",
+    "m²": "na metr čtvereční",
     "s": "za sekundu",
     "h": "za hodinu",
     "l": "na litr",
     "hl": "na hektolitr",
-    "m2": "za metr čtvereční",
-    "m³": "za metr krychlový",
-    "m3": "za metr krychlový",
+    "m2": "na metr čtvereční",
+    "m³": "na metr krychlový",
+    "m3": "na metr krychlový",
     "USD": "za dolar",
     "EUR": "za euro"
   },
@@ -1719,7 +1758,8 @@
     "§": "paragraf",
     "odst.": "odstavec",
     "tel.": "telefon",
-    "No.": "číslo"
+    "No.": "číslo",
+    "cal.": "ráže"
   },
   "patterns": [
     [
@@ -1805,6 +1845,26 @@
     [
       "(?<![\\w.,])((?:1\\d|20)\\d\\d) r(?:(\\.)(?=\\s*$|\\s+[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])|\\.)(?!\\w)",
       "roku \\1\\2"
+    ],
+    [
+      "(?<![\\w.,/-])(\\d{1,3}) (\\d{3})(?=[xX×](?!\\w))",
+      "\\1\\2"
+    ],
+    [
+      "(?<=[\\d″′°]) ?s\\. ?š\\.",
+      " severní šířky"
+    ],
+    [
+      "(?<=[\\d″′°]) ?j\\. ?š\\.",
+      " jižní šířky"
+    ],
+    [
+      "(?<=[\\d″′°]) ?v\\. ?d\\.",
+      " východní délky"
+    ],
+    [
+      "(?<=[\\d″′°]) ?z\\. ?d\\.",
+      " západní délky"
     ]
   ],
   "decimal_words": {
@@ -2035,6 +2095,9 @@
     ],
     "při": [
       "locative"
+    ],
+    "ku": [
+      "dative"
     ]
   },
   "month_abbr": [
@@ -2079,7 +2142,13 @@
   "letter_names": {
     "D": "dé",
     "d": "dé",
-    "T": "té"
+    "T": "té",
+    "G": "gé",
+    "B": "bé",
+    "a": "á",
+    "b": "bé",
+    "c": "cé",
+    "p": "pé"
   },
   "hms": [
     "běh",
@@ -2122,5 +2191,45 @@
     "jedno": "jedna",
     "jeden": "jedna",
     "dvě": "dva"
+  },
+  "cents": {
+    "join": " ",
+    "x-crown": {
+      "one": " haléř",
+      "few": " haléře",
+      "other": " haléřů"
+    },
+    "x-euro": {
+      "one": " cent",
+      "few": " centy",
+      "other": " centů"
+    },
+    "x-dollar": {
+      "one": " cent",
+      "few": " centy",
+      "other": " centů"
+    }
+  },
+  "per_money": {
+    "min": "za minutu",
+    "ks": "za kus",
+    "měs": "za měsíc",
+    "měsíc": "za měsíc",
+    "rok": "za rok",
+    "den": "za den",
+    "hod": "za hodinu",
+    "os": "za osobu",
+    "noc": "za noc",
+    "kg": "za kilogram",
+    "m²": "za metr čtvereční",
+    "s": "za sekundu",
+    "h": "za hodinu",
+    "l": "na litr",
+    "hl": "na hektolitr",
+    "m2": "za metr čtvereční",
+    "m³": "za metr krychlový",
+    "m3": "za metr krychlový",
+    "USD": "za dolar",
+    "EUR": "za euro"
   }
 }

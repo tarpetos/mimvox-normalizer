@@ -22,6 +22,7 @@ Ele ficou {100|cem} dias no mar.
 Faltam {14|catorze|quatorze} jogos para o fim do campeonato.
 O museu guarda {1.100|mil e cem} peças.
 Cada mulher tem em média {1,6|um vírgula seis} filho.
+O prêmio é de {8,000|oito mil} euros.
 
 # range
 Volto em {2-3|dois ou três|dois a três|dois três} dias.
@@ -55,6 +56,14 @@ A feira vai de {21|vinte e um} a {30|trinta} de junho.
 Em {2|dois} de novembro não há aula.
 As inscrições vão até {31|trinta e um} de agosto.
 No dia {22|vinte e dois} de abril a cidade faz aniversário.
+O curso começa em {30/11|trinta de novembro} (sábado).
+A ação foi ajuizada nesta quarta-feira ({11/8|onze de agosto}).
+A caminhada foi neste domingo ({22/11|vinte e dois de novembro}).
+Hoje, dia {19-01|dezenove de janeiro}, comemoramos o aniversário.
+Os serviços param a partir de {15ABR19|quinze de abril de dois mil e dezenove}.
+Os grampos {106/8|cento e seis barra oito} estão em falta.
+A loja fica na Rua Itaparica, {15/17|quinze barra dezessete}.
+Foram eleitos para a legislatura {2017/2020|dois mil e dezessete barra dois mil e vinte}.
 
 # ordinal
 Ela ficou em {1º|primeiro} lugar.
@@ -75,6 +84,9 @@ Vivemos no século {XXI|vinte e um}.
 A igreja foi construída no {séc. XVIII|século dezoito}.
 O império caiu no século {V|quinto|cinco}.
 Os exercícios estão no capítulo {IV|quatro|quarto}.
+Nos {2ºs|segundos} anos os alunos plantaram árvores.
+Como estudar no {6|sexto} ano?
+Ele mora há {2|dois} anos em Lisboa.
 
 # time
 O trem sai às {9h30|nove e trinta|nove horas e trinta|nove horas e trinta minutos|nove e meia}.
@@ -85,6 +97,9 @@ O voo chega às {14h15|catorze e quinze|catorze horas e quinze|catorze horas e q
 Ele ligou às {2h10|duas e dez|duas horas e dez|duas horas e dez minutos}.
 O jogo é às {21h|vinte e uma horas|vinte e uma}.
 O banco abre às {10|dez} horas.
+A notícia saiu às {05h12m|cinco horas e doze minutos}.
+Não passou nenhum ônibus até as {23h30min|vinte e três horas e trinta minutos}.
+A hora em Lisboa é {-1:00|menos uma hora} que a hora em Paris.
 
 # unit
 A cidade fica a {120 km|cento e vinte quilômetros|cento e vinte quilómetros} daqui.
@@ -98,6 +113,16 @@ A inflação foi de {2,25%|dois vírgula vinte e cinco por cento|dois vírgula d
 O caminhão leva {22 t|vinte e duas toneladas} de areia.
 Ponha {200 ml|duzentos mililitros} de leite na massa.
 A prova dura {2 h|duas horas}.
+A praia tem mais de {1,5 km|um vírgula cinco quilômetros|um quilômetro e meio}.
+O pingente pesa {1,50g|um vírgula cinquenta gramas|um vírgula cinco zero gramas}.
+O tempo de leitura é de {2 Min|dois minutos}.
+A resolução é de {0.0005inch|zero vírgula zero zero zero cinco polegadas|zero ponto zero zero zero cinco polegadas}.
+O modelo de {15″|quinze polegadas} esquentou menos.
+A porta abre em {90º|noventa graus}, por isso entra muita luz.
+O frasco tem {450mg/ml|quatrocentos e cinquenta miligramas por mililitro}.
+Use {1/2 kg|meio quilograma|meio quilo} de farinha e {3/4 kg|três quartos de quilograma|três quartos de quilo} de açúcar.
+A peça mede {160 Ø|cento e sessenta de diâmetro}.
+O carro chega em {~2|cerca de dois} minutos.
 
 # money
 O almoço custa {R$ 50|cinquenta reais}.
@@ -115,3 +140,6 @@ Minha avó tem {81|oitenta e um} anos.
 O time ganhou por {3|três} a {1|um}.
 A {Dra.|doutora} Lúcia atende na sala {12|doze}.
 Veja a {pág. 35|página trinta e cinco}.
+O atendimento funciona {24/7|vinte e quatro horas por dia, sete dias por semana|vinte e quatro por sete}.
+Porque estamos aqui: ({3/5|três barra cinco|três de cinco}).
+O placar foi de {25/19|vinte e cinco a dezenove|vinte e cinco dezenove}, {25/20|vinte e cinco a vinte|vinte e cinco vinte} e {25/23|vinte e cinco a vinte e três|vinte e cinco vinte e três}.

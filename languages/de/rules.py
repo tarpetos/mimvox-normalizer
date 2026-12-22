@@ -1,9 +1,13 @@
-"""German: a Roman number after a name is a count ("Kapitel III"), a letter after the number of a law a letter."""
+"""German: a Roman number after a name is a count ("Kapitel III"), a letter after the number of a law a letter.
+
+Also postal codes, dates written the short way, signs before a number and numbers glued to the next word.
+"""
 
 import re
 
 from mimvox_normalizer import rules
 from mimvox_normalizer.rules import LETTER, SPACE, Found, ahead
+from mimvox_normalizer.shapes import CODE
 from mimvox_normalizer.written import from_roman, roman
 
 RULERS = (
@@ -24,6 +28,68 @@ NOT_NAMES = (
     r"|vor|von|mit|für|um|ab|ca|und|oder|sowie|bzw|als|wie"
 )
 
+# Swiss "12'400" groups its thousands with an apostrophe, German ones with a full stop. Feet and minutes ("5'11",
+# "7'46") have fewer digits after it.
+SWISS = re.compile(r"(?<![\w.,:'’`´])([1-9]\d{0,2}(?:['’`´]\d{3})+)(?![\d'’`´]|[.,]\d)")
+# The hyphens that do not break a line stand for a dash between numbers: "1804‑1857".
+HYPHEN = re.compile(r"(?<=\d)[‐‑‒](?=\d)")
+# "3rd Level Support" and "1st Class" are English loan words.
+ENGLISH = {"1st": "First", "2nd": "Second", "3rd": "Third", "4th": "Fourth", "5th": "Fifth"}
+ENGLISH_ORDINAL = re.compile(r"(?<![\w.,])([1-5](?:st|nd|rd|th))(?=[ -][A-Z])")
+# "(7'46'')" is a length of time in minutes and seconds.
+MINUTES_SECONDS = re.compile(r"(?<![\w.,'’])(\d{1,3})['’′]([0-5]\d)(?:''|’’|″|\"|”)(?![\w'’″\"”])")
+# "45:00 min" and "3:20 Min." are minutes and seconds, never a score or a time of the day.
+MINUTES = re.compile(rf"(?<![\d:.,])(\d{{1,3}}):([0-5]\d)(?!:\d){SPACE}?(?:min|Min)(?:\.(?={SPACE}+[a-zäöüß]))?(?!\w)")
+# "in >30 Stunden" and "(<5 %)": after a word that asks for an amount or in brackets. A ">" at the start of a line
+# quotes an e-mail, "a > b" compares, "Filme > 2007" is a path, and "<3" is a heart.
+SIGNS = {">": "mehr als", "<": "weniger als", "≥": "mindestens", "≤": "höchstens"}
+SIGN = re.compile(r"([<>≥≤]) ?(?=\d)(?!3(?!\d|[.,]\d))")
+AMOUNT = re.compile(
+    rf"(?:[(\[]|(?<!\w)(?i:in|im|von|vom|bei|beim|mit|auf|ab|bis|um|nach|seit|zu|zum|zur|über|unter|noch|nur|ca\.|sind"
+    rf"|ist|dauert|kostet|wiegt){SPACE})$"
+)
+# "1xvorhanden" is "einmal vorhanden"; a short word after it ("1xbet") is a name.
+TIMES_GLUED = re.compile(r"(?<![\w.,/-])(\d{1,3})[xX×](?=[a-zäöüß]{4,})")
+# "1/2 - 2 Tabletten" is half a tablet to two.
+FRACTION_RANGE = re.compile(rf"(?<![\w./,-])([123]/[234]){SPACE}?[-–]{SPACE}?(?=\d)")
+# Words that tell that "22.05" and "8.11.20" are dates.
+DATE_WORDS = r"(?:am|vom|zum|seit|bis zum|bis|ab|Stand|Datum|den|dem)"
+DAY = r"(0?[1-9]|[12]\d|3[01])"
+MONTH = r"(0?[1-9]|1[0-2])"
+YEAR = r"((?:19|20)\d\d)"
+# A date after letters and a slash, as at the end of a news text: "(ldi/vla/05.06.2013)".
+SLASH_DATE = re.compile(rf"(?<=[^\W\d_]/){DAY}\.{MONTH}\.{YEAR}(?![\d.]\d)")
+# "bis zum 8.11.20": a year of two digits, after a word that asks for a date.
+SHORT_YEAR = re.compile(rf"(?<!\w)(?P<word>{DATE_WORDS}){SPACE}{DAY}\.(\d\d)\.(\d\d)(?![\d%]|[.,:/-]\w)")
+# "12.2017": a month and a year; nobody writes a decimal with a full stop and four digits after it.
+MONTH_YEAR = re.compile(rf"(?<![\w.,/:-]){MONTH}\.{YEAR}(?![\d.,]\d|\w|{SPACE}?[%€$])")
+# "am 22.05 und 23.05": a day and a month without the last full stop.
+DAY_MONTH = re.compile(
+    rf"(?<!\w)(?P<word>am|vom|zum|seit|bis zum|und|bis|[-–]){SPACE}?{DAY}\.(\d\d)"
+    rf"(?![\d%€$]|[.,:]\d|{SPACE}?(?:Uhr|h)(?!\w))"
+)
+# "• 10.8. Talib": a bullet stands before a list of days. A section after one ("• 3.2. Grundlagen") has a small number.
+BULLET_DATE = re.compile(rf"(?m)^([ \t]*•{SPACE}*)(1\d|2\d|3[01])\.{MONTH}\.(?={SPACE}+[A-ZÄÖÜ])")
+# Postal codes are said digit by digit: "60308 Frankfurt", "Goethestr. 7, 80336 München", "CH-6313 Menzingen".
+COUNT_WORDS = (
+    r"(?i:über|rund|ca\.|circa|zirka|etwa|knapp|fast|als|bis zu|insgesamt|nur|mindestens|maximal|gut|zwischen|und|oder"
+    r"|bis|je|sind|waren|hat|haben|hatte|hatten|mehr|weniger|alle|exakt|genau|stolze|bereits|schon|noch|erst|von|mit|auf"
+    r"|zu|aktuell|derzeit|jetzt|heute|gesamt|weitere|neue|Nr\.|Nummer|No\.|ID|HRB|HRA|ISO|DIN|EN|IEC|Art\.|Artikel"
+    r"|Code|Kundennummer|Abs\.|§§?)"
+)
+PLACE = rf"{SPACE}(?P<place>[A-ZÄÖÜ][^\W\d_]*(?:-[^\W\d_]+)*)(?![\w-])"
+POSTAL = re.compile(
+    rf"(?<![\w.,/:+#§=-])(?:(?P<land>D|DE|A|AT|CH)-|(?P<swiss>CH){SPACE})?(?P<code>\d{{5}}|(?<=-|{SPACE})\d{{4}})"
+    rf"(?![\d']|[.,]\d){PLACE}(?!{SPACE}(?:und|oder|bis){SPACE}\d)"
+)
+HOUSE = re.compile(rf"(?<![\d.,])\d{{1,3}}{SPACE}?[a-zA-Z]?,{SPACE}$")
+VIENNA = re.compile(r"Wiens?|Vienna")
+# "1870/71" and "1914/18": a year and the next ones.
+YEARS = re.compile(r"(?<![\w.,/:-])(1[1-9]\d\d)/(\d\d)(?![\d/]|[.,]\d)")
+YEARS_CODE = re.compile(r"(?i)(?<!\w)(?:Nr|Nummer|Az|Aktenzeichen|Drucksache|Drs|BGBl|Bl|Ziff|Abs|Art|S)\.?:?\s?$")
+# The number of a court case: "Az. 81 C 1403/10", "5 Sa 1607/11".
+CASE = re.compile(rf"(?:(?<!\w)(?i:Az|Aktenzeichen)\b.{{0,20}}|\d{{1,3}}{SPACE}[A-Z][A-Za-z]{{0,3}}\.?{SPACE})$")
+
 
 class Rules(rules.Rules):
     def __init__(self, language: rules.Language) -> None:
@@ -35,6 +101,112 @@ class Rules(rules.Rules):
         self.linked = re.compile(rf"(?<![\w-])(?P<digits>[XVI]+)(?:,|{SPACE}(?:und|oder|bis|sowie|[-–]))?{SPACE}$")
         self.law = re.compile(rf"(?<!\w)(?:Paragraf|Paragrafen|Artikel|Absatz|Nummer|Ziffer|Satz){SPACE}$")
         self.letter = re.compile(rf"{SPACE}?[a-z]")
+        months = language.months
+
+        def date(day: str, month: str, year: str = "") -> str:
+            return f"{int(day)}. {months[int(month) - 1]}" + (f" {year}" if year else "")
+
+        self.date = date
+
+    def prepare(self, text: str) -> str:
+        text = SWISS.sub(lambda m: re.sub(r"\D", ".", m[1]), text)
+        text = HYPHEN.sub("-", text)
+        text = ENGLISH_ORDINAL.sub(lambda m: ENGLISH[m[1]], text)
+        text = MINUTES_SECONDS.sub(lambda m: f"{self._counted(m[1], 'Minute')} {self._counted(m[2], 'Sekunde')}", text)
+        text = MINUTES.sub(
+            lambda m: self._counted(m[1], "Minute") + (f" {self._counted(m[2], 'Sekunde')}" if int(m[2]) else ""), text
+        )
+        text = SIGN.sub(lambda m: f"{SIGNS[m[1]]} " if AMOUNT.search(ahead(m.string, m.start())) else m[0], text)
+        text = TIMES_GLUED.sub(r"\1x ", text)
+        text = FRACTION_RANGE.sub(lambda m: f"{m[1]} {self.language.range_word} ", text)
+        return self._dates(text)
+
+    def _counted(self, digits: str, noun: str) -> str:
+        """Minutes and seconds are feminine: "eine Minute", "zwei Minuten"."""
+        number = int(digits)
+        if number == 1:
+            return f"eine {noun}"
+        return f"{self.language.say(self.language.first, number) or digits} {noun}n"
+
+    def _dates(self, text: str) -> str:
+        """Dates that the shapes of all languages leave: they are written here as "5. Juni 2013"."""
+        date = self.date
+        text = SLASH_DATE.sub(lambda m: date(m[1], m[2], m[3]), text)
+
+        def short_year(m: re.Match[str]) -> str:
+            day, month, year = m.group(2, 3, 4)
+            if not 1 <= int(month) <= 12:
+                return m[0]
+            return f"{m['word']} {date(day, month, '20' + year if int(year) <= 35 else '19' + year)}"
+
+        text = SHORT_YEAR.sub(short_year, text)
+        months = self.language.months
+        text = MONTH_YEAR.sub(
+            lambda m: m[0] if CODE.search(ahead(m.string, m.start())) else f"{months[int(m[1]) - 1]} {m[2]}", text
+        )
+
+        def day_month(m: re.Match[str]) -> str:
+            # After "und", "bis" and a dash only when a date stands before: "am 22. Mai und 23.05".
+            if m["word"] in {"und", "bis", "-", "–"} and not re.search(
+                rf"\d\. (?:{'|'.join(months)}){SPACE}?$", ahead(m.string, m.start())
+            ):
+                return m[0]
+            if not 1 <= int(m[3]) <= 12:
+                return m[0]
+            gap = m[0][len(m["word"]) : m.start(2) - m.start()]
+            return f"{m['word']}{gap}{date(m[2], m[3])}"
+
+        for _ in range(3):
+            text = DAY_MONTH.sub(day_month, text)
+        return BULLET_DATE.sub(lambda m: f"{m[1]}{date(m[2], m[3])}", text)
+
+    def fixed(self, text: str) -> list[Found]:
+        return self._postal(text) + self._years(text)
+
+    def _postal(self, text: str) -> list[Found]:
+        language, out = self.language, []
+        for m in POSTAL.finditer(text):
+            code, before = m["code"], ahead(text, m.start())
+            place = m["place"]
+            if place in language.short or place in language.months or place.rstrip("s") in language.months:
+                continue
+            if len(code) == 4:
+                # Four digits are mostly a count or a year: only with the sign of a country, after a house number
+                # or before Vienna, whose codes run from 1010 to 1230.
+                vienna = VIENNA.fullmatch(place) and 1010 <= int(code) <= 1239
+                if not (m["land"] or m["swiss"] or vienna or HOUSE.search(before)):
+                    continue
+                if 1900 <= int(code) < 2100 and not m["land"]:
+                    continue
+            elif not (m["land"] or m["swiss"]) and (
+                not int(code) % 1000 or re.search(rf"(?<!\w){COUNT_WORDS}{SPACE}$", before)
+            ):
+                continue
+            said = " ".join(language.say(language.first, int(digit)) or digit for digit in code)
+            out.append(Found(m.start("code"), m.end("code"), None, said))
+        return out
+
+    def _years(self, text: str) -> list[Found]:
+        """Say "1870/71" as a year and the end of the next one; "Nr. 1870/71" is a number."""
+        language, out = self.language, []
+        for m in YEARS.finditer(text):
+            first, last = int(m[1]), int(m[2])
+            if not 0 < last - first % 100 < 10:
+                continue
+            before = ahead(text, m.start())
+            if YEARS_CODE.search(before) or CODE.search(before) or CASE.search(before):
+                continue
+            year = language.say(language.year_table, first)
+            if year and (rest := language.say(language.first, last)):
+                out.append(Found(m.start(), m.end(), None, f"{year} {rest}"))
+        return out
+
+    def finish(self, text: str, place: Found) -> Found:
+        """Keep the words of "2018/19Bei", which lost its space, apart from the next word."""
+        glued = place.end < len(text) and text[place.end].isupper() and text[place.end - 1].isdigit()
+        if glued and not place.space and not place.minutes and not place.said.endswith(" "):
+            return place._replace(space=True)
+        return place
 
     def roman(self, found: re.Match[str], noun: str, dot: int) -> list[Found] | None:
         """A count after a name or what is numbered. Rulers and an ordinal before its noun go the way of the others."""

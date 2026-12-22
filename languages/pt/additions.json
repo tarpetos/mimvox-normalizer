@@ -2,6 +2,12 @@
   "first_table": "%spellout-cardinal-masculine",
   "groups": ".",
   "minus": "menos",
+  "books": ["Gênesis", "Génesis", "Gn", "Êxodo", "Êx", "Levítico", "Lv", "Números", "Nm", "Deuteronômio", "Deuteronómio", "Dt", "Josué", "Juízes", "Jz", "Rute", "Rt", "Samuel", "Reis", "Crônicas", "Esdras", "Esd", "Neemias", "Tobias", "Tb", "Judite", "Jt", "Ester", "Macabeus", "Mc", "Jó", "Salmo", "Salmos", "Provérbios", "Pv", "Eclesiastes", "Ecl", "Cântico", "Cânticos", "Sabedoria", "Sb", "Eclesiástico", "Eclo", "Isaías", "Jeremias", "Jr", "Lamentações", "Baruc", "Ezequiel", "Ez", "Daniel", "Dn", "Oseias", "Joel", "Jl", "Amós", "Abdias", "Jonas", "Jn", "Miqueias", "Mq", "Naum", "Habacuque", "Hc", "Sofonias", "Sf", "Ageu", "Zacarias", "Zc", "Malaquias", "Mateus", "Marcos", "Lucas", "Lc", "João", "Atos", "Romanos", "Rm", "Coríntios", "Cor", "Gálatas", "Gl", "Efésios", "Ef", "Filipenses", "Colossenses", "Tessalonicenses", "Timóteo", "Tito", "Filêmon", "Fm", "Hebreus", "Hb", "Tiago", "Tg", "Pedro", "Pd", "Judas", "Apocalipse", "Mt"],
+  "range_by": {
+    "entre": "e"
+  },
+  "seasons": true,
+  "range_word": "a",
   "ampersand": {
     "": "e"
   },
@@ -12,6 +18,7 @@
   ],
   "bare_ordinals": "one",
   "whole_decimals": true,
+  "comma_groups": "zeros",
   "million_join": {
     "": "de ",
     "noun": "(?!depois|menos|antes|mais|através|apenas|demais)\\w{4,}s\\b"
@@ -453,6 +460,24 @@
     ],
     "Lt": [
       "volume-liter"
+    ],
+    "GHZ": [
+      "frequency-gigahertz"
+    ],
+    "MHZ": [
+      "frequency-megahertz"
+    ],
+    "KHZ": [
+      "frequency-kilohertz"
+    ],
+    "Min": [
+      "duration-minute"
+    ],
+    "inch": [
+      "length-inch"
+    ],
+    "inches": [
+      "length-inch"
     ]
   },
   "not_short": [
@@ -548,7 +573,11 @@
       "\\1"
     ],
     [
-      "(?<![\\w\"“«])(\\d{1,3}(?:[.,]\\d+)?)[\"”](?![\\w\"”])",
+      "(?<![\\w°′.,])(\\d{1,2})′ ?(\\d{1,2}(?:,\\d+)?) ?[″\"”](?![\\w\"”])",
+      "\\1 ft \\2 pol"
+    ],
+    [
+      "(?<![\\w\"“«°′.,])(\\d{1,3}(?:[.,]\\d+)?)[\"”″](?![\\w\"”])",
       "\\1 pol"
     ],
     [
@@ -562,6 +591,26 @@
     [
       "(?<!\\w)[Aa]rtº\\.? ?(?=\\d)",
       "artigo "
+    ],
+    [
+      "(?<![\\w/.,])24/7(?![\\w/]|[.,]\\d)",
+      "vinte e quatro horas por dia, sete dias por semana"
+    ],
+    [
+      "(?<![\\w~/])~ ?(?=\\d)",
+      "cerca de "
+    ],
+    [
+      "(?<=\\d) ?Ø(?!\\w)",
+      " de diâmetro"
+    ],
+    [
+      "(?<![\\w\\d])Ø ?(?=\\d)",
+      "diâmetro "
+    ],
+    [
+      "(?<=\\w )-(?=\\d{1,2}:[0-5]\\d(?!\\d))",
+      "menos "
     ]
   ],
   "short_if": {
@@ -1271,7 +1320,13 @@
     "1/4": "um quarto",
     "3/4": "três quartos",
     "more": " e meio",
-    "feminine": "meia"
+    "feminine": "meia",
+    "mixed": " e ",
+    "of": "de",
+    "half": {
+      "masculine": "meio",
+      "feminine": "meia"
+    }
   },
   "between": {
     "x": "por",
@@ -1306,10 +1361,22 @@
     "s": "por segundo",
     "seg": "por segundo",
     "L": "por litro",
-    "l": "por litro"
+    "l": "por litro",
+    "ml": "por mililitro",
+    "mL": "por mililitro",
+    "m2": "por metro quadrado",
+    "cm²": "por centímetro quadrado",
+    "cm2": "por centímetro quadrado",
+    "m³": "por metro cúbico",
+    "m3": "por metro cúbico",
+    "g": "por grama",
+    "km": "por quilômetro",
+    "m": "por metro",
+    "dl": "por decilitro"
   },
   "dot": "ponto",
   "slash": "barra",
+  "slash_numbers": true,
   "hms": [
     "duração",
     "maratona",
@@ -1369,5 +1436,39 @@
     [
       "dez"
     ]
+  ],
+  "weekdays": [
+    "domingo",
+    "segunda-feira",
+    "terça-feira",
+    "quarta-feira",
+    "quinta-feira",
+    "sexta-feira",
+    "sábado",
+    "segunda",
+    "terça",
+    "quarta",
+    "quinta",
+    "sexta"
+  ],
+  "day_words": [
+    "dia"
+  ],
+  "decimals_plural": true,
+  "ordinal_nouns": [
+    "ano",
+    "série",
+    "lugar",
+    "edição",
+    "período",
+    "semestre",
+    "trimestre",
+    "andar",
+    "etapa",
+    "rodada",
+    "colocado",
+    "colocada",
+    "jornada",
+    "temporada"
   ]
 }

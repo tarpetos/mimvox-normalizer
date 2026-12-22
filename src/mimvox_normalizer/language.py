@@ -70,8 +70,12 @@ class Language:
         self.ratio = more.get("ratio", "")
         # What a dot between the numbers of "1.5.0" is called, and "/" in "294/20".
         self.dot, self.slash = more.get("dot", ""), more.get("slash", "")
+        # Whether "/" is said between any two numbers that are no date, fraction or rating, not only in a law's number.
+        self.slash_numbers = more.get("slash_numbers", False)
         # "279,8 Mrd." is "zweihundertneunundsiebzig Komma acht Milliarden", not a number of its own.
         self.scale_words = more.get("scale_words", {})
+        # The form of the noun after such a scale: German "Milliarden Euro", Polish "miliona złotych" ("many|genitive").
+        self.scale_noun = tuple(more.get("scale_noun", "other|").split("|"))
         # Codes of money besides EUR, USD, CHF, GBP, PLN and CZK that stand before the number: "INR 50".
         self.money_codes = more.get("money_codes", [])
         self.words = more.get("words", {})
@@ -109,6 +113,13 @@ class Language:
         self.half_joined = more.get("half_joined", False)
         # Words before a day and a month: "le 18/10". With this list, "22/02" is a day without them too.
         self.slash_dates = more.get("slash_dates", [])
+        # The names of the days of the week: "domingo (22/11)" is a day and a month.
+        self.weekdays = more.get("weekdays", [])
+        # Nouns in the singular after which a number above one is an ordinal without its sign: "4 jornada", "6 ano".
+        nouns = more.get("ordinal_nouns")
+        self.ordinal_nouns = re.compile(rf"[  ](?i:{'|'.join(nouns)})(?!\w)") if nouns else None
+        # The word for a day: "dia 19-01" is a day and a month, "placar de 10-05" is not.
+        self.day_words = more.get("day_words", [])
         # What signs between two numbers are called: "x" in "30 x 40", "+" in "1+1", "/" in "294/20".
         self.between = more.get("between", {})
         # "#5", "9/10" and "LibreOffice 5.2" where decimals have a comma.
@@ -164,6 +175,10 @@ class Language:
         self.roman_ordinals_to = more.get("roman_ordinals_to", 0)
         self.rulers = {name: gender for gender, names in more.get("rulers", {}).items() for name in names}
         self.whole_decimals = more.get("whole_decimals", False)
+        # "20,000" is twenty thousand: "zeros" when only ",000" groups thousands, "all" for any three digits.
+        self.comma_groups = more.get("comma_groups", "")
+        # Whether a number with decimals takes the plural of its noun, whatever its whole part.
+        self.decimals_plural = more.get("decimals_plural", False)
         self.million_join = more.get("million_join", {})
         self.big_words = more.get("big_words", [])
         # "3,50 €" is "trois euros cinquante": what stands between the euros and the cents, and after them.
@@ -190,6 +205,21 @@ class Language:
         self.money_scales = more.get("money_scales", {})
         # "2-3 hari" is "dua sampai tiga hari", but "menang 3-1" is a score.
         self.range_word = more.get("range_word", "")
+        # The word before the first end may ask for another one: "entre 15-20" is "entre quince y veinte".
+        self.range_by = more.get("range_by", {})
+        # French "saison 2017-2018" is one season, said without the range word.
+        self.seasons = more.get("seasons", False)
+        # The names of the books of the Bible, whose chapter and verse are no decimal and no time: "Lc 18,8".
+        self.books = more.get("books", [])
+        # Whether "8. HK" at the start of a line may be an ordinal, left to the model.
+        self.list_ordinals = more.get("list_ordinals", False)
+        # Polish "dwanaście do piętnastu lat": the case of the end after the range word.
+        self.range_case = more.get("range_case", "")
+        # Russian "от двенадцати до двадцати четырёх": the word said before the first end, which takes that case too,
+        # and the words after which it is said already ("с 9-18").
+        self.range_from = more.get("range_from", [])
+        # What may follow an end that is not above the first: "Showing 1-1 of 1", "12-1 PT".
+        self.spans = more.get("spans", "")
         self.scores = {*more.get("scores", [])}
         self.scored = {*more.get("scored", [])}
         # "Ke-5" is an ordinal and "90-an" the nineties.
@@ -212,6 +242,15 @@ class Language:
         self.months, self.date, self.decimal = cldr["months"], more.get("date", cldr["date"]), cldr["decimal"]
         # "3 дек", "25 lis": the short names of the months, as lists in the order of the months.
         self.month_abbr = more.get("month_abbr", [])
+        # Short names that are no words, so a day before them is a date even alone: Italian "14 dic", but not "5 mar".
+        self.month_abbr_alone = {*more.get("month_abbr_alone", [])}
+        # Italian also writes a time with a comma after a word of the clock: "alle ore 10,30".
+        self.clock_comma = more.get("clock_comma", False)
+        # A line of a programme that starts with a time: "18.45 Concerto".
+        self.line_times = more.get("line_times", False)
+        # Words that make "8:06" after a word of "hms" minutes and seconds ("Durée de la vidéo: 8:06"); with the key,
+        # a first part above 24 is always minutes: "Durata 47:17".
+        self.hms_minutes = self._words(more.get("hms_minutes"))
         self.cyrillic = "а" <= self.months[0][0].lower() <= "ґ"
         self.tables = {name: self._about(name) for name in self.rules if re.match(r"%spellout-(card|ord)inal", name)}
         # Russian CLDR repeats the prepositional case under two more names, for which units have no forms.
@@ -238,6 +277,8 @@ class Language:
         self.plain_alone = more.get("plain_alone", False)
         # "2.1" may be a section, "два один", where decimals have a comma.
         self.sections = more.get("sections", False)
+        # Only a heading is a section: "3.1 Materiały" starts its line, and a capital follows.
+        self.headings = more.get("headings", False)
         # Words whose year is a genitive as well: "летом 1986".
         self.year_after = more.get("year_after", [])
         self.before_year = {*self.year_after, *self.months} if more.get("year_by_rule") else set()
@@ -267,6 +308,10 @@ class Language:
         # Forms people write in place of CLDR's: Russian "сто граммов", not "сто грамм".
         for name, forms in more.get("unit_forms", {}).items():
             self.units[name]["forms"] |= forms
+        # The first words of the units written out: "6.99 euro" measures, so its full stop is a decimal.
+        self.unit_words = {
+            form.split()[0].lower() for unit in self.units.values() for form in unit["forms"].values() if form.split()
+        }
         # "Ran 5 km" is "five kilometers", "a 5 km run" is "a five kilometer run".
         self.before_nouns = "%spellout-cardinal-attributive" if more.get("before_nouns") else ""
         if self.before_nouns:
@@ -300,10 +345,35 @@ class Language:
             self.short.pop(short.rstrip("."), None)
         # "ha" is hectares in "5 ha de tierra" and a verb in "en 2020 ha subido": what must follow the short form.
         self.short_if = {short: re.compile(rule) for short, rule in more.get("short_if", {}).items()}
+        self._fold_shorts({short.rstrip(".") for short in more.get("not_short", [])})
         # Caches belong to the object; processes that read text make millions of calls.
         self.say = lru_cache(200_000)(self._say)
         self.options = lru_cache(300_000)(self._options)
         self._write = lru_cache(400_000)(self._write_once)
+
+    def _fold_shorts(self, refused: set[str]) -> None:
+        """Short forms in another case: "Ghz", "LBS", "Kcal", and "KW" for "kW".
+
+        Only where every short form of that spelling names the same unit, so "mm" and "Mm" stay apart. Two letters are
+        too often a word or a name ("Pa", "In", "MI"): of them only the capitals of "kW" or "dB" are taken.
+        """
+        units: dict[str, set[tuple[str, ...]]] = {}
+        for short, names in self.short.items():
+            units.setdefault(short.casefold(), set()).add(tuple(names))
+        for short, names in list(self.short.items()):
+            letters = sum(letter.isalpha() for letter in short)
+            if letters < 2 or len(units[short.casefold()]) > 1:
+                continue
+            variants = {short.upper()} if letters == 2 and short[0].islower() and not short.islower() else set()
+            if letters > 2:
+                variants |= {short.lower(), short.upper(), short[0].upper() + short[1:].lower()}
+            for variant in variants - {short} - refused:
+                if variant not in self.short:
+                    self.short[variant] = names
+                    if short in self.short_if:
+                        self.short_if[variant] = self.short_if[short]
+                    if short in self.year_or_else:
+                        self.year_or_else.add(variant)
 
     @staticmethod
     def _words(words: list[str] | None) -> re.Pattern[str] | None:
@@ -336,6 +406,9 @@ class Language:
         return {"gender": unit["gender"], "short": unit["short"], "forms": out}
 
     def plural(self, number: int, decimals: str = "") -> str:
+        if self.decimals_plural and decimals.strip("0"):
+            # Portuguese CLDR calls 1,5 "one", but people say "um vírgula cinco quilômetros".
+            return "other"
         # A half stands for any fraction: CLDR's ranges hold whole numbers only.
         values = {
             "n": number + 0.5 * bool(decimals.strip("0")),
@@ -502,16 +575,23 @@ class Language:
         return said.removesuffix(one[0]) + one[1] if one and said.endswith(one[0]) else said
 
     def _decimal_by_count(self, number: int, decimals: str) -> str:
-        """Czech: "jedna celá osm", "tři celé pět", "osmdesát dva celých sedmdesát šest"."""
+        """Czech: "jedna celá osm", "tři celé pět", "osmdesát dva celých sedmdesát šest", "dvě stě jedna celá pět"."""
         feminine = next(name for name, about in self.tables.items() if about[:3] == (False, "feminine", ""))
-        whole = self._write(feminine if number in {1, 2} else self.first, number)
-        zeros = len(decimals) - len(decimals.lstrip("0"))
-        parts = [self._write(self.first, 0)] * zeros
-        parts += [self._write(self.first, int(decimals))] if decimals.strip("0") else []
-        if whole:
+        # "Dvě stě jedna celá": past a hundred the word goes with a last "jedna" to "čtyři" that stands alone.
+        agrees = number % 100 if number > 100 and 0 < number % 100 < 5 else number
+        whole = self._write(feminine if agrees in {1, 2} else self.first, number)
+        # Tenths and hundredths are feminine: "celých dvě", "celá padesát jedna". Longer decimals are said digit by
+        # digit, as in "50.1150228".
+        if len(decimals) > 3:
+            parts = [self.unbent(int(digit)) for digit in decimals]
+        else:
+            zeros = len(decimals) - len(decimals.lstrip("0"))
+            parts = [self._write(feminine, 0)] * zeros
+            parts += [self._write(feminine, int(decimals))] if decimals.strip("0") else []
+        if whole and agrees == number:
             whole = self.compound(whole, number, "other", "")
         return " ".join(
-            [whole or "", self.decimal_words.get(str(number), self.decimal_words[""]), *(p or "" for p in parts)]
+            [whole or "", self.decimal_words.get(str(agrees), self.decimal_words[""]), *(p or "" for p in parts)]
         )
 
     def compound(self, said: str, number: int, count: str, case: str) -> str:

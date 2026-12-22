@@ -65,6 +65,22 @@ STATES = (
 ZIP_CODE = re.compile(
     rf"(?<![\w.]){STATES},?{SPACE}(?P<zip>\d{{5}})(?:-(?P<plus>\d{{4}}))?(?![\w,.-]?\d)(?!{SPACE}[a-z])"
 )
+# The code before the town and its state: "Middlefield Road 94303 Palo Alto, CA".
+ZIP_BEFORE = re.compile(
+    rf"(?<![\w.,:/$£€#+-])(?P<zip>\d{{5}})(?:-(?P<plus>\d{{4}}))?"
+    rf"(?={SPACE}[A-Z][a-z]+(?:{SPACE}[A-Z][a-z]+){{0,2}},?{SPACE}{STATES}(?!\w))"
+)
+# "14-15/I/1972": a day or days, a month in Roman numbers and a year.
+ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+ROMAN_DATE = re.compile(
+    rf"(?<![\w./-])(\d{{1,2}}(?:[-–]\d{{1,2}})?)([/.])({'|'.join(reversed(ROMAN_MONTHS))})\2(\d{{4}})(?![\w/]|[.,]\d)"
+)
+# "The Philadelphia 76ers" are "seventy-sixers".
+ERS = re.compile(r"(?<![\w.,:/$£€-])(\d{2})ers(?![\w'])")
+# "Rugby 7s" and "Glaring 7s Casino": a single digit with "s" between names is a plural, not seconds.
+# "Wait 5s Then" in a title is still seconds.
+SECONDS_BEFORE = r"wait|waits|every|in|for|within|after|takes|took|lasts|lasted|only|just|under|over|about|hold|holds"
+SEVENS = re.compile(rf"(?<=[a-z]{SPACE})(\d)s(?={SPACE}[A-Z])")
 
 
 class Rules(rules.Rules):
@@ -84,10 +100,20 @@ class Rules(rules.Rules):
             rf"{SPACE}(?P<of>of{SPACE})?{month}(?!\w){year}?"
         )
 
+    def prepare(self, text: str) -> str:
+        return ROMAN_DATE.sub(self._roman_date, text)
+
+    def _roman_date(self, found: re.Match[str]) -> str:
+        days, month = found[1], ROMAN_MONTHS.index(found[3])
+        if not all(1 <= int(day) <= 31 for day in re.split("[-–]", days)):
+            return found[0]
+        return f"{days} {self.language.months[month]} {found[4]}"
+
     def fixed(self, text: str) -> list[Found]:
         return (
             self._month_days(text)
             + self._decades(text)
+            + self._plurals(text)
             + self._seasons(text)
             + self._built(text)
             + self._zip_codes(text)
@@ -101,8 +127,26 @@ class Rules(rules.Rules):
 
         return [
             Found(m.start("zip"), m.end(), None, digits(m["zip"]) + (f" dash {digits(m['plus'])}" if m["plus"] else ""))
-            for m in ZIP_CODE.finditer(text)
+            for m in [*ZIP_CODE.finditer(text), *ZIP_BEFORE.finditer(text)]
         ]
+
+    def _plurals(self, text: str) -> list[Found]:
+        """A number as a plural noun: "the 76ers" are "the seventy-sixers", "Rugby 7s" is "Rugby sevens"."""
+        language = self.language
+        out = [
+            Found(m.start(), m.end(), None, said + ("rs" if said.endswith("e") else "ers"))
+            for m in ERS.finditer(text)
+            if int(m[1]) % 10 and (said := language.say(language.first, int(m[1])))
+        ]
+        for m in SEVENS.finditer(text):
+            name = re.search(rf"(?<!\w)[A-Z][a-z]+(?={SPACE}$)", ahead(text, m.start()))
+            if (
+                name
+                and not re.fullmatch(SECONDS_BEFORE, name[0].lower())
+                and (said := language.say(language.first, int(m[1])))
+            ):
+                out.append(Found(m.start(), m.end(), None, said + ("es" if said.endswith("x") else "s")))
+        return out
 
     def _built(self, text: str) -> list[Found]:
         """A 1982-built house."""

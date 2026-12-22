@@ -1,6 +1,22 @@
 {
   "ordinal_mark": ".",
   "minus": "minus",
+  "scale_words": {
+    "tys": "tysiąca",
+    "tyś": "tysiąca",
+    "mln": "miliona",
+    "mld": "miliarda",
+    "bln": "biliona"
+  },
+  "scale_noun": "many|genitive",
+  "books": ["Rodzaju", "Rdz", "Wyjścia", "Wj", "Kapłańska", "Kpł", "Liczb", "Lb", "Powtórzonego Prawa", "Pwt", "Jozuego", "Joz", "Sędziów", "Sdz", "Rt", "Samuela", "Królewska", "Krl", "Kronik", "Krn", "Ezdrasza", "Ezd", "Nehemiasza", "Tobiasza", "Tb", "Judyty", "Jdt", "Estery", "Machabejska", "Mch", "Hioba", "Psalm", "Psalmów", "Przysłów", "Prz", "Koheleta", "Koh", "Pieśń nad Pieśniami", "Pnp", "Mądrości", "Mdr", "Syracha", "Syr", "Izajasza", "Iz", "Jeremiasza", "Jr", "Lamentacje", "Barucha", "Ezechiela", "Ez", "Daniela", "Dn", "Ozeasza", "Joela", "Jl", "Amosa", "Abdiasza", "Jonasza", "Micheasza", "Nahuma", "Habakuka", "Sofoniasza", "Aggeusza", "Zachariasza", "Malachiasza", "Ml", "Mateusza", "Marka", "Mk", "Łukasza", "Łk", "Jana", "Dzieje Apostolskie", "Rzymian", "Koryntian", "Kor", "Galatów", "Efezjan", "Filipian", "Flp", "Kolosan", "Tesaloniczan", "Tymoteusza", "Tytusa", "Filemona", "Flm", "Hebrajczyków", "Hbr", "Jakuba", "Jk", "Piotra", "Judy", "Apokalipsa", "Mt"],
+  "range_word": "do",
+  "range_case": "genitive",
+  "range_by": {
+    "między": "a",
+    "pomiędzy": "a"
+  },
+  "seasons": true,
   "ampersand": {
     "": "i"
   },
@@ -614,6 +630,93 @@
         "konie mechaniczne",
         "końmi mechanicznymi",
         "koniach mechanicznych"
+      ]
+    },
+    "x-tablet": {
+      "gender": "feminine",
+      "short": [
+        "tabl"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "tabletka",
+        "tabletki",
+        "tabletce",
+        "tabletkę",
+        "tabletką",
+        "tabletce",
+        "tabletki",
+        "tabletek",
+        "tabletkom",
+        "tabletki",
+        "tabletkami",
+        "tabletkach"
+      ]
+    },
+    "x-are": {
+      "gender": "masculine",
+      "short": [
+        "ar"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "ar",
+        "ara",
+        "arowi",
+        "ar",
+        "arem",
+        "arze",
+        "ary",
+        "arów",
+        "arom",
+        "ary",
+        "arami",
+        "arach"
+      ]
+    },
+    "x-month-of-life": {
+      "gender": "masculine",
+      "short": [
+        "mż",
+        "m.ż",
+        "m-ca życia",
+        "m-cy życia"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "miesiąc życia",
+        "miesiąca życia",
+        "miesiącowi życia",
+        "miesiąc życia",
+        "miesiącem życia",
+        "miesiącu życia",
+        "miesiące życia",
+        "miesięcy życia",
+        "miesiącom życia",
+        "miesiące życia",
+        "miesiącami życia",
+        "miesiącach życia"
       ]
     }
   },
@@ -1525,6 +1628,24 @@
     ],
     "Mpx": [
       "graphics-megapixel"
+    ],
+    "mcg": [
+      "mass-microgram"
+    ],
+    "L": [
+      "volume-liter"
+    ],
+    "ohm": [
+      "electric-ohm"
+    ],
+    "Ohm": [
+      "electric-ohm"
+    ],
+    "m.kw": [
+      "area-square-meter"
+    ],
+    "m. kw": [
+      "area-square-meter"
     ]
   },
   "scales": {
@@ -1593,7 +1714,22 @@
         "artykułom",
         "artykułami",
         "artykułach"
-      ]
+      ],
+      "ordinal": {
+        "gender": "masculine",
+        "cases": [
+          "",
+          "genitive",
+          "dative",
+          "instrumental",
+          "locative",
+          "",
+          "genitive",
+          "dative",
+          "instrumental",
+          "locative"
+        ]
+      }
     },
     "ustęp": {
       "short": [
@@ -1611,7 +1747,45 @@
         "ustępom",
         "ustępami",
         "ustępach"
-      ]
+      ],
+      "ordinal": {
+        "gender": "masculine",
+        "cases": [
+          "",
+          "genitive",
+          "dative",
+          "instrumental",
+          "locative",
+          "",
+          "genitive",
+          "dative",
+          "instrumental",
+          "locative"
+        ]
+      }
+    },
+    "klasa": {
+      "short": [
+        "kl."
+      ],
+      "where": "number",
+      "forms": [
+        "klasa",
+        "klasy",
+        "klasie",
+        "klasę",
+        "klasą"
+      ],
+      "ordinal": {
+        "gender": "feminine",
+        "cases": [
+          "",
+          "genitive",
+          "locative",
+          "accusative",
+          "instrumental"
+        ]
+      }
     }
   },
   "phrases": {
@@ -1622,7 +1796,8 @@
     "np.": "na przykład",
     "tzn.": "to znaczy",
     "tj.": "to jest",
-    "№": "numer"
+    "№": "numer",
+    "p.n.e.": "przed naszą erą"
   },
   "corrections": {
     "piętdziesi": "pięćdziesi",
@@ -1640,7 +1815,7 @@
       " roku"
     ],
     [
-      "(?<=\\d) (?=let(?:ni|nie|nia|nią|niego|niej|nich|nim|niemu)(?!\\w)|lat(?:ek|ka|ki|kiem|kowi|kę)(?!\\w))",
+      "(?<=\\d)(?: ?[-–—] ?| )(?=let(?:ni|nie|nia|nią|niego|niej|nich|nim|nimi|niemu)(?!\\w)|lat(?:ek|ka|ki|kiem|kowi|kę|ków|kom|kami|kach|ku)(?!\\w))",
       "-"
     ],
     [
@@ -1682,6 +1857,142 @@
     [
       "(?<=zł)/(zwierzę|osobę|psa|kota)/dob[ęa](?!\\w)",
       " za \\1 za dobę"
+    ],
+    [
+      "(?<!\\d )(?<![\\w.])min\\. ?(?=\\d)",
+      "minimum "
+    ],
+    [
+      "(?<!\\d )(?<![\\w.])(?:maks|max)\\. ?(?=\\d)",
+      "maksimum "
+    ],
+    [
+      "(?:^|(?<=[\\n|(\\[:;])|(?<=[\\n|(\\[:;] ))> ?(?=\\d)",
+      "powyżej "
+    ],
+    [
+      "(?:^|(?<=[\\n|(\\[:;])|(?<=[\\n|(\\[:;] ))< ?(?=\\d)",
+      "poniżej "
+    ],
+    [
+      "(\\(\\d{1,3}) ?l\\.(?=\\))",
+      "\\1 lat"
+    ],
+    [
+      "(?<![\\w.,:/-])0?([1-9]|[12]\\d|3[01])(?= (?i:styczeń|luty|marzec|kwiecień|maj|czerwiec|lipiec|sierpień|wrzesień|październik|listopad|grudzień)(?!\\w))",
+      "\\1."
+    ],
+    [
+      "(?<![\\w.,-])5-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "piątk"
+    ],
+    [
+      "(?<![\\w.,-])6-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "szóstk"
+    ],
+    [
+      "(?<![\\w.,-])9-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dziewiątk"
+    ],
+    [
+      "(?<![\\w.,-])10-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])11-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "jedenastk"
+    ],
+    [
+      "(?<![\\w.,-])12-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dwunastk"
+    ],
+    [
+      "(?<![\\w.,-])13-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "trzynastk"
+    ],
+    [
+      "(?<![\\w.,-])14-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "czternastk"
+    ],
+    [
+      "(?<![\\w.,-])15-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "piętnastk"
+    ],
+    [
+      "(?<![\\w.,-])16-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "szesnastk"
+    ],
+    [
+      "(?<![\\w.,-])17-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "siedemnastk"
+    ],
+    [
+      "(?<![\\w.,-])18-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "osiemnastk"
+    ],
+    [
+      "(?<![\\w.,-])19-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dziewiętnastk"
+    ],
+    [
+      "(?<![\\w.,-])20-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dwudziestk"
+    ],
+    [
+      "(?<![\\w.,-])30-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "trzydziestk"
+    ],
+    [
+      "(?<![\\w.,-])40-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "czterdziestk"
+    ],
+    [
+      "(?<![\\w.,-])50-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "pięćdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])60-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "sześćdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])70-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "siedemdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])80-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "osiemdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])90-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dziewięćdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])100-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "setk"
+    ],
+    [
+      "(?<![\\w.,-])1-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "jedynk"
+    ],
+    [
+      "(?<![\\w.,-])2-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dwójk"
+    ],
+    [
+      "(?<![\\w.,-])3-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "trójk"
+    ],
+    [
+      "(?<![\\w.,-])4-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "czwórk"
+    ],
+    [
+      "(?<![\\w.,-])7-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "siódemk"
+    ],
+    [
+      "(?<![\\w.,-])8-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "ósemk"
     ]
   ],
   "short_if": {
@@ -2047,8 +2358,58 @@
     "h"
   ],
   "letter_names": {
+    "A": "a",
+    "B": "be",
+    "C": "ce",
     "D": "de",
-    "d": "de"
+    "E": "e",
+    "F": "ef",
+    "G": "gie",
+    "H": "ha",
+    "I": "i",
+    "J": "jot",
+    "K": "ka",
+    "L": "el",
+    "M": "em",
+    "N": "en",
+    "O": "o",
+    "P": "pe",
+    "Q": "ku",
+    "R": "er",
+    "S": "es",
+    "T": "te",
+    "U": "u",
+    "V": "fau",
+    "W": "wu",
+    "X": "iks",
+    "Y": "igrek",
+    "Z": "zet",
+    "a": "a",
+    "b": "be",
+    "c": "ce",
+    "d": "de",
+    "e": "e",
+    "f": "ef",
+    "g": "gie",
+    "h": "ha",
+    "i": "i",
+    "j": "jot",
+    "k": "ka",
+    "l": "el",
+    "m": "em",
+    "n": "en",
+    "o": "o",
+    "p": "pe",
+    "q": "ku",
+    "r": "er",
+    "s": "es",
+    "t": "te",
+    "u": "u",
+    "v": "fau",
+    "w": "wu",
+    "x": "iks",
+    "y": "igrek",
+    "z": "zet"
   },
   "hms": [
     "bieg",
@@ -2114,5 +2475,7 @@
       "other": " centów"
     }
   },
-  "thousands_case": "genitive"
+  "thousands_case": "genitive",
+  "headings": true,
+  "dot": "kropka"
 }

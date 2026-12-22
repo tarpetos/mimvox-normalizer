@@ -62,6 +62,10 @@ Maaşlar ayın {15'inde|on beşinde} yatıyor.
 Kira her ayın {1'inde|birinde} ödenir.
 Festival {30|otuz} Ağustos'ta sona eriyor.
 Düğün {8|sekiz} Haziran Cumartesi günü yapılacak.
+Haber {29/03.2020|yirmi dokuz mart iki bin yirmi} tarihinde yayımlandı.
+Son değerlendirme tarihi {25.Ağu.11|yirmi beş ağustos iki bin on bir|yirmi beş ağustos on bir} olarak açıklandı.
+Konferans {06-07 EKİM 2023|altı yedi ekim iki bin yirmi üç} tarihlerinde yapılacak.
+Gösteri {6-7|altı yedi} Ekim günlerinde sahnelenecek.
 
 # ordinal
 Oğlum bu yıl {5.|beşinci} sınıfa başladı.
@@ -82,6 +86,10 @@ Derneğin {5'nci|beşinci} genel kurulu bugün toplanıyor.
 Takım ligi {4'üncü|dördüncü} tamamladı.
 Bebek, hamileliğin {36.|otuz altıncı} haftasında dünyaya geldi.
 Yarışta {1.|birinci} olan sporcuya altın madalya verildi.
+{1.Püskürük|birinci püskürük} kayaçlar konusunu çalıştık.
+Dizinin {1.Sezon|birinci sezon} {31.Bölümünü|otuz birinci bölümünü} izledim.
+Okulumuz il {1.si|birincisi} oldu.
+Takımımız ligin {3.'sü|üçüncüsü} oldu.
 
 # time
 Toplantı saat {14:30|on dört otuz|on dört buçuk} olarak belirlendi.
@@ -94,6 +102,8 @@ Ana haber bülteni {19:00'da|on dokuzda|on dokuz sıfır sıfırda} yayında.
 Saat {5'te|beşte} parkta buluşalım.
 Ödevler gece {23:59'a|yirmi üç elli dokuza} kadar yüklenebilir.
 Sabah saat {7'de|yedide} kalkıp yürüyüşe çıkıyorum.
+Kurs saat {20.30' da|yirmi otuzda|yirmi buçukta} başlayacak.
+Pazar günü saat {10′da|onda} buluşalım.
 
 # unit
 Her sabah sahilde {5 km|beş kilometre} koşuyorum.
@@ -117,6 +127,13 @@ Seçmenlerin {%45'i|yüzde kırk beşi} kararsız olduğunu söyledi.
 Ekonomi geçen yıl {%3,5|yüzde üç buçuk|yüzde üç virgül beş} büyüdü.
 Elektriğe {%15'lik|yüzde on beşlik} zam geldi.
 Barajlardaki doluluk oranı {%30'a|yüzde otuza} düştü.
+Bara {6300A'ya|altı bin üç yüz ampere} kadar akım verilebilir.
+Evde {16A|on altı amper} sigorta kullanılıyor.
+Ailem {3A'da|üç A'da} oturuyor.
+Jeneratör {45 KW|kırk beş kilovat} güç veriyor.
+Pakette {100 Gr.|yüz gram} kahve ve {100 Ml.|yüz mililitre} krem var.
+Fiyatlar ayda{% 110| yüzde yüz on} arttı.
+İstanbul'da hava {18/23 ºC|on sekiz yirmi üç derece} olacak.
 
 # money
 Simit artık {15 TL|on beş lira|on beş türk lirası}.
@@ -131,6 +148,10 @@ Transfer için {3|üç} milyon dolar ödendi.
 Hastane yaklaşık {1,5 milyar TL|bir buçuk milyar lira|bir buçuk milyar türk lirası|bir virgül beş milyar lira|bir virgül beş milyar türk lirası} harcanarak yapıldı.
 Vize başvurusu için {€50|elli euro|elli avro} yatırmanız gerekiyor.
 Araba {850.000 TL|sekiz yüz elli bin lira|sekiz yüz elli bin türk lirası} karşılığında satıldı.
+Arsa {705 milyon YTL|yedi yüz beş milyon yeni türk lirası} bedelle satıldı.
+Bilet ücreti {1000 € 'ya|bin avroya} kadar iade edilir.
+Bu sınava {2012 ye|iki bin on ikiye} kadar girmedim.
+Toplantıya {1|bir} ya da {2|iki} kişi katılacak.
 
 # other
 Hamura {1/2|yarım|bir bölü iki} çay bardağı sıvı yağ ekleyin.
@@ -151,3 +172,6 @@ Konferansı {Prof. Dr.|profesör doktor} Mehmet Kaya verecek.
 Mağazamız Atatürk {Cad.|caddesi} {No: 15|numara on beş} adresinde.
 Kalem, defter {vb.|ve benzeri} malzemeler okuldan verilecek.
 Tapınak {M.Ö.|milattan önce} {3.|üçüncü} yüzyılda yapılmış.
+Gönderi bir günde {1.03K|bir virgül sıfır üç bin} görüntülenme aldı.
+Misafirler {110'nolu|yüz on numaralı} odada kaldı.
+Bu bilgi eserin {C.2|cilt iki}, {s.381|sayfa üç yüz seksen bir} kısmında geçiyor.

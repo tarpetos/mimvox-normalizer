@@ -2,6 +2,7 @@
   "joins_words": true,
   "groups": ".",
   "minus": "meno",
+  "books": ["Genesi", "Gn", "Esodo", "Levitico", "Lv", "Numeri", "Nm", "Deuteronomio", "Dt", "Giosuè", "Giudici", "Gdc", "Rt", "Samuele", "Cronache", "Esdra", "Esd", "Neemia", "Tobia", "Tb", "Giuditta", "Gdt", "Ester", "Maccabei", "Giobbe", "Gb", "Salmo", "Salmi", "Proverbi", "Qoèlet", "Qoelet", "Qo", "Cantico", "Sapienza", "Siracide", "Isaia", "Geremia", "Lamentazioni", "Baruc", "Ezechiele", "Ez", "Daniele", "Dn", "Osea", "Gioele", "Amos", "Abdia", "Abd", "Giona", "Michea", "Naum", "Abacuc", "Sofonia", "Sof", "Aggeo", "Ag", "Zaccaria", "Zc", "Malachia", "Matteo", "Marco", "Mc", "Luca", "Lc", "Giovanni", "Gv", "Atti", "Romani", "Rm", "Corinzi", "Galati", "Efesini", "Filippesi", "Colossesi", "Tessalonicesi", "Timoteo", "Tito", "Filemone", "Fm", "Ebrei", "Eb", "Giacomo", "Gc", "Pietro", "Giuda", "Apocalisse", "Mt"],
   "ampersand": {
     "[EeÈèÉé]": "ed",
     "": "e"
@@ -33,7 +34,8 @@
     "esimo": "masculine",
     "esima": "feminine",
     "esimi": "masculine",
-    "esime": "feminine"
+    "esime": "feminine",
+    "^": ""
   },
   "units": {
     "x-euro": {
@@ -262,6 +264,17 @@
         "one|": "pagina",
         "other|": "pagine"
       }
+    },
+    "x-rupee": {
+      "gender": "feminine",
+      "short": [
+        "Rs",
+        "₹"
+      ],
+      "forms": {
+        "one|": "rupia",
+        "other|": "rupie"
+      }
     }
   },
   "short": {
@@ -442,6 +455,18 @@
     ],
     "Kt": [
       "mass-carat"
+    ],
+    "mpx": [
+      "graphics-megapixel"
+    ],
+    "Mpx": [
+      "graphics-megapixel"
+    ],
+    "MPx": [
+      "graphics-megapixel"
+    ],
+    "MPX": [
+      "graphics-megapixel"
     ]
   },
   "not_short": [
@@ -1230,6 +1255,9 @@
     "alone": [
       "centesimo",
       "centesimi"
+    ],
+    "no_cents": [
+      "x-cent"
     ]
   },
   "big_words": [
@@ -1240,7 +1268,8 @@
   ],
   "scales": {
     "mln": 1000000,
-    "mld": 1000000000
+    "mld": 1000000000,
+    "mila": 1000
   },
   "elided": "una",
   "number_short": {
@@ -1276,7 +1305,11 @@
     "1/4": "un quarto",
     "3/4": "tre quarti",
     "more": " e mezzo",
-    "feminine": "mezza"
+    "feminine": "mezza",
+    "masculine": "mezzo",
+    "noun": "(?!dell|degl|dall|dagl|nell|negl|sull|sugl)[^\\W\\d_]{4,}",
+    "or": "o",
+    "plural": "(?!(?:dei|dai|ai|nei|sui|coi|agli|degli|dagli|negli|sugli|lui|poi|noi|voi|qui|lì|così|più)$)[^\\W\\d_]{2,}i|[^\\W\\d_]*(?<!ion)(?<!ier)(?<!al)(?<!il)(?<!nt)(?<!es)(?<!ic)(?<!or)e|ore|gol|uova"
   },
   "between": {
     "x": "per",
@@ -1304,7 +1337,10 @@
     "mq": "al metro quadrato",
     "persona": "a persona",
     "notte": "a notte",
-    "die": "al giorno"
+    "die": "al giorno",
+    "m2": "al metro quadrato",
+    "m3": "al metro cubo",
+    "m³": "al metro cubo"
   },
   "drops_vowel": "enn",
   "patterns": [
@@ -1347,6 +1383,34 @@
     [
       "(?<=\\d )c\\.p\\.",
       "codice penale"
+    ],
+    [
+      "(?<!\\w)((?:[Aa]l|[Dd]al|[Nn]el|[Dd]el|[Ss]ul) )(\\d{1,3})'(?=[\\s,;.:!?)-]|$)",
+      "\\1\\2° minuto"
+    ],
+    [
+      "(?<=[\\s(])1'(?=[\\s,;.:!?)-]|$)",
+      "1 minuto"
+    ],
+    [
+      "(?<=[\\s(])(\\d{1,3})'(?=[\\s,;.:!?)-]|$)",
+      "\\1 minuti"
+    ],
+    [
+      "(?<![\\w/.,])([12]?\\d|3[01])/([12]?\\d|3[01])(?= (?i:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?!\\w))",
+      "\\1 e \\2"
+    ],
+    [
+      "(?<![\\w'.,])(\\d{1,3})'(\\d{3})'(\\d{3})'(\\d{3})(?![\\w']|[.,]\\d)",
+      "\\1\\2\\3\\4"
+    ],
+    [
+      "(?<![\\w'.,])(\\d{1,3})'(\\d{3})'(\\d{3})(?![\\w']|[.,]\\d)",
+      "\\1\\2\\3"
+    ],
+    [
+      "(?<![\\w'.,])(\\d{1,3})'(\\d{3})(?![\\w']|[.,]\\d)",
+      "\\1\\2"
     ]
   ],
   "dot": "punto",
@@ -1369,5 +1433,67 @@
   },
   "hms_at": [
     "alle"
+  ],
+  "joined_words": "(?:enn|esim)\\w*",
+  "month_abbr": [
+    [
+      "genn",
+      "gen"
+    ],
+    [
+      "febbr",
+      "feb"
+    ],
+    [
+      "mar"
+    ],
+    [
+      "apr"
+    ],
+    [
+      "magg",
+      "mag"
+    ],
+    [
+      "giu"
+    ],
+    [
+      "lug"
+    ],
+    [
+      "ago"
+    ],
+    [],
+    [
+      "ott"
+    ],
+    [
+      "nov"
+    ],
+    [
+      "dic"
+    ]
+  ],
+  "month_abbr_alone": [
+    "genn",
+    "febbr",
+    "feb",
+    "apr",
+    "magg",
+    "lug",
+    "ott",
+    "nov",
+    "dic"
+  ],
+  "clock_comma": true,
+  "line_times": true,
+  "hms_minutes": [
+    "video",
+    "videoclip",
+    "clip",
+    "filmato",
+    "brano",
+    "traccia",
+    "canzone"
   ]
 }

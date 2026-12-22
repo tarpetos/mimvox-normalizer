@@ -72,6 +72,7 @@ François {Ier|premier} a fait construire ce château.
 Louis {XIV|quatorze} a régné très longtemps.
 La reine Élisabeth {II|deux} est morte en septembre.
 Le pape Jean-Paul {II|deux} est venu dans notre ville.
+C'est la {2éme journée|deuxième journée} du championnat.
 
 # time
 Le film commence à {20h30|vingt heures trente}.
@@ -81,6 +82,8 @@ Le bureau ouvre à {8h|huit heures}.
 Le dernier bus passe à {21 h|vingt-et-une heures}.
 Le bébé s'est réveillé à {1h|une heure} du matin.
 La réunion est fixée à {10h05|dix heures cinq}.
+Le devis est envoyé sous {48h00|quarante-huit heures}.
+Durée de la vidéo : {8:06|huit minutes six secondes}.
 
 # unit
 Nous avons roulé {120 km|cent vingt kilomètres} sans nous arrêter.
@@ -93,6 +96,10 @@ La forêt couvre {21 ha|vingt-et-un hectares}.
 Laissez reposer la pâte {30 min|trente minutes}.
 Il fait {-5 °C|moins cinq degrés|moins cinq degrés Celsius} ce matin.
 La vitesse est limitée à {90 km/h|quatre-vingt-dix kilomètres par heure|quatre-vingt-dix kilomètres-heure|quatre-vingt-dix kilomètres à l'heure}.
+Le barrage produit {3 600 MJ|trois mille six cents mégajoules}.
+Le fichier fait {9,64 MBytes|neuf virgule soixante-quatre mégaoctets}.
+Un radiateur de {2500w|deux mille cinq cents watts} chauffe la pièce.
+Un radiateur de {2500 W|deux mille cinq cents watts} chauffe la pièce.
 
 # money
 Le pain coûte {1 €|un euro}.
@@ -103,6 +110,9 @@ Le café coûte {3,50 €|trois euros cinquante}.
 Les travaux ont coûté {5 M€|cinq millions d'euros}.
 La maison vaut {1 000 000 €|un million d'euros}.
 Il me reste {50 ct|cinquante centimes|cinquante cents}.
+Livraison à partir de {0,01 €|un centime}.
+Le livre coûte {64,95 $|soixante-quatre dollars quatre-vingt-quinze}.
+Le serveur coûte {300 USD|trois cents dollars américains} par mois.
 
 # other
 Le bus {n° 7|numéro sept} n'est pas passé.
@@ -111,3 +121,7 @@ Lisez le chapitre {IV|quatre} pour demain.
 L'histoire se passe dans la France de Napoléon {III|trois}.
 Le nombre pi vaut environ {3,14|trois virgule quatorze}.
 En cas d'incendie, appelez le {18|dix-huit}.
+Le service client répond {24h/24|vingt-quatre heures sur vingt-quatre} et {7j/7|sept jours sur sept}.
+Contactez-nous {24/7|vingt-quatre sur sept}.
+Rendez-vous le {24/07|vingt-quatre juillet}.
+La Suisse compte {8'200'000|huit millions deux cent mille} habitants.

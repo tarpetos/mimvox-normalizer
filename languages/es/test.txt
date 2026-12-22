@@ -22,6 +22,8 @@ La fábrica produce {21.000|veintiún mil|veintiuna mil} piezas al mes.
 Ya se han vendido más de {10 000|diez mil} entradas.
 Faltan {16|dieciséis} días para las vacaciones.
 En el concurso participaron {700|setecientas} alumnas.
+La comunidad reúne a {20,000|veinte mil} directivos de todo el mundo.
+En las actividades participaron {6,947|seis mil novecientos cuarenta y siete} voluntarios.
 
 # range
 Volveremos dentro de {2-3|dos o tres|dos a tres|dos tres} días.
@@ -56,6 +58,10 @@ El festival se celebra del {10|diez} al {15|quince} de agosto.
 La cena es el viernes {13|trece}.
 El {24|veinticuatro} de junio de {2016|dos mil dieciséis} firmaron el acuerdo.
 El plazo acaba el {30|treinta} de septiembre.
+Miembro desde: {20/May/2013|veinte de mayo de dos mil trece}.
+Fecha de inicio: {01/2021|enero de dos mil veintiuno}.
+La final se juega el domingo {22/11|veintidós de noviembre}.
+El aniversario se celebra el día {19-01|diecinueve de enero}.
 
 # ordinal
 Vivimos en el {3.er|tercer} piso.
@@ -76,6 +82,9 @@ El {XXI|vigésimo primer|vigesimoprimer} Congreso se celebrará en Granada.
 Vivimos en el siglo {XXI|veintiuno}.
 La catedral es del siglo {XIII|trece}.
 El Imperio romano de Occidente cayó en el siglo {V|quinto|cinco}.
+Hablamos con él antes de la {5° y 6°|quinta y sexta} fecha del campeonato.
+Mañana se juega la {4|cuarta} jornada de liga.
+Los resultados de {2ºNI|segundo NI} saldrán por la tarde.
 
 # time
 El tren sale a las {9:30|nueve treinta|nueve y media|nueve y treinta}.
@@ -86,6 +95,9 @@ Solemos comer a la {1:30|una treinta|una y media|una y treinta}.
 La tienda abre a las {10.30|diez treinta|diez y media|diez y treinta}.
 El autobús pasa a las {7:45|siete cuarenta y cinco|ocho menos cuarto|siete y cuarenta y cinco}.
 El museo cierra a las {18 h|dieciocho horas}.
+Duración del viaje: {2h07m|dos horas siete minutos}.
+El partido empieza a las {22h00|veintidós horas}.
+La entrevista empieza a las {22h30|veintidós treinta|veintidós y treinta|veintidós y media}.
 
 # unit
 Ayer corrimos {10 km|diez kilómetros}.
@@ -100,6 +112,23 @@ El paquete pesa {2,25 kg|dos coma veinticinco kilogramos|dos coma dos cinco kilo
 El sendero mide {1,5 km|uno coma cinco kilómetros|un coma cinco kilómetros|un kilómetro y medio}.
 El piso tiene {80 m²|ochenta metros cuadrados}.
 Añade {250 ml|doscientos cincuenta mililitros} de leche.
+Hoy hará {30°|treinta grados} en Sevilla.
+El paquete pesa {1,500 kg|uno coma quinientos kilogramos|un coma quinientos kilogramos}.
+El procesador funciona a {2.5GHZ|dos coma cinco gigahercios|dos punto cinco gigahercios}.
+Entregamos todos los pedidos en {24H|veinticuatro horas}.
+El cristal templado {8H|ocho H|ocho hache} protege la pantalla.
+Deja una abertura de unos {2″|dos pulgadas}.
+El modelo mide {6′ 1″|seis pies una pulgada}.
+Tiempo de lectura: {2'|dos minutos}.
+El gol llegó a los {49′|cuarenta y nueve minutos}.
+Añade {1/2 kg|medio kilogramo|medio kilo} de harina y {1/2|media} taza de leche.
+Compra {1/2 Lib.|media libra} de zanahoria.
+Usa {3/4 kg|tres cuartos de kilogramo|tres cuartos de kilo} de azúcar.
+El pan pesa {1 1/2 kg|un kilogramo y medio|un kilo y medio}.
+La tela pesa {240gr/m2|doscientos cuarenta gramos por metro cuadrado}.
+Disparé a {1/500s|uno sobre quinientos de segundo}.
+El tubo mide {160 Ø|ciento sesenta de diámetro}.
+El taxi llega en {~2|aproximadamente dos} minutos.
 
 # money
 El pan cuesta {1 €|un euro}.
@@ -109,6 +138,8 @@ El coche costó {15.000 €|quince mil euros}.
 La casa está valorada en {1.000.000 €|un millón de euros}.
 El vuelo a Nueva York costó {500 $|quinientos dólares}.
 En Londres gastamos {300 £|trescientas libras|trescientas libras esterlinas}.
+Precio habitual {$ 180.00 MXN|ciento ochenta pesos mexicanos}.
+El curso cuesta {$1,500 COP|mil quinientos pesos colombianos}.
 
 # other
 El autobús {n.º 7|número siete} no ha llegado.
@@ -118,3 +149,4 @@ Mi abuelo tiene {91|noventa y un} años.
 Esta noche bajaremos a {-5|menos cinco} grados.
 El proyecto está en la fase {II|dos}.
 El {Dr.|doctor} Romero atiende los lunes.
+La Estación de Bomberos {No. 8|número ocho} cambia de lugar.

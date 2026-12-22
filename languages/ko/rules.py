@@ -40,7 +40,11 @@ OF_A_MATCH = re.compile(
     r"|부터|까지|[만은는을를도]? ?(?:따|내[주준줬]|가져|잡|[0-9]))"
 )
 # A chapter of a book is Sino-Korean: "6장에서", "요한복음 17장". Sheets of paper are native: "3장을".
-CHAPTER_OF = re.compile(r"(?:복음|[가-힣]{1,3}서|시편|잠언|책|부록) ?$")
+CHAPTER_OF = re.compile(
+    r"(?:복음|[가-힣]{1,3}서|시편|잠언|책|부록|(?<![가-힣])(?:창|출|레|민|신|롬|마|막|눅|요|행|계)) ?$"
+)
+# "삼 대가 함께" are generations of a family.
+GENERATIONS = re.compile(r" ?대(?:가 함께|가 모|째|에 걸쳐|를 잇|를 이어|가족|[가-힣]? ?가족)")
 HOUR = re.compile(r" ?시(?!간|즌|리|그|도|민|장|군|속|내|가지|범|행|설|험)")
 CARS = re.compile(r" ?대(?=[가를의로와는은도만씩]|까지|에서|에 |였|입|뿐|당|[,.]|$)")
 MACHINES = re.compile(
@@ -51,13 +55,24 @@ MACHINES = re.compile(
 )
 # The last syllables of native numbers before a counted word. No Sino-Korean number ends in them.
 NATIVE_ENDS = "한두세네섯곱덟홉열무른흔쉰순든첫"
-ORDINALS = ["퍼스트", "세컨드", "서드", "포스", "피프스"]
+ORDINALS = [
+    *("퍼스트", "세컨드", "서드", "포스", "피프스", "식스스", "세븐스", "에이스", "나인스", "텐스", "일레븐스"),
+    *("트웰프스", "서틴스", "포틴스", "피프틴스", "식스틴스", "세븐틴스", "에이틴스", "나인틴스", "트웬티스"),
+]
+# A digit in an English name is said in English: "1TEAM", "fromis_9".
+ENGLISH = ["제로", "원", "투", "쓰리", "포", "파이브", "식스", "세븐", "에잇", "나인"]
+# Words in brackets after a noun that are no name of a person: "사진(2)".
+NOT_NAMES = (
+    "사진|그림|표|부록|그래프|도표|자료|각주|참고|문항|질문|예시|사례|단계|시즌"
+    "|편|장|권|회|호|번|기|차|부|제|건|개|명|원"
+)
 SPACED = re.compile(r"원|주(?!년|차|기)|달러|유로|엔|퍼센트|킬로|미터|센티|밀리|그램|리터|톤|평|제곱")
 
 
 class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause, gap = "에서 ", " 대 ", " 곱하기 ", "마이너스 ", "점", "공", ", ", " "
     hyphen = " 다시 "
+    formation = "포메이션|전술|전형|시스템"
     scales = "백천만억조"
     scored = r"승리|이겼|졌|꺾|패배|완승|역전승|역전패|무승부|비겼|비기|제압|신승|대승|완파|격파|스코어"
     padded = r"월|일|시|분|초"
@@ -77,6 +92,9 @@ class Rules(east_asian.Rules):
     books = (
         r"(?<![가-힣])(?:창|출|레|민|신|수|삿|룻|삼상|삼하|왕상|왕하|대상|대하|스|느|에|욥|시|잠|전|아|사|렘|애|겔|단|호|욜|암|욘|미|합|습|학|슥|말|마|막|눅"
         r"|요|행|롬|고전|고후|갈|엡|빌|골|살전|살후|딤전|딤후|딛|몬|히|약|벧전|벧후|요일|계)"
+        # The Catholic names, and English ones: "루카 19,41", "Luke 21:20".
+        r"|마태오|마르코|루카|탈출기|코린토[1-2]?서?|이사야서|에페소서|필리피서|콜로새서|테살로니카"
+        r"|Matthew|Mark|Luke|John|Acts|Romans|Genesis|Exodus|Psalms?|Proverbs|Isaiah|Revelation|Hebrews|James"
         r"|복음|창세기|출애굽기|레위기|민수기|신명기|여호수아|사사기|시편|잠언|전도서|이사야|예레미야|에스겔|다니엘|사도행전|로마서|고린도[전후]서"
         r"|갈라디아서|에베소서|빌립보서|골로새서|데살로니가[전후]서|디모데[전후]서|히브리서|야고보서|베드로[전후]서|요한[일이삼]서|계시록"
     )
@@ -106,6 +124,7 @@ class Rules(east_asian.Rules):
         "x-megabit": "메가비피에스",
         "x-gigabit": "기가비피에스",
         "x-gigawatt-hour": "기가와트시",
+        "x-cc": "시시",
     }
     money: ClassVar[dict[str, str]] = {
         "₩": "원",
@@ -126,15 +145,55 @@ class Rules(east_asian.Rules):
     def prepare(self, text: str) -> str:
         for square, name in (("㎥", "세제곱미터"), ("㎡", "제곱미터"), ("㎏", "킬로그램")):
             text = text.replace(f"{square}당", f"{name}당")
-        # "149*210mm", "101 ° F", "3D" and the war of "6.25".
-        text = re.sub(r"(?<=\d)\*(?=\d)", "×", text)
+        # "101 ° F", "3D" and the war of "6.25".
         text = re.sub(r"° F(?![A-Za-z])", "°F", text)
         text = super().prepare(text)
         text = re.sub(r"(?<=\d)D(?![A-Za-z])", "디", text)
         text = re.sub(r"(?<=\d)won(?![A-Za-z])", "원", text)
         text = re.sub(r"(?<![\dA-Za-z])1on1(?![\dA-Za-z])", "원온원", text)
-        text = re.sub(r"(?<![\dA-Za-z.])(?:1st|2nd|3rd|[45]th)(?= ?[가-힣])", self._english_ordinal, text)
+        text = re.sub(
+            r"(?<![\dA-Za-z.])(?:1\d|20|[1-9])(?:st|nd|rd|th)(?= ?[가-힣]| [A-Za-z])", self._english_ordinal, text
+        )
         text = re.sub(r"(?<![\d.])6\.25(?= ?전쟁)", "육이오", text)
+        # Days of history with a point: "2.13 합의", "5.18 민주화운동".
+        text = re.sub(
+            r"(?<![\d.])(\d{1,2})\.(\d{1,2})(?![\d.%])"
+            r"(?= ?(?:합의|사태|선언|조치|대책|항쟁|사건|혁명|공동성명|민주화))",
+            self._day_of_history,
+            text,
+        )
+        # "1TEAM" and "fromis_9" are names, but "5GHZ" a unit.
+        text = re.sub(
+            r"(?<![\w.,/-])([1-9])(?=([A-Z]{3,})(?![A-Za-z\d]))",
+            lambda m: (
+                m[1]
+                if re.fullmatch(rf"(?i:{east_asian.longest(self.short)})|D.*|(?:ST|ND|RD|TH).*", m[2])
+                else ENGLISH[int(m[1])]
+            ),
+            text,
+            flags=re.ASCII,
+        )
+        text = re.sub(r"(?<=[A-Za-z]_)\d(?![\d.,])", lambda m: ENGLISH[int(m[0])], text)
+        # The generation of "586세대" is said digit by digit.
+        text = re.sub(r"(?<![\d.,])[3-6]86(?= ?(?:세대|운동권|세력|정치인|출신))", lambda m: self.digits(m[0]), text)
+        # An age in brackets after a name, as news write it: "류현진(32)이".
+        text = re.sub(
+            r"(?<![가-힣])([가-힣]{2,4})([(（])([1-9]\d?|1[01]\d)(?=[)）](?:[이가은는의와과을를,]| [가-힣]|$))",
+            lambda m: m[0] if re.search(rf"(?:{NOT_NAMES})$", m[1]) else f"{m[1]}{m[2]}{m[3]}세",
+            text,
+        )
+        # "22p" are pages, "1080p" lines of a picture.
+        text = re.sub(
+            r"(?<![\d.,])(\d{1,3})p(?![A-Za-z])",
+            lambda m: m[0] if m[1] in {"360", "480", "720"} else f"{m[1]}페이지",
+            text,
+        )
+        # "#3": a number.
+        text = re.sub(
+            r"(?<![\w#])#(\d{1,3})(?=[\s,.)]|$)",
+            lambda m: self.language.say("%spellout-cardinal-sinokorean", int(m[1])) + " 번",
+            text,
+        )
         text = re.sub(r"(?<=\d)(%| ?퍼센트) ?[pP](?![A-Za-z])", "%포인트", text)
         # English numbers: "No.1", "1+1" and the news agency "뉴스1".
         text = re.sub(r"(?<![A-Za-z])(?:No|NO|no|№)[.．]? ?1(?!\d|[.,-]\d)", "넘버 원", text)
@@ -176,6 +235,16 @@ class Rules(east_asian.Rules):
     def _about(self, found: re.Match[str]) -> str:
         low, high = int(found[1]), int(found[2])
         return self.digits(f"{low}{high}") + "십" if high == low + 1 else found[0]
+
+    def duration(self, minute: int, second: int) -> str:
+        said = f"{self.count(minute, '', '', '분')}분"
+        return said + (f" {self.count(second, '', '', '초')}초" if second else "")
+
+    def mixed(self, whole: str, a: int, b: int) -> str:
+        said = self.count(int(whole), whole, "", "")
+        # "이와 사분의 일", "삼과 사분의 일": 과 after a closed syllable.
+        closed = (ord(said[-1]) - 0xAC00) % 28 if "가" <= said[-1] <= "힣" else 0
+        return f"{said}{'과' if closed else '와'} {self.fraction(a, b)}"
 
     def _versus(self, found: re.Match[str]) -> str:
         return "대".join(self.count(int(number), "", "", "") for number in found.groups())
@@ -240,8 +309,11 @@ class Rules(east_asian.Rules):
             return number <= 12
         if re.match(r" ?대", after):
             # "20대" are people in their twenties and "4대 보험" the four kinds, but "차 3대" are three cars.
+            if not MACHINES.search(before) and GENERATIONS.match(after):
+                return False
             return number <= 20 and bool(MACHINES.search(before) or (number % 10 and CARS.match(after)))
-        return number <= (10 if re.match(r" ?배", after) else 20) and SMALL.match(after) is not None
+        # Cases in the news are Sino-Korean past ten: "십사 건".
+        return number <= (10 if re.match(r" ?(?:배|건)", after) else 20) and SMALL.match(after) is not None
 
     def digits(self, digits: str) -> str:
         return "".join("공일이삼사오육칠팔구"[int(d)] for d in digits)
@@ -279,6 +351,20 @@ class Rules(east_asian.Rules):
             # "두 개에서 세 개", never "두에서 세 개".
             a = f"{a} {counter[0].strip()}"
         return super().joined(a, word, b, after)
+
+    def _range(self, m: re.Match[str], before: str, after: str, first: str, last: str) -> str:
+        a, b = m["a"], m["b"]
+        if re.match(rf" ?(?:{self.seasons})", after) and len(a) == len(b) == 4 and int(b) == int(a) + 1:
+            # "2019-2020시즌" is one season.
+            return self.season(a, b)
+        if (
+            not (first or last or m["big_a"] or m["big_b"])
+            and re.search(r"[가-힣](?:로|길)$", before)
+            and re.match(r"가(?![가-힣])", after)
+        ):
+            # Parts of a street: "충무로2∼5가" is "이가에서 오가".
+            return f"{self.count(int(a), a, before, '가')}가{self.to}{self.count(int(b), b, '', '가')}"
+        return super()._range(m, before, after, first, last)
 
     def below_zero(self, said: str, unit: str) -> str:
         return ("영하 " if unit == "°C" else self.minus) + said

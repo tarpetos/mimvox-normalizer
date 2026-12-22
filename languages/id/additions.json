@@ -2,6 +2,8 @@
   "needs_model": false,
   "groups": ".",
   "minus": "minus",
+  "point": "titik",
+  "point_after": "(?i:versi|v|android|ios|windows|firmware|bluetooth|usb|wordpress|php|python|linux|ubuntu)\\.? ?$|(?<!\\w)(?=\\w*[A-Z]\\w*[A-Z])[A-Za-z]{2,} $",
   "ampersand": {
     "": "dan"
   },
@@ -14,7 +16,12 @@
   "signs": [
     "Rp",
     "RM",
-    "USD"
+    "USD",
+    "US$",
+    "S$",
+    "$",
+    "€",
+    "£"
   ],
   "ordinal_prefix": "ke-",
   "keeps_hyphen": true,
@@ -50,7 +57,6 @@
   ],
   "scored": [
     "atas",
-    "dari",
     "lawan",
     "kontra",
     "untuk",
@@ -377,7 +383,9 @@
       "short": [
         "Mbit/s",
         "Mbps",
-        "Mb/s"
+        "Mb/s",
+        "MBPS",
+        "mbps"
       ],
       "forms": {
         "one|": "megabit per detik",
@@ -389,7 +397,9 @@
       "short": [
         "Gbit/s",
         "Gbps",
-        "Gb/s"
+        "Gb/s",
+        "GBPS",
+        "gbps"
       ],
       "forms": {
         "one|": "gigabit per detik",
@@ -634,6 +644,36 @@
     ],
     "Gr": [
       "mass-gram"
+    ],
+    "Ghz": [
+      "frequency-gigahertz"
+    ],
+    "GHZ": [
+      "frequency-gigahertz"
+    ],
+    "ghz": [
+      "frequency-gigahertz"
+    ],
+    "Mhz": [
+      "frequency-megahertz"
+    ],
+    "MHZ": [
+      "frequency-megahertz"
+    ],
+    "mhz": [
+      "frequency-megahertz"
+    ],
+    "Khz": [
+      "frequency-kilohertz"
+    ],
+    "KHz": [
+      "frequency-kilohertz"
+    ],
+    "khz": [
+      "frequency-kilohertz"
+    ],
+    "db": [
+      "x-decibel"
     ]
   },
   "not_short": [
@@ -724,12 +764,44 @@
   ],
   "patterns": [
     [
+      "(?<![\\w.,])(\\d{1,3}),(\\d{3})(?![\\d,.])(?=[ \\u00a0](?:jiwa|orang|penduduk|warga|pasien|peserta|siswa|mahasiswa|pengunjung|penonton|pemilih|karyawan|pekerja|pegawai|kepala keluarga|KK|rumah|ekor)\\b)",
+      "\\1.\\2"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}),(\\d{3}),(\\d{3})(?=[ \\u00a0](?:jiwa|orang|penduduk|warga|pasien|peserta|siswa|mahasiswa|pengunjung|penonton|pemilih|karyawan|pekerja|pegawai|kepala keluarga|KK|rumah|ekor)\\b)",
+      "\\1.\\2.\\3"
+    ],
+    [
+      "(?i)\\bnol,(?=\\d)",
+      "0,"
+    ],
+    [
+      "(?<![\\w/])(\\d{1,2}/\\d{1,2})\\\\((?:19|20)\\d\\d)(?!\\d)",
+      "\\1/\\2"
+    ],
+    [
+      "(?<![\\w.,/-])0([1-9])(?=[ \\u00a0]?[-–—][ \\u00a0]?(?:0?[1-9]|[12]\\d|3[01])[ \\u00a0](?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\\b)",
+      "\\1"
+    ],
+    [
+      "(?<=\\d)([ \\u00a0]?[-–—][ \\u00a0]?)0([1-9])(?=[ \\u00a0](?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\\b)",
+      "\\1\\2"
+    ],
+    [
+      "(?<=\\d)-(?=(?:US|S|A|HK|NZ|C)?[$€£]\\d)",
+      " - "
+    ],
+    [
       "(?<![\\w.,])(\\d)in(\\d)(?!\\w)",
       "\\1 in \\2"
     ],
     [
       "(?<![\\d.,])(\\d)\\.(\\d{1,2})\\.(\\d{1,2})(?![.,]?\\d)",
       "\\1 titik \\2 titik \\3"
+    ],
+    [
+      "(?m)^([ \\t]*(?:[-–•*·][ \\t]*)?)(\\d{1,2})\\.(\\d{1,2})(?=[ \\t]+[A-Z][a-z]{3,})(?![ \\t]+(?i:juta|ribu|miliar|milyar|triliun|persen|kali)\\b)",
+      "\\1\\2 titik \\3"
     ],
     [
       "(?<=\\d) -(?=\\d)",
@@ -980,7 +1052,11 @@
       "24 7"
     ],
     [
-      "\\b(\\d+)([DGKBCEFHP])(?!\\w)",
+      "(?<![\\w.,])([23])D(?![\\w-])",
+      "\\1 dimensi"
+    ],
+    [
+      "\\b(\\d+)([KBCEFHP])(?!\\w)",
       "\\1 \\2"
     ],
     [
@@ -1004,8 +1080,20 @@
       "\\1 ke-"
     ],
     [
+      "(?<=\\d)\\+(?![\\w+])(?![ \\t\\u00a0]*[^\\W\\d_])",
+      " ke atas"
+    ],
+    [
       "(?<=\\d)\\+(?![\\w+])",
       " lebih"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3})(?:st|nd|rd)(?!\\w)",
+      "ke-\\1"
+    ],
+    [
+      "(?<=\\b[Tt]he )(\\d{1,3})th(?!\\w)",
+      "ke-\\1"
     ],
     [
       "(?<=\\d)th(?!\\w)",
@@ -1064,6 +1152,22 @@
       " per meter kubik"
     ],
     [
+      "(?<=\\d)([ \\u00a0]?(?:mg|mcg|µg|g|ml|mL|IU|U|mEq|mmol))/(?:kg|Kg)BB(?![\\w])",
+      "\\1 per kilogram berat badan"
+    ],
+    [
+      "(?<=\\d)([ \\u00a0]?(?:mg|mcg|µg|g|ml|mL|IU|U|mEq|mmol))/(?:kg|Kg)(?![\\w])",
+      "\\1 per kilogram"
+    ],
+    [
+      "(?<=\\d)([ \\u00a0]?(?:mg|mcg|µg|g|ml|mL|IU|mEq|mmol|kkal|kcal|tablet|kapsul))/(hari|minggu|jam|menit|dosis)(?![\\w/])",
+      "\\1 per \\2"
+    ],
+    [
+      "(?:(?<=per kilogram)|(?<=berat badan))/(hari|minggu|jam|menit|dosis)(?![\\w/])",
+      " per \\1"
+    ],
+    [
       "(?<=\\d)/(?:kg|Kg|KG)(?![\\w/])",
       " per kilogram"
     ],
@@ -1082,5 +1186,9 @@
   ],
   "short_if": {
     "Rp": "(?!\\s?\\d)"
+  },
+  "letter_names": {
+    "D": "de",
+    "G": "ge"
   }
 }

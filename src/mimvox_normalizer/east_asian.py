@@ -61,7 +61,9 @@ SYMBOLS = {
     "mass-microgram": ("μg", "µg"),
     "mass-tonne": ("t",),
     "volume-liter": ("L", "l", "ℓ"),
-    "volume-milliliter": ("ml", "mL", "ML", "cc"),
+    "volume-milliliter": ("ml", "mL", "ML"),
+    # "125cc" is said with the letters, as an engine is.
+    "x-cc": ("cc",),
     "volume-cubic-meter": ("m³", "m3"),
     "volume-cubic-centimeter": ("cm³", "cm3"),
     "area-square-kilometer": ("km²", "km2"),
@@ -99,7 +101,8 @@ SYMBOLS = {
     "electric-volt": ("V",),
     "electric-milliampere": ("mA",),
     "pressure-hectopascal": ("hPa",),
-    "pressure-megapascal": ("MPa", "Mpa"),
+    "pressure-kilopascal": ("kPa", "KPa", "Kpa"),
+    "pressure-megapascal": ("MPa", "Mpa", "MPA"),
     "power-horsepower": ("hp", "HP"),
     "length-mile": ("mi",),
     "x-decibel": ("dB",),
@@ -119,13 +122,15 @@ OVER = {
     "mass-milligram": ("mg",),
     "mass-microgram": ("μg", "µg"),
     "volume-milliliter": ("ml", "mL"),
-    "volume-liter": ("L", "l"),
+    "volume-liter": ("L", "l", "ℓ"),
     "volume-cubic-meter": ("m³", "m3"),
     "volume-cubic-centimeter": ("cm³", "cm3"),
     "energy-kilojoule": ("kJ",),
     "length-millimeter": ("mm",),
+    "length-kilometer": ("km",),
 }
 UNDER = OVER | {
+    "duration-second": ("s",),
     "duration-minute": ("min",),
     "duration-day": ("d",),
     "duration-hour": ("h",),
@@ -157,6 +162,8 @@ FRACTIONS = {(1, b) for b in (*range(2, 11), 12, 16, 20, 24, 25)} | {
     *((2, 3), (3, 4), (2, 5), (3, 5), (4, 5), (3, 8), (5, 8), (7, 8), (5, 6), (3, 10))
 }
 TILDE, DASH = "~～〜", "–—−－-"
+# Signs of a part: "2 ¼ 茶匙".
+VULGAR = {"½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4)}
 # A letter of these scripts, but no punctuation.
 OTHER = r"[々-〇぀-ヿ㐀-鿿가-힣]"
 STOP = r"[，。、；！？,;!?\n]|\. "
@@ -165,8 +172,9 @@ SHORT_DATE = (
     r"(?<![\w./-])(?P<q>['‘’])?(?P<y>\d\d)(?P<s>[/.])(?P<m>0?[1-9]|1[0-2])(?P=s)"
     r"(?P<d>0?[1-9]|[12]\d|3[01])(?![\w/]|[.-]\d)"
 )
+# "마 5:3-7", "루카19,41-42" and "Luke 21:20-28".
 VERSES = (
-    rf"(?<={OTHER})(?P<s> ?)(?P<a>\d{{1,3}}):(?P<b>\d{{1,3}})"
+    rf"(?<={OTHER}|[A-Za-z])(?P<s> ?)(?P<a>\d{{1,3}})(?::|,(?=[1-9]\d?(?!\d)))(?P<b>\d{{1,3}})"
     rf"(?: ?[{TILDE}{DASH}] ?(?P<c>\d{{1,3}}))?(?![\d:])"
 )
 DAYS = (
@@ -244,21 +252,29 @@ class Rules(rules.Rules):
     names_by_digits = False
     # Whether minutes with a zero in front say it: "10点06分".
     zero_of_minutes = False
+    # What stands between a whole number and a part: "2又四分之一".
+    whole_and = ""
+    # Words after "4-4-2" that make it the places of players, said one by one.
+    formation = "(?!)"
 
     def __init__(self, language: Language) -> None:
         super().__init__(language)
+        if language.books:
+            # More names of the books from additions.json: "루카", "Luke".
+            self.books = rf"{self.books}|(?<![A-Za-z가-힣]){longest(language.books)}"
         names = {name: unit["forms"].get("other|", "") for name, unit in language.units.items()} | self.units
         self.short = {s: names[name] for name, shorts in SYMBOLS.items() if names.get(name) for s in shorts}
         self.short |= self.money
         if self.per:
-            self.short |= {
+            # A unit of its own keeps its name: "km/h" is a speed.
+            self.short = {
                 f"{a}/{b}": self.per.format(names[over], names[under])
                 for over, many in OVER.items()
                 for under, some in UNDER.items()
                 if names.get(over) and names.get(under)
                 for a in many
                 for b in some
-            }
+            } | self.short
         signs = longest(self.money)
 
         def one(name: str) -> str:
@@ -295,6 +311,7 @@ class Rules(rules.Rules):
                     self._time,
                 ),
                 (rf"(?<![\w.:])(?P<a>{NUMBER}):(?P<b>{NUMBER})(?![\d:])", self._score),
+                (r"(?<![\w.:])\d{1,2}(?::\d{1,2}){2,}(?![\d:]|\.\d)", self._ratio),
                 (
                     PHONE,
                     self._phone,
@@ -328,6 +345,10 @@ class Rules(rules.Rules):
 
     def prepare(self, text: str) -> str:
         text = text.translate(WIDE)
+        # "1100*2000mm" is a product.
+        text = re.sub(r"(?<=\d)\*(?=\d)", "×", text)
+        text = re.sub(r"(?<![\d.,])(\d+) ?([½⅓⅔¼¾])", lambda m: self.mixed(m[1], *VULGAR[m[2]]), text)
+        text = re.sub(r"(?<!\d)[½⅓⅔¼¾]", lambda m: self.fraction(*VULGAR[m[0]]), text)
         for square, letters in SQUARE.items():
             text = re.sub(square + r"(?=\d)", letters + " ", text).replace(square, letters)
         text = re.sub(r"(?<=\d)([/－−])(?=\d)", lambda m: "/" if m[0] == "/" else "-", text.replace("／", "/"))
@@ -347,6 +368,8 @@ class Rules(rules.Rules):
             flags=re.ASCII,
         )
         text = re.sub(rf"(?<!\d)((?:19|20)\d\d)/(\d\d)(?= ?(?:{self.seasons}))", r"\1-\2", text)
+        # A unit in brackets: "4.5[m]".
+        text = re.sub(rf"(?<=\d) ?\[({longest(self.short)})\]", r"\1", text)
         # "第III章", but the "제" of "경제I면" is a part of a word.
         text = re.sub(r"(第 ?|(?<![가-힣])제 ?)([IVX]+)(?![A-Za-z\d])", lambda m: m[1] + chapter(m[2]), text)
         return re.sub(r"￥(?=\d)", "¥", text)
@@ -430,7 +453,9 @@ class Rules(rules.Rules):
     def _tildes(self, text: str, places: list[Found]) -> list[Found]:
         """A range whose first number has a word of its own: "2010年〜2014年"."""
         starts = {place.start for place in places}
-        marks = rf"(?<={OTHER}|[)）\d]) ?[{TILDE}{DASH}] ?(?=((?:{self.parts_of_day}|第) ?)?[\d$€£¥₩]|[AaPp]\.?[Mm])"
+        marks = (
+            rf"(?<={OTHER}|[)）\dA-Za-z]) ?[{TILDE}{DASH}] ?(?=((?:{self.parts_of_day}|第) ?)?[\d$€£¥₩]|[AaPp]\.?[Mm])"
+        )
         marks = re.finditer(marks, text)
         out = []
         for m in marks:
@@ -439,7 +464,13 @@ class Rules(rules.Rules):
                 rf"|\d ?{OTHER}{{1,3}}(?: ?[(（]{OTHER}{{1,3}}[)）])?$",
                 text[max(0, m.start() - 12) : m.start()],
             )
-            if near and m.end() + len(m[1] or "") in starts:
+            # "6B～7A": a number and a letter on both sides.
+            lettered = re.search(r"\d[A-Za-z]{1,2}$", text[max(0, m.start() - 4) : m.start()]) and re.match(
+                r"\d+[A-Za-z]", text[m.end() :]
+            )
+            if re.match(r"[A-Za-z]", text[max(0, m.start() - 1) : m.start()]) and not lettered:
+                continue
+            if (near or lettered) and m.end() + len(m[1] or "") in starts:
                 code = m[0] in DASH and re.search(rf"(?:{self.numbered})$", text[max(0, m.start() - 4) : m.start()])
                 same = code and re.match(rf"\d+ ?{code[0][-1]}", text[m.end() :])
                 out.append(Found(*m.span(), None, self.hyphen if code and not same else self.to))
@@ -496,7 +527,7 @@ class Rules(rules.Rules):
 
     def _day_in_year(self, m: re.Match[str]) -> str:
         a, b = int(m["a"]), int(m["b"])
-        sure = "." in m[0] and 1 <= a <= 12 and b <= 31
+        sure = ("." in m[0] or re.match(r" \d\d?:\d\d", m.string[m.end() :])) and 1 <= a <= 12 and b <= 31
         zeros = "0" in (m["a"][0], m["b"][0])
         if not b or not (sure or (zeros and b != a + 1 and not re.match(OTHER, m.string[m.end() :]))):
             return ""
@@ -513,7 +544,9 @@ class Rules(rules.Rules):
         return self.month_day(a, b) + self.to + (last if c else last.partition("月")[2])
 
     def _verses(self, m: re.Match[str]) -> str:
-        if not re.search(rf"(?:{self.books})$", ahead(m.string, m.start())):
+        book = re.search(rf"(?:{self.books})$", ahead(m.string, m.start()))
+        # A comma takes a full name: "약 1,2명" are one or two.
+        if not book or ("," in m[0] and len(book[0]) < 2):
             return ""
         chapter, verse = self.verse
         a, b, c = (m[name] and self.language.say(self.language.first, int(m[name])) for name in "abc")
@@ -538,9 +571,27 @@ class Rules(rules.Rules):
         return re.split(STOP, before)[-1] + "\n" + re.split(STOP, after)[0]
 
     def _score(self, m: re.Match[str]) -> str:
+        # "30:05" is a length of minutes and seconds: no clock has 30 hours, and no score a zero in front.
+        if (
+            re.fullmatch(r"[3-5]\d", m["a"])
+            and re.fullmatch(r"0\d", m["b"])
+            and not re.search(self.scored, self._near(m))
+        ):
+            return self.duration(int(m["a"]), int(m["b"]))
         # "ISO 14971:2019" has its year behind the colon.
         year = re.fullmatch(r"19\d\d|20[0-4]\d", m["b"]) and len(m["a"]) > 3
         return self.amount(m["a"], "", "", "") + (self.pause if year else self.score) + self.amount(m["b"], "", "", "")
+
+    def duration(self, minute: int, second: int) -> str:
+        said = f"{self.count(minute, '', '', '分')}分"
+        return said + (f"{self.count(second, '', '', '秒')}秒" if second else "")
+
+    def _ratio(self, m: re.Match[str]) -> str:
+        """A ratio such as "4:2:4", but no time: "1:02:03"."""
+        parts = m[0].split(":")
+        if all(len(part) == 2 for part in parts[1:]):
+            return ""
+        return self.score.join(self.count(int(part), part, "", "") for part in parts)
 
     def _phone(self, m: re.Match[str]) -> str:
         number, tilde, last = re.match(rf"([^{TILDE}]*)([{TILDE}]?)(\d*)", m[0]).groups()
@@ -556,6 +607,9 @@ class Rules(rules.Rules):
             return ""
         if any(len(part) > 3 or (part[0] == "0" and len(part) > 1) for part in parts):
             return self._phone(m)
+        if all(len(part) == 1 for part in parts) and re.match(rf"[の의]? ?(?:{self.formation})", m.string[m.end() :]):
+            # The places of players: "4-4-2 포메이션".
+            return self.gap.join(self.count(int(part), part, "", "") for part in parts)
         return self.hyphen.join(self.count(int(part), part, "", "") for part in parts)
 
     def _version(self, m: re.Match[str]) -> str:
@@ -579,6 +633,10 @@ class Rules(rules.Rules):
             if sure or (likely and not re.search(rf"[A-Za-z] ?$|(?:{self.about}) ?$", before)):
                 return self.month_day(a, b)
         return self.fraction(a, b) + (m["day"] or "") if 0 < a < b and not 1900 <= b < 2100 else ""
+
+    def mixed(self, whole: str, a: int, b: int) -> str:
+        """A whole number and a part: "2 ¼"."""
+        return f"{self.count(int(whole), whole, '', '')}{self.whole_and}{self.fraction(a, b)}"
 
     def season(self, a: str, b: str) -> str:
         return f"{self.count(int(a), '', '', '')}{self.gap}{self.count(int(b), '', '', '')}"
@@ -664,7 +722,13 @@ class Rules(rules.Rules):
             elif re.search(r"[A-Z]{2}(?:/[A-Z]+)?[ -]?$", before) and low < 1900 <= high < 2100:
                 # A standard and its year: "GB/T 79-2011".
                 word = self.hyphen
-            elif low < 200 > high and (low >= high or re.search(self.scored, self._near(m))):
+            elif re.match(r"[A-Z]{1,3}(?:形|型|系|号|號)", after):
+                # A model: "10-300R形".
+                word = self.hyphen
+            elif not m.string[m.string.rfind("\n", 0, m.start()) + 1 : m.start()].strip() and re.match(r"[.)]", after):
+                # A part of a list at the start of a line: "1-1. ".
+                word = self.hyphen
+            elif low < 200 > high and (low >= high or self._scored(m, after)):
                 word = self.score
             elif low >= high:
                 word = " "
@@ -678,6 +742,10 @@ class Rules(rules.Rules):
         if not first and "{}" in self.short.get(last, ""):
             return self.with_unit(self.joined(a, word, b, ""), last)
         return self.joined(self.with_unit(a, first), word, self.with_unit(b, last), follows)
+
+    def _scored(self, m: re.Match[str], _after: str) -> bool:
+        """Whether a word near two numbers makes them a score."""
+        return re.search(self.scored, self._near(m)) is not None
 
     def address(self, _low: float, _high: float, _before: str) -> bool:
         """Whether two numbers with a hyphen are the number of a house: "字惣慶1830-8"."""
