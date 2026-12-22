@@ -1,4 +1,10 @@
 {
+  "per_hundred": "per",
+  "plus_minus": "plus or minus",
+  "times": {
+    "one": "time",
+    "other": "times"
+  },
   "phone_digits": true,
   "signs": [
     "Rs.",
@@ -1941,6 +1947,17 @@
     "lap"
   ],
   "per": {
+    "l": "per liter",
+    "L": "per liter",
+    "ml": "per milliliter",
+    "mL": "per milliliter",
+    "dl": "per deciliter",
+    "min": "per minute",
+    "h": "per hour",
+    "s": "per second",
+    "kg": "per kilogram",
+    "m²": "per square meter",
+    "m³": "per cubic meter",
     "mo": "a month",
     "month": "a month",
     "yr": "a year",

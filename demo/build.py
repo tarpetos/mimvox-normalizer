@@ -14,6 +14,7 @@ MODULES = (
     "east_asian",
     "everyday",
     "joints",
+    "units",
     "language",
     "light",
     "pack",

@@ -1,4 +1,12 @@
 {
+  "per_hundred": "na",
+  "plus_minus": "plus minus",
+  "rated": "ocen\\w*(?: \\w+)?|not[ayę]",
+  "times": {
+    "one": "raz",
+    "other": "razy",
+    "table": "%spellout-cardinal-masculine"
+  },
   "phrase": "(?i)(?<!\\w)(?:do|dla|od|po|bez|obok|z|ze|za)(?: (?!(?:około|prawie|ponad|więcej|mniej|niż|co|najmniej|poziomu|głębokości\\w*|wysokości\\w*|temperatur\\w*|prędkości\\w*|wag\\w*|kwot\\w*|wartości\\w*|cen\\w*|odległości\\w*|długości\\w*|rozmiar\\w*|powierzchni\\w*|mocy|granicy|wieku|ostatni\\w*|pierwsz\\w*|następn\\w*|kolejn\\w*|każd\\w*|minus|plus|jakichś|tylko|całych|kurs\\w*|nawet|maksym\\w*|minim\\w*|nie|\\w+(?:nia|niu|niem|cia|ciu|ciem)|pojemności\\w*|objętości\\w*|maksimum|odległość|upływ\\w*|zakup\\w*|wpłac\\w*|wypłac\\w*|kredyt\\w*) )[^\\W\\d_]{3,}){1,2} $|(?:^|[\\w²³)][,:;] |[^\\W\\d_]{4,}\\. )$|(?<! (?:na|за|на|об|по|от|із|od|po|ze|do|до))(?<! [оувзcкowzс])(?<!^[ОУВЗНOWZС]) (?:zużycie|spalanie|frekwencja|waga|długość|szerokość|wysokość|głębokość|powierzchnia|cena|koszt|temperatura|prędkość|moc|pojemność|odległość|wzrost|przebieg|dostawa|wynajem|bilet|rabat):? $|^(?:zużycie|spalanie|frekwencja|waga|długość|szerokość|wysokość|głębokość|powierzchnia|cena|koszt|temperatura|prędkość|moc|pojemność|odległość|wzrost|przebieg|dostawa|wynajem|bilet|rabat):? $|(?:^|[\\w%°²³)][,;:] )(?!(?i:około|prawie|ponad|więcej|mniej|niż|co|najmniej|poziomu|głębokości\\w*|wysokości\\w*|temperatur\\w*|prędkości\\w*|wag\\w*|kwot\\w*|wartości\\w*|cen\\w*|odległości\\w*|długości\\w*|rozmiar\\w*|powierzchni\\w*|mocy|granicy|wieku|ostatni\\w*|pierwsz\\w*|następn\\w*|kolejn\\w*|każd\\w*|minus|plus|jakichś|tylko|całych|kurs\\w*|nawet|maksym\\w*|minim\\w*|nie|\\w+(?:nia|niu|niem|cia|ciu|ciem)|pojemności\\w*|objętości\\w*|maksimum|odległość|upływ\\w*|zakup\\w*|wpłac\\w*|wypłac\\w*|kredyt\\w*|do|dla|od|po|bez|obok|z|ze|za|przed|między|pomiędzy|przez|wobec|oprócz|podczas|wśród|wokół|zamiast|każd\\w*|wszystkich|tych|tamtych|moich|naszych|blisko|powyżej|poniżej|obok|koło|mimo|według|wzdłuż|dokładnie|równo|osiągn\\w*) )(?!\\w+(?:ю|ом|ем|ям|ям|ах|ими|ых|их|ym|em|om|ach|ami|ich|ych) )[^\\W\\d_]{4,} $",
   "one_case": {
     "locative": [
@@ -2047,6 +2055,14 @@
   },
   "first_table": "%spellout-numbering",
   "patterns": [
+    [
+      "((?<![\\w.,/:-])(?:\\d{0,2}[02-9]|\\d?11)) (?=(?:miesięczn|strzałow|rdzeniow|kołow|częściow|osobow|dniow|godzinn|minutow|pokojow|drzwiow|stopniow|warstwow|piętrow|kanałow|calow|litrow|metrow|kilometrow|procentow|watow|tygodniow|tomow|biegow|cylindrow|gwiazdkow)(?:y|ego|emu|ym|a|ej|ą)(?!\\w))",
+      "\\1-"
+    ],
+    [
+      "((?<![\\w.,/:-])(?:\\d{0,2}[02-9]|\\d?11))\\. ?(?=letni(?:a|e|ą|ego|ej|ch|m|mi|emu)?(?!\\w))",
+      "\\1-"
+    ],
     ["((?<!\\w)(?:[Uu]l|[Aa]l|[Oo]s|[Pp]l)\\. ?[^\\n,;]{2,40}? \\d+[a-zA-Z]?) ?m\\. ?(?=\\d)", "\\1 mieszkanie "],
     [
       "(?:(?<=(?<![\\d.,])[12]\\d{3})|(?<=\\d\\.\\d\\.[12]\\d{3})|(?<=\\d\\.\\d\\d\\.[12]\\d{3})) ?r\\.(?=\\s*$|\\s*[A-ZĄĆĘŁŃÓŚŹŻ])",
@@ -2364,6 +2380,7 @@
   "number_word": "numer",
   "out_of": "na",
   "per": {
+    "dl": "na decylitr",
     "min": "na minutę",
     "ha": "na hektar",
     "m-c": "na miesiąc",

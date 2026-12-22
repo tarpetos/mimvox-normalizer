@@ -1,4 +1,7 @@
 {
+  "per_hundred": "por",
+  "plus_minus": "mais ou menos",
+  "rated": "nota|avaliação|classificação|pontuação",
   "first_table": "%spellout-cardinal-masculine",
   "groups": ".",
   "minus": "menos",

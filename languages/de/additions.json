@@ -1,4 +1,7 @@
 {
+  "per_hundred": "pro",
+  "plus_minus": "plus minus",
+  "rated": "\\w*bewertung|wertung|note",
   "joins_words": true,
   "ordinal_mark": ".",
   "groups": ".",
@@ -8,6 +11,10 @@
     "": "und"
   },
   "patterns": [
+    [
+      "((?<![\\w.,/:-])\\d{1,3}) (?=(?:monatig|fach|köpfig|jährig|tägig|stöckig|stündig|minütig|wöchig|teilig|malig|prozentig|seitig|stellig|türig|sitzig|rädrig|spurig|gängig|geschossig|adrig|lagig|stufig)(?:e|en|em|er|es)?(?!\\w))",
+      "\\1-"
+    ],
     ["(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\\.(?= [a-zäöüß])", "\\1"],
     [
       "(?<![\\w./,-])1/16[- ]?(?:[Ff]inal(?=e|s|\\w))",
@@ -742,6 +749,11 @@
     ]
   },
   "per": {
+    "s": "pro Sekunde",
+    "h": "pro Stunde",
+    "ml": "pro Milliliter",
+    "dl": "pro Deziliter",
+    "m³": "pro Kubikmeter",
     "Monat": "pro Monat",
     "Mon": "pro Monat",
     "Jahr": "pro Jahr",

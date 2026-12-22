@@ -294,7 +294,10 @@ class Finder:
         text = self.shapes.signs(text)
         if self.language.times:
             # Before "2x8" is split: the "8x" of a code such as "9884x-2x8x" is no "eight times".
-            text = re.sub(r"(?<![\w.,/-])(\d{1,6})[xX×](?!\w)", self._often, text)
+            text = re.sub(r"(?<![\w.,/-])(\d{1,6})[xXхХ×](?!\w)", self._often, text)
+            # "3 x denně" and "3 х на день", but not "30 x 40 x 2 cm".
+            spaced = rf"(?<![\w.,/-])(?<![\dxXхХ×] )(\d{{1,3}}) [xх×](?= {LETTER}{{2}}| в )"
+            text = re.sub(spaced, self._often, text)
         text = re.sub(r"(?<=\d)[xх×](?=\d)", " x ", text)
         text = self.everyday.codes(text)
         # A version such as 3.5.1 is read number by number.
@@ -344,9 +347,10 @@ class Finder:
         times = language.times
         if len(found[1]) > times.get("digits", 3):
             return found[0]
-        word = times["one"] if number == 1 and "one" in times else times["other"]
+        word = times["one"] if number == 1 and "one" in times else times.get(language.plural(number), times["other"])
         said = language.say(times.get("table", language.clock_table), number) or found[1]
-        return f"{said}{times.get('join', ' ')}{word}"
+        said = f"{said}{times.get('join', ' ')}{word}"
+        return said if found.start() else language.capital(said)
 
     def _ampersand(self, found: re.Match[str]) -> str:
         word = next((word for what, word in self.language.ampersand if what.match(found["next"] or "")), "")
