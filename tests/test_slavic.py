@@ -137,6 +137,69 @@ def test_ukrainian_web_text(text, part):
 
 
 @pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        # Hours after "godz.": both ends are genitives. "Do godz. 15-16" has a word that governs, so the model reads it.
+        ("Sklep czynny w godz. 9-17 codziennie.", "godz. od dziewiątej do siedemnastej codziennie"),
+        ("Zajęcia w godzinach 8.30 – 14.05.", "od ósmej trzydzieści do czternastej zero pięć"),
+        ("Dyżur w godz. od 10 do 18.", "godz. od dziesiątej do osiemnastej."),
+        ("Wykład trwał 8-10 godzin.", "trwał osiem do dziesiąci godzin"),
+        # The minutes stood above the line.
+        ("Msza o godz. 930, potem procesja.", "godz. dziewiąci trzydziesta, potem"),
+        ("Zapłacił za 5 godz. 900 zł.", "dziewięciuset złotych"),
+        # Years after "w latach" and "na lata", but not decades.
+        (
+            "Mieszkał tam w latach 1996-2003 z rodziną.",
+            "tysiąc dziewięćset dziewięćdziesiątego szóstego do dwa tysiące",
+        ),
+        ("Plan na lata 2021-2027 przyjęto.", "dwa tysiące dwadzieścia jeden do dwa tysiące dwadzieścia siedem"),
+        ("Nosił to w latach 70-80 często.", "w latach siedemdziesiąci do"),
+        # Numbers that share the end of their word.
+        ("Zatrzymano 18 i 21-latka.", "Zatrzymano osiemnasto- i dwudziestojednolatka"),
+        ("Zjadł 18 i 21 jabłek.", " i dwadzieścia jeden jabłek"),
+        ("Gra dla 5-7-latków.", "pięcio- do siedmiolatków"),
+        ("Stoliki 5 rzędowe.", "pięciorzędowe"),
+        ("Rozmawiał z 5-cioma kolegami i 8-miorgiem dzieci.", "pięcioma kolegami i ośmiorgiem"),
+        ("Obóz dla 9-ciu harcerzy.", "dziewięciu harcerzy"),
+        ("Silnik 10-stopniowy.", "dziesięciostopniowy"),
+        # Money after a word that asks for the genitive.
+        ("Bilety od 6,40 zł w kasie.", "od sześciu złotych czterdziestu groszy w kasie"),
+        ("Bilety za 6,40 zł w kasie.", "za sześć złotych czterdzieści groszy w kasie"),
+        ("Zebrano 30 tysięcy zł.", "tysięcy złotych."),
+        ("Zapłacił 12,50 zł14,00 zł", "pięćdziesiąt groszy czternastoma złotymi"),
+        ("Nocleg 90/pokój.", " za pokój."),
+        # A part of a whole in brackets, but no season.
+        ("Galeria (2/17)", "(dwa z siedemnastu)"),
+        ("Rozgrywki (18/19)", "(osiemnaście dziewiętnaście)"),
+        ("Wsparcie 24/7. Zadzwoń", "dwadzieścia cztery na siedem. Zadzwoń"),
+        # The full stop of a sentence stays, and the one of an ordinal goes.
+        ("Szkoła przy ul. Leśnej 8. Zapraszamy!", "Leśnej osiem. Zapraszamy"),
+        ("Przy ul. Leśnej 8 osób czekało.", "osiem osób"),
+        ("Znaleziono ofert: 0. Zmień filtry.", "zero. Zmień"),
+        ("Zajął 1. miejsce.", "pierwsi miejsce."),
+        # Short forms.
+        ("Schronisko leży 950 m n.p.m. Szlak jest łatwy.", "metrami nad poziomem morza. Szlak"),
+        ("Dno leży 5 m p.p.m. w zatoce.", "metry pod poziomem morza w zatoce"),
+        ("Bus na 15 os. do wynajęcia.", "osobami do wynajęcia"),
+        ("Mieszka na os. Zielonym 15.", "os. Zielonym piętnaście."),
+        ("Pokój 3 os. od zaraz.", "Pokój trzyosobowy od zaraz"),
+        ("Lokal ma 5 pok. i kuchnię.", "pokojami i kuchnię"),
+        ("Piętro 5 pok. 12", " pok. Dwanaście"),
+        ("Dawka 800 j.m. na dobę.", "osiemset jednostek międzynarodowych na dobę"),
+        ("Słoik 90 kaps. za darmo.", "dziewięćdziesiąt kapsułek za"),
+        ("Drut 25 mm2 w rolce.", "pięć milimetrów kwadratowych"),
+        ("Aparat 12 Mpix i pompa 7 Kw.", "dwanaście megapikseli i pompa siedem kilowatów"),
+        ("Pierścionek ze złota pr. 585 z rubinem.", "złota próby pięciuset"),
+        # The point of a section is said, that of a list item is not.
+        ("Opisano to w punkcie 6.2 umowy.", "sześć kropka dwa umowy"),
+        ("Wynik 6.2 procent.", " przecinek dwiema procent"),
+    ],
+)
+def test_polish_faults(text, part):
+    assert part in Reader(Language("pl")).read(text)
+
+
+@pytest.mark.parametrize(
     ("text", "written"),
     [
         ("від 25.06.2023 року", "від 25 червня 2023 року"),
@@ -169,3 +232,17 @@ def test_ukrainian_kinds():
     assert {place.key[3] for place in finder.find("За 2-3 дня")} == {"#"}
     assert "восьму" in finder.language.choices((8, "", "", "ю"))
     assert "восьмому" not in finder.language.choices((8, "", "", "ю"))
+
+
+@pytest.mark.parametrize(
+    ("text", "written"),
+    [
+        ("Remont od 12/06 do 3/09 wieczorem", "Remont od 12 czerwca do 3 września wieczorem"),
+        # A season.
+        ("Kadra na 08/09 gotowa", "Kadra na 08/09 gotowa"),
+        ("OGŁOSZENIE 12.05.2018 R. KOŃCOWE", "OGŁOSZENIE 12 maja 2018 roku KOŃCOWE"),
+        ("Ocena 8/10Czytaj dalej", "Ocena osiem na dziesięć Czytaj dalej"),
+    ],
+)
+def test_polish_written(text, written):
+    assert Finder(Language("pl")).prepare(text) == written

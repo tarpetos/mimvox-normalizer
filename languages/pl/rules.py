@@ -65,6 +65,70 @@ DAY_RANGE = re.compile(
 DATE_RANGE = re.compile(rf"(?<![\w.,/-])(\d{{1,2}}\.\d{{1,2}}\.{YEAR})([-–])(?=\d{{1,2}}\.\d{{1,2}}\.{YEAR}(?!\d))")
 GLUED_HOUR = re.compile(r"(?<!\w)godz\.(?=\d)")
 CENTURY = re.compile(r"(?<![\w-])([XVI]+)[ -](?=wieczn)")
+CAPITAL = "[A-ZĄĆĘŁŃÓŚŹŻ]"
+SMALL = "[a-ząćęłńóśźż]"
+# "30.05.2019 R." in a line of capitals.
+CAPITAL_YEAR = re.compile(r"(?<=\.(?:19|20)\d\d) ?R\.(?!\w)")
+# "9.5/10Zobacz" and "17,81 zł18,40 zł" have lost a space.
+GLUED_WORD = re.compile(rf"(?<=\d)(/(?:5|10|100))(?={CAPITAL}{SMALL}{{2}})")
+GLUED_MONEY = re.compile(r"(?<=\d)( ?zł)(?=\d)")
+SEA_LEVEL = re.compile(
+    r"(?:(?<=\d m)|(?<=\dm)|(?<=\w))(?:\. ?| )(?P<side>[np])\. ?p\. ?m(?:(?P<stop>\.)|(?!\w))"
+    r"|(?:(?<=\dm)|(?<=\d m)) npm(?!\w)"
+)
+SENTENCE_ENDS = re.compile(rf"\s*$|\s+{CAPITAL}")
+# "50 tysięcy zł": after a scale in letters every unit has one form.
+SCALED = re.compile(
+    r"(?<!\w)((?:tysi(?:ąc|ąca|ące|ęcy)|(?:mili|bili)on(?:a|y|ów)?|miliard(?:a|y|ów)?) )"
+    r"(zł|PLN|EUR|€|USD|\$|CHF|GBP|£|km²|km|kg|m²|m³|ha|MW|kWh)(?![\w²³/])"
+)
+SCALED_SQUARE = re.compile(r"(?<!\w)(tysi(?:ąc|ąca|ące|ęcy) k?m)([23])(?!\w)")
+# A proof of gold or silver, never a "projekt".
+PROOF = re.compile(r"(?<!\w)pr\. ?(?=(?:333|375|500|585|750|800|830|875|916|925|960|999)(?!\d|[.,]\d))")
+# "godz. 900" and "od godz. 715 do 1430" had their minutes above the line.
+LOST_COLON = re.compile(
+    r"(?<!\d )(?<!\w)((?i:godz\.|w godzinach|o godzinie|(?:do|od|po|przed|około) godziny):? ?(?:od )?)"
+    r"(\d{1,2})([0-5][05])(?:( ?[-–—] ?| do | i )(\d{1,2})([0-5][05]))?"
+    r"(?![\d:%]|[.,]\d| ?(?:zł|PLN|€|\$|km|kg|m|os\.|osób|osoby)(?!\w))"
+)
+SLASH_DAY = re.compile(r"(?<!\w)((?i:dnia|dniu|od|do|na|z|przed|po) )(0?[1-9]|[12]\d|3[01])/(0[1-9])(?![\w/%]|[.,-]\d)")
+PER_PERSON = re.compile(rf"(?<=/)(os|szt|godz)\.(?=[,;)]| {SMALL})")
+PER_ROOM = re.compile(r"(?<=\d\d)/(pokój|noc)(?!\w)")
+SLEEPS = re.compile(
+    r"(?<!\w)((?i:(?:pok[oó]|apartament|dom(?:ek|k)|namiot)\w*)) "
+    r"(\d{1,2}(?:(?:, | i | lub |-)\d{1,2})*)[ -]?os(?:\.|(?!\w))"
+)
+SLEEPS_ENDINGS = (
+    ("(?i)(?:pokój|apartament|domek|namiot)", "osobowy"),
+    ("(?i)(?:pokoje|apartamenty|domki|namioty)", "osobowe"),
+    ("(?i)(?:pokoi|pokojów|pokojach|apartamentów|apartamentach|domków|domkach|namiotów|namiotach)", "osobowych"),
+)
+# The second part of "dwudziestolatek" and "pięcioosobowy".
+STEM = (
+    r"(?:let(?:ni|nie|nia|nią|niego|niej|nich|nim|nimi|niemu)|lat(?:ek|ka|ki|kiem|kowi|kę|ków|kom|kami|kach|ku)"
+    r"|(?:osobow|godzinn|dniow|pokojow|minutow|krotn|metrow|litrow|procentow|tygodniow)\w{1,4})(?!\w)"
+)
+DOUBLED = re.compile(rf"(?<![\w.,-])(\d{{1,3}})-?(cio|mio|sto|to)[ -]?(?={STEM})")
+COMPOUNDS = re.compile(
+    r"(?<![\w.,:/-])(\d{1,2}(?:, \d{1,2})*)(?=(?:,? (?:i|oraz|lub|albo|czy) | ?[-–] ?)\d{1,2}-" + STEM + ")"
+)
+# "5-cioma", "7-mioro".
+COLLECTIVE = re.compile(r"(?<![\w.,-])(\d{1,3})-?(cio|mio|sto|to)(ma|ro|rga|rgiem|rgu)(?!\w)")
+ALL_DAY = re.compile(r"(?<![\w.,/-])24h?/7(?![\w/]|[.,]\d)")
+PART_OF = re.compile(r"(?<=\()([1-9]\d{0,2})/([1-9]\d{0,2})(?=\))")
+STOPPED = re.compile(r"(?<![\w.,/:-])(\d{1,3})\.(?=,)")
+MONEY_FROM = re.compile(
+    r"(?<!\w)(?i:od|do|około|powyżej|poniżej|bez|oprócz|wysokości) (\d{1,3}(?: \d{3})+|\d+),(\d\d) ?(?:zł|PLN)(?!\w|/)"
+)
+HOURS = re.compile(
+    r"(?<!\w)(?P<lead>(?i:(?:do|od|o|około|po|przed) )?)"
+    r"(?i:godz\.|godzinach|godziny)(?i: otwarcia| pracy| przyjęć)?:? ?"
+    r"(?P<said>od )?(?P<span>(\d{1,2})(?:[:.]([0-5]\d))?(?: ?[-–—] ?| do )(\d{1,2})(?:[:.]([0-5]\d))?)(?![\d:%]|[.,]\d)"
+)
+YEARS = re.compile(rf"(?<!\w)(?i:(na lata)|w latach) (({YEAR}|\d\d) ?[-–—] ?({YEAR}|\d\d))(?![\d%]|[.,/]\d|-)")
+HOUSE = re.compile(rf"(?: (?:{CAPITAL}[\w.'-]*|i|pod|nad|na)){{1,4}} $")
+LAST_HOUR = 24
+SEASON = 10
 
 
 class Rules(rules.Rules):
@@ -75,12 +139,139 @@ class Rules(rules.Rules):
         self.ruler = re.compile(rf"(?<!\w)(?P<name>{RULERS}) $")
         self.ruler_goes_on = re.compile(rf"\W*$|[^\w ]| (?:{SURNAME}|[^\W\dA-ZĄĆĘŁŃÓŚŹŻ_]|[^\w ])")
         self.next, self.last = re.compile(rf"{AND} ([XVI]+)(?![\w-])"), re.compile(rf"(?<![\w-])([XVI]+){AND} $")
+        self.street = re.compile(rf"(?<!\w)(?:{language.streets})$")
 
     def prepare(self, text: str) -> str:
+        text = CAPITAL_YEAR.sub(" roku", text)
+        text = GLUED_WORD.sub(r"\1 ", text)
+        text = GLUED_MONEY.sub(r"\1 ", text)
+        text = SEA_LEVEL.sub(self._sea_level, text)
+        text = SCALED_SQUARE.sub(lambda m: m[1] + "²³"[int(m[2]) - 2], text)
+        text = SCALED.sub(lambda m: m[1] + self.language.unit(self.language.short[m[2]][0], "many", "genitive"), text)
+        text = PROOF.sub("próby ", text)
+        text = LOST_COLON.sub(self._colon, text)
+        text = SLASH_DAY.sub(self._slash_day, text)
+        text = PER_PERSON.sub(r"\1", text)
+        text = PER_ROOM.sub(r" za \1", text)
+        text = SLEEPS.sub(self._sleeps, text)
+        text = DOUBLED.sub(r"\1-", text)
         text = DAY_RANGE.sub(self._days, text)
         text = DATE_RANGE.sub(r"\1 \2 ", text)
         text = GLUED_HOUR.sub("godz. ", text)
         return CENTURY.sub(self._century, text)
+
+    @staticmethod
+    def _sea_level(found: re.Match[str]) -> str:
+        said = " pod poziomem morza" if found["side"] == "p" else " nad poziomem morza"
+        return said + "." * bool(found["stop"] and SENTENCE_ENDS.match(found.string, found.end()))
+
+    @staticmethod
+    def _colon(found: re.Match[str]) -> str:
+        if int(found[2]) > LAST_HOUR or int(found[5] or 0) > LAST_HOUR:
+            return found[0]
+        return f"{found[1]}{found[2]}:{found[3]}" + (f"{found[4]}{found[5]}:{found[6]}" if found[5] else "")
+
+    def _slash_day(self, found: re.Match[str]) -> str:
+        # "od 07/08" is a season.
+        if found[2][0] == "0" and int(found[3]) == int(found[2]) + 1:
+            return found[0]
+        return f"{found[1]}{int(found[2])} {self.language.months[int(found[3]) - 1]}"
+
+    @staticmethod
+    def _sleeps(found: re.Match[str]) -> str:
+        """Say "pokój 2 os." as "pokój dwuosobowy"."""
+        ending = next((ending for nouns, ending in SLEEPS_ENDINGS if re.fullmatch(nouns, found[1])), "")
+        return f"{found[1]} {found[2]}-{ending}" if ending else found[0]
+
+    def fixed(self, text: str) -> list[Found]:
+        out = [Found(*m.span(), None, "dwadzieścia cztery na siedem") for m in ALL_DAY.finditer(text)]
+        out += self._compounds(text)
+        for m in PART_OF.finditer(text):
+            part, whole = int(m[1]), int(m[2])
+            if part < whole and not (part >= SEASON and whole == part + 1):
+                said = f"{self.language.unbent(part)} z {self._bent(whole)}"
+                out.append(Found(*m.span(), None, said))
+        for m in STOPPED.finditer(text):
+            if not re.search(rf"(?:{self.language.numbered}) ?$", ahead(text, m.start())):
+                out.append(Found(*m.span(), (int(m[1]), "", "", "o")))
+        for m in MONEY_FROM.finditer(text):
+            money = self._bent(int(m[1].replace(" ", "")), "x-zloty")
+            if money and m[2] != "00":
+                out.append(Found(m.start(1), m.end(), None, f"{money} {self._bent(int(m[2]), 'x-grosz')}"))
+        for m in HOURS.finditer(text):
+            lead = m["lead"].strip().lower()
+            if lead in {"", "od"} and max(int(m[4]), int(m[6])) <= LAST_HOUR:
+                said = f"{self._hour(m[4], m[5])} do {self._hour(m[6], m[7])}"
+                out.append(Found(*m.span("span"), None, said if lead or m["said"] else f"od {said}"))
+        for m in YEARS.finditer(text):
+            first, last = int(m[3]), int(m[4])
+            # "W latach 80-90" are decades.
+            if first < last and len(m[3]) == len(m[4]) and (len(m[3]) > 2 or (first % 10 and not m[1])):
+                if m[1]:
+                    said = f"{self.language.unbent(first)} do {self.language.unbent(last)}"
+                else:
+                    first, last = (self.language.ordinal(year, "masculine", "genitive") for year in (first, last))
+                    said = f"od {first} do {last}"
+                out.append(Found(*m.span(2), None, said))
+        return out
+
+    def _compounds(self, text: str) -> list[Found]:
+        """Numbers that share the end of their word: "17 i 19-latek" is "siedemnasto- i dziewiętnastolatek"."""
+        out = []
+        for m in COMPOUNDS.finditer(text):
+            out += [
+                Found(m.start() + number.start(), m.start() + number.end(), None, said + "-")
+                for number in re.finditer(r"\d+", m[0])
+                if (said := self._stem(int(number[0])))
+            ]
+        out += [
+            Found(*m.span(), None, said + m[3])
+            for m in COLLECTIVE.finditer(text)
+            if (said := self._stem(int(m[1]))) and said.endswith(m[2])
+        ]
+        return out
+
+    def _stem(self, number: int) -> str:
+        joined = self.language.joined
+        if number in joined:
+            return joined[number]
+        tens = number - number % 10
+        return joined[tens] + joined[number % 10] if tens in joined and number < 100 else ""
+
+    def _bent(self, number: int, unit: str = "") -> str:
+        """The genitive of a count, with its unit."""
+        tables = self.language.tables
+        options = self.language.options(number, "", unit, "")
+        kind = (False, "masculine", "genitive")
+        return next((said for said, names in options.items() if any(tables[name][:3] == kind for name in names)), "")
+
+    def _hour(self, hour: str, minutes: str | None) -> str:
+        said = self.language.ordinal(int(hour), "feminine", "genitive")
+        if not int(minutes or 0):
+            return said
+        return f"{said} {'zero ' * (minutes[0] == '0')}{self.language.unbent(int(minutes))}"
+
+    def finish(self, text: str, place: Found) -> Found:
+        """Leave the full stop to the sentence where the number before it is no ordinal."""
+        rest = text[place.end :]
+        if not place.key:
+            ends = text[place.start] == "/" and text[place.end - 1] == "." and SENTENCE_ENDS.match(rest)
+            return place._replace(end=place.end - 1) if ends else place
+        number, *others = place.key[:4] if place.key[0] != "w" else (0, "w")
+        stopped = others == ["", "", "."]
+        if (stopped and not SENTENCE_ENDS.match(rest)) or not (stopped or others == ["", "", ""]):
+            return place
+        end = place.end - stopped
+        if not number and stopped:
+            return place._replace(end=end, key=None, said=self.language.unbent(0))
+        # "Targi 2014. Zobacz"
+        if stopped and re.fullmatch(YEAR, str(number)):
+            return place._replace(end=end, key=(number, "", "", ""))
+        before = ahead(text, place.start)
+        house = HOUSE.search(before) if number < 1000 and re.match(r"[.,;)]|\s*$", text[end:]) else None
+        if house and self.street.search(before[: house.start()]):
+            return place._replace(end=end, key=None, said=self.language.unbent(number))
+        return place
 
     def _days(self, found: re.Match[str]) -> str:
         first, last, month = int(found[1]), int(found[3]), int(found[4])
