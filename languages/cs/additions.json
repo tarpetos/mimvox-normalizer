@@ -3,6 +3,7 @@
   "plus_minus": "plus minus",
   "clock_nominative": "hodina",
   "one_case": {
+    "genitive": ["kolem", "okolo", "bez", "kromě", "během"],
     "locative": [
       "při"
     ],
