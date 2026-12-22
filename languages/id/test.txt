@@ -160,3 +160,8 @@ Bacaan hari ini Kejadian {1:1|satu satu|satu ayat satu} dan {1:2|satu dua|satu a
 Pasaran Villarreal {nol,5|nol koma lima} bola.
 Edisi {18-24 Januari 2016|delapan belas sampai dua puluh empat Januari dua ribu enam belas}.
 Paket tiga: {11 – 100|sebelas sampai seratus} Pcs.
+Harganya {Rp.13,400|tiga belas ribu empat ratus rupiah} saja.
+Lanjut ke Bab {09|sembilan}.
+Lahan seluas {6. 300|enam ribu tiga ratus} hektar.
+Tim nomor {6. 300|enam. Tiga ratus} orang datang.
+Televisi {43"|empat puluh tiga inci} itu baru.

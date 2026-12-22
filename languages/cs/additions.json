@@ -1680,6 +1680,24 @@
     "900": "devítiset",
     "1000": "tisíci"
   },
+  "in_one": {
+    "words": [
+      "v",
+      "ve"
+    ],
+    "said": "v jednom",
+    "counts": "tříd|skupin|řad|den|dn|týd|měsíc|rok|roc|hodin|minut|zápas|kol|a |z "
+  },
+  "inch": {
+    "word": "palce",
+    "of": "palce",
+    "signs": [
+      "“",
+      "″",
+      "''"
+    ]
+  },
+  "clock_labels": "začátek|hodina",
   "between": {
     "x": "krát",
     "+": "plus",
@@ -1811,6 +1829,22 @@
     [
       "((?:miliard|milion|milión|tisíc|bili[oó]n)[a-zůý]*) ?(?:\\$|USD)(?!\\w)",
       "\\1 dolarů"
+    ],
+    [
+      "(?<![\\w./,-])1/16[- ]?finále",
+      "šestnáctifinále"
+    ],
+    [
+      "(?<![\\w./,-])1/8[- ]?finále",
+      "osmifinále"
+    ],
+    [
+      "(?<![\\w./,-])1/4[- ]?finále",
+      "čtvrtfinále"
+    ],
+    [
+      "(?<![\\w./,-])1/2[- ]?finále",
+      "semifinále"
     ],
     [
       "(?<=\\d)-?ti (?=let)",

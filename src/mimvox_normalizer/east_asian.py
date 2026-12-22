@@ -7,7 +7,7 @@ import re
 from typing import TYPE_CHECKING, ClassVar
 
 from . import rules
-from .rules import Found, ahead
+from .rules import Found, ahead, quoted
 from .written import DEVICE, chapter
 
 if TYPE_CHECKING:
@@ -182,6 +182,11 @@ DAYS = (
     r"(?:(?P<c>\d\d?)/)?(?P<d>\d\d?)(?![\w./-])[日일]?"
 )
 
+DOTTED_DAYS = (
+    rf"(?<![\w./:$€£¥₩-])(?P<a>0[1-9]|1[0-2])\.(?P<b>0[1-9]|[12]\d|3[01]) ?[{TILDE}{DASH}] ?"
+    r"(?P<c>0[1-9]|1[0-2])\.(?P<d>0[1-9]|[12]\d|3[01])(?![\w./%-])"
+)
+
 
 def longest(words: object) -> str:
     return "|".join(map(re.escape, sorted(words, key=len, reverse=True))) or "(?!)"
@@ -254,6 +259,9 @@ class Rules(rules.Rules):
     zero_of_minutes = False
     # What stands between a whole number and a part: "2又四分之一".
     whole_and = ""
+    # "±" before a number, and "2in1", "3in1" and "4in1".
+    plus_minus = ""
+    in_one: ClassVar[dict[str, str]] = {}
     # Words after "4-4-2" that make it the places of players, said one by one.
     formation = "(?!)"
 
@@ -306,6 +314,7 @@ class Rules(rules.Rules):
                 (r"(?<![\w./-])(?P<a>0[1-9]|1[0-2])-(?P<b>[0-2]\d|3[01])(?![\w./-])", self._day_in_year),
                 (VERSES, self._verses),
                 (DAYS, self._days),
+                (DOTTED_DAYS, self._dotted_days),
                 (
                     r"(?<![\w.])(?<!\d:)(?P<h>[01]?\d|2[0-4]):(?P<m>[0-5]\d)(?::(?P<s>[0-5]\d)(?P<f>\.\d{1,3})?)?(?![\d:]|\.\d)",
                     self._time,
@@ -357,6 +366,20 @@ class Rules(rules.Rules):
         text = re.sub(r"(?<=\d[)）])°C", self.short.get("°C", "°C"), text)
         text = re.sub(r"(?<![^\s(（|~<>=-])(?<!\d )\.(?=\d{1,3}(?!\d|\.))", "0.", text)
         text = re.sub(r"(#\d+ ?[~～〜]) ?#(?=\d)", r"\1", text)
+        # "4, 000": no number is "000".
+        text = re.sub(r"(?<![\d.,])([1-9]\d{0,2},) (?=000(?!\d|[.,]\d))", r"\1", text)
+        if self.plus_minus:
+            text = re.sub(r"(?:±|\+/-) ?(?=\d)", self.plus_minus, text)
+        # 32" is a screen, unless the quote closes one that was opened before.
+        text = re.sub(
+            r"(?<![\w.,°′″\"“”'])(\d{1,3}(?:\.\d)?) ?(?:[\"”″]|'')(?![\w\"”'])", self._inches, text, flags=re.ASCII
+        )
+        text = re.sub(
+            r"(?<![A-Za-z\d.,/-])([2-4])[ -]?in[ -]?1(?![A-Za-z\d/]|[.,]\d)",
+            lambda m: self.in_one.get(m[1], m[0]),
+            text,
+            flags=re.IGNORECASE,
+        )
         text = re.sub(r"(?<![A-Za-z])(tel|fax|ver)[.:]?(?=\d)", r"\1 ", text, flags=re.IGNORECASE)
         text = re.sub(r"(?<=\d)：(?=\d)", ":", text)
         text = re.sub(r"(?<=\d)．(?=\d)", ".", text)
@@ -373,6 +396,12 @@ class Rules(rules.Rules):
         # "第III章", but the "제" of "경제I면" is a part of a word.
         text = re.sub(r"(第 ?|(?<![가-힣])제 ?)([IVX]+)(?![A-Za-z\d])", lambda m: m[1] + chapter(m[2]), text)
         return re.sub(r"￥(?=\d)", "¥", text)
+
+    def _inches(self, m: re.Match[str]) -> str:
+        line = m.string[: m.start()].rsplit("\n", 1)[-1][-200:]
+        if quoted(line) or re.search(r"“[^”]*$|[°′'][^\w]*$", line):
+            return m[0]
+        return f"{m[1]}inch"
 
     def digits(self, digits: str) -> str:
         """Digit by digit, as telephone numbers and some years are said."""
@@ -414,7 +443,12 @@ class Rules(rules.Rules):
         if "," in written:
             return False
         code = not written.endswith("00") and re.search(r"[A-Z]{2}[- ]$" if len(written) > 4 else r"[A-Z]{2}-$", before)
-        called = re.search(rf"(?:{self.calls})(?:[号號][码碼]|番号|번호|[\s:：.|()（）はㅡ은는是为為]){{0,4}}$", before)
+        # "INSPIRE-2017" is a name and its year.
+        if code and re.search(r"[A-Z]{5}-$", before) and re.fullmatch(r"(?:19|20)\d\d", written):
+            code = None
+        called = re.search(
+            rf"(?:{self.calls})(?:[号號][码碼]|番号|번호|[\s:：.|()（）はㅡ은는是为為“”\"「『]){{0,4}}$", before
+        )
         named = called and (len(written) > 4 or not re.match(OTHER, after))
         if len(written) > 4 and re.match(r"_\d", after):
             return True
@@ -543,6 +577,14 @@ class Rules(rules.Rules):
         last = self.month_day(c or a, d)
         return self.month_day(a, b) + self.to + (last if c else last.partition("月")[2])
 
+    def _dotted_days(self, m: re.Match[str]) -> str:
+        """Two days with a point, each of two digits: "05.31~06.12"."""
+        a, b, c, d = (int(m[name]) for name in "abcd")
+        # Two decimals would be as likely without a zero in front.
+        if "0" not in (m["a"][0], m["c"][0]) or (a, b) == (c, d):
+            return ""
+        return self.month_day(a, b) + self.to + self.month_day(c, d)
+
     def _verses(self, m: re.Match[str]) -> str:
         book = re.search(rf"(?:{self.books})$", ahead(m.string, m.start()))
         # A comma takes a full name: "약 1,2명" are one or two.
@@ -662,13 +704,20 @@ class Rules(rules.Rules):
             (not before.strip(" ") and not re.match(rf" ?{OTHER}", after))
             or (before.strip(" ") and before[-1] in " \n(（:：,，、/" and not re.match(rf" ?(?:{self.listed})", after))
             or unit_a in {"°C", "°", "%", "°F"}
-            or (unit_b == "%" and m["to"] in TILDE)
+            or (unit_b in {"°C", "°", "%", "°F"} and m["to"] in TILDE)
             or (
                 re.match(rf" ?(?:{self.cold})", after)
                 and not re.search(rf"\d ?{OTHER}{{1,3}}$" + (f"|{OTHER}$" if self.gap else ""), before)
             )
         )
-        if not unit_a and not unit_b and not m["b"] and self.names_by_digits and len(m["a"]) >= 2:
+        if (
+            not unit_a
+            and not unit_b
+            and not m["b"]
+            and self.names_by_digits
+            and len(m["a"]) >= 2
+            and before[-1:] not in {"=", "＝"}
+        ):
             # "365bet" and "2823AM" are a name: digit by digit, but "3Dmax" and "25th" stay. Other lowercase letters
             # are a quantity: "816jia" (pinyin), "25mm2".
             rest = re.match(
@@ -737,7 +786,9 @@ class Rules(rules.Rules):
         b = (
             self.digits(m["b"])
             if season or (years and self.short_years)
-            else self.amount(m["b"], m["big_b"], "", follows if word != " " else after)
+            else self.amount(
+                m["b"], m["big_b"], "", {" ": after, self.score: "" if not last else follows}.get(word, follows)
+            )
         )
         if not first and "{}" in self.short.get(last, ""):
             return self.with_unit(self.joined(a, word, b, ""), last)

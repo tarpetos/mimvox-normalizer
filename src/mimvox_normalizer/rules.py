@@ -70,6 +70,14 @@ class Rules:
         return place
 
 
+def quoted(line: str) -> bool:
+    """Whether a straight quote is open at the end of the line. One after a number closes a quote or is an inch."""
+    is_open = False
+    for sign in re.finditer(r'(\d ?)?"', line):
+        is_open = not is_open and not sign[1]
+    return is_open
+
+
 def load(language: Language) -> Rules:
     path = language.folder / "rules.py"
     if not path.exists():

@@ -20,6 +20,12 @@ THINGS = (
     r"|소녀|단어|근(?![거접로])|줌|티스푼|컨테이너|꼬집|계단|축(?![구제])"
 )
 NATIVE, SMALL = re.compile(rf" ?(?:{PEOPLE})"), re.compile(rf" ?(?:{THINGS})")
+# "허상 1편," is the first part of a story, "영화 1편" one film.
+EPISODE = re.compile(r"편(?=\s*(?:$|[,)\]:|.–-]))")
+WORKS = re.compile(
+    r"(?:영화|드라마|소설|시|시조|논문|작품|다큐멘터리|다큐|광고|동영상|영상|글|기사"
+    r"|동화|애니메이션|뮤지컬|연극|총|단|약|각|수필|공연|수|저자)[은는이가을를도만의]? $"
+)
 # People counted politely: "2분을 모셨다" are two people, "2분을 기다렸다" two minutes.
 GUESTS = re.compile(
     r" ?분(?:이서| ?모두| ?다 |의? ?(?:선생|고객|손님|어르신|회원|독자|교수|작가|배우)|께(?! ?(?:대구|서울|경"
@@ -74,6 +80,8 @@ class Rules(east_asian.Rules):
     hyphen = " 다시 "
     formation = "포메이션|전술|전형|시스템"
     scales = "백천만억조"
+    plus_minus = "플러스마이너스 "
+    in_one: ClassVar[dict[str, str]] = {"2": "투인원", "3": "쓰리인원", "4": "포인원"}
     scored = r"승리|이겼|졌|꺾|패배|완승|역전승|역전패|무승부|비겼|비기|제압|신승|대승|완파|격파|스코어"
     padded = r"월|일|시|분|초"
     street = r"(?:길|로|동|리|번지)(?:\d+(?:번)?길)?"
@@ -145,9 +153,24 @@ class Rules(east_asian.Rules):
     def prepare(self, text: str) -> str:
         for square, name in (("㎥", "세제곱미터"), ("㎡", "제곱미터"), ("㎏", "킬로그램")):
             text = text.replace(f"{square}당", f"{name}당")
+        # "4ㅡ5년" has a letter for a dash.
+        text = re.sub(r"(?<=\d)ㅡ(?=\d)", "~", text)
+        # The length of a video: "재생시간01 : 45".
+        text = re.sub(
+            r"재생 ?시간 ?:? ?(\d{1,3}) ?: ?([0-5]\d)(?! ?:|\d)",
+            lambda m: f"재생시간 {self.duration(int(m[1]), int(m[2]))}",
+            text,
+        )
         # "101 ° F", "3D" and the war of "6.25".
         text = re.sub(r"° F(?![A-Za-z])", "°F", text)
         text = super().prepare(text)
+        # "4,000여㎡" has the unit after "여".
+        units = east_asian.longest(s for s in self.short if "{}" not in self.short[s] and s not in self.money)
+        text = re.sub(
+            rf"(?<=\d)여 ?({units})(?![A-Za-z²³\d])",
+            lambda m: f"여 {self.short[m[1]]}",
+            text,
+        )
         text = re.sub(r"(?<=\d)D(?![A-Za-z])", "디", text)
         text = re.sub(r"(?<=\d)won(?![A-Za-z])", "원", text)
         text = re.sub(r"(?<![\dA-Za-z])1on1(?![\dA-Za-z])", "원온원", text)
@@ -168,6 +191,17 @@ class Rules(east_asian.Rules):
             lambda m: (
                 m[1]
                 if re.fullmatch(rf"(?i:{east_asian.longest(self.short)})|D.*|(?:ST|ND|RD|TH).*", m[2])
+                else ENGLISH[int(m[1])]
+            ),
+            text,
+            flags=re.ASCII,
+        )
+        # "9room", "2step"
+        text = re.sub(
+            r"(?<![\w.,/:-])([1-9])(?=([a-z]{4,})(?![A-Za-z\d]))",
+            lambda m: (
+                m[1]
+                if m[2] in self.short or re.match(r"inch|kcal|view|times|gram|hour|bpm", m[2])
                 else ENGLISH[int(m[1])]
             ),
             text,
@@ -275,6 +309,8 @@ class Rules(east_asian.Rules):
         # The numbers of the police and of the fire brigade: "119 구급대".
         if digits in {"112", "119"} and re.search(r"신고|구급|소방|전화|긴급", before[-10:] + after[:8]):
             return self.digits(digits)
+        if EPISODE.match(after) and re.search(r"[가-힣)\]'\"’”] $", before) and not WORKS.search(before):
+            return self.language.say("%spellout-cardinal-sinokorean", number)
         if digits == "1" and after.startswith("만"):
             return ""
         if after.lstrip().startswith("월") and number in {6, 10}:

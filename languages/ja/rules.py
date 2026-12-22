@@ -52,6 +52,8 @@ class Rules(east_asian.Rules):
     to, score, times, minus, point, zero, pause = "から", "対", "かける", "マイナス", "点", "ゼロ", "、"
     hyphen = "の"
     whole_and = "と"
+    plus_minus = "プラスマイナス"
+    in_one: ClassVar[dict[str, str]] = {"2": "ツーインワン", "3": "スリーインワン", "4": "フォーインワン"}
     formation = "フォーメーション|システム|布陣"
     zero_after_point = "〇"
     fractions_of_second = True
@@ -125,6 +127,10 @@ class Rules(east_asian.Rules):
         self.short = {short: name.replace("毎時間", "毎時") for short, name in self.short.items()}
 
     def prepare(self, text: str) -> str:
+        # "（P.157）" is a page.
+        text = re.sub(
+            r"(?<![A-Za-z.])[Pp]{1,2}\. ?(\d+(?:[-~～]\d+)?)(?![\dA-Za-z.,]|[-~～]\d)(?!ページ)", r"\1ページ", text
+        )
         # A Japanese code page shows "¥" as a backslash: "\4,990".
         text = re.sub(r"(?<![\w:\\])\\(?=\d)", "¥", text, flags=re.ASCII)
         for square, name in SQUARE.items():

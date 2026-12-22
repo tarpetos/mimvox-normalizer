@@ -9,6 +9,22 @@
   },
   "patterns": [
     [
+      "(?<![\\w./,-])1/16[- ]?(?:[Ff]inal(?=e|s|\\w))",
+      "Sechzehntelfinal"
+    ],
+    [
+      "(?<![\\w./,-])1/8[- ]?(?:[Ff]inal(?=e|s|\\w))",
+      "Achtelfinal"
+    ],
+    [
+      "(?<![\\w./,-])1/4[- ]?(?:[Ff]inal(?=e|s|\\w))",
+      "Viertelfinal"
+    ],
+    [
+      "(?<![\\w./,-])1/2[- ]?(?:[Ff]inal(?=e|s|\\w))",
+      "Halbfinal"
+    ],
+    [
       "(?<![\\w.,])1 und 1(?![\\w.,]\\d|\\w)",
       "eins und eins"
     ],
@@ -571,6 +587,25 @@
     "3/4": "drei Viertel",
     "more": " einhalb"
   },
+  "in_one": {
+    "words": [
+      "in"
+    ],
+    "said": "in eins",
+    "counts": "stund|tag|woch|monat|jahr|minut|klass|grupp|spiel|und |von "
+  },
+  "score_nouns": "\\w*(?:[Ss]ieg|[Nn]iederlage|[Ee]rfolg|[Uu]nentschieden|[Ff]ührung|[Rr]emis|[Pp]leite|[Rr]ückstand|[Ss]chlappe)",
+  "score_not": "(?i)(?<!\\w)(?:kapitel|tag|teil|folge|level|stufe|schritt|gruppe|seite|nr\\.?|aufgabe|übung|lektion|platz|punkt|frage|bild|abb\\.?|tab\\.?|um|ab|bis) $",
+  "inch": {
+    "word": "Zoll",
+    "of": "Zoll",
+    "signs": [
+      "“",
+      "″",
+      "''"
+    ]
+  },
+  "clock_labels": "beginn|uhrzeit|einlass|anpfiff|abfahrt|ankunft|start",
   "between": {
     "x": "mal",
     "+": "plus"

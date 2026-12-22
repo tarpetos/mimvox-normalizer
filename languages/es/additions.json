@@ -745,6 +745,18 @@
   ],
   "patterns": [
     [
+      "(?<![\\w./,-])1/16(?= de final)",
+      "dieciseisavos"
+    ],
+    [
+      "(?<![\\w./,-])1/8(?= de final)",
+      "octavos"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?= de final)",
+      "cuartos"
+    ],
+    [
       "(?<![\\w.,\\\\])(\\d{1,3})o(?=\\.? ?(?:[CF]\\b|grados?\\b))",
       "\\1°"
     ],
@@ -1546,6 +1558,19 @@
       "feminine": "media"
     }
   },
+  "in_one": {
+    "words": [
+      "en"
+    ],
+    "said": "en uno",
+    "counts": "hora|día|semana|mes|año|minuto|partido|y |de "
+  },
+  "proportion": {
+    "before": "proporci\\w+|escala|relación|ratio",
+    "word": "a",
+    "table": "%spellout-numbering"
+  },
+  "clock_labels": "hora(?:rio)?|inicio",
   "between": {
     "x": "por",
     "+": "más"

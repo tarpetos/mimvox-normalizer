@@ -809,7 +809,7 @@ def test_units_and_money_that_were_not_read(code, text, said):
         (
             "id",
             "versi 0.13.0, 2 -7 cm, 2in1",
-            "versi nol titik tiga belas titik nol, dua sampai tujuh sentimeter, dua in satu",
+            "versi nol titik tiga belas titik nol, dua sampai tujuh sentimeter, dua dalam satu",
         ),
         (
             "id",

@@ -2284,6 +2284,39 @@
     "godziny",
     "godzina"
   ],
+  "in_one": {
+    "words": [
+      "w",
+      "v"
+    ],
+    "said": "w jednym",
+    "counts": "klas|grup|rzęd|dzień|dni|tydz|tygod|miesi|rok|godzin|minut|raz|mecz|rund|etap|i |z "
+  },
+  "proportion": {
+    "before": "proporcj\\w*|stosunk\\w*|skal\\w*|rozcieńcz\\w*",
+    "word": "do",
+    "case": "genitive"
+  },
+  "rounds": "finał",
+  "inch": {
+    "word": "cali",
+    "of": "cala",
+    "signs": [
+      "\"",
+      "”",
+      "“",
+      "″",
+      "''"
+    ]
+  },
+  "clock_at_dot": [
+    "o",
+    "godz.",
+    "godzinie",
+    "godziny",
+    "godzina"
+  ],
+  "clock_labels": "godzin\\w*(?: \\w+)?|początek|start|czas emisji",
   "between": {
     "x": "na",
     "+": "plus"

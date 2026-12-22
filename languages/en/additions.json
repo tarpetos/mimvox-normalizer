@@ -980,6 +980,10 @@
   },
   "patterns": [
     [
+      "(?<!\\w)((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?:? )(\\d{1,2})\\.([0-5]\\d)( ?[–-] ?| to )(\\d{1,2})\\.([0-5]\\d)(?![\\d%]|[.,]\\d)",
+      "\\1\\2:\\3\\4\\5:\\6"
+    ],
+    [
       "(?<![\\w.,$£€])(0?\\d|1[0-2])\\.([0-5]\\d)(?= ?[AaPp]\\.?[Mm](?!\\w))",
       "\\1:\\2"
     ],
@@ -1652,6 +1656,17 @@
       "\\1 long"
     ]
   ],
+  "in_one": {
+    "words": [
+      "in"
+    ],
+    "said": "in one",
+    "counts": "hour|day|week|month|year|minute|game|match|and |of |chance"
+  },
+  "proportion": {
+    "before": "ratio|proportion|scale",
+    "word": "to"
+  },
   "between": {
     "x": "by",
     "+": "plus"

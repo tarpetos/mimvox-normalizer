@@ -514,7 +514,7 @@ def test_german_gaps(text, part):
         ("Zamek XVI wieczny stoi nad rzeką.", "szesnastowieczny"),
         ("Mamy XVII-wieczne meble.", "siedemnastowieczne"),
         ("Zjazd odbędzie się 12-14.03.2019 r. w Gdańsku.", "czternasta marca"),
-        ("Wystawa trwa 3.04.2019-5.04.2019 w muzeum.", " - piąci kwietnia"),
+        ("Wystawa trwa 3.04.2019-5.04.2019 w muzeum.", " do piąci kwietnia"),
         ("Próba chóru godz.18.30 w auli.", "godz. osiemnasta trzydziest"),
         ("Msza o 17.30 w kościele.", "o siedemnasta trzydziest"),
     ],

@@ -1311,6 +1311,26 @@
     "or": "o",
     "plural": "(?!(?:dei|dai|ai|nei|sui|coi|agli|degli|dagli|negli|sugli|lui|poi|noi|voi|qui|lì|così|più)$)[^\\W\\d_]{2,}i|[^\\W\\d_]*(?<!ion)(?<!ier)(?<!al)(?<!il)(?<!nt)(?<!es)(?<!ic)(?<!or)e|ore|gol|uova"
   },
+  "in_one": {
+    "words": [
+      "in"
+    ],
+    "said": "in uno",
+    "counts": "or[ae]|giorn|settiman|mes[ei]|ann[oi]|minut|partit|e |di |su "
+  },
+  "proportion": {
+    "before": "proporzion\\w+|scala|rapporto",
+    "word": "a",
+    "table": "%spellout-numbering"
+  },
+  "inch": {
+    "word": "pollici",
+    "of": "di pollice",
+    "signs": [
+      "″"
+    ]
+  },
+  "clock_labels": "ora|orario|inizio",
   "between": {
     "x": "per",
     "+": "più"
@@ -1344,6 +1364,30 @@
   },
   "drops_vowel": "enn",
   "patterns": [
+    [
+      "(?<!\\w)([Dd])ei 1/8(?= di finale)",
+      "\\1egli ottavi"
+    ],
+    [
+      "(?<!\\w)([Aa])i 1/8(?= di finale)",
+      "\\1gli ottavi"
+    ],
+    [
+      "(?<!\\w)i 1/8(?= di finale)",
+      "gli ottavi"
+    ],
+    [
+      "(?<![\\w./,-])1/16(?= di finale)",
+      "sedicesimi"
+    ],
+    [
+      "(?<![\\w./,-])1/8(?= di finale)",
+      "ottavi"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?= di finale)",
+      "quarti"
+    ],
     [
       "(?<![\\w.,])0 ?[°º](?! ?[CFK\\w])",
       "0 gradi"

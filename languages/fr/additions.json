@@ -1438,6 +1438,26 @@
     "3/4": "trois quarts",
     "more": " et demi"
   },
+  "in_one": {
+    "words": [
+      "en"
+    ],
+    "said": "en un",
+    "counts": "heure|jour|semaine|mois|an|minute|match|et |de |seul"
+  },
+  "proportion": {
+    "before": "proportions?|rapport|ratio|échelle",
+    "word": "pour"
+  },
+  "inch": {
+    "word": "pouces",
+    "of": "de pouce",
+    "signs": [
+      "\"",
+      "”",
+      "″"
+    ]
+  },
   "between": {
     "x": "sur",
     "+": "plus"
@@ -1467,6 +1487,30 @@
     "t": "la tonne"
   },
   "patterns": [
+    [
+      "(?<=[Ll]es |[Dd]es |[Aa]ux )1/16e?s?(?= de finale)",
+      "seizièmes"
+    ],
+    [
+      "(?<=[Ll]es |[Dd]es |[Aa]ux )1/8e?s?(?= de finale)",
+      "huitièmes"
+    ],
+    [
+      "(?<=[Ll]es |[Dd]es |[Aa]ux )1/4s?(?= de finale)",
+      "quarts"
+    ],
+    [
+      "(?<![\\w./,-])1/16e?(?= de finale)",
+      "seizième"
+    ],
+    [
+      "(?<![\\w./,-])1/8e?(?= de finale)",
+      "huitième"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?= de finale)",
+      "quart"
+    ],
     [
       "(?<=\\d) ?€uros?(?!\\w)",
       " €"

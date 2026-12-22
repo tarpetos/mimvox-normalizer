@@ -125,6 +125,24 @@ class Language:
         self.ordinal_nouns = re.compile(rf"[  ](?i:{'|'.join(nouns)})(?!\w)") if nouns else None
         # The word for a day: "dia 19-01" is a day and a month, "placar de 10-05" is not.
         self.day_words = more.get("day_words", [])
+        # "2в1" and "2in1": the word between the numbers, how "in one" is said, and the nouns after "2 в 1" that count.
+        self.in_one = more.get("in_one", {})
+        # "3:1" after a word such as "пропорції" or "масштабі": the words before, the word between the numbers and the
+        # case of the second one.
+        self.proportion = more.get("proportion", {})
+        # Portuguese "empate de 1-1" is "um a um": the word between the points, and the words near them.
+        self.score_word = more.get("score_word", {})
+        # Words right after "19:21-" that make it a score: German "Sieg".
+        self.score_nouns = more.get("score_nouns", "")
+        # Words before "3 : 5" that number something, so that it is no score: "Kapitel".
+        self.score_not = more.get("score_not", "")
+        # "1/8 финала": the noun of a round, whose fraction has the case of the sentence.
+        self.rounds = more.get("rounds", "")
+        # What a quote right after a number is, 32", and the form after a fraction: 3/4".
+        self.inch: dict = more.get("inch", {})
+        # Words that make "16.02" after them a time whatever its minutes, and labels: "Начало: 18.30".
+        self.clock_at_dot = more.get("clock_at_dot", [])
+        self.clock_labels = more.get("clock_labels", "")
         # What signs between two numbers are called: "x" in "30 x 40", "+" in "1+1", "/" in "294/20".
         self.between = more.get("between", {})
         # Russian "2000х1500" is "две тысячи на тысячу пятьсот": the case of the numbers after such a word.
@@ -626,6 +644,24 @@ class Language:
     def ordinal(self, number: int, gender: str, case: str) -> str:
         tables = (name for name, about in self.tables.items() if about[:3] == (True, gender, case))
         return next((said for table in tables if (said := self.say(table, number))), "")
+
+    def offer(self, forms: list[str]) -> Key:
+        """A place whose forms the model chooses from, as it chooses the case of "ул."."""
+        name = "#" + "|".join(forms)
+        self.words.setdefault(name, {"short": [], "where": "said", "forms": forms})
+        return ("w", name)
+
+    def part_forms(self, top: int, bottom: int) -> list[str]:
+        """A part such as 1/8 in every case: "одна восьмая", "одной восьмой", "одну восьмую"."""
+        forms = set()
+        for name, (ordinal, gender, case, _) in self.tables.items():
+            if ordinal or gender != "feminine":
+                continue
+            part = next((n for n, about in self.tables.items() if about[:3] == (True, "feminine", case)), "")
+            count, last = self.say(name, top), part and self.say(part, bottom)
+            if count and last:
+                forms.add(f"{count} {last}")
+        return sorted(forms)
 
     def ordinal_of_word(self, name: str, form: str, number: int) -> str:
         """The number of "статті 26" is "двадцять шостої": it has the case and gender of the word before it."""

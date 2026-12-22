@@ -72,8 +72,8 @@ class Shapes:
         nouns |= {word for key, word in language.times.items() if key in {"one", "other"}}
         counted = rf"(?!{SPACE}?(?:{either(sorted(nouns))})(?!\w))" if language.clock_comma else ""
         self.clock = re.compile(
-            rf"(?<!\w)({before})({SPACE})(\d{{1,2}})[.{',' * language.clock_comma}]([0-5][05])(?!\d|[.,:]\d|\.\w)"
-            rf"{self.unit}{counted}",
+            rf"(?<!\w)({before})({SPACE})(\d{{1,2}})[.{',' * language.clock_comma}]([0-5][05])"
+            rf"(?!\d|[.,:]\d|\.\w| ?(?:раз|raz)){self.unit}{counted}",
             re.IGNORECASE,
         )
         # "18.45 Concerto" at the start of a line; "2.15 Note" and "12.30 Analisi" may be sections.
@@ -356,7 +356,8 @@ class Shapes:
         )
         gap = f"{SPACE}?"
         text = re.sub(
-            rf"(?<![\d./])(?<!\d-)(\d{{1,2}})(?:st|nd|rd|th)?{gap}([./]){gap}(\d{{1,2}}){gap}\2{gap}({YEAR})(?!\d|[./]\d)",
+            # "в Анапе.21.08.2017" has no space after the sentence.
+            rf"(?:(?<![\d./])|(?<=[^\W\d_]{{3}}\.))(?<!\d-)(\d{{1,2}})(?:st|nd|rd|th)?{gap}([./]){gap}(\d{{1,2}}){gap}\2{gap}({YEAR})(?!\d|[./]\d)",
             self._day,
             text,
         )
@@ -443,7 +444,7 @@ class Shapes:
         noun = re.search(r" ([^\W\d_])\.$", said)
         if noun and re.match(rf"\s?{noun[1]}(?:\.|(?:ok(?:u|iem)?|оку|од(?:а|у|ом)?)(?!\w))", text[found.end() :]):
             said = said[: noun.start()]
-        left = found.start() > 0 and text[found.start() - 1].isalpha()
+        left = found.start() > 0 and (text[found.start() - 1].isalpha() or text[found.start() - 1] == ".")
         right = text[found.end() : found.end() + 1].isalpha()
         return " " * left + said + " " * right
 

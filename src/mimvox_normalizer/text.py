@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 import numpy as np
 
+from .joints import Joints
 from .rules import LETTER, SPACE, Found, ahead, either, load
 from .shapes import Shapes
 from .written import DEVICE, SIGNS, from_roman, glued, roman
@@ -154,10 +155,13 @@ def parts(text: str) -> list[tuple[int, int]]:
 class Finder:
     def __init__(self, language: Language) -> None:
         self.language, self.rules, self.shapes = language, load(language), Shapes(language)
+        self.joints = Joints(language, self.shapes)
         signs = either([*(s for s in language.short if s[-1] in SIGNS), *language.signs])
         comma = language.groups == ","
         group = "," if comma else "[  .]" if "." in language.groups else SPACE
-        dot = rf"|(?P<dot>\.)(?={SPACE}+{LETTER})" if language.mark else ""
+        # "14. - 16. května" has two ordinals.
+        range_dot = rf"|{SPACE}?[-–—]{SPACE}?\d{{1,2}}\.{SPACE}+{LETTER}" if language.range_word else ""
+        dot = rf"|(?P<dot>\.)(?={SPACE}+{LETTER}{range_dot})" if language.mark else ""
         # A number starts where no word, decimal or code goes on: not in "CO2" or "3,5", but after "cat.", "9k," and
         # "per_".
         self.number = re.compile(
@@ -237,7 +241,8 @@ class Finder:
         text = re.sub(rf"(?<=\d)({SPACE}?[kcdmксдм]?[mм])([23])(?!\w)", lambda m: m[1] + "²³"[int(m[2]) - 2], text)
         text = self.before_number.sub(lambda m: f"{m[0].rstrip()} ", text)
         text = self.glued_before.sub(lambda m: f"{m[0]} ", text)
-        text = self.shapes.dates(text)
+        text = self.shapes.dates(self.joints.prepare(text))
+        text = self.joints.dates(text)
         # A quote that closes one opened before is no inch mark: 'el "club de los 28".'
         if self.language.code in INCH_LANGUAGES:
             text = re.sub(r"(?<=\d)[\"”](?=\W|$)", self._closing, text)
@@ -330,7 +335,8 @@ class Finder:
 
     def _fraction(self, found: re.Match[str]) -> str:
         fractions = self.language.fractions
-        if found[2] not in fractions:
+        # "1/4 финала" has the case of the sentence.
+        if found[2] not in fractions or (not found[1] and self.joints.rounds.match(found.string, found.start())):
             return found[0]
         numbered = self.language.numbered
         before = ahead(found.string, found.start())
@@ -510,6 +516,10 @@ class Finder:
         if language.year_lists:
             out += self._year_lists(text)
         out += self.rules.fixed(text)
+        if language.rounds:
+            for m in self.joints.rounds.finditer(text):
+                if forms := language.part_forms(1, int(m[1])):
+                    out.append(Found(*m.span(), language.offer(forms)))
         kept: list[Found] = []
         for place in sorted(out):
             if not kept or place.start >= kept[-1].end:
@@ -569,6 +579,9 @@ class Finder:
             digits, decimals = re.sub(r"\D", "", m["digits"]), m["decimals"] or ""
             ending = m["glued"] or m["ending"] or ("." if m.groupdict().get("dot") else "")
             number = int(digits)
+            if m.groupdict().get("dot") and self._cardinal(text, m) and not self._ends_no_sentence(text, m, ending):
+                # "24/7. Dzwoń" and "o 6:47. Autobus": the stop is the sentence's.
+                end, ending = m.start("dot"), ""
             if MODEL_LETTER.match(text, m.end("digits")) and DEVICE.search(ahead(text, start)):
                 said = language.say(language.first, number) or digits
                 letter = re.match(rf"{LETTER}(?![\w-])", text[m.end("digits") : m.end("digits") + 2])
@@ -845,9 +858,18 @@ class Finder:
         return bool(nouns) and 1 < number < 100 and nouns.match(text, end) is not None
 
     @staticmethod
+    def _cardinal(text: str, found: re.Match[str]) -> bool:
+        """Whether a number is no ordinal: the second of "24/7", the minutes of "6:47" and "0034"."""
+        digits = found["digits"]
+        return re.search(r"(?<![\w/:.])\d+[/:]$", ahead(text, found.start())) is not None or (
+            digits[0] == "0" and len(digits) > 2
+        )
+
+    @staticmethod
     def _ends_no_sentence(text: str, found: re.Match[str], ending: str) -> bool:
         letter = re.match(rf"{SPACE}+({LETTER})", text[found.end() :])
-        return ending == "." and bool(found.groupdict().get("dot")) and bool(letter) and letter[1].islower()
+        goes_on = letter[1].islower() if letter else re.match(rf"{SPACE}?[-–—]{SPACE}?\d", text[found.end() :])
+        return ending == "." and bool(found.groupdict().get("dot")) and bool(goes_on)
 
     def _plain(self, text: str, start: int, end: int, key: Key) -> str:
         """The plain reading of a number that nothing governs: "Boże Ciało 2021", "Квартал 95", "Opinie (0)".
@@ -1190,6 +1212,16 @@ class Finder:
         # "0-2" is mostly a score.
         return (low < high or bool(span)) and not (score and high < 200) and not (one[2] == "0" and high < 6)
 
+    def is_score(self, text: str, place: Found) -> bool:
+        """Whether two numbers with a hyphen are points of a match: "empate de 1-1"."""
+        near = self.language.score_word.get("near")
+        one = re.search(r"(?<![\w.,/-])(\d{1,2})-$", ahead(text, place.start))
+        two = re.match(r"(\d{1,2})(?![\w/-]|[.,]\d)", text[place.start :])
+        if not near or not one or not two:
+            return False
+        beside = ahead(text, place.start)[-40 : -len(one[0])] + "|" + text[place.start + two.end() :][:25]
+        return re.search(rf"(?i)(?<!\w)(?:{near})(?!\w)", beside) is not None
+
     @staticmethod
     def _alone(found: re.Match[str]) -> bool:
         """A Roman number by its letters alone, in an alphabet without them: "Петр I", but not "iPhone X" or "I am"."""
@@ -1336,7 +1368,8 @@ class Reader:
             if self.language.range_word and agreed and self.finder.ranges(text, place):
                 out[-1] = Piece(out[-1].said.rstrip(" \u00a0-–—") + f" {self._range_word(text, place.start)} ")
             elif not self.finder.rules.alone and re.search(r"\d(?:%|°[CF]?)?[–—-]$", ahead(text, place.start)):
-                out[-1] = Piece(out[-1].said[:-1] + " ")
+                score = f" {self.language.score_word['word']} " if self.finder.is_score(text, place) else " "
+                out[-1] = Piece(out[-1].said[:-1] + score)
             before = ahead(text, place.start)
             if not place.start or (
                 re.search(r"[.!?…]\s+$", before)
