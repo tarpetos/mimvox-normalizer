@@ -98,3 +98,74 @@ def test_article_agrees(code, word, form, number, said):
     short = language.words[word]["short"][0]
     place = finder.find(finder.prepare(f"{short} {number}"))[-1]
     assert place.agrees == (word, number)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        # Pages, not seconds and no village.
+        ("Київ, 2011. – 344 с.", "сторін"),
+        ("Забіг тривав 44 с.", "секунд"),
+        ("Дивись [3, с. 27].", "сторінка двадцять сім"),
+        ("Збірник. – С. 27-31.", "сторінки двадцять сім"),
+        ("Твори. Т. 3. Київ", "том"),
+        ("Дзвоніть т. 067 123-45-67", "телефон нуль шість сім"),
+        ("Привезли 5 т. 20 кг зерна.", "тонн"),
+        # An adjective takes its ending from the noun after it.
+        ("Стріляли з 105-мм гаубиць.", "стоп'ятиміліметрових гаубиць"),
+        ("Стріляли зі 105 мм гаубиць.", "стоп'ятиміліметрових гаубиць"),
+        ("Снаряд калібру 105 мм гаубиць.", "міліметр"),
+        ("Товщина 8-мм.", " міліметр"),
+        # The letter of a house and volts.
+        ("Адреса: вул. Садова, 3В.", "три В"),
+        ("Батарея Крона, 9В.", "вольт"),
+        # Form names, and a headline in capitals.
+        ("Подано форму 2-ОСББ вчора.", " ОСББ"),
+        ("10-РІЧНИЙ ХЛОПЧИК", "ДесятиРІЧНИЙ"),
+        ("Пляшка 1,5-літрова.", "півторалітрова"),
+        ("Настав 14 місячний день.", "місячний день"),
+        ("Це 6 місячна дитина.", "шестимісячна"),
+        ("Рисунок 3.4 – Схема", "три чотири"),
+        ("Енергія 185,5 ккал.", "кілокалорії"),
+        ("Пам'ять 16 Гб.", "гігабайт"),
+        ("Премія $3 тисячі", "доларів"),
+        ("Ціна 35 грнЗамовити", " Замовити"),
+    ],
+)
+def test_ukrainian_web_text(text, part):
+    assert part.lower() in Reader(Language("uk")).read(text).lower()
+
+
+@pytest.mark.parametrize(
+    ("text", "written"),
+    [
+        ("від 25.06.2023 року", "від 25 червня 2023 року"),
+        ("від 25.06 2023 тут", "від 25 червня 2023 р. тут"),
+        ("від 23. 08. 17 р", "від 23 серпня 2017 р."),
+        ("ціна $640-655/т", "ціна 640-655 $ за тонну"),
+        ("рахунок $655-640", "рахунок $655-640"),
+        ("11/12 травня", "11-12 травня"),
+        ("11/14 травня", "11/14 травня"),
+        ("протягом 12-годин", "протягом 12 годин"),
+        ("(див. рис. 5)", "(дивись рис. 5)"),
+    ],
+)
+def test_ukrainian_written(text, written):
+    assert Finder(Language("uk")).prepare(text) == written
+
+
+def test_ukrainian_kinds():
+    """The noun after the number leaves only ordinals, only counts, or both to the model."""
+    finder = Finder(Language("uk"))
+    kinds = {
+        "На 7 поверх": "o",
+        "Тут 7 поверхів": "",
+        "За 2 дні": "",
+        "Галерея (24 фото)": "#",
+        "Прибула 63 окрема механізована бригада": "o",
+        "Зробив 24 фото": "",
+    }
+    assert {text: finder.find(finder.prepare(text))[0].key[3] for text in kinds} == kinds
+    assert {place.key[3] for place in finder.find("За 2-3 дня")} == {"#"}
+    assert "восьму" in finder.language.choices((8, "", "", "ю"))
+    assert "восьмому" not in finder.language.choices((8, "", "", "ю"))

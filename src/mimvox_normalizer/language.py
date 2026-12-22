@@ -163,6 +163,8 @@ class Language:
         self.needs_model = more.get("needs_model", True)
         # Russian endings that also belong to a count: "5-ти", "2-х".
         self.count_endings = set(more.get("count_endings", []))
+        # Letters that people write for others in a feminine ordinal: Ukrainian "10-ю" is "десятою" and also "десяту".
+        self.loose_endings: dict[str, str] = more.get("loose_endings", {})
         # Russian has no letters that look like these, so "I" is a number without a word that tells it.
         self.roman_alone = more.get("roman_alone", False)
         self.roman_articles = set(more.get("roman_articles", []))
@@ -638,6 +640,13 @@ class Language:
         if ending in self.endings:
             letters = ending.strip(".")
             return ordinal and self.endings[ending] in {"", gender} and (letters in "ºª°" or said.endswith(letters))
+        if (
+            ordinal
+            and gender == "feminine"
+            and ending in self.loose_endings
+            and said.endswith(self.loose_endings[ending])
+        ):
+            return True
         return (ordinal or ending in self.count_endings) and said.endswith(ending)
 
     def _options(self, number: int, decimals: str = "", unit: str = "", ending: str = "") -> dict[str, frozenset[str]]:
