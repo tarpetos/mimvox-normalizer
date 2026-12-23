@@ -72,7 +72,7 @@ textarea, #said { font: 21px/1.65 system-ui, -apple-system, "Segoe UI", "Noto Sa
 #said { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity .15s; }
 #said.old { opacity: .5; }
 #said mark { color: var(--accent); background: rgba(156, 210, 255, .12); border-radius: 7px; padding: 2px 6px; margin: 0 -1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-#said button { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: left; }
+#said button { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: start; }
 #said button:hover mark { background: rgba(156, 210, 255, .24); }
 #said [aria-pressed="true"] mark, #said [aria-pressed="true"]:hover mark { background: var(--accent); color: var(--on-accent); }
 #state { margin: 12px 0 0; min-height: 1.55em; font-size: 14px; color: var(--faint); font-variant-numeric: tabular-nums; }
@@ -87,7 +87,7 @@ textarea, #said { font: 21px/1.65 system-ui, -apple-system, "Segoe UI", "Noto Sa
 #options .close { border-color: rgba(255, 210, 122, .45); color: #ffd27a; }
 
 #examples { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
-#examples button { padding: 7px 15px; font-size: 14px; text-align: left; border-radius: 18px; }
+#examples button { padding: 7px 15px; font-size: 14px; text-align: start; border-radius: 18px; }
 
 footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size: 14px; }
 @media (max-width: 720px) {
@@ -124,11 +124,11 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
     <div class="sheets">
       <section class="sheet">
         <h2><label for="text">Written</label></h2>
-        <textarea id="text" spellcheck="false" maxlength="3000"></textarea>
+        <textarea id="text" dir="auto" spellcheck="false" maxlength="3000"></textarea>
       </section>
       <section class="sheet">
         <h2>Spoken</h2>
-        <div id="said" aria-live="polite"></div>
+        <div id="said" dir="auto" aria-live="polite"></div>
         <p id="state" role="status"></p>
       </section>
     </div>
@@ -144,22 +144,37 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
 
 <script type="module">
 const LANGUAGES = {
+  as: ["অসমীয়া", "ড° বৰা পুৱা ১০.৩০ বজাত ৫ কিঃমিঃ দূৰৰ গাঁৱলৈ যাব।", "১৫/০৮/২০২৫ তাৰিখে ৩৭ নং ঘাইপথত ২৫ জন লোক আহিছিল।", "চাউলৰ দাম ₹৪৫.৫০, আগতকৈ ১২% বেছি।"],
+  bn: ["বাংলা", "ডা. রহমান সকাল ১০:৩০ এ ২ কিমি হাঁটেন।", "২১শে ফেব্রুয়ারি ২০২৫ বইয়ে ৩০% ছাড়, দাম ৳২৫০।", "৭ম শ্রেণির ৪৫ জন ছাত্র বিকেল ৪টায় ০১৭১২-৩৪৫৬৭৮ নম্বরে ফোন করবে।"],
   cs: ["Čeština", "V roce 2014 ujel 5 km za 3 hodiny.", "Přišel 3. května v 9:30.", "Bez 2 korun to stálo 100 Kč."],
   de: ["Deutsch", "Am 3. Oktober 1990 waren es 5 °C.", "Im 19. Jahrhundert lebten hier 200 Menschen.", "Mit 21 Jahren zog er in den 3. Stock."],
   en: ["English", "Henry VIII was king from 1509 to 1547.", "The 5 km run costs $2.50.", "In 1995, 1995 people lived here."],
   es: ["Español", "Vinieron 200 personas en el siglo XXI.", "La 3ª edición costó 21 €.", "Felipe VI nació en 1968."],
+  fa: ["فارسی", "ساعت ۱۰ ق.ظ، خ. آزادی، پ ۱۲.", "۲ ق.غ شکر و ۵۰۰ م.گ نمک.", "تا ۳۰٪ تخفیف، فقط ۲۵۰ هزار ت!"],
   fr: ["Français", "Louis XIV est mort le 1er septembre 1715.", "Le train part à 9h30.", "Il a payé 3,50 € pour 21 pages."],
+  gu: ["ગુજરાતી", "ડૉ. શાહ તા. 5/4/2025ના રોજ સવારે 10:30 વાગ્યે મળશે.", "ધો. 9 માટે રૂ. 750/- ફી, મો. 98250 12345.", "ગામ 12 કિ.મી. દૂર છે અને તાપમાન 38°C છે."],
   hi: ["हिन्दी", "वह 5वीं कक्षा में है और 8:30 बजे आती है।", "भारत 15 अगस्त 1947 को आज़ाद हुआ।", "टिकट ₹250 का है, 10% की छूट है।"],
   id: ["Indonesia", "Rapat pukul 08.00-17.00 di lantai 3.", "Harga 5 kg beras Rp75.000.", "Ia anak ke-2 dari 3 bersaudara."],
   it: ["Italiano", "Il 3° treno parte alle 9:30.", "Nel XXI secolo ha percorso 21 km.", "Costa 3,50 €."],
   ja: ["日本語", "5月3日の気温は25℃です。", "営業時間は9:00〜17:30です。", "学生の1/3が3-1の勝利を見た。"],
+  km: ["ខ្មែរ", "ជួបគ្នាម៉ោង 8:30 ព្រឹក ចម្ងាយ 5km តម្លៃ 10$។", "បន្ទប់ទំហំ ២០ម២ ថ្លៃ 80$/ខែ។", "សូមហៅ 012 345 678 មុនថ្ងៃទី 15/4/2025។"],
   ko: ["한국어", "3명이 3층에서 2시까지 기다렸다.", "사과 5개에 1만원입니다.", "키는 170cm, 올해 20살이다."],
+  lo: ["ລາວ", "ປະຊຸມ 15/8 ເວລາ 8:30, ຫ່າງຈາກ ຮຮ 3 ກມ.", "ໝູກິໂລລະ 65.000₭, ຫຼຸດ 10% ຮອດວັນທີ 20/11/2025.", "ໂທ 020 5555 1234, ບ. ດອນໜູນ ມ. ໄຊທານີ."],
+  mr: ["मराठी", "डॉ. जोशी 10:30 वाजता ₹500 घेऊन येतील.", "गाव 2.5 किमी दूर आहे, तापमान 38°C.", "दि. 15/08/2024 रोजी 20% सूट मिळेल."],
+  ms: ["Bahasa Melayu", "Jumpa Dr. Aminah pukul 8.30 pagi, bayaran RM45.", "Kanak2 bermain dari 5 hingga 7 Jun 2026.", "Rumah No. 12 itu seluas 1,200 kps."],
+  my: ["မြန်မာ", "မနက် ၉:၃၀ မှာ 5km ပြေးပြီး ၃၅၀၀ ကျပ် သုံးတယ်။", "၂၅.၁၂.၂၀၂၄ မှာ 20% လျှော့ဈေး ရမယ်။", "ဧည့်သည် ၅၀ ယောက်အတွက် ဆန် 15kg ဝယ်ပါ။"],
+  ne: ["नेपाली", "डा. शर्माको घर वडा नं. ५ मा छ, भाडा रु. १५,००० हो।", "बैठक २०८१/०४/१५ मा बिहान १०:३० बजे सुरु हुन्छ।", "काठमाडौँदेखि पोखरा २०० कि.मि. टाढा छ, बस भाडा रु. १,२०० पर्छ।"],
+  or: ["ଓଡ଼ିଆ", "ବୈଠକ ୨୨/୦୩/୨୦୨୬ ସକାଳ ୧୦:୩୦ରେ ହେବ, ଫି ₹୨୫୦।", "ପୁରୀ ଏଠାରୁ ୬୦ କି.ମି. ଦୂର, ବସ ଭଡ଼ା ୧୨୦ ଟଙ୍କା।", "ଡା. ମିଶ୍ର ୨ୟ ମହଲାରେ ବସନ୍ତି, ଫୋନ 9437012345।"],
+  pa: ["ਪੰਜਾਬੀ", "ਡਾ. ਗਿੱਲ ਸਵੇਰੇ 9:30 ਵਜੇ 12 ਕਿ.ਮੀ. ਦੂਰ ਪਿੰਡ ਪਹੁੰਚੇ।", "ਪਿਆਜ਼ ₹35/kg ਹਨ, 2.5 ਕਿਲੋ ਲੈ ਆਓ।", "10ਵੀਂ ਜਮਾਤ ਦਾ ਨਤੀਜਾ 15/05/2025 ਨੂੰ ਆਵੇਗਾ।"],
   pl: ["Polski", "W 2014 roku przejechał 5 km.", "Spotkanie jest 5 maja o 9:30.", "Kupił 2 książki za 22 zł."],
   pt: ["Português", "A 2ª edição custa R$ 12,50.", "Em 2014, 200 pessoas correram 21 km.", "D. João VI chegou às 9h30."],
   ru: ["Русский", "В 2014 году он проехал 5 км.", "К 5 мая осталось 22 дня.", "В XIX веке здесь жило около 200 человек."],
+  th: ["ไทย", "พบกันวันที่ 5 ก.พ. เวลา 9.30 น. ที่ รพ.ศิริราช", "บ้านอยู่ห่างจากตลาด 3.5 กม. ค่ารถ 45 บาท/คน", "ลดราคา 20% เหลือ 299.- โทร 02-345-6789"],
   tr: ["Türkçe", "Saat 5'te 3. kata çıktı.", "1990'da 5 km koştu.", "Bugün hava 25 °C."],
   uk: ["Українська", "У 2014 році він проїхав 5 км.", "Зустріч о 9:30, 5 травня.", "Не вистачає 2 грн, а 21 грн уже є."],
+  ur: ["اردو", "میٹنگ 8:30 بجے ہے، چائے 2.5 کلو اور چینی Rs.150/kg لے آنا۔", "دکان 1 مئی سے صبح 9:15 بجے کھلے گی، فون 0300-1234567۔", "پٹرول 272.89 روپے کا ہوا، گرمی 42°C اور ٹی 20 میچ رات 7:45 بجے ہے۔"],
   vi: ["Tiếng Việt", "Họp lúc 8h30 ngày 5/4, phòng 204.", "Giá 2tr5/tháng, điện 3.000đ/số.", "Việt Nam thắng 2-1 ở phút 88."],
+  yue: ["廣東話", "聽日3pm喺12/F開會，pls帶$50。", "呢袋米重2.5kg，賣$299，買2袋有85折。", "今晚7:30喺旺角等，有事打9123 4567搵我。"],
   zh: ["中文", "2018年有2000人跑了5km。", "今天气温-5℃，降了3.5%。", "比赛8:30开始，我们3-1获胜。"],
 };
 // A language is listed as soon as its model is in a release.
@@ -180,7 +195,7 @@ function choose(next, sample = LANGUAGES[next][1]) {
   text.lang = said.lang = $("options").lang = $("examples").lang = code;
   text.value = sample;
   $("examples").replaceChildren(...LANGUAGES[code].slice(1).map((example) => {
-    const button = Object.assign(document.createElement("button"), { type: "button", textContent: example });
+    const button = Object.assign(document.createElement("button"), { type: "button", dir: "auto", textContent: example });
     button.onclick = () => { text.value = example; ask(); };
     const item = document.createElement("li");
     item.append(button);

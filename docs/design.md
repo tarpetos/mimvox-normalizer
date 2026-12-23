@@ -7,7 +7,8 @@ common cases of one language; 70 languages would need 70 sets of them. Here a la
 short file of additions.
 
 Rules are enough where the word next to a number decides its form. Chinese, Hindi, Indonesian, Japanese, Korean and
-Vietnamese are such languages, so they have no model.
+Vietnamese are such languages, and so are the fifteen of [the section below](#fifteen-languages-more-by-rules-alone).
+They have no model.
 
 ## Why not a model that writes the answer
 
@@ -295,6 +296,45 @@ So the fixes hardly change numbers. They help words that only look like short fo
 "GD&ĐT" was "GDvàĐT", and "ĐT" before a team was "điện thoại". Of 7450 new lines without a digit 5.5 % are changed. Among the
 first 150 of these 9 have a wrong change, and about 16 had one before. The faults of the new lines were fixed after this
 count, and no new lines were read since.
+
+## Fifteen languages more, by rules alone
+
+These languages share one small runner, `steps.py`: a language gives a list of patterns with what to say for each, and
+the first that finds a place takes it. One Opus agent wrote the rules of each language, with 300 lines of FineWeb-2 to
+look at. The rules were frozen, read texts nobody had looked at, and their faults were fixed. Then they were frozen
+again and read other unseen texts for the table: 50 everyday sentences, written by other agents, and 150 web lines.
+Another Opus agent judged them, a text counting as right when nothing in it is wrong or unread. In 16 of the 200 texts
+of each language one digit was read wrong on purpose. The judges caught all 240, and they are left out of the counts.
+
+| | Sentences | Web lines |
+| --- | --- | --- |
+| Assamese | 98 % | 98 % |
+| Bengali | 98 % | 99 % |
+| Burmese | 98 % | 99 % |
+| Cantonese | 96 % | 97 % |
+| Gujarati | 100 % | 99 % |
+| Khmer | 96 % | 98 % |
+| Lao | 98 % | 95 % |
+| Malay | 98 % | 94 % |
+| Marathi | 96 % | 99 % |
+| Nepali | 98 % | 99 % |
+| Odia | 93 % | 99 % |
+| Persian | 93 % | 97 % |
+| Punjabi | 96 % | 99 % |
+| Thai | 100 % | 97 % |
+| Urdu | 98 % | 99 % |
+
+Persian and Odia are below 95 % on sentences, with three faults each in 46 sentences, and Malay is on web lines. After
+this test only the sign of the power of glasses ("-2.25") was put right, in Persian, Urdu, Assamese and Marathi. The
+other faults found by it are open.
+
+Fifty sentences can be off by six points or more, and one fault is worth two. Nobody who speaks these languages has
+checked the readings, and the same kind of model wrote the rules, the sentences and the verdicts. So a word that this
+model has wrong would pass. The number words are the best example. They come from Unicode's tables, and were counted in
+the web texts where the rules and the tables differ. For Odia the texts were against the table in nearly every case they
+could decide ("24" is "ଚବିଶ" 19 times and never "ଚଉବିଶ"), so Odia has words of its own. Unicode has none for Assamese.
+All words from 11 to 99 in both languages were compared with lists on the web, and each stands in at least one. The
+lists differ among themselves, most of all for 45, 65 and 99 in Odia and for 61, 71, 75, 82 and 91 to 99 in Assamese.
 
 ## Long texts
 

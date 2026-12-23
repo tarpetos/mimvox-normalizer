@@ -359,7 +359,7 @@ class Language:
         self.more_tables = set(more.get("more_tables", []))
         self.tables |= dict.fromkeys(more.get("more_tables", []), (False, "", "", False))
         self.prefix = "%%prefixconjoined" if "%%prefixconjoined" in self.rules else ""
-        self.first = more.get("first_table", next(iter(self.tables)))
+        self.first = more.get("first_table", next(iter(self.tables), ""))
         # The masculine count, as it stands before "million".
         self.counting = next(
             (n for n, about in self.tables.items() if about[:3] == (False, "masculine", "")), self.first

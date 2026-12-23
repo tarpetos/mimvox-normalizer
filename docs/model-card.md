@@ -2,22 +2,37 @@
 license: mit
 thumbnail: https://tarpetos.github.io/mimvox-normalizer/preview.png
 language:
+  - as
+  - bn
   - cs
   - de
   - en
   - es
+  - fa
   - fr
+  - gu
   - hi
   - id
   - it
   - ja
+  - km
   - ko
+  - lo
+  - mr
+  - ms
+  - my
+  - ne
+  - or
+  - pa
   - pl
   - pt
   - ru
+  - th
   - tr
   - uk
+  - ur
   - vi
+  - yue
   - zh
 tags:
   - text-normalization
@@ -30,28 +45,44 @@ datasets:
 # Normox
 
 A small model that helps to turn numbers, symbols, units, dates, Roman numerals and abbreviations into words before
-speech synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters,
-2.5 MB, in a folder named by its code. In Chinese, Hindi, Indonesian, Japanese, Korean and Vietnamese the word next to a
-number tells how to say it, so they need the program and the tables only.
+speech synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters, 2.5
+MB, in a folder named by its code. In Assamese, Bengali, Burmese, Cantonese, Chinese, Gujarati, Hindi, Indonesian,
+Japanese, Khmer, Korean, Lao, Malay, Marathi, Nepali, Odia, Persian, Punjabi, Thai, Urdu and Vietnamese the word next to
+a number tells how to say it, so they need the program and the tables only.
 
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
+| Assamese | `as` | ড° বৰা পুৱা ১০.৩০ বজাত ৫ কিঃমিঃ দূৰৰ গাঁৱলৈ যাব। | ডক্টৰ বৰা পুৱা চাৰে দহ বজাত পাঁচ কিলোমিটাৰ দূৰৰ গাঁৱলৈ যাব। |
+| Bengali | `bn` | ডা. রহমান সকাল ১০:৩০ এ ২ কিমি হাঁটেন। | ডাক্তার রহমান সকাল সাড়ে দশটায় দুই কিলোমিটার হাঁটেন। |
+| Burmese | `my` | မနက် ၉:၃၀ မှာ 5km ပြေးပြီး ၃၅၀၀ ကျပ် သုံးတယ်။ | မနက် ကိုးနာရီခွဲ မှာ ငါးကီလိုမီတာ ပြေးပြီး သုံးထောင့်ငါးရာကျပ် သုံးတယ်။ |
+| Cantonese | `yue` | 聽日3pm喺12/F開會，pls帶$50。 | 聽日下晝三點喺十二樓開會，please 帶五十蚊。 |
 | Chinese | `zh` | 2018年有2000人跑了5km。 | 二零一八年有两千人跑了五公里。 |
 | Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
 | English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
 | German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
+| Gujarati | `gu` | ડૉ. શાહ તા. 5/4/2025ના રોજ સવારે 10:30 વાગ્યે મળશે. | ડૉક્ટર શાહ તારીખ પાંચ એપ્રિલ બે હજાર પચીસના રોજ સવારે સાડા દસ વાગ્યે મળશે. |
 | Hindi | `hi` | वह 5वीं कक्षा में है और 8:30 बजे आती है। | वह पाँचवीं कक्षा में है और आठ बजकर तीस मिनट पर आती है। |
 | Indonesian | `id` | Rapat pukul 08.00-17.00 di lantai 3. | Rapat pukul delapan sampai tujuh belas di lantai tiga. |
 | Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
 | Japanese | `ja` | 5月3日の気温は25℃です。 | 五月三日の気温は二十五度です。 |
+| Khmer | `km` | ជួបគ្នាម៉ោង 8:30 ព្រឹក ចម្ងាយ 5km តម្លៃ 10$។ | ជួបគ្នាម៉ោង ប្រាំបី សាមសិបនាទី ព្រឹក ចម្ងាយ ប្រាំគីឡូម៉ែត្រ តម្លៃ ដប់ដុល្លារ។ |
 | Korean | `ko` | 3명이 3층에서 2시까지 기다렸다. | 세 명이 삼층에서 두 시까지 기다렸다. |
+| Lao | `lo` | ປະຊຸມ 15/8 ເວລາ 8:30, ຫ່າງຈາກ ຮຮ 3 ກມ. | ປະຊຸມ ວັນທີ ສິບຫ້າ ເດືອນແປດ ເວລາ ແປດໂມງສາມສິບນາທີ, ຫ່າງຈາກ ໂຮງຮຽນ ສາມ ກິໂລແມັດ. |
+| Malay | `ms` | Jumpa Dr. Aminah pukul 8.30 pagi, bayaran RM45. | Jumpa Doktor Aminah pukul lapan tiga puluh pagi, bayaran empat puluh lima ringgit. |
+| Marathi | `mr` | डॉ. जोशी 10:30 वाजता ₹500 घेऊन येतील. | डॉक्टर जोशी साडेदहा वाजता पाचशे रुपये घेऊन येतील. |
+| Nepali | `ne` | डा. शर्माको घर वडा नं. ५ मा छ, भाडा रु. १५,००० हो। | डाक्टर शर्माको घर वडा नम्बर पाँच मा छ, भाडा पन्ध्र हजार रुपैयाँ हो। |
+| Odia | `or` | ବୈଠକ ୨୨/୦୩/୨୦୨୬ ସକାଳ ୧୦:୩୦ରେ ହେବ, ଫି ₹୨୫୦। | ବୈଠକ ବାଇଶ ମାର୍ଚ୍ଚ ଦୁଇ ହଜାର ଛବିଶ ସକାଳ ଦଶଟା ତିରିଶ ମିନିଟରେ ହେବ, ଫି ଦୁଇ ଶହ ପଚାଶ ଟଙ୍କା। |
+| Persian | `fa` | ساعت ۱۰ ق.ظ، خ. آزادی، پ ۱۲. | ساعت ده قبل از ظهر، خیابان آزادی، پلاک دوازده. |
 | Polish | `pl` | W 2014 roku przejechał 5 km. | W dwa tysiące czternastym roku przejechał pięć kilometrów. |
 | Portuguese | `pt` | A 2ª edição custa R$ 12,50. | A segunda edição custa doze reais e cinquenta centavos. |
+| Punjabi | `pa` | ਡਾ. ਗਿੱਲ ਸਵੇਰੇ 9:30 ਵਜੇ 12 ਕਿ.ਮੀ. ਦੂਰ ਪਿੰਡ ਪਹੁੰਚੇ। | ਡਾਕਟਰ ਗਿੱਲ ਸਵੇਰੇ ਸਾਢੇ ਨੌਂ ਵਜੇ ਬਾਰਾਂ ਕਿਲੋਮੀਟਰ ਦੂਰ ਪਿੰਡ ਪਹੁੰਚੇ। |
 | Russian | `ru` | В 2014 году он проехал 5 км. | В две тысячи четырнадцатом году он проехал пять километров. |
 | Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
+| Thai | `th` | พบกันวันที่ 5 ก.พ. เวลา 9.30 น. ที่ รพ.ศิริราช | พบกันวันที่ ห้า กุมภาพันธ์ เวลา เก้านาฬิกาสามสิบนาที ที่ โรงพยาบาลศิริราช |
 | Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
+| Urdu | `ur` | میٹنگ 8:30 بجے ہے، چائے 2.5 کلو اور چینی Rs.150/kg لے آنا۔ | میٹنگ ساڑھے آٹھ بجے ہے، چائے ڈھائی کلو اور چینی ایک سو پچاس روپے فی کلو لے آنا۔ |
 | Vietnamese | `vi` | Họp lúc 8h30 ngày 5/4, phòng 204. | Họp lúc tám giờ ba mươi ngày năm tháng tư, phòng hai trăm linh bốn. |
 
 Normox does not write text. A program finds the short forms, such as "5 km", and tables give every way to read them.
@@ -73,8 +104,9 @@ uvx --from huggingface_hub hf download tarpetos/normox de/normox.safetensors --l
 uv run --no-sync normalizer say de/normox.safetensors de "Am 3. Oktober waren es 5 km."
 ```
 
-For another language, put its code in place of `de`. Chinese, Hindi, Indonesian, Japanese,
-Korean and Vietnamese have no file to download: `normalizer say - id "Lantai 3"`.
+For another language, put its code in place of `de`. Assamese, Bengali, Burmese, Cantonese, Chinese, Gujarati, Hindi,
+Indonesian, Japanese, Khmer, Korean, Lao, Malay, Marathi, Nepali, Odia, Persian, Punjabi, Thai, Urdu and Vietnamese have
+no file to download: `normalizer say - id "Lantai 3"`.
 
 Take the model and the program of the same version: each commit here is named after a
 [release](https://github.com/tarpetos/mimvox-normalizer/releases) there.

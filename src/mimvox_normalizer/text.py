@@ -59,7 +59,9 @@ OPENED = {'"': re.compile(r"(?:^|[^\w\"])\"(?=\S)[^\"]*$"), "”": re.compile(r"
 # The languages whose patterns read 17" as inches.
 INCH_LANGUAGES = {"de", "en", "es", "it", "pt"}
 QUOTE_OPENED = re.compile(r"(?:^|[^\w\"“«„])[\"“«„]$")
-LINK = re.compile(r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+LINK = re.compile(
+    r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+)
 # Links keep theirs, and so do "&nbsp;", "&#8230;" and "a=1&b=2", and what is left of such codes in broken web pages.
 # "&amp;" is a plain "&".
 AMPERSAND = re.compile(
