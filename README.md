@@ -24,6 +24,7 @@ your computer.
 | Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
 | Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
+| Vietnamese | `vi` | Họp lúc 8h30 ngày 5/4, phòng 204. | Họp lúc tám giờ ba mươi ngày năm tháng tư, phòng hai trăm linh bốn. |
 
 Each language is data and a model of its own, so more can be [added](#add-a-language).
 
@@ -32,7 +33,8 @@ Each language is data and a model of its own, so more can be [added](#add-a-lang
 1. **Code** finds the short forms in the text, such as "5 km", and reads them. Normox never makes a reading up.
 2. **Tables** of [Unicode CLDR](https://cldr.unicode.org) give every way to say it: all cases, genders and unit forms.
 3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language.
-   Chinese, Hindi, Indonesian, Japanese and Korean need no model: there the word next to a number tells how to say it.
+   Chinese, Hindi, Indonesian, Japanese, Korean and Vietnamese need no model: there the word next to a number tells
+   how to say it.
 
 The training text is ordinary text from the internet. Where a writer used words ("fünf Kilometer"), the program puts
 digits ("5 km"), and the writer's words are the right answer. Nobody labels anything by hand.

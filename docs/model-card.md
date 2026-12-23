@@ -17,6 +17,7 @@ language:
   - ru
   - tr
   - uk
+  - vi
   - zh
 tags:
   - text-normalization
@@ -30,8 +31,8 @@ datasets:
 
 A small model that helps to turn numbers, symbols, units, dates, Roman numerals and abbreviations into words before
 speech synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters,
-2.5 MB, in a folder named by its code. In Chinese, Hindi, Indonesian, Japanese and Korean the word next to a number tells
-how to say it, so they need the program and the tables only.
+2.5 MB, in a folder named by its code. In Chinese, Hindi, Indonesian, Japanese, Korean and Vietnamese the word next to a
+number tells how to say it, so they need the program and the tables only.
 
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
@@ -51,6 +52,7 @@ how to say it, so they need the program and the tables only.
 | Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
 | Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
+| Vietnamese | `vi` | Họp lúc 8h30 ngày 5/4, phòng 204. | Họp lúc tám giờ ba mươi ngày năm tháng tư, phòng hai trăm linh bốn. |
 
 Normox does not write text. A program finds the short forms, such as "5 km", and tables give every way to read them.
 Normox picks the reading that fits the sentence. So it can choose a wrong one, but it never makes a reading up.
@@ -71,8 +73,8 @@ uvx --from huggingface_hub hf download tarpetos/normox de/normox.safetensors --l
 uv run --no-sync normalizer say de/normox.safetensors de "Am 3. Oktober waren es 5 km."
 ```
 
-For another language, put its code in place of `de`. Chinese, Hindi, Indonesian, Japanese and
-Korean have no file to download: `normalizer say - id "Lantai 3"`.
+For another language, put its code in place of `de`. Chinese, Hindi, Indonesian, Japanese,
+Korean and Vietnamese have no file to download: `normalizer say - id "Lantai 3"`.
 
 Take the model and the program of the same version: each commit here is named after a
 [release](https://github.com/tarpetos/mimvox-normalizer/releases) there.
