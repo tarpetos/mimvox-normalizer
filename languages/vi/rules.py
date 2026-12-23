@@ -35,12 +35,41 @@ BIG = r"(?:nghìn|ngàn|triệu|tỷ|tỉ|trăm|tr|k|K|Tr|vạn|chục)"
 BIG_SAID = {"tr": "triệu", "Tr": "triệu", "k": "nghìn", "K": "nghìn"}
 MONEY = r"(?:đồng|đô la|đô|đ|Đ|₫|VND|VNĐ|vnđ|vnd|USD|usd|\$|€|EUR)(?![^\W\d_])"
 SHORT = re.compile(
-    r"(?<![\w.@/&'’-])(?:"
-    + "|".join(re.escape(s) for s in sorted(SHORTS, key=len, reverse=True))
-    + r")(?![\w@&'’)]|[.-]\w|/\w)"
+    r"(?<![\w.@/&'’*-])(?:"
+    + "|".join(re.escape(s).replace("\\ ", "[ \u00a0]") for s in sorted(SHORTS, key=len, reverse=True))
+    + r")(?![\w@&'’*]|[.-]\w|/\w)"
+)
+# Names of offices: "Sở KH&ĐT", "Bộ TN & MT".
+OFFICE = re.compile(
+    r"(?<![\w&-])(?:"
+    + "|".join(re.escape(s).replace("\\&", " ?và ?") for s in sorted(DATA["offices"], key=len, reverse=True))
+    + r")(?![\w&-])"
+)
+# A word in plain letters that no Vietnamese syllable looks like: "coffee", "is", "result".
+SYLLABLE = re.compile(
+    r"(?i)(?:ngh?|[cgknpt]h|gi|qu|tr|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(?:ch|ng|nh|[cmnpt])?|[bcdghklmnpqrstvxyz]"
+)
+# "e" is a word of its own in "e ngại", and "a" ends a sentence in translated novels.
+WORD_E = re.compile(r" (?:ngại|rằng|dè|lệ|ấp|thẹn|thẹ)(?!\w)")
+COINS = re.compile(
+    r"(?i)bitcoin|(?<!\w)(?:coin|crypto|blockchain|ETH|USDT|ví điện tử|tiền (?:điện tử|ảo|mã hóa))(?!\w)"
+)
+TEAM = re.compile(r" (?:nữ |nam |U\.?\d|quốc gia|bóng đá|[A-ZĐ][^\W\d_]*[a-zà-ỹ])")
+LUNAR = re.compile(
+    r" ?(?:Giáp|Ất|Bính|Đinh|Mậu|Kỷ|Canh|Tân|Nhâm|Quý) (?:Tý|Tí|Sửu|Dần|Mão|Mẹo|Thìn|Tỵ|Tị|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)"
+)
+# Books of the Bible: "Mát-thêu 9:30" is no time.
+VERSE = (
+    "(?:"
+    + "|".join(
+        f"(?<={book} )"
+        for book in ("Mát-thêu", "Matthêô", "Mác", "Lu-ca", "Luca", "Giăng", "Gioan", "Thi thiên", "Rô-ma")
+    )
+    + ")"
 )
 # Before a name: "Q. Đống Đa", "P. Bến Nghé", "H. Củ Chi".
 PLACE = re.compile(r"(?<![\w.])(Q|P|H|X|TX|TT|Đ)\. ?(?=[A-ZĐ][^\W\d_A-Z]|[ÁÀÂĂÊÔƠƯÍÝÓỨỦ][^\W\d_])")
+ADDRESS_AFTER = re.compile(r"(?<!\w)(?:Q|P|H|T|TP|Tp|TX)\. ?[A-ZĐ\d]|(?i:quận|huyện|tỉnh|thành phố|hà nội|tp ?hcm)")
 PLACES = {"Q": "quận", "P": "phường", "H": "huyện", "X": "xã", "TX": "thị xã", "TT": "thị trấn", "Đ": "đường"}
 # After these words a letter is a name: "câu a", "vitamin c".
 LETTER_NAMED = re.compile(
@@ -49,7 +78,9 @@ LETTER_NAMED = re.compile(
 )
 # Short forms that need a number, or a Roman one, after them.
 NUMBER_AFTER = re.compile(
-    r"(?<![\w/])(?:" + "|".join(re.escape(s) for s in sorted(BEFORE, key=len, reverse=True)) + rf"){S}(?=\d)"
+    r"(?<![\w/])(?<![A-Z] và )(?:"
+    + "|".join(re.escape(s) for s in sorted(BEFORE, key=len, reverse=True))
+    + rf"){S}(?=\d)"
 )
 SCORE = re.compile(
     r"(?i)(?<!\w)(?:tỷ số|tỉ số|thắng|thua|hòa|hoà|dẫn|gỡ|kết quả|chung cuộc|đánh bại|vượt qua|luân lưu|penalty"
@@ -71,9 +102,9 @@ LONG_CODE_WORD = re.compile(
     r"|người)[^.!?\d\n]){0,40}$"
 )
 RATED = re.compile(
-    r"(?i)(?<!\w)(?:điểm|đánh giá|chất lượng|dịch vụ|phục vụ|chấm|được|đạt|huyết áp|ha|đúng|review|tỷ lệ|tỉ lệ"
+    r"(?i)(?<!\w)(?:điểm|đánh giá|hay|chất lượng|dịch vụ|phục vụ|chấm|được|đạt|huyết áp|ha|đúng|review|tỷ lệ|tỉ lệ"
     r"|xếp hạng|hạng|thứ|tầm nhìn|thị lực|mắt"
-    r"|pin)[^.!?\n]{0,25}$"
+    r"|pin)(?!\w)[^.!?\n]{0,25}$"
 )
 ADDRESS = re.compile(
     r"(?i)(?<!\w)(?:số|số nhà|nhà|hẻm|ngõ|ngách|kiệt|địa chỉ|đ/c|sn|tổ|căn|lô|ấp|thửa|ở|tại|đến|về|qua|giao"
@@ -225,8 +256,24 @@ class Rules(rules.Rules):
         self.steps: list[tuple[re.Pattern[str], Callable[[re.Match[str]], str | None]]] = [
             (re.compile(what), by)
             for what, by in (
-                (r"(?<![\w.+-])(?:\+|00)84[ .-]?\(?0?\)?\d{2,3}(?:[ .-]?\d{2,4}){2,3}(?!\d)", self._phone),
+                (r"(?<!\w)(TCVN|QCVN|ISO|ASTM)( ?)(\d{1,5}):((?:19|20)\d\d)(?![\w/])",
+                 lambda m: f"{m[1]} {self._groups(m[3]) if len(m[3]) > 2 else say(int(m[3]))} năm {say(int(m[4]))}"),
+                (rf"{VERSE}(\d{{1,3}}):(\d{{1,3}})(?:-(\d{{1,3}}))?(?!\w)",
+                 lambda m: f"{say(int(m[1]))} câu {say(int(m[2]))}" + (f" đến {say(int(m[3]))}" if m[3] else "")),
+                (r"(?:(?<=[Đđ]iều )|(?<=[Kk]hoản ))\d{1,3}(?:, ?\d{1,3})+(?!\w|[.,/]\d)",
+                 lambda m: ", ".join(say(int(n)) for n in m[0].split(","))),
+                (r"^\d{1,2}/(?= )", lambda m: f"{say(int(m[0][:-1]))}."),
+                (r"(?<!\w)([Tt])háng (1[0-2]|0?[1-9])\.((?:19|20)\d\d)(?!\w|\.\d)",
+                 lambda m: f"{m[1]}{month(int(m[2]))[1:]} năm {say(int(m[3]))}"),
+                (r"(?<!\w)KM(?=\d(?!\w))", lambda _m: "KM "),
+                (r"(?<![\w.,/-])(\d{1,2})/(\d{1,2})/(?=" + LUNAR.pattern[2:] + ")",
+                 lambda m: f"{self._day(m, int(m[1]))} {month(int(m[2]))} năm " if 0 < int(m[2]) < 13 else None),
+                (r"\*#?\d{2,}#", lambda m: "sao " + ("thăng " if "*#" in m[0] else "") + spell(m[0]) + " thăng"),
+                (r"(?<![\w.+-])(?:\(\+84\)|(?:\+|00)84)[ .-]?\(?0?\)?\d{1,3}(?:[ .-]?\d{2,4}){2,3}(?!\d)",
+                 self._phone),
                 (r"(?<![\w.+,-])\(?0\d{2,3}\)?(?:[ .-]?\d{2,4}){2,3}(?![\d]|[.,-]\d)", self._phone),
+                (r"(?<![\w.+,-])(?:\(0\d{1,2}\)|0\d)[ .-]?(?:\d[ .-])?\d{3,4}[ .-]\d{4}(?!\d|[.,-]\d)", self._phone),
+                (r"(?<![\w.+,-])0\d{3}(?: ?[.-] ?\d{3}){2}(?!\d|[.,-]\d)", self._phone),
                 (r"(?<![\w.+,-])1[89]00(?:[ .-]?\d{2,4}){1,2}(?!\d|[.,]\d)", self._phone),
                 (r"(?<![\w.,-])\d{2}-?[A-ZĐ]{1,2}\d?[ -]{1,3}\d{3}\.?\d{1,2}(?!\w)", self._plate),
                 (r"(?<![\w.,/-])24/7(?![\w/])", lambda _m: "hai mươi tư trên bảy"),
@@ -263,11 +310,20 @@ class Rules(rules.Rules):
                  lambda m: f"{say(int(m[1]))} tháng"),
                 (r"(?<![\w.,/-])(\d{4})-(\d{1,2})-(\d{1,2})(?![\w/-])", self._iso),
                 (r"(?<![\w.,/-])(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![\w/-]|\.\d)", self._date),
+                (r"(?<![\w.,/-])(?<!/ )(\d{1,2})( / )(\d{1,2}) / ((?:19|20)\d\d)(?![\w/-]| /)", self._date),
+                # "10.1 đến 12.1.2024"
+                (r"(?<![\w.,/-])(\d{1,2})\.(\d{1,2})(?= ?(?:đến|tới|[-–]) ?(?:hết )?(?:ngày )?\d{1,2}\.\d{1,2}\.\d{4})",
+                 self._dot_day),
+                (r"(?<![\w.,/-])(\d{1,2})[-–](\d{1,2})\.(\d{1,2})\.((?:19|20)\d\d)(?![\w/-]|\.\d)",
+                 lambda m: f"{self._day(m, int(m[1]))} đến {say(int(m[2]))} {month(int(m[3]))} năm {say(int(m[4]))}"
+                 if 0 < int(m[3]) < 13 else None),
+                (r"(?<!\w)[xX](\d{1,3}(?:[.,]\d{3})+)(?!\w|[.,]\d)", lambda m: f"nhân {value(m[1])}"),
+                (r"(?i)(?:(?<=iphone )|(?<=ip ))(\d{1,2})s(?!\w)", lambda m: f"{say(int(m[1]))} S"),
                 (r"(?<![\w.,/-])(\d{1,2})(?:/(\d{1,2}))?" + S + "[-–]" + S
                   + r"(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\w/-])",
                  self._days),
-                (r"(?<![\w.,/-])(?P<t>[Tt]háng |[Tt]\.?)?(0?[1-9]|1[0-2])[/-]((?:19|20)\d\d)(?![\w/-])", self._month),
                 (r"(?<!\w)([Qq]uý |Q)([1-4]|IV|I{1,3})[/-]((?:19|20)\d\d)(?![\w/-])", self._quarter),
+                (r"(?<![\w.,/-])(?P<t>[Tt]háng |[Tt]\.?)?(0?[1-9]|1[0-2])[/-]((?:19|20)\d\d)(?![\w/-])", self._month),
                 (r"(?<![\w.,/-])((?:1[0-9]|20)\d\d)" + S + r"[-–/]" + S + r"((?:1[0-9]"
                     r"|20)\d\d)(?![\w/-])", self._years),
                 (r"(?<![\w.,/-])(\d{1,2}) 1/2 ([^\W\d_]+)", lambda m: f"{say(int(m[1]))} {m[2]} rưỡi"),
@@ -308,7 +364,7 @@ class Rules(rules.Rules):
                 # Times.
                 (r"(?<![\w.,:/])(\d{1,2}):([0-5]\d):([0-5]\d)(?![\w:])", self._hms),
                 (r"(?<![\w.,:/])(\d{1,3})(?:" + S + r"[hHg:]" + S + r"|" + S + r"giờ" + S + r")([0-5]\d)(?:" + S
-                 + r"(?:phút|ph|p|'|’|m)(?![^\W\d_]))?(?:" + S + r"(?P<half>AM|PM|am|pm|SA|CH)(?!\w))?(?![\d:]"
+                 + r"(?:phút|ph|p|'|’|m)(?![^\W\d_]))?(?:" + S + r"(?P<half>AM|PM|am|pm|SA|CH)(?!\w))?(?!\d|:\d"
                      r"|[^\W\d_])",
                  self._time),
                 (r"(?<![\w.,:/])(\d{1,2})[hH](?=" + S + r"[-–]" + S + r"\d{1,2}(?:[hHg:]\d|g"
@@ -326,13 +382,13 @@ class Rules(rules.Rules):
                 (r"(?<![\w.,/])(\d{1,2})g(?!\w)", self._hour_g),
                 # "1,8 lít/100km"
                 (r"(?<=[^\W\d_])/(\d+) ?(" + UNIT + ")", lambda m: f" trên {say(int(m[1]))} {UNITS[m[2]]}"),
-                (r"(?<![\w/])(?:km|m|cm|mm)[23²³](?!\w)", lambda m: UNITS[m[0]]),
+                (r"(?<![\w/])(?<!\d[ \u00a0])(?:km|m|cm|mm)[23²³](?!\w)", lambda m: UNITS[m[0]]),
                 # "2tr5", "1m75", "3 tỷ 2", "2k5".
                 (r"(?<![\w.,/-])(\d+)" + S + r"(tr|Tr|triệu|tỷ|tỉ|k|K|m)(\d{1,3})(?:k|K)?(?!\w|/\d"
                     r"|[.,]\d)", self._glued),
                 (r"(?<![\w.,/-])(\d+)(kg|cân|h|l)([1-9])(?!\w|/\d|[.,]\d)", self._glued),
                 # Sums.
-                (r"(?<![\w.,/:-])(?<!\d )(?:√?\d+(?:[.,]\d+)?[a-z²³]?|[a-z][²³]?"
+                (r"(?<![\w.,/:$€£-])(?<!\d )(?:√?\d+(?:[.,]\d+)?[a-z²³]?|[a-z][²³]?"
                     r"|\(" + S + r"\d+[a-z]?)(?:" + S + r"(?:[-+−–×xX*:÷/><≥≤()]|=(?!>))" + S
                  + r"(?:√?\d+(?:[.,]\d+)?[a-z²³]?|[xyzabcn][²³]?|\(|\)|\?)?)+(?![\w%/]|[.,:]\d)", self._sum),
                 ((rf"(?<![\w.,/-])(\d+(?:[.,]\d+)?)(?:{S}{SIZE_UNIT})?"
@@ -342,8 +398,12 @@ class Rules(rules.Rules):
                 (r"(?<!\w)(US\$|\$|€|£|¥)" + S + rf"({NUM})(?:{S}({BIG})(?!\w))?", self._sign),
                 (r"(?<!\w)[vV]\d+\.\d+(?!\w|\.\d)",
                  lambda m: "phiên bản " + " chấm ".join(say(int(n)) for n in m[0][1:].split("."))),
-                (r"(?<!\w)(DT|MT|CK|LH)(?=:?" + S + r"\d)",
-                 lambda m: {"DT": "diện tích", "MT": "mặt tiền", "CK": "chuyển khoản", "LH": "liên hệ"}[m[1]]),
+                (r"(?<!\w)(?:(?:XS|xs)(MT|MB|MN|mt|mb|mn)|(?<=xổ số )(MT|MB|MN))(?!\w)",
+                 lambda m: "xổ số " * bool(m[1]) + "miền "
+                 + {"T": "Trung", "B": "Bắc", "N": "Nam"}[(m[1] or m[2])[1].upper()]),
+                (r"(?<!\w)(DT|MT)(?=:?" + S + r"\d+(?:[.,]\d+)?" + S + r"(?:m|[x×]))",
+                 lambda m: {"DT": "diện tích", "MT": "mặt tiền"}[m[1]]),
+                (r"(?<!\w)(CK|LH)(?=:?" + S + r"\d)", lambda m: {"CK": "chuyển khoản", "LH": "liên hệ"}[m[1]]),
                 (r"(?<![\w.,])(?!\d{1,3}(?:\.\d{3})+(?!\d))[vV]?\d{1,3}(?:\.\d{1,3}){2,}(?!\w|\.\d)", self._version),
                 (START + r"(\d{1,3})" + S + r"[-–]" + S + r"(\d{1,3})(?![\w/-]|[.,:]\d"
                     r"|" + S + UNIT + ")", self._pair),
@@ -376,6 +436,10 @@ class Rules(rules.Rules):
         text = re.sub(r"(?<=\d) ?½", ",5", text)
         for sign, by in (("½", "1/2"), ("¼", "1/4"), ("¾", "3/4"), ("⅓", "1/3"), ("⅔", "2/3")):
             text = text.replace(sign, by)
+        # "&" is " và " by now, with a space too many in "A & B".
+        text = re.sub(r"(?<![^\s])[ \u00a0]?và (?: (?=\S))?", "và ", text) if "  và" in text or "và  " in text else text
+        # A minus sign inside a date.
+        text = re.sub(r"(?<!\d)(\d\d?)[−‐‑](\d\d?)[−‐‑](\d{4})(?!\d)", r"\1-\2-\3", text)
         # "2.000 000" and "10 .000" are left as people wrote them.
         return re.sub(r"(?<=\d)\+(?![\w+])(?! ?\d)", " cộng", text)
 
@@ -395,6 +459,8 @@ class Rules(rules.Rules):
                 said += " "
             out.append(Found(start, end, None, said))
 
+        for m in OFFICE.finditer(text):
+            add(m.start(), m.end(), DATA["offices"][re.sub(r" ?và ?", "&", m[0])])
         for what, by in self.steps:
             for m in what.finditer(text):
                 if m.end() > m.start() and not any(taken[m.start() : m.end()]) and (said := by(m)) is not None:
@@ -403,27 +469,44 @@ class Rules(rules.Rules):
             if not re.search(r"(?<!\w)(?:tháng|ngày)$", text[: m.start()][-8:]) and not taken[m.end()]:
                 add(m.start(), m.end(), " một ")
         for m in NUMBER_AFTER.finditer(text):
-            add(m.start(), m.end(), BEFORE[m[0].strip(" \u00a0")].strip() + " ")
+            # "nhà cái K8vina", "Detective K 3"
+            if m[0][0] == "K" and (m[0] == "K " or (m[0] == "K" and re.match(r"\d+[A-Za-z]", text[m.end() :]))):
+                continue
+            word = BEFORE[m[0].strip(" \u00a0")].strip()
+            if word.startswith("đường ") and text[: m.start()].lower().endswith("đường "):
+                word = word[6:]
+            add(m.start(), m.end(), word + " ")
         for m in self.romans.finditer(text):
             if m[1] and (said := self._roman_said(m)):
                 add(m.start(), m.end(), said)
         for m in PLACE.finditer(text):
+            # A name such as "H. Bình" often stands alone at the start or signs a text.
+            if not text[: m.start()].strip() and not ADDRESS_AFTER.search(text[m.end() :]):
+                continue
+            # "2 H. Vì", "Hi-Q. Trong", "William H. Thomas"
+            foreign = re.search(r"([A-Za-z]*[a-z]) $", text[: m.start()])
+            if (foreign and not SYLLABLE.fullmatch(foreign[1])) or (
+                re.search(r"\d $|[a-z]-$", text[: m.start()][-2:]) and m[0].endswith(" ")
+            ):
+                continue
             if re.search(r"(?:^|[.,:(–-] ?|[\w)]{2} )$", text[max(0, m.start() - 5) : m.start()]):
                 add(m.start(), m.end(), PLACES[m[1]] + " ")
         # "a", "e" and "c" are people in a chat, and letters beside a formula or a list: "cạnh a và b".
         lettered = re.search(r"(?<![\w'’])[bdnxyz](?![\w'’])|(?<!\w)[a-z] ?[=,;] ?(?:[a-z](?!\w)|\d)", text)
         for m in SHORT.finditer(text):
-            if m[0] in {"CN", "cn"} and re.match(r" [A-ZĐ]", text[m.end() :]):
-                continue
-            if len(m[0]) == 1 and (
-                lettered
-                or LETTER_NAMED.search(text[max(0, m.start() - 20) : m.start()])
-                or re.match(r" ?[=+)]", text[m.end() :])
-            ):
-                continue
-            add(m.start(), m.end(), SHORTS[m[0]])
-        for m in re.finditer(r"(?<=\w) ?= ?(?=\w)|(?<= )[+](?= )|(?<=\w)%(?!\w)|(?<= )[%](?=\W|$)|(?<=\w)²", text):
+            if not self._no_short(m, lettered=bool(lettered)):
+                add(
+                    m.start(),
+                    m.end(),
+                    "đội tuyển"
+                    if m[0] == "ĐT" and TEAM.match(text[m.end() :])
+                    else SHORTS[m[0].replace("\u00a0", " ")],
+                )
+        for m in re.finditer(r"(?<=\w) ?= ?(?=[\w$€£])|(?<= )[+](?= )|(?<=\w)%(?!\w)|(?<= )[%](?=\W|$)|(?<=\w)²", text):
             sign = m[0].strip()
+            # "bs=1M" and "?id=5" are code.
+            if m[0] == "=" and re.search(r"[A-Za-z_]{3}$|[?&][A-Za-z]+$", text[: m.start()]):
+                continue
             words = {"=": " bằng ", "+": "cộng", "%": " phần trăm", "²": " bình phương"}
             add(m.start(), m.end(), words[sign])
         out.sort()
@@ -440,7 +523,7 @@ class Rules(rules.Rules):
                 joint
                 and min(len(re.sub(r"\D", "", part)) for part in (first, last)) > 7
                 and "/" not in first + last
-                and "." not in first
+                and ("." not in first or first.lstrip("(+")[0] == "0")
             ):
                 out[n] = out[n]._replace(start=out[n - 1].end, said=f", {out[n].said.lstrip()}")
             elif joint and joint[0] == "-" and first[0].isupper() and last[0].isdecimal():
@@ -450,12 +533,50 @@ class Rules(rules.Rules):
         return out
 
     @staticmethod
+    def _no_short(m: re.Match[str], *, lettered: bool) -> bool:
+        """Tell whether these letters are something else than the short form."""
+        text, short = m.string, m[0].replace("\u00a0", " ")
+        before, after = text[max(0, m.start() - 60) : m.start()], text[m.end() :]
+        # "huấn luyện viên (HLV)" has it in full already.
+        if before.endswith("(") and after.startswith(")") and SHORTS[short].lower() in before.lower():
+            return True
+        if short in {"CN", "cn"}:
+            return bool(re.match(r" [A-ZĐ]", after) or re.search(r"(?<!\w)(?:bằng|các|phí|ngành|thử ngay) $", before))
+        if short == "TƯ":
+            # The word "TƯ" in a title: "TƯ VẤN", "ĐẦU TƯ".
+            return bool(re.match(r"[ -][A-ZĐÀ-Ỹ]{2,}(?!\w)", after) or re.search(r"[À-ỸĐ][A-ZÀ-Ỹ]*[ -]$", before))
+        if short == "BTC":
+            return bool(COINS.search(text) or re.search(r"[\d$] ?$", before))
+        if short in {"SG", "CP"}:
+            # The clubs "Paris SG" and "Sporting CP".
+            return bool(re.search(r"(?:Paris|Sporting) $", before))
+        if short == "vn":
+            return before.endswith(". ")
+        if len(short) > 1:
+            return False
+        if (
+            lettered
+            or LETTER_NAMED.search(before)
+            or (re.match(r" ?[=+);]|[.:/](?= )", after) and not before.strip(" -•*"))
+        ):
+            return True
+        if re.match(r" ?[=+);]", after) or (short == "e" and WORD_E.match(after)):
+            return True
+        if short == "a" and (re.match(r" ?(?:…|\.\.|[.!?] ?[\"”])", after) or re.search(r"(?i)(?<!\w)a $", before)):
+            return True
+        # Letters of an English sentence: "invite me a coffee".
+        near = [re.findall(r"[^\W\d_]+", before)[-3:], re.findall(r"[^\W\d_]+", after[:60])[:3]]
+        foreign = [[word.isascii() and not SYLLABLE.fullmatch(word) for word in side] for side in near]
+        beside = bool(foreign[0] and foreign[0][-1] and foreign[1] and foreign[1][0])
+        return beside or (sum(map(sum, foreign)) > 1 and all(word.isascii() for side in near for word in side))
+
+    @staticmethod
     def _phone(m: re.Match[str]) -> str | None:
         digits = re.sub(r"\D", "", m[0])
         if not 8 <= len(digits) <= 13:
             return None
-        plus = "cộng " if m[0].startswith("+") else ""
-        groups = [g for g in re.split(r"[ .()-]+", m[0].lstrip("+")) if g]
+        plus = "cộng " if m[0].lstrip("(").startswith("+") else ""
+        groups = [g for g in re.split(r"[ .()-]+", m[0].lstrip("(+")) if g]
         if len(groups) == 1:
             whole = groups[0]
             groups = [whole[:4], *re.findall(r"\d{3}\d?(?=\d{3}|$)|\d+", whole[4:])]
@@ -484,6 +605,10 @@ class Rules(rules.Rules):
             return None
         said = say(year) if len(m[4]) == 4 else say(2000 + year if year < 60 else 1900 + year)
         return f"{self._day(m, day)} {month(months)} năm {said}"
+
+    def _dot_day(self, m: re.Match[str]) -> str | None:
+        day, months = int(m[1]), int(m[2])
+        return f"{self._day(m, day)} {month(months)}" if 1 <= months <= 12 and 1 <= day <= 31 else None
 
     def _days(self, m: re.Match[str]) -> str | None:
         """Read "5-7/3" and "28/2 - 3/3"."""
@@ -519,7 +644,11 @@ class Rules(rules.Rules):
         day = 1 <= second <= 12 and 1 <= first <= 31
         if DAY_BEFORE.search(before) and day:
             return f"{say(first)} {month(second)}"
-        if re.search(r"(?i)(?<!\w)(?:huyết áp|ha)[^.!?\n]{0,25}$", before) or re.match(r" ?(?:mmHg|điểm|sao)", after):
+        if re.search(r"(?i)(?<!\w)(?:thắng|thua|hòa|hoà) $", before) and re.match(r" (?:kèo|trận|lần)", after):
+            return over
+        if re.search(r"(?i)(?<!\w)(?:huyết áp|ha)(?!\w)[^.!?\n]{0,25}$", before) or re.match(
+            r" ?(?:mmHg|điểm|sao)", after
+        ):
             return over
         if re.match(r" ?[+=×](?!\d{3})", after) or re.search(r"\d ?[+=×] $", before):
             return f"{say(first)} phần {'tư' if second == 4 else say(second)}"
@@ -555,6 +684,8 @@ class Rules(rules.Rules):
             and not re.search(r"(?i)(?<!\w)(?:từ|đến|tới|trước|sau|hạn|lễ|dịp|số|nhà|ngõ|hẻm) $", before)
         ):
             return f"{say(first)} phần {'tư' if second == 4 else say(second)}"
+        if day and (LUNAR.match(after) or (m[2][0] == "0" and STREET.match(after) and not ADDRESS.search(before))):
+            return f"{self._day(m, first)} {month(second)}"
         if STREET.match(after) and not re.search(r"(?i)(?:sáng|chiều|tối|hôm|thứ \w+,?|lễ|dịp) $", before):
             return over
         if ADDRESS.search(before) and not day:
@@ -589,7 +720,10 @@ class Rules(rules.Rules):
     def _weekdays(self, m: re.Match[str]) -> str:
         return f"{self._week(int(m[1]))} đến {'chủ nhật' if m[3] else self._week(int(m[2]))}"
 
-    def _weekday(self, m: re.Match[str]) -> str:
+    def _weekday(self, m: re.Match[str]) -> str | None:
+        # A size of lamps: "đèn led tuýp T8".
+        if re.search(r"(?i)(?:tuýp|đèn|led)[^.!?\n]{0,12}$", ahead(m.string, m.start())):
+            return None
         return self._week(int(m[1])) if int(m[1]) < 8 else month(int(m[1]))
 
     @staticmethod
@@ -693,6 +827,8 @@ class Rules(rules.Rules):
     @staticmethod
     def _sum(m: re.Match[str]) -> str | None:
         text = m[0]
+        if re.search(r"[<>] ?[<>]", text):
+            return None
         real = "=" in text or re.search(r"[+×*÷²³√<>≥≤]", text) or m.string[m.end() :].lstrip()[:1] in {"?", "="}
         after = m.string[m.end() :]
         other = re.search(r"\d ?=(?!>)", m.string) or re.match(
@@ -768,13 +904,16 @@ class Rules(rules.Rules):
         before, after = ahead(m.string, m.start()), m.string[m.end() :]
         a, b = m["a"], m["b"]
         ua, ub = (m["ua"] or "").strip(" \u00a0"), (m["ub"] or "").strip(" \u00a0")
+        # The quote closes a title: "Detective K 3".
+        if not b and ((ua == '"' and m.string[: m.end("a")].count('"') % 2) or (ua == "”" and "“" in before)):
+            return self._left(re.match(r"\d+", a)) + ua if a.isdecimal() else f"{value(a)}{ua}"  # type: ignore[arg-type]
         plain = re.fullmatch(r"\d+", a) and not (b or ua or m["money"])
         if (
             re.match(r"[A-Za-zĐđ]", after)
             and not (ua or m["money"] or m["per"])
             and re.match(r"[A-ZĐ](?![a-zà-ỹ])", after)
         ):
-            return None
+            return value(a, unit="M") if not b and re.fullmatch(r"\d+[.,]\d\d?", a) else None
         if plain and not m["per"]:
             if len(a) == 3 and (
                 PHONE_WORD.search(before) or (a[:2] in {"11", "19"} and re.search(r"(?i)(?<!\w)gọi[^.!?\n]*$", before))
@@ -886,8 +1025,14 @@ class Rules(rules.Rules):
         letters = re.sub(r"\d", lambda d: f" {say(int(d[0]))} ", letters)
         if letters == "K" and re.search(r"(?i)(?:khóa|khoá|lớp|sinh viên) $", ahead(m.string, m.start())):
             return f"K {say(int(digits))}{ending}"
-        if letters == "P" and not joint and not ending:
-            near = re.search(r"(?<!\w)(?:Q\.? ?\d|quận|Quận|đường|Đường|phường)", m.string)
+        if letters == "P" and not joint and not ending and not re.search(r"[A-Z] và $", ahead(m.string, m.start())):
+            before, after = ahead(m.string, m.start()), m.string[m.end() :]
+            near = re.search(r"(?<!\w)(?:Q\.? ?\d|quận|Quận|đường|Đường|phường)", m.string) or re.match(
+                r", ?[A-ZĐ][^\W\d_]+ [A-ZĐ]", after
+            )
+            model = re.search(r"(?<!\w)(?:[A-Z][A-Za-z]{2,}|chip|loại) $", before) or re.match(r" (?:Pro|Plus)", after)
+            if (model or len(digits) == 2) and not near and not re.search(r"(?i)(?:phòng|tầng|tòa|tập|clip) $", before):
+                return f"P {say(int(digits))}"
             word = "phòng" if len(digits) > 2 else "phường" if near else "phần"
             return f"{word} {say(int(digits)) if digits[0] != '0' else spell(digits)}"
         if joint == " " and not (capitals and len(letters) <= 3 and len(digits) > 2):
