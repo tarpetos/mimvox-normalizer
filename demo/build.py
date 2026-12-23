@@ -21,6 +21,7 @@ MODULES = (
     "pack",
     "rules",
     "shapes",
+    "steps",
     "tables",
     "text",
     "written",

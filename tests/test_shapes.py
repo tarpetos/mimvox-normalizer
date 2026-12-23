@@ -2,7 +2,7 @@
 
 import pytest
 
-from mimvox_normalizer.language import Language
+from mimvox_normalizer.language import LANGUAGES, Language
 from mimvox_normalizer.text import Finder, Reader
 
 
@@ -107,8 +107,6 @@ def test_part_of_a_law_is_no_unit():
     ]
 
 
-@pytest.mark.parametrize(
-    "code", ["uk", "ru", "pl", "cs", "de", "es", "pt", "it", "fr", "en", "tr", "hi", "id", "ja", "ko", "vi", "zh"]
-)
+@pytest.mark.parametrize("code", sorted(folder.name for folder in LANGUAGES.iterdir()))
 def test_hours_minutes_and_seconds_never_stop_the_reader(code):
     assert "12:30:15" not in Reader(Language(code)).read("Koniec 12:30:15 i 01:11:35.")

@@ -9,6 +9,7 @@ from mimvox_normalizer.shapes import Shapes
 from mimvox_normalizer.text import Finder, Reader, parts
 
 ALPHABET = sorted(set("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' 0123456789.,:-"))
+NO_MODEL = [folder.name for folder in sorted(LANGUAGES.iterdir()) if not Language(folder.name).needs_model]
 
 
 @pytest.fixture(scope="module")
@@ -66,7 +67,7 @@ def test_test_sentences(tmp_path, uk):
     assert (result.right, result.total, result.kinds) == (1, 1, {"count": [1, 1]})
 
 
-@pytest.mark.parametrize("code", ["hi", "ja", "ko", "vi", "zh"])
+@pytest.mark.parametrize("code", [code for code in NO_MODEL if code != "id"])
 def test_every_sentence_is_right_without_a_model(code):
     language = Language(code)
     result = check(Reader(language).read, LANGUAGES / code / "test.txt", language.plain)
@@ -153,7 +154,7 @@ def test_numbers_found_in_real_asian_text(code, text, said):
     assert Reader(Language(code)).read(text) == said
 
 
-@pytest.mark.parametrize("code", ["cs", "de", "en", "fr", "hi", "id", "ja", "uk", "vi"])
+@pytest.mark.parametrize("code", ["cs", "de", "en", "fr", "uk", *NO_MODEL])
 @pytest.mark.parametrize("number", ["9" * 5000, "1" + ".234" * 1500, "1" + ",234" * 1500, "1" + " 234" * 1500])
 def test_a_giant_number_does_not_stop_the_reader(code, number):
     said = Reader(Language(code)).read(f"5 {number} % – {number}/7, 8.")
