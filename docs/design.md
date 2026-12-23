@@ -9,9 +9,10 @@ short file of additions.
 Rules are enough where the word next to a number decides its form. Chinese, Hindi, Indonesian, Japanese, Korean and
 Vietnamese are such languages, and so are the fifteen of [the section below](#fifteen-languages-more-by-rules-alone),
 [Dutch, Swedish and Swahili](#dutch-swedish-and-swahili-by-rules-alone), [Norwegian, Danish, Tagalog, Kazakh, Uzbek and
-Bashkir](#norwegian-danish-tagalog-kazakh-uzbek-and-bashkir-by-rules-alone) and [Catalan, Galician, Romanian, Bulgarian,
-Macedonian and Hungarian](#catalan-galician-romanian-bulgarian-macedonian-and-hungarian-by-rules-alone). They have no
-model.
+Bashkir](#norwegian-danish-tagalog-kazakh-uzbek-and-bashkir-by-rules-alone), [Catalan, Galician, Romanian, Bulgarian,
+Macedonian and Hungarian](#catalan-galician-romanian-bulgarian-macedonian-and-hungarian-by-rules-alone) and [Tamil,
+Telugu, Kannada, Malayalam, Georgian and
+Mongolian](#tamil-telugu-kannada-malayalam-georgian-and-mongolian-by-rules-alone). They have no model.
 
 ## Why not a model that writes the answer
 
@@ -437,6 +438,30 @@ purpose. The judges caught all 96, which are left out of the counts.
 The 283 sentences of people had 6 faults, so 98 % of them were clean. The second test found 58 faults, and all of them
 were fixed after it. The fixed rules have not had a blind test of their own, so the table is the score from before the
 fixes. The other limits are the same as above.
+
+## Tamil, Telugu, Kannada, Malayalam, Georgian and Mongolian, by rules alone
+
+These six were made in the same way. In all of them a case ending grows into the number word, so the rules join an
+ending behind the digits to it and set the form that the word needs. Telugu and Kannada have number words of their own
+for people. Georgian counts in twenties, and its number loses a vowel ahead of a noun in some cases. Mongolian has one
+form ahead of a noun and another alone. Unicode has no number words for Mongolian, so its rules have words of their own.
+
+Each language had two blind tests with 150 web lines and 100 sentences. The faults of the first test were fixed before
+the second, which is in the table and used other texts. Few sentences of people in these languages have a number on
+[Tatoeba](https://tatoeba.org) (CC BY 2.0), so only 35 of the 600 came from people and a model wrote the others. In 16
+of the 250 texts a digit was read wrong on purpose. The judges caught all 96, which are left out of the counts.
+
+| | Sentences | Web lines | All texts |
+| --- | --- | --- | --- |
+| Georgian | 93 % | 96 % | 94 % |
+| Kannada | 98 % | 95 % | 96 % |
+| Malayalam | 96 % | 98 % | 97 % |
+| Mongolian | 94 % | 96 % | 95 % |
+| Tamil | 99 % | 98 % | 98 % |
+| Telugu | 93 % | 97 % | 95 % |
+
+The second test found 56 faults, and all of them were fixed after it. The fixed rules have not had a blind test of
+their own, so the table is the score from before the fixes. The other limits are the same as above.
 
 ## Long texts
 

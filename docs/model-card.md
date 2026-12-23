@@ -21,11 +21,15 @@ language:
   - id
   - it
   - ja
+  - ka
   - kk
   - km
+  - kn
   - ko
   - lo
   - mk
+  - ml
+  - mn
   - mr
   - ms
   - my
@@ -40,6 +44,8 @@ language:
   - ru
   - sv
   - sw
+  - ta
+  - te
   - th
   - tl
   - tr
@@ -62,9 +68,10 @@ datasets:
 A small model that helps to turn numbers, symbols, units, dates, Roman numerals and abbreviations into words before
 speech synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters, 2.5
 MB, in a folder named by its code. In Assamese, Bashkir, Bengali, Bulgarian, Burmese, Cantonese, Catalan, Chinese,
-Danish, Dutch, Galician, Gujarati, Hindi, Hungarian, Indonesian, Japanese, Kazakh, Khmer, Korean, Lao, Macedonian,
-Malay, Marathi, Nepali, Norwegian, Odia, Persian, Punjabi, Romanian, Swahili, Swedish, Tagalog, Thai, Urdu, Uzbek and
-Vietnamese the word next to a number tells how to say it, so they need the program and the tables only.
+Danish, Dutch, Galician, Georgian, Gujarati, Hindi, Hungarian, Indonesian, Japanese, Kannada, Kazakh, Khmer, Korean,
+Lao, Macedonian, Malay, Malayalam, Marathi, Mongolian, Nepali, Norwegian, Odia, Persian, Punjabi, Romanian, Swahili,
+Swedish, Tagalog, Tamil, Telugu, Thai, Urdu, Uzbek and Vietnamese the word next to a number tells how to say it, so they
+need the program and the tables only.
 
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
@@ -82,6 +89,7 @@ Vietnamese the word next to a number tells how to say it, so they need the progr
 | English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
 | Galician | `gl` | Alugo piso na r/ Real, 3º D, 2 hab., 550 €/mes, tel. 986 12 34 56. | Alugo piso na rúa Real, terceiro D, dúas habitacións, cincocentos cincuenta euros por mes, teléfono nove oito seis, un dous, tres catro, cinco seis. |
+| Georgian | `ka` | შეხვედრა 5 მაისს 10:30-ზეა, ქ. თბილისში, მე-3 სართულზე. | შეხვედრა ხუთ მაისს ათ საათსა და ოცდაათ წუთზეა, ქალაქ თბილისში, მესამე სართულზე. |
 | German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
 | Gujarati | `gu` | ડૉ. શાહ તા. 5/4/2025ના રોજ સવારે 10:30 વાગ્યે મળશે. | ડૉક્ટર શાહ તારીખ પાંચ એપ્રિલ બે હજાર પચીસના રોજ સવારે સાડા દસ વાગ્યે મળશે. |
 | Hindi | `hi` | वह 5वीं कक्षा में है और 8:30 बजे आती है। | वह पाँचवीं कक्षा में है और आठ बजकर तीस मिनट पर आती है। |
@@ -89,13 +97,16 @@ Vietnamese the word next to a number tells how to say it, so they need the progr
 | Indonesian | `id` | Rapat pukul 08.00-17.00 di lantai 3. | Rapat pukul delapan sampai tujuh belas di lantai tiga. |
 | Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
 | Japanese | `ja` | 5月3日の気温は25℃です。 | 五月三日の気温は二十五度です。 |
+| Kannada | `kn` | ಡಾ. ರಾವ್ ಅವರ ಮನೆ 5 ಕಿ.ಮೀ. ದೂರದಲ್ಲಿದೆ, ಬಾಡಿಗೆ 8,000 ರೂ. | ಡಾಕ್ಟರ್ ರಾವ್ ಅವರ ಮನೆ ಐದು ಕಿಲೋಮೀಟರ್ ದೂರದಲ್ಲಿದೆ, ಬಾಡಿಗೆ ಎಂಟು ಸಾವಿರ ರೂಪಾಯಿ. |
 | Kazakh | `kk` | Кездесу 5 мамыр күні сағат 9:30-да, Абай көш. 12, билет 2500 тг. | Кездесу бесінші мамыр күні сағат тоғыз жарымда, Абай көшесі он екі, билет екі мың бес жүз теңге. |
 | Khmer | `km` | ជួបគ្នាម៉ោង 8:30 ព្រឹក ចម្ងាយ 5km តម្លៃ 10$។ | ជួបគ្នាម៉ោង ប្រាំបី សាមសិបនាទី ព្រឹក ចម្ងាយ ប្រាំគីឡូម៉ែត្រ តម្លៃ ដប់ដុល្លារ។ |
 | Korean | `ko` | 3명이 3층에서 2시까지 기다렸다. | 세 명이 삼층에서 두 시까지 기다렸다. |
 | Lao | `lo` | ປະຊຸມ 15/8 ເວລາ 8:30, ຫ່າງຈາກ ຮຮ 3 ກມ. | ປະຊຸມ ວັນທີ ສິບຫ້າ ເດືອນແປດ ເວລາ ແປດໂມງສາມສິບນາທີ, ຫ່າງຈາກ ໂຮງຮຽນ ສາມ ກິໂລແມັດ. |
 | Macedonian | `mk` | Состанокот е на 4 мај во 10:30 часот, ул. Партизанска бр. 12. | Состанокот е на четврти мај во десет и триесет часот, улица Партизанска број дванаесет. |
 | Malay | `ms` | Jumpa Dr. Aminah pukul 8.30 pagi, bayaran RM45. | Jumpa Doktor Aminah pukul lapan tiga puluh pagi, bayaran empat puluh lima ringgit. |
+| Malayalam | `ml` | ഡോ. രമേശ് 15-ാം തീയതി രാവിലെ 10.30ന് വരും, ഫീസ് ₹500. | ഡോക്ടർ രമേശ് പതിനഞ്ചാം തീയതി രാവിലെ പത്ത് മുപ്പതിന് വരും, ഫീസ് അഞ്ഞൂറ് രൂപ. |
 | Marathi | `mr` | डॉ. जोशी 10:30 वाजता ₹500 घेऊन येतील. | डॉक्टर जोशी साडेदहा वाजता पाचशे रुपये घेऊन येतील. |
+| Mongolian | `mn` | Хурал 5-р сарын 12-нд 18:30 цагт, тасалбар 15,000₮. | Хурал тавдугаар сарын арван хоёронд арван найман цаг гучин минутад, тасалбар арван таван мянган төгрөг. |
 | Nepali | `ne` | डा. शर्माको घर वडा नं. ५ मा छ, भाडा रु. १५,००० हो। | डाक्टर शर्माको घर वडा नम्बर पाँच मा छ, भाडा पन्ध्र हजार रुपैयाँ हो। |
 | Norwegian | `no` | Møt opp kl. 17.30 i 2. etasje, det koster kr 199,- | Møt opp klokka sytten tretti i andre etasje, det koster hundre og nittini kroner |
 | Odia | `or` | ବୈଠକ ୨୨/୦୩/୨୦୨୬ ସକାଳ ୧୦:୩୦ରେ ହେବ, ଫି ₹୨୫୦। | ବୈଠକ ବାଇଶ ମାର୍ଚ୍ଚ ଦୁଇ ହଜାର ଛବିଶ ସକାଳ ଦଶଟା ତିରିଶ ମିନିଟରେ ହେବ, ଫି ଦୁଇ ଶହ ପଚାଶ ଟଙ୍କା। |
@@ -109,6 +120,8 @@ Vietnamese the word next to a number tells how to say it, so they need the progr
 | Swahili | `sw` | Dkt. Neema na watoto 3 walilipa Sh 25,000/= saa 2:30. | Daktari Neema na watoto watatu walilipa shilingi elfu ishirini na tano saa mbili na nusu. |
 | Swedish | `sv` | Möte tis 14/5 kl 9.30, ta med 2 st kopior. | Möte tisdag fjortonde maj klockan nio trettio, ta med två stycken kopior. |
 | Tagalog | `tl` | Gng. Reyes, 5 tao ang darating ng alas-8:30, P500 bawat isa. | Ginang Reyes, limang tao ang darating ng alas otso y medya, five hundred pesos bawat isa. |
+| Tamil | `ta` | கூட்டம் 15-ந் தேதி காலை 10.30 மணிக்கு, கட்டணம் ரூ.500/-. | கூட்டம் பதினைந்தாம் தேதி காலை பத்தரை மணிக்கு, கட்டணம் ஐநூறு ரூபாய். |
+| Telugu | `te` | డా. రావు గారి క్లినిక్ ఇక్కడికి 5 కి.మీ. దూరం, ఫీజు రూ.500. | డాక్టర్ రావు గారి క్లినిక్ ఇక్కడికి ఐదు కిలోమీటర్ల దూరం, ఫీజు ఐదు వందల రూపాయలు. |
 | Thai | `th` | พบกันวันที่ 5 ก.พ. เวลา 9.30 น. ที่ รพ.ศิริราช | พบกันวันที่ ห้า กุมภาพันธ์ เวลา เก้านาฬิกาสามสิบนาที ที่ โรงพยาบาลศิริราช |
 | Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
@@ -136,9 +149,10 @@ uv run --no-sync normalizer say de/normox.safetensors de "Am 3. Oktober waren es
 ```
 
 For another language, put its code in place of `de`. Assamese, Bashkir, Bengali, Bulgarian, Burmese, Cantonese, Catalan,
-Chinese, Danish, Dutch, Galician, Gujarati, Hindi, Hungarian, Indonesian, Japanese, Kazakh, Khmer, Korean, Lao,
-Macedonian, Malay, Marathi, Nepali, Norwegian, Odia, Persian, Punjabi, Romanian, Swahili, Swedish, Tagalog, Thai, Urdu,
-Uzbek and Vietnamese have no file to download: `normalizer say - id "Lantai 3"`.
+Chinese, Danish, Dutch, Galician, Georgian, Gujarati, Hindi, Hungarian, Indonesian, Japanese, Kannada, Kazakh, Khmer,
+Korean, Lao, Macedonian, Malay, Malayalam, Marathi, Mongolian, Nepali, Norwegian, Odia, Persian, Punjabi, Romanian,
+Swahili, Swedish, Tagalog, Tamil, Telugu, Thai, Urdu, Uzbek and Vietnamese have no file to download: `normalizer say -
+id "Lantai 3"`.
 
 Take the model and the program of the same version: each commit here is named after a
 [release](https://github.com/tarpetos/mimvox-normalizer/releases) there.
