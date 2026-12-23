@@ -7,8 +7,8 @@ common cases of one language; 70 languages would need 70 sets of them. Here a la
 short file of additions.
 
 Rules are enough where the word next to a number decides its form. Chinese, Hindi, Indonesian, Japanese, Korean and
-Vietnamese are such languages, and so are the fifteen of [the section below](#fifteen-languages-more-by-rules-alone).
-They have no model.
+Vietnamese are such languages, and so are the fifteen of [the section below](#fifteen-languages-more-by-rules-alone) and
+[Dutch, Swedish and Swahili](#dutch-swedish-and-swahili-by-rules-alone). They have no model.
 
 ## Why not a model that writes the answer
 
@@ -335,6 +335,32 @@ the web texts where the rules and the tables differ. For Odia the texts were aga
 could decide ("24" is "ଚବିଶ" 19 times and never "ଚଉବିଶ"), so Odia has words of its own. Unicode has none for Assamese.
 All words from 11 to 99 in both languages were compared with lists on the web, and each stands in at least one. The
 lists differ among themselves, most of all for 45, 65 and 99 in Odia and for 61, 71, 75, 82 and 91 to 99 in Assamese.
+
+## Dutch, Swedish and Swahili, by rules alone
+
+These three were made in the same way as the fifteen above. In Swedish "1" is "en" or "ett" after the noun, and in
+Swahili 1 to 5 and 8 take the class of the noun, also at the end of a bigger number: "vitabu viwili", "watu ishirini na
+watatu". So their rules have lists of nouns, and Swahili also looks at the verb and at a noun counted earlier.
+
+Each blind test had 100 everyday sentences and 150 web lines nobody had looked at, with one digit read wrong on purpose
+in 16 of the 250 texts. After each test but the last the faults were fixed, and the next test used other texts. Dutch
+had two tests, Swedish and Swahili three. The table has the last one, and nothing was changed after it. Its judges
+caught all 48 planted digits, which are left out of the counts.
+
+| | Sentences | Web lines | All texts |
+| --- | --- | --- | --- |
+| Dutch | 100 % | 96 % | 98 % |
+| Swahili | 98 % | 94 % | 96 % |
+| Swedish | 96 % | 91 % | 93 % |
+
+Swedish web lines had 94 %, 94 % and 91 % in the three tests, so fixing the faults found did not raise the score: other
+texts bring other rare ones. Of the last 17 faults, 8 are signs with two meanings: "21 A" is a house number and was
+read as ampere, "6/7" is a hair colour and was read as a date. Another 6 are short forms that are missing or guessed
+wrong, such as "rv" for "riksväg". Number words that bend with the noun are a small part of the faults in all three.
+In Swahili the hour is said as it is written and is not moved to the Swahili clock, which starts six hours later.
+
+The limits are the same as above: nobody who speaks these languages has checked the readings, and the same kind of
+model wrote the rules, the sentences and the verdicts.
 
 ## Long texts
 
