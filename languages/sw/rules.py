@@ -735,6 +735,7 @@ class Rules(Steps):
             ),
         )
         yield rf"(?<![\w.,/])([-−]\s?)?({N})\s?(?:(?:°|º|˚)\s?([CcFf])|℃)(?!\w)", self._degrees
+        yield rf"(?<![\w.,/)])(?<!\d )([-−])({N})([CF])(?!\w)", self._degrees
         yield rf"{START}({N})\s?%?{TO}({N})\s?%", self._percent_range
         yield rf"(?:(?<![\w.,/])|(?<=\d-))([-−])?({N})\s?(?:%|‰)", self._percent
         # "50MB/s", "80 km/h", "5kg", "-3 m".
@@ -1276,6 +1277,12 @@ class Rules(Steps):
         if of and (of[1] or "").lower() not in NEAR["heads"]:
             return self._nth(digits)
         if re.fullmatch(r"1[5-9]\d\d|20\d\d", digits):
+            return self._say(digits)
+        # "Kati ya 1348 na 1350" are years.
+        if re.fullmatch(r"1\d{3}", digits) and (
+            (re.search(r"(?i)(?<!\w)kati ya $", ahead) and re.match(r" na 1\d{3}(?!\d)", after(m)))
+            or re.search(r"(?i)(?<!\w)kati ya 1\d{3} na $", ahead)
+        ):
             return self._say(digits)
         return self._counted(m, digits)
 

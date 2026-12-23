@@ -7,8 +7,9 @@ common cases of one language; 70 languages would need 70 sets of them. Here a la
 short file of additions.
 
 Rules are enough where the word next to a number decides its form. Chinese, Hindi, Indonesian, Japanese, Korean and
-Vietnamese are such languages, and so are the fifteen of [the section below](#fifteen-languages-more-by-rules-alone) and
-[Dutch, Swedish and Swahili](#dutch-swedish-and-swahili-by-rules-alone). They have no model.
+Vietnamese are such languages, and so are the fifteen of [the section below](#fifteen-languages-more-by-rules-alone),
+[Dutch, Swedish and Swahili](#dutch-swedish-and-swahili-by-rules-alone) and [Norwegian, Danish, Tagalog, Kazakh, Uzbek
+and Bashkir](#norwegian-danish-tagalog-kazakh-uzbek-and-bashkir-by-rules-alone). They have no model.
 
 ## Why not a model that writes the answer
 
@@ -361,6 +362,53 @@ In Swahili the hour is said as it is written and is not moved to the Swahili clo
 
 The limits are the same as above: nobody who speaks these languages has checked the readings, and the same kind of
 model wrote the rules, the sentences and the verdicts.
+
+## Norwegian, Danish, Tagalog, Kazakh, Uzbek and Bashkir, by rules alone
+
+These six were made in the same way. Norwegian and Danish pick between two forms of "1" after the noun. Tagalog joins a
+number and its noun with a linker ("limang tao") and says prices and times with English or Spanish number words. Kazakh,
+Uzbek and Bashkir add endings to the number word that follow its last sound, and use ordinals for years, days and floors.
+Uzbek is read in Latin and in Cyrillic letters, and Kazakh, Uzbek and Bashkir also read short Russian lines. Unicode has
+no number words for Uzbek, so its rules have words of their own.
+
+Each language had two blind tests of 100 everyday sentences and 150 web lines, with 16 digits read wrong on purpose. The
+faults of the first were fixed before the second, which used other texts. The table has the second. Its judges caught all
+96 planted digits, which are left out of the counts.
+
+| | Sentences | Web lines | All texts |
+| --- | --- | --- | --- |
+| Bashkir | 99 % | 99 % | 99 % |
+| Danish | 97 % | 96 % | 96 % |
+| Kazakh | 98 % | 96 % | 97 % |
+| Norwegian | 99 % | 94 % | 96 % |
+| Tagalog | 95 % | 97 % | 96 % |
+| Uzbek | 99 % | 95 % | 97 % |
+
+The limits are the same as above. The Cyrillic lines of Uzbek come from the folder `uzn_Cyrl` of the same collection,
+which `docs/texts.tsv` does not list. The choice between Tagalog, Spanish and English number words is the guess of the
+model that wrote the rules.
+
+## Everyday sentences that people wrote
+
+The sentences of the tests above were written by a model. So the 25 languages that were added by rules alone since
+Vietnamese were also read on sentences that people wrote for [Tatoeba](https://tatoeba.org) (CC BY 2.0), up to 100 with a
+digit for each language. Judges of the same kind caught all 127 planted digits. Of the other 1,501 sentences 1,476, or
+98 %, had no fault.
+
+| | Clean | Sentences |
+| --- | --- | --- |
+| Assamese, Bengali, Tagalog, Thai | 100 % | 92 each |
+| Nepali | 100 % | 68 |
+| Dutch, Kazakh, Marathi, Norwegian, Persian, Vietnamese | 99 % | 92 each |
+| Cantonese, Danish, Swedish | 98 % | 92 each |
+| Swahili | 97 % | 76 |
+| Malay | 89 % | 92 |
+
+Urdu with 26 sentences and Khmer with 20 had no fault. Bashkir, Burmese, Gujarati, Lao, Odia, Punjabi and Uzbek have only
+1 to 7 such sentences there, which says nothing about them. Nine of the ten faults in Malay were one sign: in Arabic
+letters "٢" after a word means that the word is said twice. After the test 24 of the 25 faults were fixed, and the fixed
+rules have not had a blind test of their own. Tatoeba has clean sentences with few short forms, so this says little about
+careless chat messages.
 
 ## Long texts
 

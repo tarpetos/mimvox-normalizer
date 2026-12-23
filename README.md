@@ -9,11 +9,13 @@ your computer.
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
 | Assamese | `as` | ড° বৰা পুৱা ১০.৩০ বজাত ৫ কিঃমিঃ দূৰৰ গাঁৱলৈ যাব। | ডক্টৰ বৰা পুৱা চাৰে দহ বজাত পাঁচ কিলোমিটাৰ দূৰৰ গাঁৱলৈ যাব। |
+| Bashkir | `ba` | Йыйылыш 15 июлдә сәғәт 9:30-ҙа, ит, һөт һ.б. алып килегеҙ. | Йыйылыш ун бишенсе июлдә сәғәт туғыҙ утыҙҙа, ит, һөт һәм башҡалар алып килегеҙ. |
 | Bengali | `bn` | ডা. রহমান সকাল ১০:৩০ এ ২ কিমি হাঁটেন। | ডাক্তার রহমান সকাল সাড়ে দশটায় দুই কিলোমিটার হাঁটেন। |
 | Burmese | `my` | မနက် ၉:၃၀ မှာ 5km ပြေးပြီး ၃၅၀၀ ကျပ် သုံးတယ်။ | မနက် ကိုးနာရီခွဲ မှာ ငါးကီလိုမီတာ ပြေးပြီး သုံးထောင့်ငါးရာကျပ် သုံးတယ်။ |
 | Cantonese | `yue` | 聽日3pm喺12/F開會，pls帶$50。 | 聽日下晝三點喺十二樓開會，please 帶五十蚊。 |
 | Chinese | `zh` | 2018年有2000人跑了5km。 | 二零一八年有两千人跑了五公里。 |
 | Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
+| Danish | `da` | Lejl. på 2. sal til 6.500 kr. pr. md., ring kl. 17.30. | Lejlighed på anden sal til seks tusind femhundrede kroner per måned, ring klokken sytten tredive. |
 | Dutch | `nl` | Dhr. De Vries komt a.s. vrijdag om 8:30 uur. | De heer De Vries komt aanstaande vrijdag om half negen. |
 | English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
@@ -23,12 +25,14 @@ your computer.
 | Indonesian | `id` | Rapat pukul 08.00-17.00 di lantai 3. | Rapat pukul delapan sampai tujuh belas di lantai tiga. |
 | Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
 | Japanese | `ja` | 5月3日の気温は25℃です。 | 五月三日の気温は二十五度です。 |
+| Kazakh | `kk` | Кездесу 5 мамыр күні сағат 9:30-да, Абай көш. 12, билет 2500 тг. | Кездесу бесінші мамыр күні сағат тоғыз жарымда, Абай көшесі он екі, билет екі мың бес жүз теңге. |
 | Khmer | `km` | ជួបគ្នាម៉ោង 8:30 ព្រឹក ចម្ងាយ 5km តម្លៃ 10$។ | ជួបគ្នាម៉ោង ប្រាំបី សាមសិបនាទី ព្រឹក ចម្ងាយ ប្រាំគីឡូម៉ែត្រ តម្លៃ ដប់ដុល្លារ។ |
 | Korean | `ko` | 3명이 3층에서 2시까지 기다렸다. | 세 명이 삼층에서 두 시까지 기다렸다. |
 | Lao | `lo` | ປະຊຸມ 15/8 ເວລາ 8:30, ຫ່າງຈາກ ຮຮ 3 ກມ. | ປະຊຸມ ວັນທີ ສິບຫ້າ ເດືອນແປດ ເວລາ ແປດໂມງສາມສິບນາທີ, ຫ່າງຈາກ ໂຮງຮຽນ ສາມ ກິໂລແມັດ. |
 | Malay | `ms` | Jumpa Dr. Aminah pukul 8.30 pagi, bayaran RM45. | Jumpa Doktor Aminah pukul lapan tiga puluh pagi, bayaran empat puluh lima ringgit. |
 | Marathi | `mr` | डॉ. जोशी 10:30 वाजता ₹500 घेऊन येतील. | डॉक्टर जोशी साडेदहा वाजता पाचशे रुपये घेऊन येतील. |
 | Nepali | `ne` | डा. शर्माको घर वडा नं. ५ मा छ, भाडा रु. १५,००० हो। | डाक्टर शर्माको घर वडा नम्बर पाँच मा छ, भाडा पन्ध्र हजार रुपैयाँ हो। |
+| Norwegian | `no` | Møt opp kl. 17.30 i 2. etasje, det koster kr 199,- | Møt opp klokka sytten tretti i andre etasje, det koster hundre og nittini kroner |
 | Odia | `or` | ବୈଠକ ୨୨/୦୩/୨୦୨୬ ସକାଳ ୧୦:୩୦ରେ ହେବ, ଫି ₹୨୫୦। | ବୈଠକ ବାଇଶ ମାର୍ଚ୍ଚ ଦୁଇ ହଜାର ଛବିଶ ସକାଳ ଦଶଟା ତିରିଶ ମିନିଟରେ ହେବ, ଫି ଦୁଇ ଶହ ପଚାଶ ଟଙ୍କା। |
 | Persian | `fa` | ساعت ۱۰ ق.ظ، خ. آزادی، پ ۱۲. | ساعت ده قبل از ظهر، خیابان آزادی، پلاک دوازده. |
 | Polish | `pl` | W 2014 roku przejechał 5 km. | W dwa tysiące czternastym roku przejechał pięć kilometrów. |
@@ -38,10 +42,12 @@ your computer.
 | Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
 | Swahili | `sw` | Dkt. Neema na watoto 3 walilipa Sh 25,000/= saa 2:30. | Daktari Neema na watoto watatu walilipa shilingi elfu ishirini na tano saa mbili na nusu. |
 | Swedish | `sv` | Möte tis 14/5 kl 9.30, ta med 2 st kopior. | Möte tisdag fjortonde maj klockan nio trettio, ta med två stycken kopior. |
+| Tagalog | `tl` | Gng. Reyes, 5 tao ang darating ng alas-8:30, P500 bawat isa. | Ginang Reyes, limang tao ang darating ng alas otso y medya, five hundred pesos bawat isa. |
 | Thai | `th` | พบกันวันที่ 5 ก.พ. เวลา 9.30 น. ที่ รพ.ศิริราช | พบกันวันที่ ห้า กุมภาพันธ์ เวลา เก้านาฬิกาสามสิบนาที ที่ โรงพยาบาลศิริราช |
 | Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
 | Urdu | `ur` | میٹنگ 8:30 بجے ہے، چائے 2.5 کلو اور چینی Rs.150/kg لے آنا۔ | میٹنگ ساڑھے آٹھ بجے ہے، چائے ڈھائی کلو اور چینی ایک سو پچاس روپے فی کلو لے آنا۔ |
+| Uzbek | `uz` | Toshkent sh., 5-uy, narxi 45 mln so'm. | Toshkent shahri, beshinchi uy, narxi qirq besh million so'm. |
 | Vietnamese | `vi` | Họp lúc 8h30 ngày 5/4, phòng 204. | Họp lúc tám giờ ba mươi ngày năm tháng tư, phòng hai trăm linh bốn. |
 
 Each language is data and a model of its own, so more can be [added](#add-a-language).
@@ -51,9 +57,9 @@ Each language is data and a model of its own, so more can be [added](#add-a-lang
 1. **Code** finds the short forms in the text, such as "5 km", and reads them. Normox never makes a reading up.
 2. **Tables** of [Unicode CLDR](https://cldr.unicode.org) give every way to say it: all cases, genders and unit forms.
 3. **Normox** reads the sentence and picks one of them. It is a file of 2.5 MB for each language.
-   Assamese, Bengali, Burmese, Cantonese, Chinese, Dutch, Gujarati, Hindi, Indonesian, Japanese, Khmer, Korean, Lao,
-   Malay, Marathi, Nepali, Odia, Persian, Punjabi, Swahili, Swedish, Thai, Urdu and Vietnamese need no model: there the
-   word next to a number tells how to say it.
+   Assamese, Bashkir, Bengali, Burmese, Cantonese, Chinese, Danish, Dutch, Gujarati, Hindi, Indonesian, Japanese,
+   Kazakh, Khmer, Korean, Lao, Malay, Marathi, Nepali, Norwegian, Odia, Persian, Punjabi, Swahili, Swedish, Tagalog,
+   Thai, Urdu, Uzbek and Vietnamese need no model: there the word next to a number tells how to say it.
 
 The training text is ordinary text from the internet. Where a writer used words ("fünf Kilometer"), the program puts
 digits ("5 km"), and the writer's words are the right answer. Nobody labels anything by hand.

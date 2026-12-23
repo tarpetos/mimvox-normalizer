@@ -625,6 +625,9 @@ class Rules(Steps):
         lead = ""
         if half and not after_part:
             lead = next(name for name, end in DAY if hour % 12 + 12 * (half == "pm") < end) + " "
+        # "२:३० वाजे पर्यंत", written apart.
+        if word == "वाजे" and suf:
+            word += suf
         said = self.clock(hour, minute)
         counted = f"{self.count(hour)} वाजून {self.count(minute)} मिनि"
         if word == "वा" and not (after_part or m["mi"]):
@@ -811,7 +814,9 @@ class Rules(Steps):
         number, after = m["a"], rest(m)
         plain = number.isdigit()
         if plain and (
-            (len(number) >= 4 and (CODES.search(before(m)) or (len(number) == 4 and CALLED.match(after))))
+            (len(number) == 3 and re.search(r"(?:फोन|मोबाईल|मोबाइल|दूरध्वनी) (?:नंबर|क्रमांक) $", before(m)))
+            or (number in {"112", "911"} and m["suf"] in {"ला", "वर"} and re.match(r" (?:लगेच )?(?:फोन|कॉल)", after))
+            or (len(number) >= 4 and (CODES.search(before(m)) or (len(number) == 4 and CALLED.match(after))))
             or (len(number) >= 8 and not number.endswith("000"))
             or (len(number) > 2 and number[0] == "0")
         ):

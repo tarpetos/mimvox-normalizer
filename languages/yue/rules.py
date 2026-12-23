@@ -684,6 +684,11 @@ class Rules(Steps):
             (SITE, lambda m: m[0]),
             (r"(?<![A-Za-z\d.])[oO](?=[既地黎野係的者徂個依甘岩])" + HAN, lambda m: MOUTH[m[0][1]]),
             (r"(?<![A-Za-z\d.])0[既野黎者向徂]", lambda m: MOUTH[m[0][1]]),
+            # A wide comma between the thousands of one number.
+            ((r"(?<![\d,，.])(?!(?:19|20)\d\d，)\d{1,4}(?:，000)+(?![\d，.]\d|\d)"
+              r"|(?<![\d,，.])(?!(?:19|20)\d\d，)\d{1,4}(?:，\d{3})+"
+              r"(?= ?(?:個|人|名|蚊|元|隻|件|萬|年前|年至|米|屬|種|公里|英里|呎|次|位|間))"),
+             lambda m: n(m[0].replace("，", ""))),
             (r"(?<!\w)#(?=[^\W\d])", lambda _m: "hashtag "),
             (r"(?<![\d/])24[/x×]7(?![\d/])", lambda _m: "二十四七"),
             # A sob.

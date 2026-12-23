@@ -122,6 +122,8 @@ WEEKDAY = re.compile(r"(?<!\w)(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mon|
 # Towns after a postcode: "50480 Kuala Lumpur".
 TOWN = re.compile(rf",? (?:{longest_first(NEAR['towns'])})")
 # "Kata-2" is "kata-kata", and "fasa-2" has a number.
+# "Perlahan-lahan" and "di mana-mana".
+JAWI_DOUBLED = {"ڤرلاهن": "لاهن", "دمان": "مان", "دمانا": "مانا"}
 KNOWN = {*NEAR["thrice"], *NEAR["twice"]}
 # "Xnak" and "x boleh".
 DONE = {*NEAR["not_done"], *(short for short, said in SHORTS.items() if said in NEAR["not_done"])}
@@ -627,6 +629,7 @@ class Rules(Steps):
             r"(?<![\w@#])(?<!\w\.(?=[a-z]))([^\W\d_]{3,}?)-?2(nya|an|lah|kan|ku|mu|la)?(?:(?!\w)|(?=[A-Z][a-z]{2}))",
             self._twice,
         )
+        yield r"([\u0620-\u06d3\u0750-\u077f]{2,})\u200c?[٢۲2](?![\d²])", self._twice_jawi
         yield r"(?<![\w@#])(?<!\w\.)([^\W\d_]{2,})²(nya|an|lah|kan|ku|mu|la)?(?!\w)", self._twice
         yield (
             (
@@ -953,7 +956,8 @@ class Rules(Steps):
             return f"{self._say(m[1])}{',' if ahead.endswith('ayat ') else ' ayat'} {self._say(m[2])}"
         if m[3]:
             return " ".join(self._say(number) for number in re.findall(r"\d+", m[0]))
-        return f"{self._say(m[1])} {'kepada' if re.search(r'(?i)nisbah\W*$', ahead) else 'nisbah'} {self._say(m[2])}"
+        named = re.search(r"(?i)(?:nisbah|ن(?:ي)?سبه)\W*$", ahead)
+        return f"{self._say(m[1])} {'kepada' if named else 'nisbah'} {self._say(m[2])}"
 
     def _range(self, m: re.Match[str]) -> str | None:
         one, two, big, unit, per = m.groups()
@@ -1049,6 +1053,9 @@ class Rules(Steps):
 
     def _plain(self, m: re.Match[str]) -> str:
         digits, ahead, rest = m[1], before(m), after(m)
+        # "3M" are "membaca, menulis, mengira".
+        if m[0] == "3M" and re.search(r"(?i)(?<!\w)(?:menguasai|kemahiran|asas|program) $", ahead):
+            return "tiga M"
         if big := m[2] or m[3]:
             return f"{self._number(digits)} {BIG[big.lower() if m[2] else big]}"
         if not digits.isdigit():
@@ -1103,6 +1110,14 @@ class Rules(Steps):
         else:
             said = self._groups(digits) if size > 5 else self._say(digits)
         return f"{letters} {said} {ending}".rstrip()
+
+    @staticmethod
+    def _twice_jawi(m: re.Match[str]) -> str:
+        """The same sign in Arabic letters. "Berjalan-jalan" leaves out its beginning the second time."""
+        word = m[1]
+        if word in JAWI_DOUBLED:
+            return f"{word}-{JAWI_DOUBLED[word]}"
+        return f"{word}-{word[2:] if len(word) > 5 and word.startswith('بر') else word}"
 
     def _twice(self, m: re.Match[str]) -> str | None:
         word, ending = m[1], m[2] or ""
