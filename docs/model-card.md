@@ -22,11 +22,14 @@ language:
   - ms
   - my
   - ne
+  - nl
   - or
   - pa
   - pl
   - pt
   - ru
+  - sv
+  - sw
   - th
   - tr
   - uk
@@ -46,9 +49,9 @@ datasets:
 
 A small model that helps to turn numbers, symbols, units, dates, Roman numerals and abbreviations into words before
 speech synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters, 2.5
-MB, in a folder named by its code. In Assamese, Bengali, Burmese, Cantonese, Chinese, Gujarati, Hindi, Indonesian,
-Japanese, Khmer, Korean, Lao, Malay, Marathi, Nepali, Odia, Persian, Punjabi, Thai, Urdu and Vietnamese the word next to
-a number tells how to say it, so they need the program and the tables only.
+MB, in a folder named by its code. In Assamese, Bengali, Burmese, Cantonese, Chinese, Dutch, Gujarati, Hindi,
+Indonesian, Japanese, Khmer, Korean, Lao, Malay, Marathi, Nepali, Odia, Persian, Punjabi, Swahili, Swedish, Thai, Urdu
+and Vietnamese the word next to a number tells how to say it, so they need the program and the tables only.
 
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
@@ -58,6 +61,7 @@ a number tells how to say it, so they need the program and the tables only.
 | Cantonese | `yue` | 聽日3pm喺12/F開會，pls帶$50。 | 聽日下晝三點喺十二樓開會，please 帶五十蚊。 |
 | Chinese | `zh` | 2018年有2000人跑了5km。 | 二零一八年有两千人跑了五公里。 |
 | Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
+| Dutch | `nl` | Dhr. De Vries komt a.s. vrijdag om 8:30 uur. | De heer De Vries komt aanstaande vrijdag om half negen. |
 | English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
 | German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
@@ -79,6 +83,8 @@ a number tells how to say it, so they need the program and the tables only.
 | Punjabi | `pa` | ਡਾ. ਗਿੱਲ ਸਵੇਰੇ 9:30 ਵਜੇ 12 ਕਿ.ਮੀ. ਦੂਰ ਪਿੰਡ ਪਹੁੰਚੇ। | ਡਾਕਟਰ ਗਿੱਲ ਸਵੇਰੇ ਸਾਢੇ ਨੌਂ ਵਜੇ ਬਾਰਾਂ ਕਿਲੋਮੀਟਰ ਦੂਰ ਪਿੰਡ ਪਹੁੰਚੇ। |
 | Russian | `ru` | В 2014 году он проехал 5 км. | В две тысячи четырнадцатом году он проехал пять километров. |
 | Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
+| Swahili | `sw` | Dkt. Neema na watoto 3 walilipa Sh 25,000/= saa 2:30. | Daktari Neema na watoto watatu walilipa shilingi elfu ishirini na tano saa mbili na nusu. |
+| Swedish | `sv` | Möte tis 14/5 kl 9.30, ta med 2 st kopior. | Möte tisdag fjortonde maj klockan nio trettio, ta med två stycken kopior. |
 | Thai | `th` | พบกันวันที่ 5 ก.พ. เวลา 9.30 น. ที่ รพ.ศิริราช | พบกันวันที่ ห้า กุมภาพันธ์ เวลา เก้านาฬิกาสามสิบนาที ที่ โรงพยาบาลศิริราช |
 | Turkish | `tr` | Saat 5'te 3. kata çıktı. | Saat beşte üçüncü kata çıktı. |
 | Ukrainian | `uk` | У 2014 році він проїхав 5 км. | У дві тисячі чотирнадцятому році він проїхав п'ять кілометрів. |
@@ -104,9 +110,9 @@ uvx --from huggingface_hub hf download tarpetos/normox de/normox.safetensors --l
 uv run --no-sync normalizer say de/normox.safetensors de "Am 3. Oktober waren es 5 km."
 ```
 
-For another language, put its code in place of `de`. Assamese, Bengali, Burmese, Cantonese, Chinese, Gujarati, Hindi,
-Indonesian, Japanese, Khmer, Korean, Lao, Malay, Marathi, Nepali, Odia, Persian, Punjabi, Thai, Urdu and Vietnamese have
-no file to download: `normalizer say - id "Lantai 3"`.
+For another language, put its code in place of `de`. Assamese, Bengali, Burmese, Cantonese, Chinese, Dutch, Gujarati,
+Hindi, Indonesian, Japanese, Khmer, Korean, Lao, Malay, Marathi, Nepali, Odia, Persian, Punjabi, Swahili, Swedish, Thai,
+Urdu and Vietnamese have no file to download: `normalizer say - id "Lantai 3"`.
 
 Take the model and the program of the same version: each commit here is named after a
 [release](https://github.com/tarpetos/mimvox-normalizer/releases) there.
