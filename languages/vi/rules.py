@@ -88,7 +88,7 @@ SCORE = re.compile(
     r"|hiệp|chiến thắng|thất bại|đè bẹp|set \d)(?!\w)[^.!?\n]{0,45}$"
 )
 PHONE_WORD = re.compile(
-    r"(?i)(?<!\w)(?:alo|cảnh sát|cấp cứu|cứu hỏa|cứu thương|gọi|hotline|đường dây nóng|tổng đài|số máy|bấm"
+    r"(?i)(?<!\w)(?:alo|cảnh sát|cấp cứu|cứu hỏa|cứu thương|gọi(?! là )|hotline|đường dây nóng|tổng đài|số máy|bấm"
     r"|quay)[^.!?\d\n]{0,25}$"
 )
 CODE_WORD = re.compile(

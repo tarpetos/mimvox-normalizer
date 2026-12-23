@@ -833,7 +833,7 @@ class Rules(Steps):
         year = next(filter(None, years), "").strip("'’")
         if not 1 <= int(day) <= 31 or int(last_day or 1) > 31:
             return None
-        said = self._say(day)
+        said = self._ordinal(day) if re.match(r"\d+(?:e|ste|de)", m[0]) and not last_day else self._say(day)
         if last_day:
             said += f" {'en' if '/' in joint and 't' not in joint else 'tot en met'} {self._say(last_day)}"
         said += f" {self._month(month)}"

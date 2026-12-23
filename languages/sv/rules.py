@@ -244,6 +244,14 @@ class Rules(Steps):
                 else HELP[m[0]]
             ),
         )
+        # The help lines of other countries are said so only where somebody calls them.
+        yield (
+            (
+                r"(?i)(?<!\w)(ring (?:(?:genast|bara|nu|då|till|på) )?)(110|911|999)"
+                r"(?=[.!?,]|$| (?:om|nu|genast|direkt)\b)"
+            ),
+            lambda m: m[1] + self._spell(m[2]),
+        )
         yield (
             r"(?<![\w.,/+-])(?:\+|00(?=[1-9]))\s?(\d{1,3})[ -]?((?:\(0\))?[ -]?\d[\d -]{5,13}\d)(?!\w)",
             lambda m: (
@@ -411,6 +419,11 @@ class Rules(Steps):
             lambda m: self._number(m[1]),
         )
         yield r"(?<!\w)['’´](\d\d)(?![\w'’´])", lambda m: self._number(m[1])
+        # "Fredagen den 13" without a month.
+        yield (
+            rf"(?i)(?<!\w)({FULL_DAY},? den )(\d{{1,2}})(?![\w%]|[.,:/]\d| ?[-–] ?\d)",
+            lambda m: m[1] + self._nth(m[2]) if is_date(m[2], "1") else None,
+        )
         yield START + r"([1-4]):?a (?=advent|maj)", lambda m: f"{self._nth(m[1])} "
         yield START + r"([1-4]) (?=advent)", lambda m: f"{self._nth(m[1])} "
         yield r"(?i)(?<![\w-])q([1-4])(?!\w)", lambda m: f"{m[0][0]} {self._say(m[1])}"
@@ -470,6 +483,13 @@ class Rules(Steps):
         yield (
             r"(?<!\w)([Kk])(?:l|lockan)\.? ?([01]\d|2[0-4])([0-5]\d)(?!\w|[.,:]\d)",
             lambda m: f"{m[1]}lockan {self._clock(m[2], m[3])}",
+        )
+        yield (
+            (
+                r"(?<!\w)([Kk]lockan (?:(?:är|var|blev|blir) )?(?:nu |bara |redan |ungefär |cirka )?)"
+                r"([01]?\d|2[0-4])[.:]([0-5]\d)(?![\w%]|[.,:]\d| ?(?:kr|procent)\b)"
+            ),
+            lambda m: f"{m[1]}{self._clock(m[2], m[3])}",
         )
         # The time of a race.
         yield (

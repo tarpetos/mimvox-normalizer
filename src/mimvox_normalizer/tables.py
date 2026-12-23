@@ -22,8 +22,13 @@ def clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+# Unicode keeps Tagalog under the name of its standard form, Filipino.
+FILES = {"tl": "fil"}
+
+
 def fetch(code: str, folder: Path) -> None:
     """Download the CLDR files of a language. Some languages, such as Assamese, have no rules for number words."""
+    code = FILES.get(code, code)
     for part, name in (("rbnf", code), ("main", code), ("main", "root"), ("supplemental", "plurals")):
         target = folder / part / f"{name}.xml"
         if not target.exists():
@@ -156,6 +161,7 @@ def calendar(root: ET.Element) -> dict:
 
 
 def read(code: str, folder: Path) -> dict:
+    code = FILES.get(code, code)
     root = ET.parse(folder / "main" / f"{code}.xml").getroot()  # noqa: S314
     plurals = folder / "supplemental" / "plurals.xml"
     spelled = folder / "rbnf" / f"{code}.xml"
