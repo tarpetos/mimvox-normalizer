@@ -4,7 +4,9 @@ thumbnail: https://tarpetos.github.io/mimvox-normalizer/preview.png
 language:
   - as
   - ba
+  - bg
   - bn
+  - ca
   - cs
   - da
   - de
@@ -12,8 +14,10 @@ language:
   - es
   - fa
   - fr
+  - gl
   - gu
   - hi
+  - hu
   - id
   - it
   - ja
@@ -21,6 +25,7 @@ language:
   - km
   - ko
   - lo
+  - mk
   - mr
   - ms
   - my
@@ -31,6 +36,7 @@ language:
   - pa
   - pl
   - pt
+  - ro
   - ru
   - sv
   - sw
@@ -55,27 +61,31 @@ datasets:
 
 A small model that helps to turn numbers, symbols, units, dates, Roman numerals and abbreviations into words before
 speech synthesis, in the form that the sentence needs. Each language has its own model of 2.5 million parameters, 2.5
-MB, in a folder named by its code. In Assamese, Bashkir, Bengali, Burmese, Cantonese, Chinese, Danish, Dutch, Gujarati,
-Hindi, Indonesian, Japanese, Kazakh, Khmer, Korean, Lao, Malay, Marathi, Nepali, Norwegian, Odia, Persian, Punjabi,
-Swahili, Swedish, Tagalog, Thai, Urdu, Uzbek and Vietnamese the word next to a number tells how to say it, so they need
-the program and the tables only.
+MB, in a folder named by its code. In Assamese, Bashkir, Bengali, Bulgarian, Burmese, Cantonese, Catalan, Chinese,
+Danish, Dutch, Galician, Gujarati, Hindi, Hungarian, Indonesian, Japanese, Kazakh, Khmer, Korean, Lao, Macedonian,
+Malay, Marathi, Nepali, Norwegian, Odia, Persian, Punjabi, Romanian, Swahili, Swedish, Tagalog, Thai, Urdu, Uzbek and
+Vietnamese the word next to a number tells how to say it, so they need the program and the tables only.
 
 | Language | Code | Text | Normox says |
 | --- | --- | --- | --- |
 | Assamese | `as` | ড° বৰা পুৱা ১০.৩০ বজাত ৫ কিঃমিঃ দূৰৰ গাঁৱলৈ যাব। | ডক্টৰ বৰা পুৱা চাৰে দহ বজাত পাঁচ কিলোমিটাৰ দূৰৰ গাঁৱলৈ যাব। |
 | Bashkir | `ba` | Йыйылыш 15 июлдә сәғәт 9:30-ҙа, ит, һөт һ.б. алып килегеҙ. | Йыйылыш ун бишенсе июлдә сәғәт туғыҙ утыҙҙа, ит, һөт һәм башҡалар алып килегеҙ. |
 | Bengali | `bn` | ডা. রহমান সকাল ১০:৩০ এ ২ কিমি হাঁটেন। | ডাক্তার রহমান সকাল সাড়ে দশটায় দুই কিলোমিটার হাঁটেন। |
+| Bulgarian | `bg` | Среща на 5 май в 10:30 ч. на ул. Шипка 21, ет. 2. | Среща на пети май в десет и трийсет часа на улица Шипка двайсет и едно, етаж две. |
 | Burmese | `my` | မနက် ၉:၃၀ မှာ 5km ပြေးပြီး ၃၅၀၀ ကျပ် သုံးတယ်။ | မနက် ကိုးနာရီခွဲ မှာ ငါးကီလိုမီတာ ပြေးပြီး သုံးထောင့်ငါးရာကျပ် သုံးတယ်။ |
 | Cantonese | `yue` | 聽日3pm喺12/F開會，pls帶$50。 | 聽日下晝三點喺十二樓開會，please 帶五十蚊。 |
+| Catalan | `ca` | La Dra. Puig us espera dj. 21 de maig a les 9.30 h. | La Doctora Puig us espera dijous vint-i-u de maig a les nou i trenta. |
 | Chinese | `zh` | 2018年有2000人跑了5km。 | 二零一八年有两千人跑了五公里。 |
 | Czech | `cs` | V roce 2014 ujel 5 km. | V roce dva tisíce čtrnáct ujel pět kilometrů. |
 | Danish | `da` | Lejl. på 2. sal til 6.500 kr. pr. md., ring kl. 17.30. | Lejlighed på anden sal til seks tusind femhundrede kroner per måned, ring klokken sytten tredive. |
 | Dutch | `nl` | Dhr. De Vries komt a.s. vrijdag om 8:30 uur. | De heer De Vries komt aanstaande vrijdag om half negen. |
 | English | `en` | Henry VIII was king from 1509 to 1547. | Henry the eighth was king from fifteen oh-nine to fifteen forty-seven. |
 | French | `fr` | Louis XIV est mort le 1er septembre 1715. | Louis quatorze est mort le premier septembre mille sept cent quinze. |
+| Galician | `gl` | Alugo piso na r/ Real, 3º D, 2 hab., 550 €/mes, tel. 986 12 34 56. | Alugo piso na rúa Real, terceiro D, dúas habitacións, cincocentos cincuenta euros por mes, teléfono nove oito seis, un dous, tres catro, cinco seis. |
 | German | `de` | Am 3. Oktober waren es 5 km. | Am dritten Oktober waren es fünf Kilometer. |
 | Gujarati | `gu` | ડૉ. શાહ તા. 5/4/2025ના રોજ સવારે 10:30 વાગ્યે મળશે. | ડૉક્ટર શાહ તારીખ પાંચ એપ્રિલ બે હજાર પચીસના રોજ સવારે સાડા દસ વાગ્યે મળશે. |
 | Hindi | `hi` | वह 5वीं कक्षा में है और 8:30 बजे आती है। | वह पाँचवीं कक्षा में है और आठ बजकर तीस मिनट पर आती है। |
+| Hungarian | `hu` | Kb. 5-kor érünk oda, 20 km-re vagyunk. | Körülbelül ötkor érünk oda, húsz kilométerre vagyunk. |
 | Indonesian | `id` | Rapat pukul 08.00-17.00 di lantai 3. | Rapat pukul delapan sampai tujuh belas di lantai tiga. |
 | Italian | `it` | Il 3° treno parte alle 9:30. | Il terzo treno parte alle nove e trenta. |
 | Japanese | `ja` | 5月3日の気温は25℃です。 | 五月三日の気温は二十五度です。 |
@@ -83,6 +93,7 @@ the program and the tables only.
 | Khmer | `km` | ជួបគ្នាម៉ោង 8:30 ព្រឹក ចម្ងាយ 5km តម្លៃ 10$។ | ជួបគ្នាម៉ោង ប្រាំបី សាមសិបនាទី ព្រឹក ចម្ងាយ ប្រាំគីឡូម៉ែត្រ តម្លៃ ដប់ដុល្លារ។ |
 | Korean | `ko` | 3명이 3층에서 2시까지 기다렸다. | 세 명이 삼층에서 두 시까지 기다렸다. |
 | Lao | `lo` | ປະຊຸມ 15/8 ເວລາ 8:30, ຫ່າງຈາກ ຮຮ 3 ກມ. | ປະຊຸມ ວັນທີ ສິບຫ້າ ເດືອນແປດ ເວລາ ແປດໂມງສາມສິບນາທີ, ຫ່າງຈາກ ໂຮງຮຽນ ສາມ ກິໂລແມັດ. |
+| Macedonian | `mk` | Состанокот е на 4 мај во 10:30 часот, ул. Партизанска бр. 12. | Состанокот е на четврти мај во десет и триесет часот, улица Партизанска број дванаесет. |
 | Malay | `ms` | Jumpa Dr. Aminah pukul 8.30 pagi, bayaran RM45. | Jumpa Doktor Aminah pukul lapan tiga puluh pagi, bayaran empat puluh lima ringgit. |
 | Marathi | `mr` | डॉ. जोशी 10:30 वाजता ₹500 घेऊन येतील. | डॉक्टर जोशी साडेदहा वाजता पाचशे रुपये घेऊन येतील. |
 | Nepali | `ne` | डा. शर्माको घर वडा नं. ५ मा छ, भाडा रु. १५,००० हो। | डाक्टर शर्माको घर वडा नम्बर पाँच मा छ, भाडा पन्ध्र हजार रुपैयाँ हो। |
@@ -92,6 +103,7 @@ the program and the tables only.
 | Polish | `pl` | W 2014 roku przejechał 5 km. | W dwa tysiące czternastym roku przejechał pięć kilometrów. |
 | Portuguese | `pt` | A 2ª edição custa R$ 12,50. | A segunda edição custa doze reais e cinquenta centavos. |
 | Punjabi | `pa` | ਡਾ. ਗਿੱਲ ਸਵੇਰੇ 9:30 ਵਜੇ 12 ਕਿ.ਮੀ. ਦੂਰ ਪਿੰਡ ਪਹੁੰਚੇ। | ਡਾਕਟਰ ਗਿੱਲ ਸਵੇਰੇ ਸਾਢੇ ਨੌਂ ਵਜੇ ਬਾਰਾਂ ਕਿਲੋਮੀਟਰ ਦੂਰ ਪਿੰਡ ਪਹੁੰਚੇ। |
+| Romanian | `ro` | Chiria e 350 euro/lună, str. Unirii nr. 12, et. 2. | Chiria e trei sute cincizeci de euro pe lună, strada Unirii numărul doisprezece, etajul doi. |
 | Russian | `ru` | В 2014 году он проехал 5 км. | В две тысячи четырнадцатом году он проехал пять километров. |
 | Spanish | `es` | Vinieron 200 personas en el siglo XXI. | Vinieron doscientas personas en el siglo veintiuno. |
 | Swahili | `sw` | Dkt. Neema na watoto 3 walilipa Sh 25,000/= saa 2:30. | Daktari Neema na watoto watatu walilipa shilingi elfu ishirini na tano saa mbili na nusu. |
@@ -123,10 +135,10 @@ uvx --from huggingface_hub hf download tarpetos/normox de/normox.safetensors --l
 uv run --no-sync normalizer say de/normox.safetensors de "Am 3. Oktober waren es 5 km."
 ```
 
-For another language, put its code in place of `de`. Assamese, Bashkir, Bengali, Burmese, Cantonese, Chinese, Danish,
-Dutch, Gujarati, Hindi, Indonesian, Japanese, Kazakh, Khmer, Korean, Lao, Malay, Marathi, Nepali, Norwegian, Odia,
-Persian, Punjabi, Swahili, Swedish, Tagalog, Thai, Urdu, Uzbek and Vietnamese have no file to download: `normalizer say
-- id "Lantai 3"`.
+For another language, put its code in place of `de`. Assamese, Bashkir, Bengali, Bulgarian, Burmese, Cantonese, Catalan,
+Chinese, Danish, Dutch, Galician, Gujarati, Hindi, Hungarian, Indonesian, Japanese, Kazakh, Khmer, Korean, Lao,
+Macedonian, Malay, Marathi, Nepali, Norwegian, Odia, Persian, Punjabi, Romanian, Swahili, Swedish, Tagalog, Thai, Urdu,
+Uzbek and Vietnamese have no file to download: `normalizer say - id "Lantai 3"`.
 
 Take the model and the program of the same version: each commit here is named after a
 [release](https://github.com/tarpetos/mimvox-normalizer/releases) there.

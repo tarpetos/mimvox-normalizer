@@ -8,8 +8,10 @@ short file of additions.
 
 Rules are enough where the word next to a number decides its form. Chinese, Hindi, Indonesian, Japanese, Korean and
 Vietnamese are such languages, and so are the fifteen of [the section below](#fifteen-languages-more-by-rules-alone),
-[Dutch, Swedish and Swahili](#dutch-swedish-and-swahili-by-rules-alone) and [Norwegian, Danish, Tagalog, Kazakh, Uzbek
-and Bashkir](#norwegian-danish-tagalog-kazakh-uzbek-and-bashkir-by-rules-alone). They have no model.
+[Dutch, Swedish and Swahili](#dutch-swedish-and-swahili-by-rules-alone), [Norwegian, Danish, Tagalog, Kazakh, Uzbek and
+Bashkir](#norwegian-danish-tagalog-kazakh-uzbek-and-bashkir-by-rules-alone) and [Catalan, Galician, Romanian, Bulgarian,
+Macedonian and Hungarian](#catalan-galician-romanian-bulgarian-macedonian-and-hungarian-by-rules-alone). They have no
+model.
 
 ## Why not a model that writes the answer
 
@@ -409,6 +411,32 @@ Urdu with 26 sentences and Khmer with 20 had no fault. Bashkir, Burmese, Gujarat
 letters "٢" after a word means that the word is said twice. After the test 24 of the 25 faults were fixed, and the fixed
 rules have not had a blind test of their own. Tatoeba has clean sentences with few short forms, so this says little about
 careless chat messages.
+
+## Catalan, Galician, Romanian, Bulgarian, Macedonian and Hungarian, by rules alone
+
+These six were made in the same way. In the first five "1", "2" and sometimes the hundreds take the gender of the noun,
+so their rules have lists of nouns and look at the ending of a word that is not in them. Bulgarian and Macedonian have a
+form of their own for men and groups of people, and Romanian puts "de" between a number from 20 on and its noun.
+Hungarian adds endings to the number word that follow its vowels, and says "két" ahead of a noun but "kettő" alone.
+Unicode has no number words for Galician, so its rules have words of their own.
+
+Each language had two blind tests with 150 web lines and 100 sentences. In the second, which is in the table, half of
+the sentences came from a model and half from people on [Tatoeba](https://tatoeba.org) (CC BY 2.0). The faults of the
+first test were fixed before the second, which used other texts. In 16 of the 250 texts a digit was read wrong on
+purpose. The judges caught all 96, which are left out of the counts.
+
+| | Sentences | Web lines | All texts |
+| --- | --- | --- | --- |
+| Bulgarian | 98 % | 94 % | 96 % |
+| Catalan | 96 % | 96 % | 96 % |
+| Galician | 97 % | 97 % | 97 % |
+| Hungarian | 95 % | 96 % | 96 % |
+| Macedonian | 94 % | 96 % | 95 % |
+| Romanian | 98 % | 95 % | 96 % |
+
+The 283 sentences of people had 6 faults, so 98 % of them were clean. The second test found 58 faults, and all of them
+were fixed after it. The fixed rules have not had a blind test of their own, so the table is the score from before the
+fixes. The other limits are the same as above.
 
 ## Long texts
 
