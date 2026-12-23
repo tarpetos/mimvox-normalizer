@@ -49,6 +49,61 @@ def test_what_people_write(reader, text, part):
     assert part in reader.read(text)
 
 
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("vào tối thứ Hai 16/1.", "thứ Hai ngày mười sáu tháng một"),
+        ("ngày 24/09/2013 (20/08 Quý Tỵ)", "(ngày hai mươi tháng tám Quý Tỵ)"),
+        ("từ 10.1 đến 12.1.2024", "ngày mười tháng một đến ngày mười hai tháng một năm"),
+        ("ngày 23−11−2013", "ngày hai mươi ba tháng mười một năm"),
+        ("Từ ngày 29-31.12.2012", "hai mươi chín đến ba mươi mốt tháng mười hai năm"),
+        ("vào quý 1-2016", "vào quý một năm"),
+        ("- 11h00: Quý khách dùng bữa", "mười một giờ: Quý"),
+        ("Điện thoại: (+84) 906 765 092", "cộng tám bốn, chín không sáu"),
+        ("Điện thoại: 08.3970.7175", "không tám, ba chín bảy không"),
+        ("$19,662 + (số người x $5,075) = tổng số", "x năm nghìn không trăm bảy mươi lăm đô la)"),
+        ("tổng diện tích 1.200 m2, đẹp", "một nghìn hai trăm mét vuông"),
+        ("Bộ GD&ĐT và Sở KH & ĐT", "Bộ giáo dục và đào tạo và Sở kế hoạch và đầu tư"),
+        ("Chỉ số S&P 500", "S và P năm trăm"),
+        ("ĐT nữ Việt Nam thắng", "đội tuyển nữ Việt Nam"),
+        ("ĐT: 0912 345 678", "điện thoại: không chín"),
+        ("BCH TƯ Đảng", "BCH trung ương Đảng"),
+        ("BTC giải đấu thông báo", "ban tổ chức giải đấu"),
+        ("ở Quận 9 (TP HCM)", "(Thành phố Hồ Chí Minh)"),
+        ("kết quả XSMT hôm nay", "xổ số miền Trung"),
+        ('phim "Detective K 3" hay', '"Detective K ba" hay'),
+        ("2/ Chế biến", "Hai. Chế biến"),
+        ("Tháng 8.2018, Gojek", "Tháng tám năm hai nghìn"),
+        ("Điều 18,19 Thông tư", "Điều mười tám, mười chín"),
+        ("Hãy biết! (Mát-thêu 9:30)", "chín câu ba mươi"),
+        ("Ngày 11/11/Tân Sửu", "tháng mười một năm Tân Sửu"),
+        ("Hotline: (04) 3 987 1680", "không bốn, ba, chín tám bảy"),
+        ("UBND H. Bình Chánh", "huyện Bình Chánh"),
+    ],
+)
+def test_web_pages(reader, text, part):
+    said = reader.read(text)
+    assert part.lower() in said.lower()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You can invite me a coffee",
+        "Nhiều người e ngại",
+        "TƯ DUY NGÔN NGỮ",
+        "Giá BTC và Bitcoin giảm",
+        "a. Khái niệm chung",
+        "H.Bình",
+        "William H. Thomas",
+        "Tiền đạo Paris SG",
+        "count=fdatasync",
+    ],
+)
+def test_words_that_only_look_like_short_forms_stay(reader, text):
+    assert reader.read(text) == text
+
+
 def test_addresses_of_pages_and_mail_stay(reader):
     text = "Xem https://vidu.vn/2024/12 hoặc viết tới hop24@vidu.vn"
     assert reader.read(text) == text

@@ -3,7 +3,7 @@
  "groups": ".",
  "minus": "âm",
  "ampersand": {
-  "": "và"
+  "": " và "
  },
  "between": {
   "+": " cộng "
@@ -170,7 +170,11 @@
    "PN": "phòng ngủ",
    "pn": "phòng ngủ",
    "WC": "nhà vệ sinh",
-   "wc": "nhà vệ sinh"
+   "wc": "nhà vệ sinh",
+   "lbs": "pao",
+   "lb": "pao",
+   "kN": "ki lô niu tơn",
+   "kn": "ki lô niu tơn"
   },
   "shorts": {
    "TP.HCM": "Thành phố Hồ Chí Minh",
@@ -310,7 +314,6 @@
    "CP": "cổ phần",
    "HĐND": "hội đồng nhân dân",
    "GDĐT": "giáo dục và đào tạo",
-   "GD&ĐT": "giáo dục và đào tạo",
    "LĐTBXH": "lao động thương binh và xã hội",
    "CNTT": "công nghệ thông tin",
    "KHKT": "khoa học kỹ thuật",
@@ -444,7 +447,6 @@
    "lv": "cấp",
    "x": "nhân",
    "v": "phiên bản",
-   "V": "phiên bản",
    "ver": "phiên bản",
    "~": "khoảng",
    "≈": "khoảng",
@@ -459,6 +461,23 @@
    "Ø": "đường kính",
    "ø": "đường kính",
    "√": "căn bậc hai của"
+  },
+  "offices": {
+   "GD&ĐT": "giáo dục và đào tạo",
+   "GD-ĐT": "giáo dục và đào tạo",
+   "KH&ĐT": "kế hoạch và đầu tư",
+   "KH-ĐT": "kế hoạch và đầu tư",
+   "KH&CN": "khoa học và công nghệ",
+   "TN&MT": "tài nguyên và môi trường",
+   "TN-MT": "tài nguyên và môi trường",
+   "TT&TT": "thông tin và truyền thông",
+   "NN&PTNT": "nông nghiệp và phát triển nông thôn",
+   "VHTT&DL": "văn hóa, thể thao và du lịch",
+   "VH-TT&DL": "văn hóa, thể thao và du lịch",
+   "VHTTDL": "văn hóa, thể thao và du lịch",
+   "LĐTB&XH": "lao động, thương binh và xã hội",
+   "LĐ-TB&XH": "lao động, thương binh và xã hội",
+   "KHXH&NV": "khoa học xã hội và nhân văn"
   }
  }
 }

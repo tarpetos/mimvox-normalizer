@@ -279,8 +279,22 @@ A sentence counts when nothing in it is wrong or unread.
 | Second set, after the faults of the first were fixed | 96.0 % | 35.0 % |
 
 26 sentences of the second set are close to older ones; without them it is 95.6 %. The faults of the second set are fixed
-too, except a mail address, which stays as it is written in every language. No set was read after that. No person who speaks
-Vietnamese has checked the readings, and they were not measured on web lines as the other languages were.
+too, except a mail address, which stays as it is written in every language. No person who speaks Vietnamese has checked the
+readings.
+
+Then the rules met random lines of FineWeb-2, 300 at a time, with one marked number each. Two Opus agents wrote the right
+answers apart from each other. The whole lines were read by one model that knew what it was reading.
+
+| | Marked number | Whole line |
+| --- | --- | --- |
+| First lines, rules of the table above | 281 of 288 (97.6 %) | 284 of 300 (94.7 %) |
+| New lines, same rules | 268 of 276 (97.1 %) | 282 of 300 (94.0 %) |
+| New lines, after the faults of the first lines were fixed | 268 of 276 (97.1 %) | 285 of 300 (95.0 %) |
+
+So the fixes hardly change numbers. They help words that only look like short forms: "a" in an English sentence was "anh",
+"GD&ĐT" was "GDvàĐT", and "ĐT" before a team was "điện thoại". Of 7450 new lines without a digit 5.5 % are changed. Among the
+first 150 of these 9 have a wrong change, and about 16 had one before. The faults of the new lines were fixed after this
+count, and no new lines were read since.
 
 ## Long texts
 
