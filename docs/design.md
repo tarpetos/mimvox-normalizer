@@ -6,8 +6,8 @@ Whether "5" is "п'ять", "п'яти", "п'ятьма", "п'ятий" or "п'�
 common cases of one language; 70 languages would need 70 sets of them. Here a language is data: Unicode's tables plus a
 short file of additions.
 
-Rules are enough where the word next to a number decides its form. Chinese, Hindi, Indonesian, Japanese and Korean are
-such languages, so they have no model.
+Rules are enough where the word next to a number decides its form. Chinese, Hindi, Indonesian, Japanese, Korean and
+Vietnamese are such languages, so they have no model.
 
 ## Why not a model that writes the answer
 
@@ -242,7 +242,7 @@ fourth set or four sets), and a verse of a Hindi holy book written as "2-29", wh
 ## A test on web lines nobody had read
 
 The test sentences were written for this project, and the real sentences are read by the same code that made their
-answers. So all 16 languages were also tested on 300 random web lines each, drawn before any fault was looked for and
+answers. So the 16 languages of that time were also tested on 300 random web lines each, drawn before any fault was looked for and
 read by nobody while the code was fixed. Two writers wrote the right readings apart from each other, and only the places
 where they agreed count; codes, telephone numbers and names with a number ("CO2", "MP3") are left out.
 
@@ -264,6 +264,23 @@ ends of a range chosen apart ("6-12 м/мин"), and a case where nothing asks f
 
 The real sentences of the tables above are chosen by the short forms a language knows, so they changed with this version
 and are not the same sentences as before.
+
+## Vietnamese, by rules alone
+
+Vietnamese words do not bend, so its tables and rules were written without training text. What makes it hard is how people
+write: "2tr5" is two and a half million, "7g" is seven o'clock or seven grams, "3/4" is a date or a fraction, and "e" in a
+chat is "em". An Opus model wrote two sets of 300 everyday sentences. The rules were frozen before each set was read, and
+other Opus agents judged the readings beside those of a simple reader based on num2words, without knowing which was which.
+A sentence counts when nothing in it is wrong or unread.
+
+| | Vietnamese rules | Simple reader |
+| --- | --- | --- |
+| First set | 94.3 % | 27.7 % |
+| Second set, after the faults of the first were fixed | 96.0 % | 35.0 % |
+
+26 sentences of the second set are close to older ones; without them it is 95.6 %. The faults of the second set are fixed
+too, except a mail address, which stays as it is written in every language. No set was read after that. No person who speaks
+Vietnamese has checked the readings, and they were not measured on web lines as the other languages were.
 
 ## Long texts
 
