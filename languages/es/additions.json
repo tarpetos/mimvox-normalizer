@@ -1915,7 +1915,7 @@
       ["(?<=\\d)pm(?!\\w)", " p. m."]
     ],
     "sums": {"x": "por", ":": "entre"},
-    "week": {"short": ["lun", "mar", "mié|mie", "jue", "vie", "sáb|sab", "dom"], "names": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"], "join": " a ", "to": "a", "in": "el|El|los|del|al", "clear": ["sáb", "sab", "mié", "mie", "jue", "vie"], "and": "y|o"},
+    "week": {"short": ["lun", "mar", "mié|mie", "jue", "vie", "sáb|sab", "dom"], "names": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"], "join": " a ", "in": "el|El|los|del|al", "clear": ["sáb", "sab", "mié", "mie", "jue", "vie"], "and": "y|o"},
     "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
     "ends": {"after": "etc|a\\. ?m|p\\. ?m"}
   }
