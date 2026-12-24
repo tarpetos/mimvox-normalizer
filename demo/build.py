@@ -45,9 +45,9 @@ def build(models: Path, target: Path) -> None:
             codes[folder.name] = needs_model
             if needs_model:
                 shutil.copy(model, target / "models" / f"{folder.name}.safetensors")
-            for part in ("cldr.json", "additions.json", "shorts.json", "cases.npz", "rules.py"):
-                if (folder / part).exists():
-                    program.write(folder / part, f"languages/{folder.name}/{part}")
+            for part in sorted(folder.iterdir()):
+                if part.suffix in {".json", ".npz", ".py"}:
+                    program.write(part, f"languages/{folder.name}/{part.name}")
     (target / "languages.json").write_text(json.dumps(codes))
 
 
