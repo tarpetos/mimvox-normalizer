@@ -72,6 +72,7 @@ def reader():
         # Short forms in the case of the name or the noun by them.
         ("Kalbamės su prof. dr. Jonu Kazlausku.", "profesoriumi daktaru Jonu"),
         ("Paskaitą skaitė doc. Rasa Petraitienė.", "docentė Rasa"),
+        ("Teisė (doc. dr. Ž. Terebeiza) antradienį", "(docentas daktaras Ž."),
         ("Gerb. kolegos, posėdžio nebus.", "Gerbiami kolegos"),
         ("Pranešė Alytaus m. policija.", "Alytaus miesto policija"),
         ("Anglų k. pamoka perkelta.", "Anglų kalbos pamoka"),

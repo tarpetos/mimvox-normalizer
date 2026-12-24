@@ -2996,7 +2996,7 @@ class Rules(Steps):
             elif name[-1] == "e" and m[2][-1] == "e":
                 found = ("f", "i")
             if found and found[1] != "l":
-                if re.search(r"\.\s?\w+[^i]a$", m[2]) and re.search(r"[^.\s]\s$|^$", before(m)):
+                if re.search(r"\.\s?\w+[^i]a$", m[2]) and re.search(r"[^.\s]\s$|[(\[„\"/–-]\s?$|^$", before(m)):
                     # "Prof. R. Lazutka".
                     found = ("m", "n")
                 break
