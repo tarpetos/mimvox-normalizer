@@ -10,9 +10,10 @@ Rules are enough where the word next to a number decides its form. Chinese, Hind
 Vietnamese are such languages, and so are the fifteen of [the section below](#fifteen-languages-more-by-rules-alone),
 [Dutch, Swedish and Swahili](#dutch-swedish-and-swahili-by-rules-alone), [Norwegian, Danish, Tagalog, Kazakh, Uzbek and
 Bashkir](#norwegian-danish-tagalog-kazakh-uzbek-and-bashkir-by-rules-alone), [Catalan, Galician, Romanian, Bulgarian,
-Macedonian and Hungarian](#catalan-galician-romanian-bulgarian-macedonian-and-hungarian-by-rules-alone) and [Tamil,
+Macedonian and Hungarian](#catalan-galician-romanian-bulgarian-macedonian-and-hungarian-by-rules-alone), [Tamil,
 Telugu, Kannada, Malayalam, Georgian and
-Mongolian](#tamil-telugu-kannada-malayalam-georgian-and-mongolian-by-rules-alone). They have no model.
+Mongolian](#tamil-telugu-kannada-malayalam-georgian-and-mongolian-by-rules-alone) and [the last
+seventeen](#the-last-seventeen-languages-by-rules-alone). They have no model.
 
 ## Why not a model that writes the answer
 
@@ -477,6 +478,51 @@ of the 250 texts a digit was read wrong on purpose. The judges caught all 96, wh
 
 The second test found 56 faults, and all of them were fixed after it. The fixed rules have not had a blind test of
 their own, so the table is the score from before the fixes. The other limits are the same as above.
+
+## The last seventeen languages, by rules alone
+
+Arabic, Basque, Belarusian, Bosnian, Croatian, Estonian, Finnish, Greek, Hebrew, Icelandic, Latvian, Lithuanian,
+Maltese, Serbian, Slovak, Slovenian and Welsh complete the 70 languages. They were made in the same way, and most are
+harder: the number itself takes the case and the gender that the sentence asks for. The rules look at the word ahead of
+the number and at the ending of the noun behind it. Serbian is read in both of its alphabets, and the words put in are
+in the letters of the text around them.
+
+In Estonian, Latvian and Lithuanian lists of words written by hand were not enough. So the web text was searched for
+numbers that the writers had spelled out, and the case after each verb, preposition and noun was counted. These counts
+are in the additions of the language. For Estonian they are small weights for the words around the number. On web text
+that was kept apart, the reading gave the writer's own form in 85 % of the places instead of 79 % in Estonian, in 95 %
+instead of 91 % in Latvian and in 87 % instead of 84 % in Lithuanian.
+
+Each language had blind tests with 150 web lines and 100 sentences, of which 2 to 50 came from people on
+[Tatoeba](https://tatoeba.org) (CC BY 2.0) and the others from a model. The faults of a test were fixed before the next,
+which used other texts. The table has the second test. Belarusian, Estonian, Latvian and Lithuanian got one or two more
+with new web lines, and their column has the last one. In 10 or 16 of the texts of a test a digit was read wrong on
+purpose. The judges caught all but 2 of the 332, which are left out of the counts.
+
+| | Sentences | Web lines |
+| --- | --- | --- |
+| Arabic | 93 % | 94 % |
+| Basque | 93 % | 96 % |
+| Belarusian | 71 % | 89 % |
+| Bosnian | 99 % | 94 % |
+| Croatian | 98 % | 93 % |
+| Estonian | 87 % | 92 % |
+| Finnish | 91 % | 92 % |
+| Greek | 100 % | 92 % |
+| Hebrew | 93 % | 94 % |
+| Icelandic | 93 % | 93 % |
+| Latvian | 85 % | 87 % |
+| Lithuanian | 85 % | 85 % |
+| Maltese | 96 % | 95 % |
+| Serbian | 98 % | 94 % |
+| Slovak | 89 % | 93 % |
+| Slovenian | 94 % | 91 % |
+| Welsh | 94 % | 96 % |
+
+One wrong spelling of fifty and sixty made 14 of the 27 faults in the Belarusian sentences. It was fixed, but the
+sentences were not tested again. Lithuanian and Latvian are the weakest: a number still gets a wrong case where the word
+that asks for it is far away or unknown. After every last test most of its faults were fixed too, so the table is the
+score from before those fixes. The other limits are the same as above.
 
 ## Long texts
 

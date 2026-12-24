@@ -921,7 +921,7 @@ class Rules(Steps):
         sign, money, first, last, big = m.groups()
         said = value(last or first)
         if big:
-            said = f"{ahead_of_noun(said)} {BIG[big]}"
+            said = f"{ahead_of_noun(said)} {BIG[big.lower()]}"
         said = f"{ahead_of_noun(said)} {MONEY[money]}"
         if last:
             said = f"{span(first, last)} {said}"
@@ -952,7 +952,7 @@ class Rules(Steps):
         is_marathon = unit == "км" and written in ("42.195", "42,195")
         said = value("42.195", measured=True) if is_marathon else value(written, measured=bool(percent))
         if big:
-            said = f"{ahead_of_noun(said)} {BIG[big]}"
+            said = f"{ahead_of_noun(said)} {BIG[big.lower()]}"
         if plus:
             said += " нэмэх"
         if name:

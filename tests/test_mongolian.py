@@ -113,3 +113,7 @@ def test_unchanged(reader, text):
 )
 def test_faults_of_the_last_check(reader, text, part):
     assert part in reader.read(text)
+
+
+def test_a_capital_behind_a_number(reader):
+    assert "тавин сая төгрөг" in reader.read("Байр {50 Сая ₮|Тавин Сая Төгрөг}.").lower()

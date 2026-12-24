@@ -102,3 +102,8 @@ def test_what_people_write(reader, text, part):
 )
 def test_faults_of_the_last_check(reader, text, part):
     assert part in reader.read(text)
+
+
+def test_a_number_of_sixteen_figures(reader):
+    assert "ezerbillió" in reader.read("Összesen 1000000000000000 Ft.").lower()
+    assert reader.read("HTTPS://WWW.FACEBOOK.COM/SET=A.1137020169651619.1073741834")
