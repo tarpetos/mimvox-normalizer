@@ -277,8 +277,9 @@ def cardinal(number: int) -> str:
     """A number in words, with hyphens above two thousand: "kétezer-húsz"."""
     parts: list[str] = []
     for size, name in ((10**12, "billió"), (10**9, "milliárd"), (10**6, "millió"), (1000, "ezer")):
-        if times := number // size % (1000 if size < 10**12 else 10**6):
-            parts.append(("" if name == "ezer" and number < 2000 else two(CARDINALS[times])) + name)
+        if times := number // size % 1000 if size < 10**12 else number // size:
+            count = CARDINALS[times] if times < 1000 else cardinal(times)
+            parts.append(("" if name == "ezer" and number < 2000 else two(count)) + name)
     if (low := number % 1000) or not parts:
         parts.append(CARDINALS[low])
     return ("" if number < 2000 else "-").join(parts)

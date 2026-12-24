@@ -41,6 +41,8 @@ class Steps(rules.Rules):
         super().__init__(language)
         self._steps = [(re.compile(what), by) for what, by in self.steps()]
         self._and = next((word for _, word in language.ampersand if word), "").strip()
+        ands = "|".join(sorted({re.escape(word.strip()) for _, word in language.ampersand if word.strip()}))
+        self._ands = re.compile(rf"(?<! ) +({ands}) +") if ands else None
 
     def steps(self) -> Iterable[Step]:
         raise NotImplementedError
@@ -52,8 +54,8 @@ class Steps(rules.Rules):
     def prepare(self, text: str) -> str:
         """The text as the steps see it. "&" is a word with a space on both sides by now."""
         text = text.replace("\u00a0", " ").replace("\u202f", " ")
-        if self._and and f" {self._and} " in text:
-            text = re.sub(rf" * {re.escape(self._and)}  *", f" {self._and} ", text)
+        if self._ands:
+            text = self._ands.sub(r" \1 ", text)
         return text.translate(self.signs) if self.signs else text
 
     def fixed(self, text: str) -> list[Found]:

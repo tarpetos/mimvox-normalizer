@@ -1,0 +1,137 @@
+"""Lithuanian: numbers agree in gender and case, dates and years are ordinals, "m." and "d." have many readings."""
+
+import pytest
+
+from mimvox_normalizer.language import Language
+from mimvox_normalizer.text import Reader
+
+
+@pytest.fixture(scope="module")
+def reader():
+    return Reader(Language("lt"))
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        # The unit agrees with 1, 2 to 9 and 10 to 20.
+        ("Sumokėjau 1 eurą, 1 € ir 21 €.", "ir dvidešimt vieną eurą"),
+        ("Nupirk 3 kg obuolių.", "tris kilogramus obuolių"),
+        ("Nupirk 12 kg obuolių.", "dvylika kilogramų obuolių"),
+        ("Iki stoties liko 200 m.", "du šimtai metrų"),
+        # The words before a number choose its case.
+        ("Atvyko su 5 vaikais.", "su penkiais vaikais"),
+        ("Dirba nuo 7 iki 16 val.", "nuo septintos iki šešioliktos valandos"),
+        ("Šąla iki -3 laipsnių.", "iki minus trijų laipsnių"),
+        ("Kainos augo 6 proc. per metus.", "šešiais procentais per metus"),
+        # Nouns without a singular have numbers of their own.
+        ("Jai 4 metai.", "ketveri metai"),
+        ("Per 2 metus išmoko groti.", "dvejus metus"),
+        ("Namas turi 3 duris.", "trejas duris"),
+        ("Sulaikytas 31 metų vyras.", "trisdešimt vienerių metų vyras"),
+        # "m." is a year, an age or a way.
+        ("Gimė 1987 m. Kaune.", "tūkstantis devyni šimtai aštuoniasdešimt septintais metais"),
+        ("Tai buvo 2022 m. rudenį.", "du tūkstančiai dvidešimt antrų metų rudenį"),
+        ("Vaikams iki 7 m. nemokamai.", "iki septynerių metų"),
+        # "d." is a day of a month, a number of days or a part of an article.
+        ("Išvykstame balandžio 14 d.", "balandžio keturioliktą dieną"),
+        ("Galioja nuo liepos 1 d.", "nuo liepos pirmos dienos"),
+        ("Taikoma 8 str. 3 d.", "aštunto straipsnio trečia dalis"),
+        ("Susitinkame 2023-11-05.", "dvidešimt trečių metų lapkričio penktą dieną"),
+        # Endings written after the digits.
+        ("Švenčiame 25-ąjį gimtadienį.", "dvidešimt penktąjį gimtadienį"),
+        ("Muzika iš 1990-ųjų.", "tūkstantis devyni šimtai devyniasdešimtųjų"),
+        ("Laimėjo 3-ią kartą.", "trečią kartą"),
+        ("Atšventė 10-metį.", "dešimtmetį"),
+        # "Skyrių" is one in the accusative and many in the genitive.
+        ("Knygą sudaro 12 skyrių.", "dvylika skyrių"),
+        ("Mokosi 5 klasėje.", "penktoje klasėje"),
+        ("Mokykloje yra 5 klasės.", "penkios klasės"),
+        ("Jau XIX a. pradžioje mieste kilo gaisras.", "devyniolikto amžiaus pradžioje"),
+        ("Per III ketv. pelnas augo.", "trečią ketvirtį pelnas"),
+        ("Įdėk 2 valg. šaukštus cukraus.", "du valgomuosius šaukštus"),
+        ("Laukėme 1,5 val.", "pusantros valandos"),
+        ("Bilietas kainuoja 3,20 Eur.", "tris eurus dvidešimt centų"),
+        ("Parduotuvė dirba 9–20 val.", "nuo devintos iki dvidešimtos valandos"),
+        ("Biuras yra Gedimino pr. 9.", "Gedimino prospekte devyni"),
+        # A noun further on, a list, a share.
+        ("Duok man šituos 8 labai raudonus obuolius.", "aštuonis labai"),
+        ("Paramą skyrė 13 smulkaus verslo įmonių ir 24 socialinio būsto projektams.", "dvidešimt keturiems socialinio"),
+        ("Reikia 4 kiaušinių, 300 g miltų ir 2 a. š. sodos.", "trijų šimtų gramų miltų ir dviejų arbatinių šaukštelių"),
+        ("Kompensacija sudaro 40 % kainos.", "keturiasdešimt procentų kainos"),
+        ("Gal 200 kartų sakiau.", "du šimtus kartų"),
+        ("Pakartok 2,3,4 kartus.", "du, tris, keturis kartus"),
+        ("Uz 15 min busiu.", "penkiolikos minučių"),
+        # Dates and times of other shapes.
+        ("Posėdis 04-12 9 val., 210 kab.", "balandžio dvyliktą dieną devintą valandą, du šimtai dešimtame kabinete"),
+        ("Pamokos prasideda 2025 rugs. 2.", "dvidešimt penktų metų rugsėjo antrą"),
+        ("Autobusas iš Utenos 7.48, Vilniuje 9.21.", "septintą valandą keturiasdešimt aštuonias minutes"),
+        ("Temperatūra dieną 9–14, naktį 5 laipsniai.", "nuo devynių iki keturiolikos"),
+        ("1.2. Bendrosios nuostatos", "Vienas taškas du."),
+        ("Atvykome 14 val. Šiaulių stotyje laukė draugai.", "keturioliktą valandą Šiaulių"),
+        # Short forms in the case of the name or the noun by them.
+        ("Kalbamės su prof. dr. Jonu Kazlausku.", "profesoriumi daktaru Jonu"),
+        ("Paskaitą skaitė doc. Rasa Petraitienė.", "docentė Rasa"),
+        ("Gerb. kolegos, posėdžio nebus.", "Gerbiami kolegos"),
+        ("Pranešė Alytaus m. policija.", "Alytaus miesto policija"),
+        ("Anglų k. pamoka perkelta.", "Anglų kalbos pamoka"),
+        ("Mokosi Kauno r. sav. mokykloje.", "Kauno rajono savivaldybės"),
+        ("Nuo 1700 € per mėnesį.", "tūkstančio septynių šimtų eurų"),
+        # The case of a count: by the verb, the preposition and the noun it belongs to.
+        ("Vakar išlošiau 200 000 jenų.", "išlošiau du šimtus tūkstančių"),
+        ("Darželis priims 240 vaikų.", "du šimtus keturiasdešimt vaikų"),
+        ("Gali mokėti ir 650 eurų.", "šešis šimtus penkiasdešimt eurų"),
+        ("Jis nesumokėjo 5 eurų.", "penkių eurų"),
+        ("Tarp jų 5 vyrai.", "penki vyrai"),
+        ("Praėjus 5 minutėms, išjunkite.", "penkioms minutėms"),
+        ("Praėjus 15 minučių, išjunkite.", "penkiolikai minučių"),
+        ("Tinka vyresniems nei 40 metų žmonėms.", "keturiasdešimties metų"),
+        ("Laukėme ilgiau nei 100 dienų.", "ilgiau nei šimtą dienų"),
+        ("Gerkite po 12 valandų per dieną, o po 12 valandų baikite.", "po dvylika valandų per dieną, o po dvylikos"),
+        ("Pardavėme 120 ha žemės sklypą.", "šimto dvidešimties hektarų žemės sklypą"),
+        ("Atėjo 18 metų Lėja.", "aštuoniolikos metų Lėja"),
+        ("Skambėjo 5 jaunų vaikinų orkestras.", "penkių jaunų vaikinų orkestras"),
+        ("Žuvo 4 policijos pareigūnai.", "keturi policijos pareigūnai"),
+        ("Viena iš 3 Baltijos šalių.", "trijų Baltijos šalių"),
+        ("Kompiuterį įkrauna 3 „Jaguar“ modeliai.", "trys „Jaguar“ modeliai"),
+        ("Vaikams nuo 6 iki 12 metų.", "nuo šešerių iki dvylikos metų"),
+        ("Per savaitę numečiau 4 kg svorio.", "keturis kilogramus svorio"),
+        ("Sutartis galioja 3 (tris) mėnesius.", "galioja tris (tris) mėnesius"),
+        # Roman numerals before any noun, working days, classes, rows.
+        ("Paskaita vyks III rūmuose.", "trečiuosiuose rūmuose"),
+        ("Skaitė pranešimą per XV simpoziumą.", "penkioliktąjį simpoziumą"),
+        ("Dirbu I–VI, nuo 9 val.", "nuo pirmadienio iki šeštadienio,"),
+        ("Ateikit 8a ir 8b klasių mokiniai.", "aštuntos a ir aštuntos b klasių"),
+        ("Atvyko svečiai iš Latvijos, Estijos ir kt. šalių.", "Estijos ir kitų šalių"),
+        ("Pailgintuvas 5 m.", "penki metrai."),
+        ("Savaitgalį vyks 3x3 turnyras.", "trys prieš tris turnyras"),
+        ("Keliuosi 5 ryto.", "penktą ryto."),
+        ("Kaina 22 €/para.", "eurai per parą"),
+        # What a page glues together, signs with two meanings.
+        ("Pritarė projektui2023-05-17", "projektui du tūkstančiai dvidešimt trečių metų gegužės"),
+        ("2014.07.29Praėjusią savaitę lijo.", "liepos dvidešimt devintą dieną Praėjusią"),
+        ("Dažai antakiams24,95 € / 1 vnt.", "antakiams dvidešimt keturi eurai devyniasdešimt penki centai už vieną"),
+        ("Telefonas:862210997El. paštas", "devyni devyni septyni El."),
+        ("Pompos nuoma 1 d.-10 €.", "viena diena – dešimt eurų"),
+        ("Knygos net -35% pigiau!", "net trisdešimt penkiais procentais pigiau"),
+        ("Reikia + 21–23 laipsnių.", "nuo plius dvidešimt vieno iki dvidešimt trijų laipsnių"),
+        ('Vamzdis 1/4" ir 1/2" ilgio.', "ketvirtadalis colio ir pusė colio"),
+        ("Auksinis žiedas, 14K auksas.", "keturiolikos karatų auksas"),
+        ("Gaminame 3,4 ir 6 variantų žaislus.", "trijų, keturių ir šešių variantų"),
+        ("Kainavo 3,4 ir 6 eurų.", "tris ir keturias dešimtąsias"),
+        ("Vertinimas 10 balų sistemoje.", "dešimties balų"),
+        ("Kai Tanaka buvo 116 metų, ji mirė.", "šimto šešiolikos metų"),
+        ("Jonui buvo 20 metų, kai išvyko.", "buvo dvidešimt metų"),
+        ("Vertei pasikeitus 1 proc.", "vienu procentu."),
+        ("Skiepyti pradeda 35 000 gydytojų.", "trisdešimt penki tūkstančiai"),
+        ("MINIME 700 METŲ JUBILIEJŲ.", "septynių šimtų METŲ"),
+        ("6 mėn. NordPass Premium nemokamai", "mėnesiai NordPass"),
+        ("Nuo 1998 m. Kerry Keys gyvena Vilniuje.", "aštuntų metų Kerry"),
+        ("Lazeris 5 mW, žymė 125khz.", "milivatai, žymė šimtas dvidešimt penki kilohercai"),
+        # English stays English, links stay as they are.
+        ("Žiūrėk www.delfi.lt/12 puslapyje.", "www.delfi.lt/12"),
+        ("The meeting starts in 15 minutes and we need 3 more people.", "fifteen minutes"),
+    ],
+)
+def test_what_people_write(reader, text, part):
+    assert part in reader.read(text)
