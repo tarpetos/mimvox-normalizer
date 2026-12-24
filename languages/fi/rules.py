@@ -1713,7 +1713,7 @@ class Rules(Steps):
             or word in ADVERBS
         ):
             return f"{say(low)} viiva {say(high, ending_case(m['ending']) or 'nom')}"
-        if (case := case_of(word)) and case != "ess":
+        if (case := case_of(word)) == "gen":
             return f"{say(low, case)}–{say(high, case)}"
         return f"{say(low, 'ela')} {say(high, 'ill')}"
 
