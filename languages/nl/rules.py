@@ -83,11 +83,17 @@ CODE = re.compile(
     after_word("code", r"(?:\s(?:is|nr|nummer|van|naar))?[^\w\n]{0,4}$").pattern
     + r"|(?<!huis)(?<!kamer)(?<!volg)(?<!rug)(?<=[a-z]{3})\.?(?:nr|nummer)s?[.: ]*$"
 )
+# "Pincode van het kastje is 3906".
+DOOR = re.compile(r"(?i)(?<!\w)(?:pin|toegangs|deur)?code (?:van|voor|op) [a-z ]{2,25}(?:\bis|:)? ?$")
 HELP = re.compile(
     after_word("help", r"[^\w\n]{0,3}$").pattern + r"|(?<!\w)(?:bel|belt|bellen|gebeld|belde)(?!\w)[^.!?\d\n]{0,40}$"
 )
 SCALE = re.compile(r"(?i)(?:schaal|verhouding|ratio|kans)[^.!?\n]{0,15}$")
 RATED = after_word("rated", r"(?!\w)[^.!?\n]{0,25}$")
+PRICE = re.compile(
+    r"(?i)(?:(?<!\w)(?:nu|nu voor|kost|kosten|slechts|voor maar)|prijs(?: is)?)[: ]{1,2}$"
+    r"|(?:nu|prijs:?) \d+[.,]\d\d of $"
+)
 PRESSURE = after_word("pressure", r"(?!\w)[^.!?\n]{0,25}$")
 POSTCODE = after_word("postcode", r"(?:\W+\d{4})*(?:\W+en)?\W+$")
 ROMAN_NEAR = re.compile(after_word("roman", r"\.? $").pattern + rf"|(?<!\w)(?:{longest_first(NUMBERED)}) ?$")
@@ -120,6 +126,20 @@ COUNTRY = r"(1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|[2-9]\d\d
 SHORT_AREA = re.compile(r"06|04[6-9]\d|0(?:1[0135]|2[0346]|3[03568]|4[0356]|5[03589]|7\d|8[4578]|9[01])|0\d{3}")
 VERSIONED = r"(?i:versie|v|v\.|ios|android|windows|macos|python|php|bluetooth|usb|wifi|paragraaf|firmware|wordpress)"
 NEXT_NAME = rf"(?=[A-Z]|en m(?:evr|w)|(?:van|de|den|der|ter|ten|te|{longest_first(TITLES)})[ .])"
+# Nouns with "de": "max. lengte" is "maximale lengte", but "max. gewicht" is "maximaal gewicht".
+DE_NOUN = (
+    r" ?(?i:\w*(?:lengte|breedte|hoogte|diepte|grootte|dikte|heid|leeftijd|tijd|duur|prijs|slag|waarde|temperatuur|temp"
+    r"|score|druk|kracht|belasting|spanning|bezetting|capaciteit|afstand|opbrengst|omvang|diameter|periode|leeftijden|prijzen))(?!\w)"
+)
+HET_NOUN = r" ?(?i:\w*(?:gewicht|aantal|vermogen|bedrag|verbruik|formaat|toerental|budget|inkomen))(?!\w)"
+EXTRA_NOUN = (
+    r" (?:[a-z]+e )?(?i:\w*(?:kosten|taxen|heffingen?|schades?|opmerkingen|wijzigingen|problemen|klachten|fouten"
+    r"|toeslagen?|aanpassingen|bijwerkingen|vergoeding|afwijkingen|allergie(?:ën)?|wensen|gebreken|reparaties?|korting))(?!\w)"
+)
+STATE = (
+    r"(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]"
+    r"|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])"
+)
 IK = "heb|ben|ga|wil|zal|kan|weet|had|was|moet|kom|vind|zie|denk|hoop|hou|zou|snap|mag|voel|doe"
 
 
@@ -194,6 +214,13 @@ class Rules(Steps):
             lambda m: m[0],
         )
         yield rf"(?<![\w/.-])({longest_first(NAMES)})(?![\w/]| (?:tot|t/m|en|-) \d)", lambda m: NAMES[m[1]]
+        yield r"(?<!\S)[:;]-?0\)", lambda m: m[0]
+        # "5.2. Inleiding" at the start of a line is a section, and "Wilson, WY 83014" a place in America.
+        yield (
+            r"(?:(?<![^\n])|(?<=^[-*•] )|(?<=\n[-*•] ))((?:1[0-2]|\d)(?:\.[1-9]\d?)+)\.(?= +[A-Z])",
+            lambda m: f"{self._points(m[1])}.",
+        )
+        yield rf"(?<=, )({STATE}) (\d{{5}})(?![\w-]|[.,]\d)", lambda m: f"{m[1]} {self._spell(m[2])}"
         yield (
             (
                 rf"(?<!\w)((?:[1-3] )?)({longest_first(BOOKS)})\.? (\d{{1,3}}) ?: ?(\d{{1,3}})"
@@ -349,6 +376,20 @@ class Rules(Steps):
             lambda m: f"{self._month(m[1])} {self._year(m[2])}",
         )
         yield (
+            rf"(?<!\w)({MONTH})\.? (\d{{1,2}})(?:st|nd|rd|th)?, ((?:19|20)\d\d)(?!\w|[.,]\d)",
+            lambda m: self._date(m[2], str(MONTHS[m[1].lower()]), m[3]),
+        )
+        # "Op 27.12", "vanaf 1.7. open", "31.12: gesloten".
+        yield (
+            (
+                r"(?:(?<![^\n])|(?<=\b[Oo]p )|(?<=\b[Vv]anaf )|(?<=\b[Tt]ot )|(?<=\b[Ss]inds ))"
+                r"(\d{1,2})\.(\d{1,2})(?:(\.)(?= [a-z])|(?=:? [a-z(]|:?$))(?! (?:procent|miljoen|miljard|punten|euro))"
+            ),
+            lambda m: (
+                self._date(m[1], m[2]) if (m[3] and before(m).strip()) or (int(m[1]) > 24 and len(m[2]) == 2) else None
+            ),
+        )
+        yield (
             r"(?<!\w)(in|eind|begin|sinds|half|medio|vanaf|tot) (jan|febr?|mrt|apr|jun|jul|aug|sept?|okt|nov|dec)\b\.?",
             lambda m: with_stop(m, f"{m[1]} {self._month(m[2])}"),
         )
@@ -407,7 +448,7 @@ class Rules(Steps):
             lambda m: self._clock(m[1], m[2]) if m[1][0] == "0" or CLOCK.search(before(m)) else None,
         )
         yield (
-            START + r"(\d{1,3}):([0-5]\d)\s?(?:min\.?|minuten)(?!\w)",
+            START + r"(\d{1,3})[:.]([0-5]\d)\s?(?:min\.?|minuten|minuut)(?!\w)",
             lambda m: f"{self._counted(m[1], 'minuten')} {self._say(m[2])}",
         )
         time = r"(\d{1,2})(?:([:.,uh])([0-5]\d)(?!\d))?"
@@ -529,7 +570,8 @@ class Rules(Steps):
         """Letters with numbers, and short forms before a number."""
         yield (
             (
-                rf"(?<![\w.@/-])({longest_first(capitals(NUMBERED))})\s?(?=['’]?\d|[IVX]+(?!\w)|X*[SML](?!\w))"
+                rf"(?<![\w.@/-])(?<![Tt]el )(?<![Tt]el\. )({longest_first(capitals(NUMBERED))})\s?"
+                r"(?=['’]?\d|[IVX]+(?!\w)|X*[SML](?!\w))"
                 rf"(?!\d*[.,:]?\d* ?(?:{UNIT}))"
             ),
             lambda m: like(m[1], NUMBERED[m[1] if m[1] in NUMBERED else m[1][0].lower() + m[1][1:]]) + " ",
@@ -561,6 +603,15 @@ class Rules(Steps):
         yield START + r"\d+(?:\.\d+){2,}(?!\w)", lambda m: self._points(m[0]) if not re.fullmatch(N, m[0]) else None
         # A postcode of the Netherlands.
         yield START + r"([1-9]\d{3}) ?([A-Z]{2})(?!\w)", self._postcode
+        yield (
+            r"(?:(?<![\w.,/-])|(?<=\s,))([1-9]\d{3}) ?([A-Z]{2})(?=[A-Z][a-z]{2}|\W|$)",
+            lambda m: self._postcode(m) and self._postcode(m) + (" " if after(m)[:1].isalpha() else ""),
+        )
+        # "4 stuks (x2)", but "PCI-Express x16".
+        yield (
+            r"(?<!\w)x(\d{1,2})(?!\w|[.,]\d)",
+            lambda m: f"keer {self._say(m[1])}" if re.search(r"(?:^|[(,;:\n] ?|(?<!\w)[a-z]+ )$", before(m)) else None,
+        )
         # A number plate: "12-AB-34", "AB-123-C".
         yield (
             r"(?<![\w-])(?=[A-Z\d-]*\d)(?=[\d-]*[A-Z])[A-Z\d]{1,3}-(?:[A-Z]{1,3}|\d{1,3})-[A-Z\d]{1,3}(?![\w-])",
@@ -642,6 +693,10 @@ class Rules(Steps):
         forms = longest_first(capitals(DOTTED))
         yield rf"(?<![\w.@/'’&-])({forms})(?![\w@]|[/.-]\w)", self._dotted
         yield (
+            r"(?<![\w.@/'’&-])((?:[a-z]\.){2,4})(?=[a-z]{2,}(?![\w.@]))",
+            lambda m: f"{DOTTED[m[1]]} " if m[1] in DOTTED else None,
+        )
+        yield (
             r"(?<!\w)([Mm]ax|[Mm]in|[Cc]a|[Oo]ng|[Gg]em) (?=\d|€)",
             lambda m: like(m[1], DOTTED[m[1].lower() + "."]) + " ",
         )
@@ -713,7 +768,7 @@ class Rules(Steps):
     def _number(self, written: str, point: str = "komma") -> str:
         whole, decimals = split(written)
         whole_said = self._spell(whole) if whole[0] == "0" and len(whole) > 1 else self._say(whole)
-        if not decimals or (decimals == "00" and len(whole) > 3):
+        if not decimals or (decimals == "00" and len(whole) > 2):
             return whole_said
         zeros = len(decimals) - len(decimals.lstrip("0"))
         digits = self._spell(decimals) if len(decimals) > 3 or zeros == len(decimals) else None
@@ -1055,6 +1110,14 @@ class Rules(Steps):
                 or TECH.search(ahead)
                 or re.search(r"(?:\w,? [A-Z][\w-]*|(?<!\w)[A-Z]{2,}) $", ahead)
             )
+            whole, decimals = split(digits)
+            if (
+                int(whole)
+                and len(decimals) == 2
+                and PRICE.search(ahead)
+                and not re.match(r" (?:procent|mil|punt|graden)", rest)
+            ):
+                return self._say(whole) + ("" if decimals == "00" else f" {self._two(decimals)}")
             return self._number(digits, "punt" if named else "komma")
         size = len(digits)
         if digits in {"112", "113", "101", "144", "911"} and (HELP.search(ahead) or rest.startswith("-")):
@@ -1062,7 +1125,9 @@ class Rules(Steps):
         if size == 4 and (POSTCODE.search(ahead) or ahead.endswith("RAL ")):
             return self._pairs(digits)
         year = size == 4 and digits[:2] in {"19", "20"}
-        if size > 2 and CODE.search(ahead) and not (year or re.match(r" [a-z]+en(?!\w)", rest)):
+        if ((size > 2 and CODE.search(ahead)) or (size > 3 and DOOR.search(ahead))) and not (
+            year or re.match(r" [a-z]+en(?!\w)", rest)
+        ):
             return self._groups(digits)
         if size > 6 and digits[-3:] != "000":
             return self._groups(digits)
@@ -1102,6 +1167,14 @@ class Rules(Steps):
     @staticmethod
     def _dotted(m: re.Match[str]) -> str | None:
         form = m[1] if m[1] in DOTTED else m[1][0].lower() + m[1][1:]
+        if form in {"max.", "min.", "gem."} and re.match(DE_NOUN, after(m)):
+            return like(m[1], {"max.": "maximale", "min.": "minimale", "gem.": "gemiddelde"}[form])
+        if form in {"max.", "min.", "gem."} and re.match(HET_NOUN, after(m)) and m[1][0].isupper():
+            return like(m[1], DOTTED[form])
+        if form in {"evt.", "evt"} and (
+            re.match(EXTRA_NOUN, after(m)) or re.search(r"(?i)(?<!\w)(?:de|deze|hun|onze|alle) $", before(m))
+        ):
+            return like(m[1], "eventuele")
         # "Max." and "Cat." end a sentence with a name.
         if m[1][0].isupper() and form in {"max.", "cat.", "nl.", "ed."} and not re.match(r"\s?[\d€]", after(m)):
             return None

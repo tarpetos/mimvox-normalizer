@@ -114,3 +114,36 @@ def test_money_places_and_short_forms(reader, text, said):
 )
 def test_what_a_number_counts(reader, text, said):
     assert reader.read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Mag-aalas 12 na", "Mag-aalas dose na"),
+        (
+            "Gen 2:1-2.9.10-13,15",
+            "Genesis kabanata dalawa, talata isa hanggang dalawa, siyam, sampu hanggang labintatlo, labinlima",
+        ),
+        ("17 Maghihintay ako kay Yahweh", "Labimpito Maghihintay ako kay Yahweh"),
+        ("Face mask 3 in 1 asul", "Face mask three in one asul"),
+        ("Sa DWBL 1242khz", "Sa DWBL twelve forty-two kilohertz"),
+        ("Malapit na siyang mag-19 years old", "Malapit na siyang mag-nineteen years old"),
+        ("P8,500 per sqm", "Eight thousand five hundred pesos per square meter"),
+        ("May bitamina B 12 pondo", "May bitamina B twelve pondo"),
+        ("Petsa: 12.27", "Petsa: December twenty-seven"),
+        ("31.12: sarado", "December thirty-one: sarado"),
+        ("Mon, Wed, Fri 8pm", "Monday, Wednesday, Friday eight PM"),
+        ("Lun-Biy 9am", "Lunes hanggang Biyernes nine AM"),
+        ("Baterya x4", "Baterya times four"),
+        ("100KM/H, 100GM", "One hundred kilometers per hour, one hundred grams"),
+        (
+            "Card 4400 1234 5678 9012",
+            "Card four four zero zero, one two three four, five six seven eight, nine zero one two",
+        ),
+        ("4023 Biñan, Laguna", "Four zero two three Biñan, Laguna"),
+        ("Nanalo 3:2", "Nanalo three two"),
+        ("Mapa 1:50,000", "Mapa one is to fifty thousand"),
+    ],
+)
+def test_faults_of_the_test_of_all_languages(reader, text, said):
+    assert reader.read(text) == said

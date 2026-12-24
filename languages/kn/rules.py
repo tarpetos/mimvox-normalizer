@@ -212,6 +212,12 @@ def always(said: str) -> Callable[[Match], Said]:
     return lambda _m: said
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:ಬೆಳಿಗ್ಗೆ|ಬೆಳಗ್ಗೆ|ಮಧ್ಯಾಹ್ನ|ಸಂಜೆ|ರಾತ್ರಿ)[^\\s\\d]*"
+TO_WORD, HOURLY = "ರಿಂದ|ಇಂದ", "ಬಸ್|ರೈಲು|ವಿಮಾನ|ಫ್ಲೈಟ್"
+WEEKDAYS = "ಸೋಮ|ಮಂಗಳ|ಬುಧ|ಗುರು|ಶುಕ್ರ|ಶನಿ|ಭಾನು"
+
+
 class Rules(Steps):
     signs = {0xCE6 + digit: str(digit) for digit in range(10)} | {0x2009: " "}
 
@@ -567,7 +573,97 @@ class Rules(Steps):
         text = re.sub(r"(?<=\dನೇ)(?=ತರಗತಿ|ಶತಮಾನ|ದಿನ|ವರ್ಷ|ಬಾರಿ|ಸ್ಥಾನ|ತಾರೀ)", " ", text)
         # "20, 000" and "4,5 ಮಿಲಿಯನ್"
         text = re.sub(r"(?<![\d,.])(\d{1,3}), (?=000(?!\d))", r"\1,", text)
-        return re.sub(r"(?<![\d,.])(\d{1,2}),(?=\d ?(?:ಮಿಲಿಯನ್|ಬಿಲಿಯನ್))", r"\1.", text)
+        return self.known_forms(re.sub(r"(?<![\d,.])(\d{1,2}),(?=\d ?(?:ಮಿಲಿಯನ್|ಬಿಲಿಯನ್))", r"\1.", text))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            (r"(?<![\w#])# (?=\d+(?!\w))", "#"),
+            # A quarter to one at night
+            (r"(?<![\d:.,/-])00:([0-5]\d)(?![\d:])", r"12:\1"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"(?<![\w.,])(\d[\d.]* ?(?:(?:ಅಡಿ|ಮೀ|ಸೆಂ|ಇಂಚ)[^\s\dxX×*]*|ft|feet|inch|cm|mm|m))"
+                    r" ?[xX×*] ?(?=\d[\d.]* ?(?:ಅಡಿ|ಮೀ|ಸೆಂ|ಇಂಚ|ft|feet|inch|cm|mm|m\b))"
+                ),
+                r"\1 ಬೈ ",
+            ),
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!ಅಡಿ|ಮೀ|ಸೆಂ|ಇಂಚ|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0c80-\u0cff]{2,}\.?(?: [\u0c80-\u0cff]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:ರೂ|ರು)\.?)? ?\d)"
+                ),
+                r"\1 ಇಂಟು ",
+            ),
+            (r"(?<=[xX×] )(\d{2,4}) ?m(?![\w²³/'])", r"\1 ಮೀಟರ್"),
+            (r"(?<![\w.,])(\d{1,3})['’′] ?([xX×]) ?(\d{1,3})['’′](?![\w'’′])", r"\1 \2 \3 ಅಡಿ"),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{self.english(int(m[1]))} ಎಕ್ಸ್"),
+            (r"(?<![\w.,])(\d[\d.]*) ?[\x22”″] ?[xX×] ?(\d[\d.]*) ?[\x22”″]", r"\1x\2 ಇಂಚು"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"ಎಕ್ಸ್ {self.english(int(m[1]))}"),
+            (r"(?<![\w.,])(\d{1,3})K(?= ?ಬಸ್)", lambda m: f"{self.english(int(m[1]))} ಕೆ"),
+            # A thing that has its hour
+            (r"(?<![\w.,:])(\d\d?:[0-5]\d)(?= (?:ಶೋ|ಬಸ್|ರೈಲು|ಟ್ರೈನ್))", r"\1ರ"),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {self.english(int(m[2]))}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {self.english(int(m[1]))} N {self.english(int(m[2]))}"),
+            # Days without a year
+            (r"((?:ದಿನಾಂಕ|ದಿ\.)[ :-]{0,3}(?:[012]?[1-9]|[123]0|31))\.(0?[1-9]|1[0-2])(?![\d%]|[.,/-]\d)", r"\1/\2"),
+            (r"(?<![\w.,/:₹$-])(?<![₹$] )(1[3-9]|2\d|3[01]|0[1-9])\.(0[1-9]|1[0-2])(?= ?ರಂದು)", r"\1/\2"),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:ಗಂಟೆ(?:ಯಿಂದ)?))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|ಶೇ|ಕಿ|ಲಕ್ಷ|ಕೋಟಿ|ರೂ|ಡಿಗ್ರಿ))"
+                ),
+                r"\1:\2",
+            ),
+            (rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?= (?:{HOURLY}))", r"\1:\2"),
+            (
+                (
+                    r"(?<![\w.,:/₹$-])(?<![₹$] )(?<!ಶೇ. )(?<!ದರ )(1[0-2]|[1-9])\.(00|15|30|45)"
+                    r"(?=ಕ್ಕೆ(?![\u0c80-\u0cff])(?! ?(?:ಏರ|ಇಳ|ಹೆಚ್ಚ|ಕುಸಿ|ತಲುಪ|ಸೀಮಿತ)))"
+                ),
+                r"\1:\2",
+            ),
+            # Short names of weekdays
+            (
+                (
+                    rf"(?<![\u0c80-\u0cff])(?:{WEEKDAYS})\.(?:(?= ?\d{{1,2}}[:.][0-5]\d)"
+                    rf"|(?:(?: ?[-–/,&] ?| ?(?:{TO_WORD}) )(?:{WEEKDAYS})(?:\.|(?![\u0c80-\u0cff])))+)"
+                ),
+                lambda m: (
+                    re.sub(rf"({WEEKDAYS})\.?", r"\1ವಾರ", m[0]) + "." * (m[0][-1] == "." and m.end() == len(m.string))
+                ),
+            ),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.digits(m[2])}"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def _touch(self, first: str, second: str) -> bool:
         return super()._touch(first, second) or (first in set(".,:)%+=") and is_letter(second))

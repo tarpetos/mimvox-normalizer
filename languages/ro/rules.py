@@ -80,7 +80,7 @@ OPENER = after_word("openers", " $")
 FLOOR = re.compile(r"(?i)(?<!\w)(?:et\.?|etaj|etajul|etajele) ?$")
 SECTION = re.compile(
     r"(?i)(?<!\w)(?:versiune\w*|ver\.?|v\.?|android|ios|windows|bluetooth|usb|firmware|erou|web|punctul|pct\.?|fig\.?|figura"
-    r"|tab\.|tabelul|cap\.|capitolul|subcap\w*\.?|(?-i:[A-Z]{3,})(?= \Z)) ?$"
+    r"|tab\.|tabelul|cap\.|capitolul|sala|camera|cabinetul|biroul|subcap\w*\.?|(?-i:[A-Z]{3,})(?= \Z)) ?$"
 )
 RATED = re.compile(r"(?i)(?:not[aeă]\w*|scor\w*|rating|punctaj\w*|evalua\w*|recenzi\w*|medi[ae])[^.!?\n]{0,25}$")
 CALLED = re.compile(
@@ -101,7 +101,11 @@ LINEAR = re.compile(
 )
 REPEATED = r"(?i) (?:genuflex|flot[aă]ri|abdomen|repet[aă]ri|rep\b|trac[tț]iuni|fand[aă]ri)"
 FLAT = re.compile(r"(?i)(?<!\w)(?:gars|ap|apart|cam|camere|mp|bloc|conf|s\.u|et|etaj\w*)(?!\w)[^!?\n]{0,25}$")
-ONE_OF = re.compile(r"(?i)(?<!\w)(?:un|alt|acest|vreun|niciun|orice|ce) $")
+ONE_OF = re.compile(
+    r"(?i)(?<!\w)(?:un|alt|acest|vreun|niciun|orice|ce|meu|t[aă]u|s[aă]u|nostru|vostru|noul|vechiul|acela[sș]i|primul"
+    r"|ultimul) $"
+)
+SEASON = re.compile(r"(?i)(?<!\w)(?:sezon\w*|campionat\w*|an\w* (?:școlar|scolar|universitar)\w*)(?: \w+)? $")
 CAMERA = re.compile(
     r"(?i)[^,.;]{0,25}\b(?:camer[aă] (?!cu)|camere foto|foto\w*|telefon\w* cu|senzor\w*|selfie|obiectiv\w*|rezolu\w*"
     r"|webcam|frontal\w*|blitz)"
@@ -376,6 +380,14 @@ class Rules(Steps):
             r"(?<![\d.,+-])(?<!\d/)\(?0[2-9]\d{1,2}\)?(?:\s?[-./ ]\s?|)\d(?:[ .-]?\d){4,6}(?!\d|[.,-]\d)",
             lambda m: self._groups(m[0]) if len(re.sub(r"\D", "", m[0])) in {9, 10} and not is_unit(after(m)) else None,
         )
+        # Two telephones side by side.
+        yield r"(?<=\d[ .-]\d{3}) (?=0\d{3}(?:[ .-]\d{3}[ .-]\d{3}|\d{6})(?!\d))", lambda _: ", "
+        # The code of a product: "S-031710-4".
+        yield (
+            r"(?<![\w-])([A-Z]{1,4})-(\d{4,}(?:-\d+)+)(?![\d-])",
+            lambda m: f"{m[1]} " + ", ".join(self._groups(part) for part in m[2].split("-")),
+        )
+        yield r"(?<!\w)CP:? (\d{6})(?!\w)", lambda m: f"cod poștal {self._groups(m[1])}"
         yield (
             START + r"\d+(?:[ .-]\d+){0,8}(?!\w|[.,:/-]\d)",
             lambda m: (
@@ -448,6 +460,7 @@ class Rules(Steps):
                 f"{like(m[1], self._day(m[1]))} până {self._day(m[3])}"
                 if (len(m[1]) > 2 and len(m[3]) > 2)
                 or (m[1].isupper() and m[3].isupper() and m[1] != m[3])
+                or (m[1] in {"lu", "Lu"} and "-" in m[2])
                 or re.match(r"[: ,]*(?:\d|ora|orele|între|intre)", after(m))
                 else None
             ),
@@ -456,6 +469,15 @@ class Rules(Steps):
             r"(?i)(?<![\w.-])(lu|jo|vi|sb|du)(?=:? (?:[iî]nchis|\d\d?(?:[:.]\d\d)?\s?[-–]\s?\d))",
             lambda m: like(m[1], self._day(m[1])),
         )
+        # "Jo 8", "vin. 3 oct.", "sâm. dimineața". "Vin" alone is wine and "mi" is to me.
+        yield (
+            (
+                r"(?<![\w.-])(?i:(lu|jo|vi|sb)\.?|(lun|ma|mar|mi|mie|vin|sa|s[âa]m|du|dum)\.) "
+                rf"(?=\d\d?(?:[,;)]|\.?\s*$| (?:{MONTH}|la|ora|și|si)(?!\w)))"
+            ),
+            lambda m: f"{like(m[1] or m[2], self._day(m[1] or m[2]))} ",
+        )
+        yield r"(?<![\w.-])(?i:(sâm|sb|dum))\.(?= [a-zăâîșț(])", lambda m: like(m[1], self._day(m[1]))
         yield (
             r"(?<![\w.-])([SDVJ])(?=[ :]{1,2}\d\d?(?:[:.]\d\d)?\s?[-–]\s?\d)",
             lambda m: like(m[1], self._day(m[1])),
@@ -488,6 +510,15 @@ class Rules(Steps):
             START + r"(\d\d?)[ .]([IVX]+)[ .]((?:19|20)\d\d)(?!\w)",
             lambda m: self._date(m[1], str(from_roman(m[2])), m[3]),
         )
+        # "Sezonul 22/23".
+        yield (
+            START + r"(\d\d)/(\d\d)" + END,
+            lambda m: (
+                f"{self._count(int(m[1]), 'c')} {self._count(int(m[2]), 'c')}"
+                if SEASON.search(before(m)) and int(m[2]) == (int(m[1]) + 1) % 100
+                else None
+            ),
+        )
         yield (
             START + r"(\d\d?)([./])(\d\d?)(?:\.(?=\s*$|\s))?" + END,
             self._day_month,
@@ -511,6 +542,13 @@ class Rules(Steps):
             lambda m: (
                 f"{self._day_of(m[2])} {self._month(m[1])} {self._count(int(m[3]), 'c')}" if is_date(m[2]) else None
             ),
+        )
+        yield (
+            (
+                r"(?<![\w-])(Ian|Feb|Apr|Iun|Iul|Aug|Sept?|Oct|Nov|Dec)\.? ([1-9]|[12]\d|3[01])"
+                r"(?=[,;)]|\.?\s*$|\. [A-ZĂÂÎȘȚ])"
+            ),
+            lambda m: f"{self._day_of(m[2])} {self._month(m[1])}",
         )
         yield (
             r"(?<![\w-])((?i:ian|febr?|mart?|apr|iun|iul|aug|sept?|oct|nov?i?|dec))\.?[ -]?(?=(?:19|20)\d\d(?!\d))",
@@ -575,7 +613,7 @@ class Rules(Steps):
             START + r"([01]?\d|2[0-4]):([0-5]\d)" + END,
             lambda m: (
                 f"{self._count(int(m[1]), 'c')} la {self._count(int(m[2]), 'c')}"
-                if RATIO.search(before(m))
+                if RATIO.search(before(m)) and not re.search(r"(?i)(?<!\w)(?:la|ora|de la|până la) $", before(m))
                 else self._clock(m[1], m[2])
             ),
         )
@@ -603,6 +641,15 @@ class Rules(Steps):
                 f"{self._lasting(m[1], 'h')} și {self._lasting(m[2], 'min')}" if m[3] else self._clock(m[1], m[2])
             ),
         )
+        # "1 ora 31 min", and "la min. 1 ora 31 min" of a film.
+        yield (
+            (
+                r"(?<=\bla )min\.? (?=1 or[aă] (?:(?:și|si) )?\d\d? ?min|\d+ (?:la|până|pana) )"
+                r"|(?<=\bla )min\.? (?=\d+ ore \d\d? ?min)"
+            ),
+            lambda m: "minutul" + (" " if re.match(r"\d+ [lp]", after(m)) else ", "),
+        )
+        yield START + r"1 or[aă](?= (?:(?:și|si) )?\d\d? ?min)", lambda _: "o oră"
         # Hours are feminine, and one is "ora unu".
         yield (
             START + r"([01]?\d|2[0-4])" + rf"(?![\w%]|[.,:/-]\d| (?:de |{MONTH})|\s?(?:{UNIT}|{MONEYS}|{BIGS}))",
@@ -666,6 +713,11 @@ class Rules(Steps):
 
     def _money_steps(self) -> Iterable[Step]:
         big = rf"(?:\s?({BIGS}))?"
+        # "2 x 149 lei".
+        yield (
+            rf"{START}(\d\d?) ?[xX×] ?({N})\s?(?:de )?({MONEYS}){PERS}{UNIT_STOP}",
+            lambda m: f"{self._count(int(m[1]), 'f')} ori {self._amount(m[2], m[3])}{self._per(m[4])}",
+        )
         yield (
             (
                 rf"(?<![^\W_])(-)?(?<!\d )(?<!\d)({SIGNS})\s?({N})(?:{DASH}(?:{SIGNS})?\s?({N}))?"
@@ -762,7 +814,11 @@ class Rules(Steps):
         yield START + r"(\d+(?:\.\d+){2,})(?!\w)", lambda m: self._points(m[1]) if not re.fullmatch(N, m[1]) else None
         yield (
             START + r"(\d+\.\d\d?)" + END,
-            lambda m: self._points(m[1]) if SECTION.search(before(m)) and not is_unit(after(m)) else None,
+            lambda m: (
+                " punct ".join(self._number(part, "c") for part in m[1].split("."))
+                if SECTION.search(before(m)) and not is_unit(after(m))
+                else None
+            ),
         )
         yield (
             START + r"802\.(\d\d?)(?=([a-z]{0,2})(?!\w))",
@@ -867,6 +923,17 @@ class Rules(Steps):
         yield r"\d+", lambda m: self._groups(m[0]) if m[0][0] == "0" or len(m[0]) > 6 else self._count(int(m[0]), "c")
 
     def _words(self) -> Iterable[Step]:
+        # "Kg la 3 lei".
+        yield (
+            r"(?<![\w./-])(kg|mp|m²|m2)(?= (?:la|cost[aă]|este|e|=) \d)",
+            lambda m: (
+                None
+                if re.search(r"(?i)(?:\d|(?<!\w)(?:pe|per|un|de|câte|cate|la|fiecare)) ?$", before(m))
+                else "kilogramul"
+                if m[1] == "kg"
+                else "metrul pătrat"
+            ),
+        )
         yield (
             rf"(?<![\w./-])(?:{longest_first(DATA['alone'])})(?![\w/-]){SHORT_STOP}",
             lambda m: UNITS[m[0].rstrip(".")][0 if re.search(r"(?<!\w)(?:pe|per|un|fiecare) $", before(m)) else 1],
@@ -1011,7 +1078,7 @@ class Rules(Steps):
         if number == 1 and not decimals:
             named = NEAR_LABEL.search(ahead) or re.search(r"[^\s.!?] [A-ZĂÂÎȘȚ][\w-]+ $", ahead)
             return self._count(1, (not named and one_before(follows)) or "c")
-        kind, has_de, known = noun_after(follows)
+        kind, has_de, known = noun_after(self._plain_noun(m, follows) if number < 20 else follows)
         is_year = written.isdigit() and 1500 <= number <= 2099 and (IN_YEAR.search(ahead) or not known)
         if is_year:
             return self._count(number, "c")
@@ -1034,6 +1101,15 @@ class Rules(Steps):
         if (named or DEVICE.search(ahead)) and not OPENER.search(ahead) and not known:
             return said
         return f"{said} de"
+
+    @staticmethod
+    def _plain_noun(m: re.Match[str], follows: str) -> str:
+        """The noun of a list, "- 2 Soiuri de monarda", has a capital and is no name."""
+        return (
+            follows[:2].lower() + follows[2:]
+            if starts_line(m) and re.match(rf" {UPPER}{LOWER}{{2}}", follows)
+            else follows
+        )
 
     def _nth(self, digits: str, kind: str) -> str | None:
         """What stands after "al" and "a": "doilea", "doua"."""
@@ -1102,13 +1178,25 @@ class Rules(Steps):
 
     def _day_month(self, m: re.Match[str]) -> str | None:
         on_weekday = re.search(rf"{FULL_DAY},? $", before(m))
-        if not is_date(m[1], m[3]) or len(m[3]) < 2:
+        if not is_date(m[1], m[3]):
+            return None
+        # "Pe 1.7" is a day: decimals have a comma.
+        if len(m[3]) < 2 and (
+            m[2] == "/" or not re.search(rf"(?i)(?<!\w)(?:pe|data(?: de)?|{FULL_DAY},?) $", before(m))
+        ):
             return None
         if m[2] == "." and BY_CLOCK.search(before(m)) and not on_weekday:
             return None
         dated = re.search(
             rf"(?i)(?:(?<!\w)(?:data|data de|pe|din|până pe|termen|{FULL_DAY})[ :,]{{1,2}})$", before(m)
         ) or (m[3][0] == "0" and re.search(r"(?i)(?<!\w)(?:până|pana|de) la $", before(m)))
+        dated = dated or (
+            m[2] == "."
+            and (
+                (int(m[1]) > 12 and re.search(r"(?i)(?<!\w)[îi]n $", before(m)))
+                or (int(m[1]) > 24 and re.match(r": ", after(m)))
+            )
+        )
         if (
             not dated
             or is_unit(after(m))
@@ -1267,6 +1355,14 @@ class Rules(Steps):
     def _size(self, m: re.Match[str]) -> str:
         one, unit_one, two, unit_two, three, unit = m.groups()
         said = []
+        # "6 x 1,5 l".
+        if (
+            one.isdigit()
+            and 1 < int(one) < 25
+            and not (unit_one or three)
+            and unit in {"l", "L", "ml", "kg", "g", "gr"}
+        ):
+            return f"{self._count(int(one), 'f')} ori {self._counted(two, *UNITS[unit])}"
         # "1 cp x 3/zi", "3x12 genuflexiuni".
         if unit_one == "cp" and one.isdigit() and int(one) < 10:
             unit_one = "cpr"
@@ -1413,6 +1509,8 @@ class Rules(Steps):
         said = BEFORE_NUMBER[short]
         if short == "ap" and re.match(r"\d (?:de )?cam", follows):
             said = "apartament"
+        if said == "numărul" and ONE_OF.search(before(m)):
+            said = "număr"
         if short == "min" and (
             re.search(r"(?i)(?<!\w)(?:în|in|din|după|dupa) $", before(m))
             or re.match(r"\d\d?(?:\+\d)?(?:$|[,:)\n]| a )", follows)
@@ -1512,7 +1610,12 @@ class Rules(Steps):
             said = {"dec.": "decomandat", "mob.": "mobilat"}[low]
         elif low == "mob." and re.match(r" [a-zăâîșț]", follows):
             said = "mobilă"
-        if said.startswith("numărul") and re.search(r"(?i)(?<!\w)(?:un|alt|acest|vreun|niciun|orice|ce) $", before(m)):
+        # The DNA is an office.
+        if low == "dna" and not re.match(
+            r" (?:prof|dir|doct|[îi]nv|ing|avoc|primar|ministr|asist|președ|presed)", follows
+        ):
+            return None
+        if said.startswith("numărul") and ONE_OF.search(before(m)):
             said = f"număr{said.removeprefix('numărul')}"
         if written.isupper() and low[-1] != "." and len(low) > 1 and low not in {"etc", "nr"}:
             return None

@@ -216,10 +216,10 @@ N = (
 START, END = r"(?<![\w/])(?<!\d[.,:–—-])(?<![^\W\d_]-)", r"(?![^\W_]|[.,:/-]\d)"
 DASH = r"\s?[-–—−─―‒]\s?"
 LOW, CAPITAL = "[a-ząčęėįšųūž]", "[A-ZĄČĘĖĮŠŲŪŽ]"
-UNIT = rf"(?:{longest_first(UNITS)})(?:(?<=[%°‰º²³.])|(?![\w²³]|-\w))"
+UNIT = rf"(?:{longest_first(UNITS)})(?:(?<=[%°‰º²³.])|(?![\w²³]|-\w|['’]\w))"
 SIGNS = r"(?:JAV \$|US\$|S\$|CA\$|A\$|SFr\.?|[€$£¥₴₽]|EUR|USD|GBP)"
-MONEYS = rf"(?:{longest_first(MONEY)})(?:(?<=[.$€£¥₴₽])|(?!\w))"
-BIGS = rf"(?:{longest_first(BIG)})(?:(?<=\.)|(?!\w))"
+MONEYS = rf"(?:{longest_first(MONEY)})(?:(?<=[.$€£¥₴₽])|(?!['’]?\w))"
+BIGS = rf"(?:{longest_first(BIG)})(?:(?<=\.)|(?!['’]?\w|(?<=[kK])-[^\W\d_]))"
 PERS = rf"(?:\s?/\s?({longest_first(PER)})(?!\w))?"
 MONTHS_OF = {decline(noun)["sg"]: at for at, noun in enumerate(MONTHS, 1)}
 MONTHS_OF |= {form.translate(PLAIN): at for form, at in MONTHS_OF.items()}
@@ -227,11 +227,19 @@ MONTHS_OF |= DATA["month_forms"]
 MONTH = rf"(?i:{longest_first(MONTHS_OF)})(?!\w)"
 YEAR = r"(?:1\d|20)\d\d"
 YEAR_WORD = rf"(?i:{longest_first(YEARS)}|metu)(?!\w)"
-YEAR_SHORT = r"[mM](?:\.|(?!\w))(?!\s?/)"
-DAY_WORD = r"(?:[dD]\.|d(?!\w)|(?i:dieną|diena|dienos|dienai|dienomis|dienas))"
+YEAR_SHORT = r"[mM](?:\.|(?!['’]?\w))(?!\s?/)"
+DAY_WORD = r"(?:[dD]\.|d(?!['’]?\w)|(?i:dieną|diena|dienos|dienai|dienomis|dienas))"
 HOUR, MINUTES = r"([01]?\d|2[0-4])", r"([0-5]\d)"
 O_CLOCK = r"(?:val\.?|vl\.|h\.?)(?!\w)"
 WEEKDAY = r"(?:VII|VI|IV|V|I{1,3})"
+# "Pr–Pn 9–18", "Š 10–15".
+DAY_LETTERS = {"Pr": 0, "An": 1, "Ant": 1, "Antr": 1, "Tr": 2, "Treč": 2, "Kt": 3, "Ketv": 3, "Pn": 4, "Penkt": 4}
+DAY_LETTERS |= {"Š": 5, "Št": 5, "Šešt": 5, "S": 6, "Sk": 6, "Sekm": 6}
+DAY_LETTERS |= {"Pirm": 0, "pirm": 0, "antr": 1, "treč": 2, "penkt": 4, "šešt": 5, "sekm": 6}
+_CAPITALS = longest_first(day for day in DAY_LETTERS if day[0].isupper())
+DAY_LETTER = rf"(?:{_CAPITALS}|(?:pirm|antr|treč|penkt|šešt|sekm)(?=\.))(?!\w)\.?"
+OPEN = r"(?=,?:?\s(?:nuo\s)?(?:(?:[01]?\d|2[0-4])(?:[:.]\d\d)?\s?(?:[-–]\s?[012]?\d(?!\d)|val)|\d\d?[:.]\d\d|nedirb))"
+AT_DAY = re.compile(rf"(?<![\w.-]){DAY_LETTER},? $")
 SCORE = near("score", r"[^.!?\n]{0,40}")
 CODE = near("code", r"[^\w\n]{0,3}(?:(?:yra|nr|numeris|mano)\b[^\w\n]{0,3}){0,2}")
 CALL = near("call", r" (?:numeriu )?")
@@ -262,6 +270,15 @@ POINTED = re.compile(
 TRAVELS = re.compile(
     r"(?i)(?<!\w)(?:(?:traukin|autobus|skryd|išvyk|atvyk|išskren|atskren|kelt[ao]s|pamok|paskait|treniruot|seans|laukiu|laukiam|susit|ryt|šiandien|prasid|būsi|ateik)\w*"
     rf"|(?:{'|'.join(WEEK)})\w+)[^!?\n]{{0,45}}$"
+)
+# Days of a feast or a sale, where "12.27" is no time.
+DATE_NEAR = re.compile(
+    r"(?i)(?<!\w)(?:gimtadien|švęs|švent|akcij|galioj|susit|vakarėl|koncert|terminas|vestuv|krikštyn|ateik|kviečiam"
+    r"|vyks|švenč|atostog|nedirb|uždaryt)\w*[^.!?\n\d]{0,20}$"
+)
+COMING = re.compile(
+    r"(?i)(?<!\w)(?:b[uū]si|ateisi|ateik|atei[sn]|gr[iį][šs]i|atva[zž]iuosi|susitinka|susitik"
+    r"|lauksi)\w*(?: \w+(?:ėje|e))?,? $"
 )
 AWAITED = re.compile(
     r"(?i)(?<!\w)(?:b[uū]si|ateisi|ateik|susit|grįši|atvažiuo|atvyk|lauki|išvaž|išeis)\w*"
@@ -541,6 +558,9 @@ def governed(text: str, sort: str = "", *, verbs: bool = True) -> str:
         if re.search(r"(?i)(?<!\w)po $", text):
             return "a"
         sort = "time"
+    if re.search(r"(?i)(?<!\w)turi\w* \w{3,}(?:ęs|ę|usi|usios)(?: tik| dar| jau| net)? $", text):
+        # "Turim sugalvoję tik 7".
+        return "a"
     if compared := COMPARED.search(text):
         # "Vyresniems nei 40 metų", "ne didesnio kaip 5 cm", but "ilgiau nei 5 valandas".
         return "a" if compared[1] else "g"
@@ -778,6 +798,62 @@ class Rules(Steps):
             lambda m: f"{count(int(m[1]))} prieš {count(int(m[1]), 'm', 'a')}",
         )
         yield r"(?<![\w,.-])(\d\d?)[ -]?[Ii]n[ -]?1(?![\w,.]\d|\w)", lambda m: f"{count(int(m[1]))} viename"
+        yield r"(?<!\w)([Oo]mega)[ -–]?([369])(?!\w|[.,]\d)", lambda m: f"{m[1]} {count(int(m[2]))}"
+        yield r"(?<!\w)([Mm])aks\.(?=\s\d)", lambda m: f"{'D' if m[1] == 'M' else 'd'}augiausia"
+        yield (
+            r"(?<![\w.,/-])(?<!LT\d\d )(?:\d{4}[ -]){3}\d{4}(?!\w|[ .,/-]\d)",
+            lambda m: ", ".join(map(spell, re.findall(r"\d+", m[0]))),
+        )
+        yield r"(?i)(?<=\bpin )((?:kodas )?)(\d{4,6})(?!\w|[.,]\d)", lambda m: m[1] + groups(m[2])
+        # "1.8 benzinas", "variklis 1.6".
+        yield (
+            START + r"([0-6])[.,](\d)(?=\s?(?:benz|dyz|TDI|TSI|TFSI|HDI|HDi|TDCI|TDCi|CDI|CDTI|dCi|CRDI|FSI)(?!inė))"
+            r"|(?<=variklis )([0-6])\.(\d)(?!\w|[.,]\d|\s?l(?!\w))",
+            lambda m: " ".join(count(int(part)) for part in m.groups() if part),
+        )
+        yield (
+            rf"(?<!\w)[Øø]\s?({N})\s?(mm|MM|cm|CM|m)(?!\w)",
+            lambda m: f"{measure(m[1], UNITS[m[2]], 'g')} skersmens",
+        )
+        # "-15...-20 laipsnių".
+        yield (
+            r"(?<![\w.,-])[-−–](\d\d?)(?:\s?°C?)?\s?(?:\.\.\.?|…|[-–])\s?([-−–+]?)(\d\d?)\s?(°\s?C|°|laipsni\w+)(?!\w)",
+            lambda m: (
+                f"nuo minus {count(int(m[1]), 'm', 'g')} iki {'plius ' if m[2] == '+' else 'minus ' if m[2] else ''}"
+                + (measure(m[3], UNITS["°C" if "C" in m[4] else "°"], "g"))
+            ),
+        )
+        # "2 val. š. miltų", "(1-2 val.) aliejaus": spoons, no hours.
+        yield (
+            START + r"(\d)(?:\s?[-–]\s?(\d))?\s?val\.(?:\s?š\.|(?=\)?\s(?i:[^\W\d_]+inio\s)?"
+            r"(?i:aliejaus|cukraus|druskos|medaus|miltų|acto|sviesto|grietinės|krakmolo|sodos|pomidorų|majonezo)(?!\w)))",
+            lambda m: self._measured(m, [m[1], m[2]], "valgomasis šaukštas"),
+        )
+        yield r"(?<=\d),[-–](?![\w-])", lambda _: ""
+        # "2 vnt./pirkėjui".
+        yield (
+            (
+                r"(?<=[a-zž.])/(?=(?:pirkėj|klient|dalyvi|vaik|sveči|lankytoj|namų ūki)ui(?!\w)|(?:šeim|komand"
+                r"|porcij)ai(?!\w))"
+            ),
+            lambda _: " ",
+        )
+        yield (
+            rf"(?<=\d )({LOW}+(?:ai|as|os|ės|ys|ų))/(?:asm|žm)(?!\w)\.?",
+            lambda m: f"{m[1]} vienam asmeniui{self._stop(m)}",
+        )
+        yield (
+            rf"(?<![\w.-])({DAY_LETTER}){DASH}({DAY_LETTER}){OPEN}",
+            lambda m: "nuo {}io iki {}io".format(*(WEEK[DAY_LETTERS[day.strip(".")]] for day in m.groups())),
+        )
+        yield (
+            rf"(?<![\w.-])({DAY_LETTER}(?:(?:, | ir ){DAY_LETTER})*){OPEN}",
+            lambda m: (
+                re.sub(DAY_LETTER, lambda day: f"{WEEK[DAY_LETTERS[day[0].strip('.')]]}į", m[1])
+                if m[1] not in {"S", "Š", "S.", "Ketv."} or re.search(r"(?<!\w)(?:Pr|Pn|Št|Š|VI?)(?!\w)", before(m))
+                else None
+            ),
+        )
         # Working days: "dirbu I–VI".
         yield (
             r"(?<![\w.])I\s?[-–—]\s?(VII|VI|V)(?=\s?(?:[,;:).]|\d|tel|nuo|$|\n))",
@@ -894,6 +970,19 @@ class Rules(Steps):
             START + rf"({YEAR})([-.])(0\d|1[0-2])\2([0-3]\d)(?={CAPITAL}{LOW})",
             lambda m: f"{said} " if (said := self._date(m, m[4], int(m[3]), m[1])) else None,
         )
+        # "Akcija 12.27–12.31".
+        yield (
+            START + r"(0[1-9]|1[0-2])\.([0-3]\d)\s?[-–]\s?(0[1-9]|1[0-2])\.([0-3]\d)" + END,
+            lambda m: (
+                f"nuo {self._month(int(m[1]), 'g')} {nth(int(m[2]), 'f', 'sg')}"
+                f" iki {self._month(int(m[3]), 'g')} {nth(int(m[4]), 'f', 'sg')} dienos"
+                if is_date(m[2])
+                and is_date(m[4])
+                and (m[2][1] not in "05" or m[4][1] not in "05")
+                and DATE_NEAR.search(before(m))
+                else None
+            ),
+        )
         # "Nuo 1904/05 mokslo metų".
         yield (
             START + rf"({YEAR})/(\d\d)(?=\s(?:mokslo|m\.\s?m\.|sezon))",
@@ -985,14 +1074,20 @@ class Rules(Steps):
             START + r"(0[1-9]|1[0-2])([-.])([0-3]\d)(?:\.(?!\d))?(?!\s?[-–]\s?\d)" + END,
             lambda m: (
                 self._date(m, m[3], int(m[1]), None)
-                if (DATED.search(before(m)) and not re.match(rf"\s?(?:{O_CLOCK}|{UNIT}|{MONEYS})", after(m)))
+                if (
+                    (
+                        DATED.search(ahead := re.sub(r"\b[01]\d\.\d\d (?:ir|arba|ar) $", "", before(m)))
+                        or (m[3][1] not in "05" and int(m[3]) > 12 and DATE_NEAR.search(ahead))
+                    )
+                    and not re.match(rf"\s?(?:{O_CLOCK}|{UNIT}|{MONEYS})", after(m))
+                )
                 # "Posėdis 03-19 10 val.".
                 or (m[2] == "-" and re.match(r",?\s(?:\d\d?(?:[:.]\d\d)?\s?val|\d\d:\d\d)", after(m)))
                 else None
             ),
         )
         yield (
-            START + r"(\d\d?)(?:" + DASH + r"(\d\d?))?\s?d(?:\.(?!\s?d\.)|(?![\w.]))",
+            START + r"(\d\d?)(?:" + DASH + r"(\d\d?))?\s?d(?:\.(?!\s?d\.)|(?!['’]?[\w.]))",
             self._days,
         )
         # A month with "mėn.": "kovo mėn.".
@@ -1009,7 +1104,7 @@ class Rules(Steps):
             lambda m: re.sub("[IV]+", lambda day: f"{WEEK[from_roman(day[0]) - 1]}į", m[1]),
         )
         yield (
-            rf"(?<![\w-])({WEEKDAY})(?=,?:?\s(?:[-–]\s)?(?:nuo\s)?\d\d?(?:[.:]\d\d)?\s?[-–]\s?\d|\s[-–]\s(?:nedirb|poils|laisv))",
+            rf"(?<![\w-])({WEEKDAY})(?=,?:?\s(?:[-–]\s)?(?:nuo\s)?\d\d?(?:[.:]\d\d)?\s?[-–]\s?\d|\s(?:[-–]\s)?(?:nedirb|poils|laisv))",
             lambda m: f"{WEEK[from_roman(m[1]) - 1]}į",
         )
 
@@ -1034,6 +1129,11 @@ class Rules(Steps):
         yield (
             START + rf"(\d{{3,4}})\s?({YEAR_WORD})",
             self._year,
+        )
+        # A car for sale: "Golf, 2014 m., dyzelis".
+        yield (
+            START + rf"({YEAR})\s?m\.(?=,\s?(?:\d[.,]\d|dyz|benz|hibrid|rida|automat|mechan))",
+            lambda m: f"{nth(int(m[1]), 'm', 'pg')} metų",
         )
         yield START + rf"({YEAR})\s?{YEAR_SHORT}", self._short_year
         yield (
@@ -1096,7 +1196,7 @@ class Rules(Steps):
         )
         # "2 val. 15 min." may be a time or how long something takes.
         yield (
-            START + rf"{HOUR}\s?{O_CLOCK}\s?(?:ir\s)?(\d\d?)\s?min(?:\.|(?!\w))",
+            START + rf"{HOUR}\s?(?:{O_CLOCK}|(?:h|val)(?=\d))\s?(?:ir\s)?(\d\d?)\s?min(?:\.|(?!\w))",
             self._hours_and_minutes,
         )
         yield START + rf"{HOUR}\s?[.:]\s?{MINUTES}\s?{O_CLOCK}", self._clock_of
@@ -1117,6 +1217,7 @@ class Rules(Steps):
                 if (
                     (POINTED.search(before(m)) and m[2][1] in "05")
                     or (TRAVELS.search(before(m)) and not re.search(r"\d $", before(m)))
+                    or AT_DAY.search(before(m))
                 )
                 and not VERSION.search(before(m))
                 and not things(2, after(m))
@@ -1188,7 +1289,10 @@ class Rules(Steps):
             START + r"[-−](\d+)\s?%(?=\s(nuolaid|pigiau))",
             lambda m: measure(m[1], "procentas", "g" if m[2] == "nuolaid" else "i"),
         )
-        yield START + r"(\d+(?:[.,]\d+)?)[eE](?!\w)", lambda m: self._amount(m, [m[1], None], None, MONEY["€"], None)
+        yield (
+            START + rf"(\d+(?:[.,]\d+)?)[eE](?!\w){PERS}",
+            lambda m: self._amount(m, [m[1], None], None, MONEY["€"], m[2]),
+        )
         yield r"(?<!\w)€(?!\w)|(?<=\s)(?:EUR|Eur)(?!\w)", lambda _: "eurų"
         yield r"(?<![\w$])\$(?![\w$])", lambda _: "dolerių"
 
@@ -1312,6 +1416,10 @@ class Rules(Steps):
                 else self._counted(m[1], after(m), governed(before(m)))
             ),
         )
+        yield (
+            rf"(?<![\w=+×-])[xх×]([1-9])(?!\w|[.,]\d|\s?(?:{UNIT}|{MONEYS}))",
+            lambda m: measure(m[1], "kartas", "a"),
+        )
         yield r"(?<=[^\W\d_] )[xх×] ?(?=\d)", lambda _: "po "
         yield r"(?<![\w=<>-])>\s?(?=\d)", lambda _: "daugiau nei "
         yield r"(?<![\w=<>-])<\s?(?=\d)", lambda _: "mažiau nei "
@@ -1431,8 +1539,12 @@ class Rules(Steps):
             lambda m: (
                 self._points(m[1])
                 if VERSION.search(before(m))
-                or re.match(r"\sversij", after(m))
-                or re.search(r"(?i)(?:\bnr\.?|numeris|punkt\w+|skyri\w+) ?$", before(m))
+                or re.match(r"\s(?:versij|punkt(?!ų)|papunk|poskyr|skyri|lentel|paveiksl)", after(m))
+                or re.search(
+                    r"(?i)(?:\bnr\.?|numeris|punkt\w+|skyri\w+|nutarim\w+|rezoliucij\w+|straipsn\w+|lentel\w+"
+                    r"|\bpav\.) ?$",
+                    before(m),
+                )
                 or re.search(r"[A-Z][a-z]*[A-Z]\w* $", before(m))
                 else None
             ),
@@ -1707,7 +1819,8 @@ class Rules(Steps):
     def _year_range(self, m: re.Match[str]) -> str | None:
         first, last = int(m[1]), self._late(m[1], m[2])
         word, short = m[3], m[4]
-        if first >= last or not (word or short or len(m[2]) == 4) or CODE.search(before(m)):
+        spelled = word or short or len(m[2]) == 4 or (re.search(r"\d–\d", m[0]) and last - first > 1)
+        if first >= last or not spelled or CODE.search(before(m)):
             return None
         if not word and not short and re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m)):
             return None
@@ -1807,7 +1920,7 @@ class Rules(Steps):
             timed = re.search(r"(?i)(?<!\w)(?:ryt|nakt|vakar|popiet)\w*[^.!?\n]{0,8}\s?apie $", ahead) or re.search(
                 r"(?i)(?:\bd\.,?|dien\w+,?|rytoj|šiandien|nuo|iki|\d{4}) $", ahead
             )
-            lasts = lasts or not (of_day or timed)
+            lasts = lasts or not (of_day or timed or COMING.search(ahead))
         if lasts:
             if not case and re.match(r"\s(?:kambarių|vandens|darbo|trukm|kelion)", follows):
                 case = "g"
@@ -2182,7 +2295,13 @@ class Rules(Steps):
         # "Prieš balsavo 24, susilaikė 58".
         if re.search(r"(?i)(?:balsav|pritar)[^!?\n]{0,70}\sprieš $", ahead) and re.match(r"\s?[,.;]", follows):
             return number(written)
-        row = re.match(r"(?:(?:,|\s(?:ir|ar|arba|bei|iki))\s(\d{1,3})(?![\d.,]\d)){1,5}(?=\s[^\W\d_])", follows)
+        voted = re.match(r"\s(?:buvo (?:prieš|už)|(?:ne)?balsavo|susilaikė|(?:ne)?pritarė|pasisakė)(?!\w)", follows)
+        if voted and written.isdigit() and re.search(r"(?:,|\s(?:ir|o|bei|dar)) $", ahead):
+            # "78 balsais už, 31 buvo prieš".
+            return count(int(written))
+        row = re.match(
+            r"(?:(?:,|\s(?:ir|ar|arba|bei|iki)(?: net| dar)?)\s(\d{1,3})(?![\d.,]\d)){1,5}(?=\s[^\W\d_])", follows
+        )
         ruled = governed(ahead, self._sort(follows))
         # "Iš 6, 2 balkonai" is no row.
         if row and row[0][0] == "," and written.isdigit() and int(re.search(r"\d+", row[0])[0]) <= int(written):
@@ -2200,6 +2319,8 @@ class Rules(Steps):
                 return count(int(written), "m", ruled or case, sets=True)
             if agree(int(row[1])) == "g" and re.match(r"\s\w+ų(?!\w)", follows):
                 # "2 ar 100 metrų": the genitive is only of the last number.
+                if re.match(r"\s\w+ laikotarp", follows):
+                    return count(int(written), "m", "g")
                 kart = re.match(r"\skart", follows)
                 return count(int(written), "m", ruled or ("a" if kart else "n"))
         return self._counted(written, follows, ruled, ahead)
@@ -2387,8 +2508,10 @@ class Rules(Steps):
             ahead,
         ):
             return f"{nth(digits, gender_of(BENT[f'{kind}.']), 'sl')} {decline(BENT[f'{kind}.'])['sl']}{self._stop(m)}"
-        if kind == "p" and not re.search(
-            r"(?i)(?:str\.|d\.|punkt|pagal|nutar|taisykl|įsakym|įstatym)[^.!?\n]{0,30}$", ahead
+        if (
+            kind == "p"
+            and not look
+            and not re.search(r"(?i)(?:str\.|d\.|punkt|pagal|nutar|taisykl|įsakym|įstatym)[^.!?\n]{0,30}$", ahead)
         ):
             return self._measured(m, [first, last], "puslapis") + self._stop(m)
         noun = BENT[f"{kind}."]

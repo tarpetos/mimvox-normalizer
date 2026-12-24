@@ -169,3 +169,33 @@ def test_case_of_a_count(reader, text, part):
 )
 def test_last_faults(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Atnāca 5 d'Artanjani un 10 k-pop", "pieci d'Artanjani un desmit k-pop"),
+        ("- 1 Lūdzu, atnāc", "viens Lūdzu"),
+        ("Mans jaunais nr 29 481 736", "jaunais numurs divi deviņi"),
+        ("Strādā S. 10.00–16.00, svētdien slēgts", "sestdien no desmitiem"),
+        ("Slēgts S, Sv 10-15", "sestdiena, svētdiena no desmitiem"),
+        ("Piektd. 18.00 tiekamies", "astoņpadsmitos"),
+        ("Cien. vecāki, sapulce", "Cienījamie vecāki"),
+        ("Cien. Ozola kungs", "Cienījamais Ozola kungs"),
+        ("Atdzisīs līdz -15…-20 grādiem", "līdz mīnus piecpadsmit, mīnus divdesmit grādiem"),
+        ("Maska, 808nm diožu lāzera mašīna", "astoņsimt astoņu nanometru diožu"),
+        ("-320 EUR + komunālie maksājumi", "– trīssimt divdesmit eiro plus"),
+        ("Dzimšanas diena 31.12: nāciet", "trīsdesmit pirmajā decembrī: nāciet"),
+        ("Akcija 27.12-31.12.", "no divdesmit septītā decembra līdz trīsdesmit pirmajam decembrim"),
+        ("Kafija x4", "četras reizes"),
+        ("Karte 4920 1234 5678 9012", "četri deviņi divi nulle, viens divi trīs četri"),
+        ("IBAN LV80 BANK 0000 4351 9500 1", "astoņi nulle, BANK, nulle nulle nulle nulle"),
+        ("Caurule Ø20 cm", "divdesmit centimetru diametrā"),
+        ("Līdz 2 gab./pircējam", "pircējam"),
+        ("Ilgst 1h30min", "trīsdesmit minūtes"),
+        ("Pārdodu par 10e", "desmit eiro"),
+        ("Gaidu jau 7 d.", "septiņas dienas"),
+    ],
+)
+def test_kinds_of_short_text(reader, text, part):
+    assert part in reader.read(text)

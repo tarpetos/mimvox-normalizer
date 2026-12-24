@@ -63,7 +63,31 @@ VERSE = (
     "(?:"
     + "|".join(
         f"(?<={book} )"
-        for book in ("Mát-thêu", "Matthêô", "Mác", "Lu-ca", "Luca", "Giăng", "Gioan", "Thi thiên", "Rô-ma")
+        for book in (
+            "Mát-thêu",
+            "Matthêô",
+            "Mác",
+            "Lu-ca",
+            "Luca",
+            "Giăng",
+            "Gioan",
+            "Thi thiên",
+            "Thi Thiên",
+            "Rô-ma",
+            "Rô-Ma",
+            "Thánh Vịnh",
+            "Khải Huyền",
+            "Khải huyền",
+            "Sáng thế ký",
+            "Sáng Thế Ký",
+            "Ê-sai",
+            "Giê-rê-mi",
+            "Châm Ngôn",
+            "Châm ngôn",
+            "Cô-rinh-tô",
+            "Ê-phê-sô",
+            "Hê-bơ-rơ",
+        )
     )
     + ")"
 )
@@ -82,6 +106,8 @@ NUMBER_AFTER = re.compile(
     + "|".join(re.escape(s) for s in sorted(BEFORE, key=len, reverse=True))
     + rf"){S}(?=\d)"
 )
+# "Q. 1" as "Q.1", or its space would end a sentence.
+DOTTED = re.compile(r"(?<![\w.])([QPqp]|[Tt]r|Đ|KP)\. (?=\d)")
 SCORE = re.compile(
     r"(?i)(?<!\w)(?:tỷ số|tỉ số|thắng|thua|hòa|hoà|dẫn|gỡ|kết quả|chung cuộc|đánh bại|vượt qua|luân lưu|penalty"
     r"|tie-?break|set"
@@ -126,6 +152,12 @@ PART_BEFORE = re.compile(
 DAY_BEFORE = re.compile(r"(?i)(?<!\w)(?:ngày|mùng|mồng|ngày:)[ \u00a0]$")
 DAY_NEAR = re.compile(
     r"(?i)(?<!\w)(?:ngày|mùng|mồng|ngày:|hôm|sáng|trưa|chiều|tối|đêm|chủ nhật|cn|thứ \w+),?[ \u00a0(]+$"
+)
+# Sites for bets are named with numbers that go digit by digit: "789Bet", "Vn168", "nohu90".
+BETS = re.compile(
+    r"(?i)(?<!\w)(?:nhà cái|cá cược|casino|game bài|nổ hũ|lô đề|đánh bài|cổng game|tài xỉu|slot|nhacai|đăng nhập"
+    r"|rút tiền|khuyến mãi|tín không)(?!\w)"
+    r"|(?<=[a-z\d])(?:bet|win|club|casino|nohu|vip)(?!\w)|(?<!\w)(?:nohu|bet|casino)"
 )
 HOLIDAYS = {(30, 4), (1, 5), (2, 9), (8, 3), (20, 10), (20, 11), (14, 2), (1, 6), (19, 8), (27, 7), (22, 12), (10, 3)}
 LENGTH = re.compile(
@@ -262,6 +294,26 @@ class Rules(rules.Rules):
                  lambda m: f"{say(int(m[1]))} câu {say(int(m[2]))}" + (f" đến {say(int(m[3]))}" if m[3] else "")),
                 (r"(?:(?<=[Đđ]iều )|(?<=[Kk]hoản ))\d{1,3}(?:, ?\d{1,3})+(?!\w|[.,/]\d)",
                  lambda m: ", ".join(say(int(n)) for n in m[0].split(","))),
+                # A sum of a file or a key: "a1131ef3cd33e2f01fc6".
+                (r"(?<!\w)(?=[a-f]*\d)(?=\d*[a-f])[\da-f]{12,}(?!\w)",
+                 lambda m: re.sub(r"\d+", lambda run: f" {spell(run[0])} ", m[0]).strip()),
+                (r"(?<!\w)1-0-2(?![\w/-])", lambda _m: "một không hai"),
+                (r"(?<![\w@./-])([^\W\d_]+)(88|888|8888)(?![\w@]|[./]\w)", lambda m: f"{m[1]} {spell(m[2])}"),
+                (r"(?<![\w@./-])((?!(?i:top|covid|sars)\d)[A-Za-z]{2,})(\d{2,3})(?![\w@]|[./]\w)", self._bet),
+                (r"(?<![\w@.,/-])()(\d{2,4})(?=(?i:bet|win|club|vip|vin|casino|nohu|king|sun|loto|game)(?!\w))",
+                 self._bet),
+                (r"(?<![\w.,/-])\d+[.,]\d+(?:\*[\d.,:/-]*\d){1,2}(?![\w*])", self._odds),
+                (r"(?<![\w.,/:-])0 ?: ?(\d)/([24])(?![\w/])",
+                 lambda m: f"không, {say(int(m[1]))} phần {'tư' if m[2] == '4' else say(int(m[2]))}"),
+                (r"(?<![\w.,/*])([1-5])\*(?![\w*]| ?\d)", lambda m: f"{say(int(m[1]))} sao"),
+                (rf"(?<=[^\W\d_])/({NUM}){S}({SIZE_UNIT})", self._choice),
+                (r"(?<![\w.,/-])(\d{1,3})/(\d{1,3})" + S + r"(Hz|GB|TB|MB|ml|kg|Kg|KG|cm|mm|W|V|mg)(?!\w|/)",
+                 lambda m: f"{say(int(m[1]))}, {say(int(m[2]))} {UNITS[m[3]]}"),
+                ((r"(?i)(?:(?<=mùa giải )|(?<=mùa bóng )|(?<=mùa )|(?<=niên khóa )|(?<=năm học ))"
+                 r"((?:20)?\d\d)/(\d\d)(?![\w/])"),
+                 lambda m: f"{say(int(m[1]))}, {say(int(m[2]))}" if (int(m[1]) + 1) % 100 == int(m[2]) else None),
+                (r"(?<![\w.,:/-])(\d{1,2})\.([0-5]\d)" + S + r"(?P<half>AM|PM|am|pm)(?!\w)",
+                 lambda m: self._time(m) if int(m[1]) < 13 else None),
                 (r"^\d{1,2}/(?= )", lambda m: f"{say(int(m[0][:-1]))}."),
                 (r"(?<!\w)([Tt])háng (1[0-2]|0?[1-9])\.((?:19|20)\d\d)(?!\w|\.\d)",
                  lambda m: f"{m[1]}{month(int(m[2]))[1:]} năm {say(int(m[3]))}"),
@@ -274,7 +326,11 @@ class Rules(rules.Rules):
                 (r"(?<![\w.+,-])\(?0\d{2,3}\)?(?:[ .-]?\d{2,4}){2,3}(?![\d]|[.,-]\d)", self._phone),
                 (r"(?<![\w.+,-])(?:\(0\d{1,2}\)|0\d)[ .-]?(?:\d[ .-])?\d{3,4}[ .-]\d{4}(?!\d|[.,-]\d)", self._phone),
                 (r"(?<![\w.+,-])0\d{3}(?: ?[.-] ?\d{3}){2}(?!\d|[.,-]\d)", self._phone),
-                (r"(?<![\w.+,-])1[89]00(?:[ .-]?\d{2,4}){1,2}(?!\d|[.,]\d)", self._phone),
+                (r"(?<![\w.+,-])1[89]00(?:[ .-]?\d{2,4}){1,3}(?!\d|[.,]\d)", self._phone),
+                (r"(?<![\w.+,-])0\d{1,2}\.\d{7,8}(?!\d|[.,]\d)", self._phone),
+                ((r"(?:(?<=Hà Nội )|(?<=Hồ Chí Minh )|(?<=HCM )|(?<=Đà Nẵng )|(?<=Việt Nam )|(?<=Vietnam ))\d{5,6}"
+                  r"(?=, Vi[eệ]t ?[Nn]am|, VN|\.?$)"),
+                 lambda m: spell(m[0])),
                 (r"(?<![\w.,-])\d{2}-?[A-ZĐ]{1,2}\d?[ -]{1,3}\d{3}\.?\d{1,2}(?!\w)", self._plate),
                 (r"(?<![\w.,/-])24/7(?![\w/])", lambda _m: "hai mươi tư trên bảy"),
                 (r"(?i)(?<=\d)°" + S + r"(\d{1,2})[′']" + S + r"(?:(\d{1,2})[″\"])?",
@@ -309,6 +365,19 @@ class Rules(rules.Rules):
                 (r"(?i)(?:(?<=bảo hành )|(?<=kỳ hạn )|(?<=trả góp ))(\d{1,2})T(?!\w)",
                  lambda m: f"{say(int(m[1]))} tháng"),
                 (r"(?<![\w.,/-])(\d{4})-(\d{1,2})-(\d{1,2})(?![\w/-])", self._iso),
+                (r"(?i)(?<=ngày )(\d{1,2})( )(\d{1,2}) ((?:19|20)\d\d)(?![\w/-]|[.,]\d)", self._date),
+                (r"(?<![\w.,/-])(?<!- )(\d{1,2})( - )(\d{1,2}) - ((?:19|20)\d\d)(?![\w/-]| -)", self._date),
+                (r"(?<![\w.,/-])(?!1[5-9]|20)(\d\d)()(\d\d)-(20[0-3]\d)(?![\w/-])", self._date),
+                # "Thg 9 24, 2021" on the pages of Google.
+                (r"(?<!\w)(?:thg|Thg|tháng|Tháng) (1[0-2]|[1-9]) ([12]\d|3[01]|[1-9]), ((?:19|20)\d\d)(?!\w|[.,]\d)",
+                 lambda m: f"ngày {say(int(m[2]))} {month(int(m[1]))} năm {say(int(m[3]))}"),
+                ((r"(?<!\w)(?:thg|Thg|(t|T)háng|THÁNG) (1[0-2]|0?[1-9]),? ((?:19|20)\d\d)"
+                 r"(?!\w|[.,/-]\d| ?(?:người|đồng))"),
+                 lambda m: ("T" if m[1] == "T" else "t") + f"{month(int(m[2]))[1:]} năm {say(int(m[3]))}"),
+                # "từ 1.7 đến 15.8": the days show that these are dates.
+                (r"(?i)(?<=từ )(\d{1,2})\.(\d{1,2})(?= (?:đến|tới) \d{1,2}\.\d{1,2}(?:[,;)\n]|\.?$|\. ))",
+                 self._span_day),
+                (r"(?i)(?:(?<=đến )|(?<=tới ))(\d{1,2})\.(\d{1,2})(?=[,;)\n]|\.?$|\. )", self._span_day),
                 (r"(?<![\w.,/-])(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![\w/-]|\.\d)", self._date),
                 (r"(?<![\w.,/-])(?<!/ )(\d{1,2})( / )(\d{1,2}) / ((?:19|20)\d\d)(?![\w/-]| /)", self._date),
                 # "10.1 đến 12.1.2024"
@@ -340,8 +409,9 @@ class Rules(rules.Rules):
                 (r"(?<!\w)t([89]|1[0-2])(?![\w/.-])", self._weekday),
                 (r"(?<!\w)(thg|Thg|th) ?([1-9]|1[0-2])(?![\w.-])", self._short_day),
                 (r"(?<!\w)T([2-9]|1[0-2])(?![\w/.-])", self._weekday),
-                ((r"(?i)(?:(?<=lễ )|(?<=dịp ))(30-4|1-5|2-9|8-3|20-10|20-11|14-2"
-                    r"|1-6)(?![\w/-])"), lambda m: f"{say(int(m[1].split('-')[0]))} {month(int(m[1].split('-')[1]))}"),
+                ((r"(?i)(?:(?<=lễ )|(?<=dịp ))((?:30[.-]4|1[.-]5|2[.-]9|8[.-]3|20[.-]10|20[.-]11"
+                    r"|14[.-]2|1[.-]6))(?![\w/-]|[.,]\d)"),
+                 lambda m: f"{say(int(re.split('[.-]', m[1])[0]))} {month(int(re.split('[.-]', m[1])[1]))}"),
                 (r"(?<!\w)(hk|HK) ?([12]|I{1,2})(?!\w)",
                  lambda m: "học kỳ " + ("một" if m[2] in {"1", "I"} else "hai")),
                 ((r"(?i)(?<!\w)sn:? ?(?=(?:\d\d?[/-]\d\d?[/-])?(?:19"
@@ -440,6 +510,14 @@ class Rules(rules.Rules):
         text = re.sub(r"(?<![^\s])[ \u00a0]?và (?: (?=\S))?", "và ", text) if "  và" in text or "và  " in text else text
         # A minus sign inside a date.
         text = re.sub(r"(?<!\d)(\d\d?)[−‐‑](\d\d?)[−‐‑](\d{4})(?!\d)", r"\1-\2-\3", text)
+        # A word glued to a date: "18-09-2023Kỳ lạ".
+        text = re.sub(
+            r"(?<![\w./-])(\d\d?([/.-])\d\d?\2(?:19|20)\d\d)(?=([^\W\d_]))",
+            lambda m: m[1] + " " * m[3].isupper(),
+            re.sub(r"(?<!\d)(\d{4}-\d\d-\d\d)T(?=\d\d:)", r"\1 ", text),
+        )
+        text = DOTTED.sub(r"\1.", text)
+        text = re.sub(r"(?<![\w.])P\. ?(?=\d{4}(?![\d.,]*\d))", "phòng ", text)
         # "2.000 000" and "10 .000" are left as people wrote them.
         return re.sub(r"(?<=\d)\+(?![\w+])(?! ?\d)", " cộng", text)
 
@@ -475,6 +553,8 @@ class Rules(rules.Rules):
             word = BEFORE[m[0].strip(" \u00a0")].strip()
             if word.startswith("đường ") and text[: m.start()].lower().endswith("đường "):
                 word = word[6:]
+            if word == "phường" and re.match(r"\d{3}", text[m.end() :]):
+                word = "phòng"
             add(m.start(), m.end(), word + " ")
         for m in self.romans.finditer(text):
             if m[1] and (said := self._roman_said(m)):
@@ -519,7 +599,9 @@ class Rules(rules.Rules):
                 out[n] = out[n]._replace(start=out[n - 1].end, said=f", {out[n].said}")
                 continue
             joint = re.fullmatch(r" ?[-–—] ?", text[out[n - 1].end : out[n].start])
-            if (
+            if joint and text[out[n - 1].start - 1 : out[n - 1].start] == "." and (first + last).isdecimal():
+                out[n] = out[n]._replace(start=out[n - 1].end, said=f" đến {out[n].said.lstrip()}")
+            elif (
                 joint
                 and min(len(re.sub(r"\D", "", part)) for part in (first, last)) > 7
                 and "/" not in first + last
@@ -593,6 +675,51 @@ class Rules(rules.Rules):
         named = re.search(r"(?i)(?<!\w)(?:ngày:?|mùng|mồng|hôm)[ \u00a0]$", ahead(m.string, m.start()))
         return ("" if named else "ngày ") + say(day)
 
+    @staticmethod
+    def _bet(m: re.Match[str]) -> str | None:
+        number = m[2]
+        if not m[1]:
+            return spell(number) if len(number) > 2 or number[0] == number[1] else None
+        if not BETS.search(m.string) or int(number) < 60 or number.startswith("0"):
+            return None
+        return f"{m[1]} {spell(number)}"
+
+    @staticmethod
+    def _odds(m: re.Match[str]) -> str | None:
+        """The odds "1.95*0.5-1*1.92", which are no sum."""
+        text = m[0]
+        if text.count("*") < 2 or re.match(r" ?=", m.string[m.end() :]):
+            return None
+        return ", ".join(
+            re.sub(
+                NUM,
+                lambda n: value(n[0], unit="%"),
+                part.replace("-", " đến ").replace(":", ", ").replace("/", " phần "),
+            )
+            for part in text.split("*")
+        )
+
+    @staticmethod
+    def _choice(m: re.Match[str]) -> str | None:
+        """The sizes "5L/6L" and "8GB/256GB", but "3g/100g" is a part of a hundred."""
+        first = re.search(rf"(\d+){S}({SIZE_UNIT})$", ahead(m.string, m.start()))
+        stores = {"GB", "TB", "Gb", "gb", "MB"}
+        if not first or not (first[2].lower() == m[2].lower() or {first[2], m[2]} <= stores):
+            return None
+        if re.fullmatch(r"100+", m[1]) and int(m[1]) >= 10 * int(first[1]):
+            return None
+        return f", {value(m[1], unit='kg')} {UNITS[m[2]]}"
+
+    def _span_day(self, m: re.Match[str]) -> str | None:
+        """A day in "từ 1.7 đến 15.8", when the numbers can be nothing else."""
+        around = ahead(m.string, m.start()) + m.string[m.start() : m.end() + 14]
+        found = re.search(r"(?i)(?<!\w)từ (\d{1,2})\.(\d{1,2}) (?:đến|tới) (\d{1,2})\.(\d{1,2})(?!\d)", around)
+        if not found:
+            return None
+        one, two, three, four = map(int, found.groups())
+        real = 1 <= two <= four <= 12 and 1 <= one <= 31 and 13 <= max(one, three) <= 31 and three
+        return self._dot_day(m) if real else None
+
     def _iso(self, m: re.Match[str]) -> str | None:
         year, months, day = int(m[1]), int(m[2]), int(m[3])
         if not (1 <= months <= 12 and 1 <= day <= 31):
@@ -652,7 +779,7 @@ class Rules(rules.Rules):
             return over
         if re.match(r" ?[+=×](?!\d{3})", after) or re.search(r"\d ?[+=×] $", before):
             return f"{say(first)} phần {'tư' if second == 4 else say(second)}"
-        if re.search(r"24/24,? ?$", before):
+        if re.search(r"24/24,? ?$", before) or re.match(r" ?-? ?\(\d+ (?:votes?|bình chọn|đánh giá|lượt|phiếu)", after):
             return over
         if first == 1 and second in {8, 16, 32} and re.search(r"(?i)(?:vòng|suất vào) $", before):
             return f"một phần {say(second)}"
@@ -896,6 +1023,7 @@ class Rules(rules.Rules):
         first, last = int(m[1]), int(m[2])
         before, after = ahead(m.string, m.start()), m.string[m.end() :]
         named = re.search(r"[A-ZĐ][^\W\d_]* $", before) and re.match(r" [A-ZĐ]", after)
+        named = named or re.search(r"[A-ZĐ][^.:\n]{2,30} vs\.? [A-ZĐ][^.:\n]{2,30}: $", before)
         if SCORE.search(before) or (named and max(first, last) < 10) or last <= first:
             return f"{say(first)} {say(last)}"
         return None
@@ -1021,6 +1149,7 @@ class Rules(rules.Rules):
 
     def _code(self, m: re.Match[str]) -> str | None:
         letters, joint, digits, ending = m[1], m[2], m[3], m[4]
+        before_all = ahead(m.string, m.start())
         capitals = letters.isupper()
         letters = re.sub(r"\d", lambda d: f" {say(int(d[0]))} ", letters)
         if letters == "K" and re.search(r"(?i)(?:khóa|khoá|lớp|sinh viên) $", ahead(m.string, m.start())):
@@ -1034,10 +1163,12 @@ class Rules(rules.Rules):
             if (model or len(digits) == 2) and not near and not re.search(r"(?i)(?:phòng|tầng|tòa|tập|clip) $", before):
                 return f"P {say(int(digits))}"
             word = "phòng" if len(digits) > 2 else "phường" if near else "phần"
-            return f"{word} {say(int(digits)) if digits[0] != '0' else spell(digits)}"
+            return f"{word} {say(int(digits)) if digits[0] != '0' and len(digits) < 4 else spell(digits)}"
         if joint == " " and not (capitals and len(letters) <= 3 and len(digits) > 2):
             return None
-        if letters in BEFORE and len(digits) < 4 and not joint:
+        car = letters == "Q" and re.search(r"(?:Audi|Infiniti|Chery|QLED|Mercedes)(?!\w)[^.!?\n]*$", before_all)
+        shorter = ending and (letters == "K" or (letters == "P" and len(digits) < 3))
+        if letters in BEFORE and len(digits) < 4 and not joint and not car and not shorter:
             number = f"{BEFORE[letters].strip()} {say(int(digits))}"
         elif (
             len(digits) > 3

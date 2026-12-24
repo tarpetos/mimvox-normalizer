@@ -233,6 +233,24 @@ def attach(word: str, case: str | None) -> str:
     return word if not case or (case == "ই" and last == "ই") else word + case
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:ভোর|সকাল|দুপুর|বিকেল|বিকাল|সন্ধ্যা|রাত)[^\\s\\d]*"
+TO_WORD, HOURLY = "থেকে", "বাস|ট্রেন|লোকাল|ফ্লাইট|লঞ্চ"
+WEEKDAYS = "সোম|মঙ্গল|বুধ|বৃহ|বৃহস্পতি|শুক্র|শনি|রবি"
+MONTH_SHORTS = {
+    "জানু": "জানুয়ারি",
+    "ফেব্রু": "ফেব্রুয়ারি",
+    "ফেব": "ফেব্রুয়ারি",
+    "এপ্রি": "এপ্রিল",
+    "আগ": "আগস্ট",
+    "সেপ্টে": "সেপ্টেম্বর",
+    "সেপ": "সেপ্টেম্বর",
+    "অক্টো": "অক্টোবর",
+    "নভে": "নভেম্বর",
+    "ডিসে": "ডিসেম্বর",
+}
+
+
 class Rules(Steps):
     signs: ClassVar[dict[int, str]] = {
         **{0x9E6 + digit: str(digit) for digit in range(10)},
@@ -243,7 +261,117 @@ class Rules(Steps):
     }
 
     def prepare(self, text: str) -> str:
-        return re.sub(r"(?<! ) {1,9}(অ্যান্ড|ও) {1,9}(?! )", lambda m: f" {m[1]} ", super().prepare(text))
+        return self.known_forms(
+            re.sub(r"(?<! ) {1,9}(অ্যান্ড|ও) {1,9}(?! )", lambda m: f" {m[1]} ", super().prepare(text))
+        )
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"(?<![\w.,])(\d[\d.]* ?(?:(?:ফুট|ফিট|মি|সে|ইঞ্চি)[^\s\dxX×*]*|ft|feet|inch|cm|mm|m))"
+                    r" ?[xX×*] ?(?=\d[\d.]* ?(?:ফুট|ফিট|মি|সে|ইঞ্চি|ft|feet|inch|cm|mm|m\b))"
+                ),
+                r"\1 বাই ",
+            ),
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!ফুট|ফিট|মি|সে|ইঞ্চি|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0980-\u09ff]{2,}\.?(?: [\u0980-\u09ff]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:৳|টাকা)\.?)? ?\d)"
+                ),
+                r"\1 গুণ ",
+            ),
+            (r"(?<=[\d-]) ?= ?(?=₹|(?:৳|টাকা)\.? ?\d)|(?<=[\u0980-\u09ff]) ?= ?(?=(?:₹|(?:৳|টাকা)\.?)? ?\d)", " সমান "),
+            (r"(?<![\w.,])(\d{1,3})['’′] ?([xX×]) ?(\d{1,3})['’′](?![\w'’′])", r"\1 \2 \3 ফুট"),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{self.english(m[1])} এক্স"),
+            (r"(?<![\w.,])(\d[\d.]*) ?[\x22”″] ?[xX×] ?(\d[\d.]*) ?[\x22”″]", r"\1x\2 ইঞ্চি"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"এক্স {self.english(m[1])}"),
+            # A postcode at the end of a place
+            (
+                (
+                    r"(?<=[\u0980-\u09ff]{3})(,? ?(?:[-–] ?)?)(?<![\u0980-\u09ff])(7[0-4]\d) ?(\d{3})(?<!000)"
+                    r"(?=\s*(?:[,.;)।|\n]|$))(?![,.]\d)"
+                ),
+                lambda m: f"{',' * (',' in m[1])} {self.spell(m[2] + m[3])}",
+            ),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {self.english(m[2])}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {self.english(m[1])} N {self.english(m[2])}"),
+            # "2.45" before hours is two and three quarters
+            (
+                r"(?<![\w.,:/-])(\d{1,2})\.(15|30|45)(?= ?(?:ঘ[ণন]্টা))",
+                lambda m: f"{int(m[1]) or ''}{'¼½¾'[int(m[2]) // 15 - 1]}",
+            ),
+            (rf"(?<![\w.,:/-])(\d{{1,2}}\.[1-9])0(?= ?(?:{TO_WORD}) [\d.]+ ?(?:লাখ|লক্ষ|কোটি))", r"\1"),
+            # Days without a year
+            (r"((?:তারিখ|তাং)[ :-]{0,3}(?:[012]?[1-9]|[123]0|31))\.(0?[1-9]|1[0-2])(?![\d%]|[.,/-]\d)", r"\1/\2"),
+            (r"(?<![\w.,/:₹$-])(?<![₹$] )(1[3-9]|2\d|3[01]|0[1-9])\.(0[1-9]|1[0-2])(?= ?তারিখ)", r"\1/\2"),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:টা|টায়))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|শতাংশ|কি|লাখ|কোটি|টাকা|ডিগ্রি|মি[.টল]|সে))"
+                ),
+                r"\1:\2",
+            ),
+            (rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?=(?: ?(?:এর|র))? (?:{HOURLY}))", r"\1:\2"),
+            # Short names of months and weekdays
+            (
+                rf"(?<![\u0980-\u09ff.])({'|'.join(MONTH_SHORTS)})\.(?= ?\d)|(?<=\d )({'|'.join(MONTH_SHORTS)})\.",
+                lambda m: MONTH_SHORTS[m[1] or m[2]],
+            ),
+            (
+                (
+                    rf"(?<![\u0980-\u09ff])(?:{WEEKDAYS})\.(?:(?= ?\d{{1,2}}[:.][0-5]\d)"
+                    rf"|(?:(?: ?[-–/,&] ?| ?(?:{TO_WORD}) )(?:{WEEKDAYS})(?:\.|(?![\u0980-\u09ff])))+)"
+                ),
+                lambda m: (
+                    re.sub(rf"({WEEKDAYS})\.?", r"\1বার", m[0]) + "." * (m[0][-1] == "." and m.end() == len(m.string))
+                ),
+            ),
+            # Cards and vehicles
+            (
+                (
+                    r"(?<![\w.,/₹$-])(?!(?:(?:19|20)\d\d ?){3})(?:\d{4}(?: \d{4}){2,3}|1800 \d{3} \d{4})"
+                    r"(?![\w%]| \d|[.,/:-]\d)"
+                ),
+                lambda m: ", ".join(self.spell(p) for p in m[0].split(" ")),
+            ),
+            (
+                r"(?<![\w-])([A-Z]{2}[ -]?\d{1,2}[ -]?[A-Z]{1,3})[ -]?(\d{4})(?![\w]|[.,]\d)",
+                lambda m: f"{m[1]} {self.spell(m[2])}",
+            ),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.spell(m[2])}"),
+            (r"(?<=[½¼¾]) ?kg(?!\w)", " কেজি"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def steps(self) -> Iterable[Step]:
         num, bend = self.num, self.bend

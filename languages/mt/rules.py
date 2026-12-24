@@ -72,12 +72,18 @@ UNIT = f"(?:{longest_first(UNITS)})" + rf"(?:(?<=[%％°º˚‰])(?!\w)|(?![^\W_
 PERS = rf"(?:\s?/\s?({PER_NAME}|{LOWER}{{3,}}))?"
 SHORT_STOP = r"(?:\.(?=\s+[a-zċġħż\d(]|\s?[-–/,;:)|?!]))?"
 MONTH = "(?i:" + longest_first(MONTHS) + r")(?!\w)"
-OF_MONTH = rf"(?:\s?ta\s?['’‘`´]?\s?|\s?t['’]|[ .-]{{0,2}})({MONTH})"
+OF_MONTH = rf"(?:\s?(?i:ta)\s?['’‘`´]?\s?|\s?t['’]|[ .-]{{0,2}})({MONTH})"
 YEAR = r"(?:(?:\.|,)?(?: ?tal-| |, ?|-)((?:1\d|20)\d\d)(?![\w%]|[.,/:-]\d))?"
 CLOCK = r"([01]?\d|2[0-4])(?:[:.]([0-5]\d))?"
 HALF = r"(?:\s?([AaPp])\.?\s?[Mm](?!\w)\.?)"
 ROMAN = r"(?=[IVXLCDM])(M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))"
 QUOTE = "['’´`‘]"
+# The letters of the postal codes: "VLT 1117".
+POSTAL = (
+    r"(?:ATD|BBG|BKR|BML|BRG|BZN|CBD|CSP|DGL|FGR|FNT|FRN|GDJ|GHR|GZR|HMR|IKL|ISL|KKP|KKR|KRC|LQA|LXA|MDN|MFN|MGR|MLH"
+    r"|MQB|MRS|MSD|MSK|MST|MTF|MXK|MXR|NDR|NXR|PBK|PLA|PTA|QLA|QML|QRD|RBT|SFI|SGN|SGW|SLM|SLC|SLZ|SNT|SPB|STJ|SVR|SWQ"
+    r"|TRX|TXN|VCT|VLT|XBX|XGH|XJR|XLN|XRA|XRQ|XWK|ZBB|ZBG|ZBR|ZEB|ZRQ|ZTN)"
+)
 
 LABEL = after_word("label", r"[.:]? ?$")
 IN_YEAR = after_word("year_near", r" ?$")
@@ -106,6 +112,7 @@ INCHES = re.compile(
     r"(?i)(?:tv|televi\w*|monitor\w*|skrin\w*|screen\w*|display\w*|laptop\w*|roti|rims|alloys|led|smart|rot[ai]\b|dixx|disc\b|pizez|pizza)"
 )
 RATIO = re.compile(r"(?i)(?:skala|proporzjon\w*|ratio|format\w*|taħlita)[^.!?\n]{0,25}$")
+RACE_OF = re.compile(r"(?i)\d ?(?:km|kilometri|m|metri) f['’]$")
 RACE = re.compile(r"(?i)(?<!\w)(?:rekord|ħin ta['’]|f'ħin ta['’]|time of|kronometr\w*|maratona)(?!\w)[^.!?\n\d]{0,25}$")
 ON_THE_WAY = re.compile(r"(?i),? (?:mixja|bil-(?:mixi|karozza|linja)|bir-rota|sewqan|walk|drive|by car)")
 MEETING = re.compile(r"(?i)(?<!\w)\w*(?:ltaq|ftiehm|fthiem)\w*[^.!?\n\d]{0,20}$")
@@ -115,7 +122,8 @@ PLACED = re.compile(
 )
 ONE_AFTER = re.compile(
     r"(?i)(?:(?<![\w-])(?:sodda(?: ta['’] [^\W\d]+| (?:king|queen|double|single)(?:-size)?)?"
-    r"|kamra tas-sodd|branda|benniena|kamra tal-banju|persuna|darba|siegħa|minuta|sena|ġurnata|ġimgħa)"
+    r"|kamra tas-sodd|pillola|pirmla|kapsula|qatra|mgħarfa|kuċċarina|injezzjoni|branda"
+    r"|benniena|kamra tal-banju|persuna|darba|siegħa|minuta|sena|ġurnata|ġimgħa)"
     r"|(?<!\w)(klijent|bunk bed|xahar|jum|lejl)) $"
 )
 # The past and the present of many: "19 telqu", "5 jgħidu".
@@ -383,6 +391,7 @@ class Rules(Steps):
         text = re.sub(rf"(?<!\w)Dr\.? (?=(?:{longest_first(DATA['women'])})(?!\w))", "Dottoressa ", text)
         text = re.sub(r"(?<=\d)( ?k?m)['’‘] ?(?=il bogħod)", r"\1 '", text)
         text = re.sub(r"(?<=[a-zċġħż]{3})(?=\d+ ?m[2²](?!\w))", " ", text)
+        text = re.sub(r"(?<=\d)M(?=[2²](?!\w))|(?<=\d\d )M(?=[2²](?!\w))", "m", text)
         return re.sub(r"[^\n]* u [^\n]*", self._ampersands, text)
 
     @staticmethod
@@ -444,9 +453,16 @@ class Rules(Steps):
             + END,
             self._verse,
         )
-        # "Ġwanni 14,1-4".
         yield (
-            rf"(?<![\w-])({longest_first(DATA['books'])}) (\d{{1,3}}),(\d{{1,3}})(?:{DASH}(\d{{1,3}}))?" + END,
+            (
+                r"(?<!\w)([1-3]) ?(Korintin|Timotju|Samwel|Slaten|Pietru|Ġwann|Kronaki|Tessalonikin) "
+                r"(\d{1,3}) ?[,:] ?(\d{1,3})(?:[-–](\d{1,3}))?(?!\w)"
+            ),
+            self._letter,
+        )
+        # "Ġwanni 14,1-4", "Ġożwè 1:8".
+        yield (
+            rf"(?<![\w-])({longest_first(DATA['books'])}) (\d{{1,3}})[,:](\d{{1,3}})(?:{DASH}(\d{{1,3}}))?" + END,
             self._verse,
         )
         yield r"<3+(?!\d)|(?<=\s)8-?[>)](?=\s|$)", lambda m: m[0]
@@ -457,7 +473,7 @@ class Rules(Steps):
         names = {"Kor": "Korintin", "Tim": "Timotju", "Sam": "Samwel", "Slat": "Slaten", "Pt": "Pietru", "Ġw": "Ġwann"}
         article = {"1": "l-Ewwel", "2": "it-Tieni", "3": "it-Tielet"}[m[1]]
         verses = f"{count(int(m[3]))}, {count(int(m[4]))}" + (f" sa {count(int(m[5]))}" if m[5] else "")
-        return f"{article} {names.get(m[2], 'Tessalonikin')} {verses}"
+        return f"{article} {names.get(m[2], 'Tessalonikin' if m[2][:4] == 'Tess' or m[2] == 'Tes' else m[2])} {verses}"
 
     @staticmethod
     def _verse(m: re.Match[str]) -> str | None:
@@ -477,6 +493,15 @@ class Rules(Steps):
             ),
         )
         yield r"(?<![\w*#])\*[\d*#]+#(?!\w)|(?<![\w*#.,])\*\d{3,5}(?![\w*#])", lambda m: self._dial(m[0])
+        # A bank card, the code of a product and two telephones side by side.
+        yield r"(?<![\w-])(?<!\d )\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w-]| \d)", lambda m: self._groups(m[0])
+        yield (
+            r"(?<![\w-])([A-Z]{1,3})-(\d{5,}(?:-\d{1,4})?)(?![\w-])",
+            lambda m: f"{m[1]} {', '.join(self._groups(part) for part in m[2].split('-'))}",
+        )
+        yield r"(?<=(?<![\d ])[279]\d{3} \d{4}) (?=[279]\d{3} \d{4}(?![\w-]| \d))", lambda _: ", "
+        yield r"(?<=^[279]\d{3} \d{4}) (?=[279]\d{3} \d{4}(?![\w-]| \d))", lambda _: ", "
+        yield rf"(?<![\w-])({POSTAL}) (\d{{4}})" + END, lambda m: f"{m[1]} {spell(m[2])}"
         # Identity cards: "0123456M".
         yield START + r"(0\d{3,6}) ?([MGAPLHBZ])(?!\w)", lambda m: f"{self._groups(m[1])} {m[2]}"
         yield (
@@ -509,6 +534,7 @@ class Rules(Steps):
                 self._digits(m, m[0])
                 if ((CODE.search(before(m)) and len(m[0]) > 3) or (PHONE.search(before(m)) and len(m[0]) > 5))
                 and not is_unit(after(m))
+                and not re.search(r"[€$£] ?$", before(m))
                 and not noun_kind(after(m), 99)[1]
                 and not re.fullmatch(r"\d\d?[.-]\d\d?[.-]\d{4}|\d{4}-\d\d-\d\d|(?:19|20)\d\d-(?:19|20)?\d\d", m[0])
                 else None
@@ -627,6 +653,31 @@ class Rules(Steps):
                 else None
             ),
         )
+        # "Ġim 9:00", "Sib. 10", "it-Tn.".
+        yield (
+            (
+                rf"(?:(?<![\w.'’-])|{AFTER_PREFIX})(?:(Tne?|Tli?|Erb|Ħam|Ġim|Sib|Ħad)\.(?=\s\d|\s?[,;)]|\s*$|\s{LOWER})"
+                rf"|(Tne?|Tli?|Erb|Ħam|Ġim|Ħad)(?=\s\d\d?(?:[,;)/:.]|\s*$|\s(?:{MONTH}|ta['’]))))"
+            ),
+            lambda m: (
+                name.partition("-")[2]
+                if (name := DAYS[(m[1] or m[2]).lower()]) and PREFIX.search(before(m))
+                else like("A", name)
+            ),
+        )
+        # "Ott 9", "Awwissu 15".
+        yield (
+            (
+                r"(?<![\w-])(Jan|Jannar|Frar|Feb|Apr|Ġunju|Ġun|Lulju|Lul|Awwissu|Aww|Settembru|Sett|Ottubru|Ott|Novembru|Nov"
+                r"|Diċembru|Diċ)\.? ([1-9]|[12]\d|3[01])(?!,? ?(?:19|20)\d\d)(?=[,;)]|\.?\s*$|\.\s)"
+            ),
+            lambda m: f"{self._day_of(m, m[2])} ta' {self._month(m[1])}",
+        )
+        # "31.12: magħluq".
+        yield (
+            START + r"(2[5-9]|3[01])\.(0[1-9]|1[0-2])(?=:\s)",
+            lambda m: self._date(m[1], m[2]),
+        )
         # "2024-05-31", "15.03.2024", "Ġunju-18-2020".
         yield (
             START + r"((?:19|20)\d\d)([-/.])(\d\d?)\2(\d\d?)(?=T\d|" + END + ")",
@@ -650,7 +701,11 @@ class Rules(Steps):
                 self._date(m[1], m[2])
                 if int(m[1]) > 12 >= int(m[2]) > 0 and "/" in m[0] and len(m[2]) == 2 and is_date(m[1])
                 else self._date(m[1], m[2])
-                if (len(m[2]) == 2 or re.search(r"(?i)(?:sibt|ħadd|tnejn|tlieta|erbgħa|ħamis|ġimgħa),? $", before(m)))
+                if (
+                    len(m[2]) == 2
+                    or ("/" in m[0] and int(m[1]) > 12)
+                    or re.search(r"(?i)(?:sibt|ħadd|tnejn|tlieta|erbgħa|ħamis|ġimgħa),? $", before(m))
+                )
                 and not is_unit(after(m))
                 and re.search(
                     r"(?i)(?<!\w)(?:data|nhar|dalgħodu|illum|għada|sibt|ħadd|tnejn|tlieta|erbgħa|ħamis|ġimgħa)"
@@ -695,6 +750,15 @@ class Rules(Steps):
         )
         # "Is-snin '90", "fis-snin 90".
         yield rf"(?<!\w){QUOTE}(\d\d)s?(?![\w'’´])", lambda m: count(int(m[1]))
+        yield (
+            START + r"(\d\d)/(\d\d)" + END,
+            lambda m: (
+                f"{count(int(m[1]))}, {count(int(m[2]))}"
+                if int(m[2]) == int(m[1]) + 1
+                and re.search(r"(?i)(?<!\w)(?:i?staġun|sena (?:skolastika|akkademika)) $", before(m))
+                else None
+            ),
+        )
         yield START + r"((?:1[1-9]|20)\d\d)\s?([-–/])\s?(\d\d(?:\d\d)?)(?![^\W_]|[.,:/]\d|-\w)", self._years
         yield (
             START + r"((?:19|20)?\d0)['’]?s(?!\w)",
@@ -753,14 +817,16 @@ class Rules(Steps):
         yield (
             START + r"(\d\d?):([0-5]\d)" + END,
             lambda m: (
-                f"{self._lasting(m[1], 'min')} u {self._lasting(m[2], 'sec')}" if RACE.search(before(m)) else None
+                f"{self._lasting(m[1], 'min')} u {self._lasting(m[2], 'sec')}"
+                if RACE.search(before(m)) or (int(m[1]) > 24 and RACE_OF.search(before(m)))
+                else None
             ),
         )
         yield (
             START + r"([01]?\d|2[0-4]):([0-5]\d)" + END,
             lambda m: (
                 f"{count(int(m[1]))} għal {count(int(m[2]))}"
-                if RATIO.search(before(m))
+                if RATIO.search(before(m)) and not PREFIX.search(before(m))
                 else self._hour(m, m[1], m[2], None)
             ),
         )
@@ -882,6 +948,8 @@ class Rules(Steps):
             ),
             self._size,
         )
+        # "x4 blalen".
+        yield r"(?:(?<=[^\W\d_] )|(?m:^))[x×] ?(?=\d)", lambda _: "għal "
         # "2 x kmamar", "1 x queen".
         yield (
             START + r"(\d+)(?: [xX×]| ?[xX×](?= \w+(?:i|iet|od|ar)(?!\w))) (?=([^\W\d_]{2,}))",
@@ -942,6 +1010,11 @@ class Rules(Steps):
         )
 
     def _numbers(self) -> Iterable[Step]:
+        # "4" karburanti.
+        yield (
+            r"(?<=[\"“”])([2-9]|10)(?=[\"”“] \w)",
+            lambda m: count(int(m[1]), noun_kind(after(m)[1:], int(m[1]))[0]),
+        )
         yield START + rf"(\d+)-il ({UNIT})", lambda m: self._counted(m[1], *UNITS[m[2]])
         # "Nru 5, 250 kopja" has two numbers.
         yield (
@@ -1022,8 +1095,10 @@ class Rules(Steps):
 
     def _words(self) -> Iterable[Step]:
         yield (
-            rf"(?<![\w./-])(?:{longest_first(DATA['alone'])})(?![\w/-]){SHORT_STOP}",
-            lambda m: UNITS[m[0].rstrip(".")][0 if re.search(r"(?<!\w)(?:kull|per|f['’]) ?$", before(m)) else 1],
+            rf"(?:(?<![\w./-])|{AFTER_PREFIX})(?:{longest_first(DATA['alone'])})(?![\w/-]){SHORT_STOP}",
+            lambda m: UNITS[m[0].rstrip(".")][
+                0 if PREFIX.search(before(m)) or re.search(r"(?<!\w)(?:kull|per|f['’]) ?$", before(m)) else 1
+            ],
         )
         yield (
             rf"(?<={LOWER})/({longest_first(w for w in PER if len(w) > 1 and w[0].isalpha())})(?!\w)",
@@ -1293,7 +1368,7 @@ class Rules(Steps):
             said = said.partition(" ta'")[0]
         if found or said == "nofsillejl":
             return said
-        return with_article("l", said, re.search(r"(?<!\w)u $", before(m)) is not None)
+        return with_article("l", said, re.search(r"(?i)(?<!\w)(?:u|wara|sa) $", before(m)) is not None)
 
     def _with_seconds(self, hour: str, seconds: str) -> str:
         """The seconds go before the part of the day."""

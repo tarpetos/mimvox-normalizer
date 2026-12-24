@@ -135,6 +135,9 @@
    "km/ val.": "kilometras ~per ~valandą", "kmh": "kilometras ~per ~valandą", "m/s": "metras ~per ~sekundę", "m/sek": "metras ~per ~sekundę",
    "m/sek.": "metras ~per ~sekundę", "l/100 km": "litras ~šimtui ~kilometrų", "l/100km": "litras ~šimtui ~kilometrų", "%": "procentas",
    "proc.": "procentas", "proc": "procentas", "procent.": "procentas", "‰": "promilė", "prom.": "promilė", "°": "laipsnis", "º": "laipsnis",
+   "stikl.": "stiklinė", "žiups.": "žiupsnis", "rpm": "apsisukimas ~per ~minutę", "aps/min": "apsisukimas ~per ~minutę", "aps./min": "apsisukimas ~per ~minutę",
+   "aps./min.": "apsisukimas ~per ~minutę", "aps/min.": "apsisukimas ~per ~minutę", "r/min": "apsisukimas ~per ~minutę",
+   "val. š.": "valgomasis šaukštas", "valg. š.": "valgomasis šaukštas",
    "°C": "laipsnis ~Celsijaus", "ºC": "laipsnis ~Celsijaus", "° C": "laipsnis ~Celsijaus", "º C": "laipsnis ~Celsijaus",
    "℃": "laipsnis ~Celsijaus", "°С": "laipsnis ~Celsijaus", "C°": "laipsnis ~Celsijaus", "˚C": "laipsnis ~Celsijaus",
    "°F": "laipsnis ~Farenheito", "ºF": "laipsnis ~Farenheito", "° F": "laipsnis ~Farenheito", "W": "vatas", "mW": "milivatas",
@@ -279,7 +282,7 @@
    "derybos", "grumtynės", "svarstyklės", "rogės", "krikštynos", "įkurtuvės", "šokdynės", "replės"
   ],
   "masculine": [
-   "žmon", "šun", "akmen", "vanden", "dant", "vag", "žvėr", "debes", "piemen", "ruden", "mėnes", "ašmen", "asmen", "skaitmen", "raumen",
+   "žmon", "šun", "akmen", "skiemen", "liemen", "palikuon", "vanden", "dant", "vag", "žvėr", "debes", "piemen", "ruden", "mėnes", "ašmen", "asmen", "skaitmen", "raumen",
    "smegen", "stuomen", "duomen", "sėmen"
   ],
   "feminine": [
@@ -493,7 +496,7 @@
   "of_day": [
    "aktas", "akto", "aktą", "trėmim", "nuosprend", "nutart", "auk", "sukilim", "naujien", "numeryje", "nutarim", "įsakym", "sprendim",
    "įstatym", "rašt", "posėd", "protokol", "sutart", "koncert", "rengin", "rinkim", "susitikim", "redakc", "pranešim", "potvark", "dekret",
-   "reglament", "direktyv", "orai", "oro", "orų", "rungtyn", "varžyb", "laid", "numer", "įvyk", "duomen", "konferenc", "data", "proga"
+   "reglament", "direktyv", "orai", "oro", "orų", "rungtyn", "varžyb", "laid", "numer", "įvyki", "duomen", "konferenc", "data", "proga", "puč", "perversm", "šventės", "šventę", "gynėj"
   ],
   "near": {
    "duration": [

@@ -1113,6 +1113,11 @@
     "partes por millón",
     1
    ],
+   "U/min": [
+    "revolución por minuto",
+    "revolucións por minuto",
+    1
+   ],
    "rpm": [
     "revolución por minuto",
     "revolucións por minuto",
@@ -1843,6 +1848,10 @@
    "cap.": "capítulo",
    "caps.": "capítulos",
    "páx.": "páxina",
+   "páx": "páxina",
+   "núm": "número",
+   "bn": "ben",
+   "tqm": "quérote moito",
    "páxs.": "páxinas",
    "pax.": "páxina",
    "pp.": "páxinas",
@@ -2031,6 +2040,8 @@
    "mens.": "mensuais"
   },
   "only_number": [
+   "páx",
+   "núm",
    "desp.",
    "min",
    "temp.",
@@ -2544,6 +2555,10 @@
     "pizza"
    ],
    "version": [
+    "sala",
+    "aula",
+    "despacho",
+    "habitación",
     "submedida",
     "submedidas",
     "medida",

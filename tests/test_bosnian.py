@@ -145,3 +145,29 @@ def test_reading(reader, text, part):
 )
 def test_left_alone(reader, text):
     assert reader.read(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Procesor arhitekture x86.", "Procesor arhitekture x osamdeset šest."),
+        (
+            "Kartica 1234 5678 9012 3456.",
+            "Kartica jedan dva tri četiri, pet šest sedam osam, devet nula jedan dva, tri četiri pet šest.",
+        ),
+        ("Akcija do 31.12: meso.", "Akcija do trideset prvog dvanaestog: meso."),
+        ("Vidimo se 27.12 u 18h.", "Vidimo se dvadeset sedmog dvanaestog u osamnaest sati."),
+        ("Trebate platiti do 25.", "Trebate platiti do dvadeset petog."),
+        ("Rok je do 15. Hvala.", "Rok je do petnaestog. Hvala."),
+        ("Izgubili su (0-2) kod kuće.", "Izgubili su (nula dva) kod kuće."),
+        ("Imam sastanak s 13h na 14.30.", "Imam sastanak s trinaest sati na četrnaest i trideset."),
+        ("Od 11.30 igrati će finale.", "Od jedanaest i trideset igrati će finale."),
+        ("Vijci x4 komada.", "Vijci puta četiri komada."),
+        ("Učenici VII-b razreda.", "Učenici sedmog b razreda."),
+        ("Imam 2x2 karte.", "Imam dva puta dvije karte."),
+        ("Mreža 220V, 60HZ.", "Mreža dvjesto dvadeset volti, šezdeset herca."),
+        ("Min. širina 3 cm.", "Minimalna širina tri centimetra."),
+    ],
+)
+def test_notes_tables_and_adverts(reader, text, said):
+    assert reader.read(text) == said

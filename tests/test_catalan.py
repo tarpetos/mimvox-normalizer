@@ -122,3 +122,29 @@ def test_words_that_only_look_like_short_forms_stay(reader, text):
 )
 def test_faults_of_the_last_check(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Div 12 em va perfecte", "Divendres dotze"),
+        ("Ens veiem dij. 8 i dium. 11", "dijous vuit i diumenge onze"),
+        ("La temporada 22/23", "temporada vint-i-dos vint-i-tres"),
+        ("Avui 10 km en 49:50", "quaranta-nou minuts i cinquanta segons"),
+        ("a la sala 2.4", "sala dos punt quatre"),
+        ("fins al 3.5 i el 27.12 a les 10", "fins al tres de maig i el vint-i-set de desembre"),
+        ("el 31.12: tancat", "trenta-u de desembre: tancat"),
+        ("07 DE MAIG", "Set de maig"),
+        ("Oct 9, dimecres", "Nou d'octubre"),
+        ("Cargol de 800MM i 20M2", "vuit-cents mil·límetres i vint metres quadrats"),
+        ("1200 U/min", "revolucions per minut"),
+        ("2× cafè", "Dues vegades cafè"),
+        ("targeta 4539 1488 0343 6467", "quatre cinc tres nou, u quatre vuit vuit"),
+        ("Peça A-031710-4", "A zero tres u, set u zero, quatre"),
+        ("612 345 678 612 345 679", "set vuit, sis u dos"),
+        ("Proporció 2:1, partit a les 21:00", "a les vint-i-una"),
+        ("entre 1 i 2 milions d'euros (MEUR)", "milions d'euros (MEUR)"),
+    ],
+)
+def test_faults_of_real_texts(reader, text, part):
+    assert part in reader.read(text)

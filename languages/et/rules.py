@@ -105,6 +105,10 @@ MEET = after_word("meet_words", r",? $")
 SCORE = after_word("score_words", r"(?!\w)[^.!?\n]{0,50}$")
 PHONE = after_word("phone_words", r"[.:]?(?:[^\w\n]|\d|\s(?:ja|või|on|või ka)\b){0,60}$")
 CODE = after_word("code_words", r"(?: on)?[^\w\n]{0,4}$")
+SECRET = re.compile(r"(?i)(?<![\w-])(?:[a-zõäöü-]*kood(?:i|iga|iks)?|parool|pin)(?: on)?[: ]{1,3}$")
+SECTION = re.compile(
+    r"(?i)(?:(?<!\w)p|(?:punkt|ptk|peatü|lõi|jaoti|tabel|joonis|lisa|osa|versioon|seis|tulemus)\w*)\.? $"
+)
 CITY_AHEAD = re.compile(rf"(?<!\w)(?:{longest_first(DATA['cities'])}),? $")
 CITY_NEXT = re.compile(rf",? (?:{longest_first(DATA['cities'])})(?!\w)")
 VERSE = re.compile(rf"(?<!\w)(?:[1-5]\.? ?)?(?:{longest_first(DATA['bible'])})\.? (?:\d+[,:]\d+(?:-\d+)?[;,] ?)?$")
@@ -122,7 +126,7 @@ AGED = (
 )
 # "8 mm puur" is a drill of eight millimetres.
 GOODS = re.compile(
-    r" (?:[a-zõäöü]*(?:sõit|turniir)|puur|kruvi|polt|toru|voolik|kaabel"
+    r" (?:[a-zõäöü]*(?:sõit|turniir)|(?:kaalu)?langus|võrk|ämber|puur|kruvi|polt|toru|voolik|kaabel"
     r"|pikendusjuhe|köis|nöör|traat|plaat|lint|redel|pirn|lamp|mootor|laadija"
     r"|adapter|paneel|generaator|ekraan|teler|monitor|pudel|purk|pakk|kott|paak|kanister|objektiiv|tuuma[a-zõäöü]+ga)(?!\w)"
 )
@@ -509,8 +513,12 @@ def weighed(table: dict[str, dict[str, int]], ruled: str, found: list[str]) -> s
 CHAIN = re.compile(rf" (?:ja|või|ning|kuni|ega) {N}(?=(?: ja| või)? [{LOW}])")
 # "Artikli 68 lõikes 1": the number is a name.
 OF_LAW = re.compile(
-    r"(?i)(?<!\w)(?:artik[kl]\w*|lõi[gk]e?\w*|paragrahv\w*|direktiiv\w*|o?omega|arvu?|tüüp|faas|[a-zõäöü]*teekaart|arengukava|tabelis?|lisas?|lisade)"
+    r"(?i)(?<!\w)(?:nr\.?|number|numbriga|artik[kl]\w*|lõi[gk]e?\w*|paragrahv\w*|direktiiv\w*|o?omega|arvu?|tüüp|faas|[a-zõäöü]*teekaart|arengukava|tabelis?|lisas?|lisade)"
     r"(?: \d+(?:, | ja | või |[-–]))* $"
+)
+SHOPPING = re.compile(
+    r"(?i)(?<!\w)(?:osta(?:me|n|ge)?|ostsin|too|tooge|toon|toome|tõin|võta|võtke|võtan|võtame|võtsin|telli|tellin|vaja)"
+    rf"(?: (?:palun|veel|poest|mulle|meile|koju|ka|{N} [{LOW}]+(?:,| ja)))* $"
 )
 LINKS = (NOT_NOUNS | HOLDERS) - {"päeval"}
 OF_DAY = {"päeval", "hommikul", "õhtul", "öösel"}
@@ -529,12 +537,22 @@ def counted(text: str, start: int, end: int, *, one: bool = False, strict: bool 
     if more := re.match(rf" või (?:enama|rohkema)({ENDINGS})?(?!\w)", rest):
         return CASE_OF.get(more[1], "gen") if CASE_OF.get(more[1]) not in LAST_ONLY else "gen"
     named = is_labelled(text, start, end) or OF_LAW.search(ahead)
-    if (chain := CHAIN.match(rest)) and not one and not named and heads_noun(rest[chain.end() :]):
+    if (
+        (chain := CHAIN.match(rest))
+        and (not one or rest[:6] == " kuni ")
+        and not named
+        and heads_noun(rest[chain.end() :])
+    ):
         return counted(text, start, end + chain.end(), strict=strict)
     ruled = by_rules(text, start, end, one=one, strict=strict)
     whole = re.search(r"(?<![.,\d])[\d ]+$", text[start:end])
     if one or strict or not whole or named or not heads_noun(rest) or agrees(rest, ruled):
         return ruled
+    # "Too poest 2 piima", but "osta 2 auto rehvid".
+    if ruled == "nom" and SHOPPING.search(ahead) and "part" in cases_of(WORD.match(rest)[1])[0]:
+        following = WORD.match(rest[WORD.match(rest).end() :])
+        if not following or following[1].lower() in LINKS:
+            return "nom"
     # "200 miili lääne pool" and "tehtud kokku 866 viiruse testi".
     if ruled == "nom" and re.match(rf" [{LOW}]+ (?:põhja|lõuna|ida|lääne|kirde|kagu|edela|loode) ?pool", rest):
         return ruled
@@ -779,6 +797,16 @@ class Rules(Steps):
         text = re.sub(
             rf"(?<![\d.,])({DAY}\.{MONTH_NUMBER}\.(?:(?:19|20)\d\d|\d\d))(?=[{HIGH}{LOW}][{LOW}]{{2}})", r"\1 ", text
         )
+        # "1h30min", "Ø20 cm" and "-15…-20 kraadi".
+        text = re.sub(r"(?<![\w.,])(\d+)h(?=\d+ ?m(?:in)?(?!\w))", r"\1 h ", text)
+        text = re.sub(r"(?<=[Øø⌀])(?=\d)", " ", text)
+        text = re.sub(r"(?<=\d) ?(?:\.{2,3}|…) ?(?=[-−+]?\d+(?:,\d+)? ?(?:[°%€]|kraad))", "–", text)
+        # "10e", but "Pikk 10e" is a house and "5e klass" a class.
+        text = re.sub(
+            r"(?<![\w.,/+-])(?<!\d )(\d+(?:[.,]\d\d?)?)e(?=/(?!\d)|[,.!?;)]?(?:\s|$))(?! ?(?:kl(?!\w)|klass))",
+            lambda m: m[0] if is_label(before(m)) or ADDRESS.search(before(m)) else f"{m[1]} €",
+            text,
+        )
         # "1/2 kl suhkrut" is a glass and no class.
         text = re.sub(rf"(?<![\w/.,])(\d/\d|\d?[½¼¾⅓⅔]|\d,\d|\d(?= ?kl\.? {FOOD})) ?kl(?:\.|(?!\w))", glasses, text)
         # A dollar has a comma for the thousands: "$53,050".
@@ -882,6 +910,17 @@ class Rules(Steps):
             r"(?<![\w*])\*(\d{1,4}(?:\*\d+)*)#",
             lambda m: "tärn " + " tärn ".join(digits(part) for part in m[1].split("*")) + " trellid",
         )
+        yield r"(?<=ISBN)(?:[- ]1[03])? ?:? ?[\d-]{10,17}(?![\d-])", lambda m: f" {groups(m[0])}"
+        yield (
+            r"(?<![\w-])[A-Z]{2}\d\d(?: ?\d{4}){3,}(?: ?\d{1,3})?(?!\w)",
+            lambda m: f"{m[0][:2]}, {groups(m[0][2:])}",
+        )
+        # A bank card, "uksekood 482 915".
+        yield r"(?<![\w.,/-])(?<!\d )\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w-]| \d)", lambda m: groups(m[0])
+        yield (
+            r"(?<![\w.,/-])(?:\d{2,}(?:[ -]\d{2,})+|\d{4})(?!\w|-\d|[.,]\d)",
+            lambda m: groups(m[0]) if SECRET.search(before(m)) else None,
+        )
         gap, free = r"[\s()./–-]{0,3}", r"(?<![\w,/-])(?<!\d\.)"
         yield rf"{free}\(?(\+\s?)(\d(?:{gap}\d){{8,13}})(?!\d)(\))?", lambda m: f"pluss {groups(m[2])}"
         yield (
@@ -910,11 +949,7 @@ class Rules(Steps):
         )
         yield rf"{free}116 ?\d{{3}}(?![\w-]|[.,]\d)", lambda m: groups(m[0])
         yield rf"{free}[5-7]\d{{2,3}} \d{{4}}(?![\w-]|[.,]\d)", lambda m: groups(m[0])
-        yield r"(?<=ISBN)(?:[- ]1[03])? ?:? ?[\d-]{10,17}(?!\w)", lambda m: f" {groups(m[0])}"
-        yield (
-            r"(?<![\w-])[A-Z]{2}\d\d(?: ?\d{4}){3,}(?: ?\d{1,3})?(?!\w)",
-            lambda m: f"{m[0][:2]}, {groups(m[0][2:])}",
-        )
+
         yield (
             r"(?<![\w.,/-])\d{5}(?![\w-]|[.,]\d)",
             lambda m: groups(m[0]) if CITY_AHEAD.search(before(m)) or CITY_NEXT.match(after(m)) else None,
@@ -978,14 +1013,19 @@ class Rules(Steps):
         yield rf"{START}(?:(\d{{1,2}})\.?({DASH}))?(\d{{1,2}})\.? ?([a-fA-F] ?)?kl(?:\.|(?!\w))", self._class
         yield rf"{START}(?:(\d{{1,2}})|([IVX]+))\.? ?saj(?:\.|(?!\w))", self._century
         yield (
-            rf"(?<![\w./’'-])({longest_first(STOPS)})(?:\.(?!\w\.)|(?![\w/]))",
+            rf"(?<![\w./’'-])({longest_first(STOPS)})(?!['’´`]\w)(?:\.(?!\w\.)|(?![\w/]))",
             self._short,
         )
         yield (
             rf"(?<![\w./-])((?i:{longest_first(DOTTED)}))\.(?= ?[{HIGH}\d])",
-            lambda m: DOTTED[m[1].lower()] + " " * after(m)[:1].isalnum(),
+            # "P. Kask" is a name.
+            lambda m: (
+                None
+                if m[1] == "P" and not after(m).strip()[:1].isdigit()
+                else DOTTED[m[1].lower()] + " " * after(m)[:1].isalnum()
+            ),
         )
-        yield rf"(?<![\w./@-])({longest_first(CHAT)})(?![\w/-])", lambda m: CHAT[m[1]]
+        yield rf"(?<![\w./@'’-])({longest_first(CHAT)})(?![\w/-]|['’´`]\w)", lambda m: CHAT[m[1]]
         yield (
             r"(?<=[a-zõäöü\d] )p\.? ?(?=\d+(?:\.\d+)*(?!\w| ?[%€]))",
             lambda m: "punkti " if re.match(r"[\d.]+ (?:kohase|järgi|alusel|põhjal|nõu)", after(m)) else "punkt ",
@@ -1013,11 +1053,23 @@ class Rules(Steps):
             r"(?<=\d)(?:[\"”](?= ?(?:tele|ekraan|puute|monitor|velg|velj|ratas|ratt|kuvar|sülear))|(?<!\d\d\d)″)",
             lambda _: " tolli",
         )
+        # A lone sign closes no quote: "jalgratas 16", kasutatud".
+        yield (
+            (
+                r"(?<=(?<!\d )(?<![\w.,:'’´′])\d\d)[\"”](?![\w-])|(?<=(?<!\d )(?<![\w.,:'’´′])\d)[\"”](?![\w-])"
+                r"|(?<=\d[.,]\d)[\"”](?![\w-])"
+            ),
+            lambda m: " tolli" if not re.search(r"[\"“”„]", m.string[: m.start()] + m.string[m.end() :]) else None,
+        )
         yield (
             rf"{START}(\d{{1,2}}) ?a(?![\w-])",
             lambda m: f"{cardinal(int(m[1]))} aastat" if re.search(AGED, before(m)) else None,
         )
         names = longest_first(DAYS)
+        yield (
+            rf"(?<![\w.-])(?<!\d )({names})(?= (?:(?:vara)?hommikul|(?:pärast)?lõunal|õhtul|öösel)(?!\w))",
+            lambda m: DAYS[m[1]].removesuffix("e") + ("e" if m[1] == "R" else "a"),
+        )
         yield (
             rf"(?<![\w.-])({names}){DASH}({names})(?![\w-])(?=\s?:?\s?(?:kell |kl |alates |kuni )?\d|\s*[,:;)]|$)",
             lambda m: f"{bend(['', DAYS[m[1]] + 'a'], 'ela').replace('reedea', 'reede')} {self._day_until(m[2])}",
@@ -1029,7 +1081,7 @@ class Rules(Steps):
         yield (
             (
                 rf"(?<![\w.-])(?<!\d )({names})(?=(?:, ?(?:{names}))*"
-                rf"(?:: ?| )(?:\d\d?[:.]\d\d|\d\d?-\d\d?(?!\d|\.\s?[\d{LOW}])|suletud))"
+                rf"(?:: ?| )(?:\d\d?[:.]\d\d|\d\d?[-–]\d\d?(?!\d|\.\s?[\d{LOW}])|suletud))"
             ),
             lambda m: (
                 None
@@ -1120,6 +1172,9 @@ class Rules(Steps):
         month = word and word[1].lower().startswith(tuple(MONTHS))
         era = word and word[1] in ("eKr", "pKr", "e")
         # "1. oktoober 2018. a" and "10. juunist 2002. a" have the case of the month.
+        # A car: "Müüa Toyota Avensis 2013. a, 1.8 bensiin".
+        if not word and re.search(r"(?i)(?<!\w)(?:müüa|müün|müüma|läbisõit\w*|diisel|bensiin)(?!\w)", m.string):
+            return self._stop(m, f"{ordinal(int(m[1]), 'gen')} aasta")
         dated = re.search(rf"\d\. ?(?:{MONTH}|{MONTHS_OWN}(l|st|ni|ks)) $", before(m)) if not noun else None
         if dated:
             case = CASE_OF[dated[1]] if dated[1] else "nom"
@@ -1229,6 +1284,11 @@ class Rules(Steps):
     def _day_or_time(self, m: re.Match[str]) -> Said:
         """Say "lõpeb 30.09" as a day and "algab 10.10" as a time."""
         ahead = before(m)
+        # "E 5.01 kell 12" and "L 24.12".
+        if re.search(r"(?<![\w.])[ETKNRLP],? $", ahead) and (
+            int(m["day"]) > 23 or re.match(r",? (?:kell|kl)(?!\w)", after(m))
+        ):
+            return self._dated(m)
         time = int(m["day"]) < 25 and (
             HOURS_JUST.search(ahead) or (HOURS.search(ahead) and re.search(r"\d[:.]\d\d(?:,| ja| või) $", ahead))
         )
@@ -1275,6 +1335,11 @@ class Rules(Steps):
             ),
             self._day_or_time,
         )
+        # "kokkusaamine 1.7.", but "3.7. Tulemused" is a section.
+        yield (
+            rf"(?<=[{LOW}] )(?P<day>{DAY})\.(?P<month>[1-9])(?P<year>)(?P<stop>\.)(?![\w%€)]| ?[-–\d])",
+            lambda m: None if SECTION.search(before(m)) else self._dated(m),
+        )
         yield (
             r"(?<![\w.,/:-])(0[1-9]|1[0-2])[./]((?:19|20)\d\d)(?![\w/]|[.,]\d)",
             self._month_year,
@@ -1293,6 +1358,16 @@ class Rules(Steps):
                 None
                 if re.search(rf"{MONTH}[{LOW}]* $|\d\.? ?$", before(m).lower())
                 else f"{ordinal(int(m[1]), 'gen')} aasta"
+            ),
+        )
+        # "24.-26. dets"
+        yield (
+            rf"(?<![\w.,/:-])({DAY})\.?{DASH}({DAY})\. ?((?i:{longest_first(SHORT_MONTHS)}))(\.?)(?!\w)",
+            lambda m: (
+                f"{ordinal(int(m[1]), 'ela')} {self._date(int(m[2]), SHORT_MONTHS[m[3].lower()], None, 'ter')}"
+                + ("." if m[4] and ENDS_SENTENCE.match(after(m)) else "")
+                if int(m[1]) < int(m[2])
+                else None
             ),
         )
         # "12. okt", "3. dets.", "5 nov 2021".
@@ -1448,12 +1523,15 @@ class Rules(Steps):
 
     def _score(self, m: re.Match[str]) -> Said:
         """Say "79:70" and "võitis 3-1" as two numbers. "3-1" without a word about a game is no score."""
-        if ":" not in m[0] and (
-            not SCORE.search(before(m))
-            or counted(m.string, m.end(), m.end(), strict=True) != "nom"
-            or (WORD.match(after(m)) and cases_of(WORD.match(after(m))[1])[1])
-        ):
-            return None
+        if ":" not in m[0]:
+            # "võit 3–2 lisaajal"
+            sure = int(m[1]) > int(m[2]) and re.match(
+                r" (?:lisaaja|kordusmängu|penalti|kodu|võõrsi|avapoolaja)", after(m)
+            )
+            noun = WORD.match(after(m))
+            counts = counted(m.string, m.end(), m.end(), strict=True) != "nom" or (noun and cases_of(noun[1])[1])
+            if not SCORE.search(before(m)) or (counts and not sure):
+                return None
         case, end = tail(m.string, m.end())
         return f"{cardinal(int(m[1]))} {cardinal(int(m[2]), case or 'nom')}", end
 
@@ -1564,6 +1642,20 @@ class Rules(Steps):
         )
         yield rf"{START}(\d+) ?[x×](?!\w)", lambda m: f"{cardinal(int(m[1]))} {'kord' if m[1] == '1' else 'korda'}"
         yield r"(?<=[\w)€$%]) ?= ?(?=[\w(€$-])", lambda _: " võrdub "
+        yield (
+            rf"(?<![\w.,/])(?<!\d )[x×]([1-9])(?![\w/]|[.,]\d| ?[x×]| ?{UNIT})",
+            lambda m: f"{cardinal(int(m[1]))} {'kord' if m[1] == '1' else 'korda'}",
+        )
+        # "2 kala/pere"
+        yield (
+            rf"(?<=[{LOW}]{{3}})/({longest_first(word for word in PER if len(word) > 3 and word.isalpha())})(?!\w)",
+            lambda m: (
+                f" {PER[m[1]]}"
+                if (found := re.search(rf"(?<![\w.,])\d+ ([{LOW}]+)$", before(m)))
+                and found[1] not in {**UNITS, **MONEY}
+                else None
+            ),
+        )
         yield r"(?<=\d)\+(?=[^\W\d_]{3})", lambda _: " pluss "
         yield r"(?:(?<=[\w)] )|(?<![^\n]))\+(?= [^\W_])", lambda _: "pluss"
 
@@ -1624,7 +1716,7 @@ class Rules(Steps):
         if re.search(rf"(?<!\w)(?:{KINGS}) $", ahead):
             owns = known or (word and OWNED.match(word[1]))
             return ordinal(number, case or ("gen" if owns else "nom")), end
-        if len(m[1]) == 1 and not (known or (m[1] in "IV" and m[2])):
+        if len(m[1]) == 1 and (m[1] in "LCDM" or not (known or (m[1] in "IV" and m[2]))):
             return None
         if known or (word and not is_label(ahead) and word[1].lower() not in NOT_NOUNS):
             named = re.search(rf"(?<!\w)[{HIGH}][{LOW}]+ $", ahead)
@@ -1880,7 +1972,9 @@ class Rules(Steps):
             return f"{say(first)} {say(last)}"
         # "21 A" is a house, "5 a" and "10 s" next to a letter are no units.
         if (
-            unit in ("A", "V", "L", "H", "K", "T", "KG", "M") and (is_label(ahead) or ADDRESS.search(ahead)) and not big
+            unit in ("A", "V", "L", "H", "K", "T", "KG", "M")
+            and (is_label(ahead) or ADDRESS.search(ahead))
+            and not (big or (unit == "KG" and text[m.end() - 3].isdigit()))
         ) or (unit == "C" and not sign and not re.match(" (?:juures|sooja|külma)", after(m))):
             end, unit = m.start("unit" if m["unit"] else "early"), None
             end = len(text[:end].rstrip())
@@ -2035,7 +2129,7 @@ class Rules(Steps):
             "km/h",
         ]
         yield (
-            rf"(?<![\w./])({longest_first(free)})(?:-({ENDINGS}))?(?![\w/²³])",
+            rf"(?<![\w./'’])({longest_first(free)})(?:-({ENDINGS}))?(?![\w/²³]|['’´`]\w)",
             self._free,
         )
         yield (

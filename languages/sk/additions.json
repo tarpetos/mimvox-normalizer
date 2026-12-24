@@ -865,6 +865,7 @@
    "mAh": ["miliampérhodina", "miliampérhodiny", "miliampérhodiny", "miliampérhodín", "miliampérhodinám", "miliampérhodinách", "miliampérhodinami", "f"],
    "Ah": ["ampérhodina", "ampérhodiny", "ampérhodiny", "ampérhodín", "ampérhodinám", "ampérhodinách", "ampérhodinami", "f"],
    "Hz": ["hertz", "hertza", "hertze", "hertzov", "hertzom", "hertzoch", "hertzami", "m"],
+  "HZ": ["hertz", "hertza", "hertze", "hertzov", "hertzom", "hertzoch", "hertzami", "m"],
    "kHz": ["kilohertz", "kilohertza", "kilohertze", "kilohertzov", "kilohertzom", "kilohertzoch", "kilohertzami", "m"],
    "KHz": ["kilohertz", "kilohertza", "kilohertze", "kilohertzov", "kilohertzom", "kilohertzoch", "kilohertzami", "m"],
    "Khz": ["kilohertz", "kilohertza", "kilohertze", "kilohertzov", "kilohertzom", "kilohertzoch", "kilohertzami", "m"],

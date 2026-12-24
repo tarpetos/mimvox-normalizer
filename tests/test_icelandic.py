@@ -144,3 +144,36 @@ def test_short_forms_and_their_neighbours(reader, text, said):
 )
 def test_last_faults(reader, text, said):
     assert reader.read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Bara á bara 7% eftir", "sjö prósent eftir"),
+        ("Ritgerð (800-1000 orð)", "átta hundruð til þúsund orð"),
+        ("Hringdu í 800-1000", "átta núll núll, einn núll núll núll"),
+        ("Wilson, WY 83014", "WY átta þrír núll einn fjórir"),
+        ("Virkar með 25mm stöngum", "fimm millímetra stöngum"),
+        ("Það eru 2 í pk", "tvö í pakka"),
+        ("Alltaf þetta 3-2-5", "þrjú tvö fimm"),
+        ("Taka 10.000 króna og 5.000 króna seðla", "tíu þúsund króna og fimm þúsund króna seðla"),
+        ("3,5-stjörnu hótel", "Þriggja komma fimm stjörnu hótel"),
+        ("4 stjörnu hótel", "Fjögurra stjörnu hótel"),
+        ("Vindur fór þar í 38 m/s", "í þrjátíu og átta metra"),
+        ("Bergur VE 44 sekkur", "fjörutíu og fjögur sekkur"),
+        ("Lau 14. jan, þr 16. jan", "þriðjudag sextánda janúar"),
+        ("Finland8 október, 2019", "Finland áttunda október"),
+        ("31.12: lokað", "Þrítugasti og fyrsti desember: lokað"),
+        ("Þann 27.12 komum við", "tuttugasta og sjöunda desember"),
+        ("Snýst 1500 sn/mín", "fimmtán hundruð snúninga á mínútu"),
+        ("Merking: 3,5 x 3,5 cm", "sinnum þrír komma fimm sentímetrar"),
+        ("Kynningarkóði fyrir október 2023", "tvö þúsund tuttugu og þrjú"),
+        ("Kóði á lyklaboxi 3906", "þrír níu núll sex"),
+        ("LxBxH í cm", "Lengd sinnum breidd sinnum hæð"),
+        ("22. febrúar - 15.00 - 17.00", "febrúar, fimmtán til sautján"),
+        ("5 ng/ml", "Fimm nanógrömm á millilítra"),
+        ("SKATM-2010-21-14", "SKATM tvö þúsund og tíu, tuttugu og eitt, fjórtán"),
+    ],
+)
+def test_faults_of_the_blind_test(reader, text, part):
+    assert part in reader.read(text)

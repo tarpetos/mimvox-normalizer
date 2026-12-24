@@ -180,6 +180,16 @@ SECTION = re.compile(
 DATED = re.compile(
     r"(?i)(?:(?<!\w)(?:ar|dyddiad\w*|erbyn|dydd \w+|nos \w+|ddydd \w+|cyhoeddwyd|tan|ers|cau|date))[ :,(]*$"
 )
+SCALE = re.compile(r"(?i)(?:cymhareb\w*|gymhareb\w*|(?<!\w)(?:g|ng)?raddfa)[^.!?\n]{0,20}$")
+# "Cod y blwch allweddi 3906".
+DOOR = re.compile(r"(?i)(?<!\w)cod (?:y|yr|i|i'r|ar|ar y) [a-zâêîôûŵŷ' ]{2,25}(?: yw| ydy|:)? ?$")
+STATE = (
+    r"(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]"
+    r"|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])"
+)
+SIDE = {"L": "hyd", "W": "lled", "H": "uchder", "D": "dyfnder", "B": "lled"}
+ENGLISH_SHORT = {name: at for at, month in enumerate(DATA["english"]["months"], 1) for name in (month[:3], month)}
+ENGLISH_SHORT["Sept"] = 9
 RATIO = re.compile(r"(?i)(?:cymhareb\w*|gymhareb\w*|graddfa|fformat\w*|sgrin\w*|fideo\w*|yn )[^.!?\n]{0,20}$")
 SCORE = re.compile(
     r"(?i)(?:sgôr\w*|sgor\w*|enill\w*|ennill\w*|coll\w*|goll\w*|curo|curodd|guro|gêm|gem|cyfartal|gyfartal|fuddugol\w*|trechu|threchu|trechodd)(?!\w)[^.!?\n]{0,50}$"
@@ -505,6 +515,20 @@ class Rules(Steps):
             ),
             lambda m: m[0] if re.search(r"[^\W\d]", m[0].rpartition(".")[0] or m[0]) else None,
         )
+        yield r"(?<!\S)[:;]-?0\)", lambda m: m[0]
+        # "Wilson, WY 83014" is in America.
+        yield rf"(?<=, )({STATE}) (\d{{5}})(?![\w-]|[.,]\d)", lambda m: f"{m[1]} {digits(m[2])}"
+        # "SKATM-2010-21-14".
+        yield (
+            r"(?<![\w.,/-])([A-Z]{2,})((?:-\d{1,4}){2,})(?![\w-]|[.,/]\d)",
+            lambda m: f"{m[1]} {', '.join(plain(part) for part in m[2][1:].split('-'))}",
+        )
+        yield (
+            r"(?<!\w)[LWHDB](?: ?[x×] ?[LWHDB]){1,2}(?!\w)",
+            lambda m: " wrth ".join(
+                soft(SIDE[side]) if at else SIDE[side] for at, side in enumerate(re.findall("[LWHDB]", m[0]))
+            ),
+        )
         yield r"</?[A-Za-z][^<>\n]{0,80}>|<3+(?!\d)|\[email[^\]\n]{0,20}\]", lambda m: m[0]
         # Old Welsh books have "6" for "w": "ar6ydoccaa".
         yield rf"(?<![^\W_]){LOWER}{{2,}}6(?!f?ed(?!\w)|{UNIT}){LOWER}\w*", lambda m: m[0]
@@ -556,6 +580,8 @@ class Rules(Steps):
                 else None
             ),
         )
+
+        yield START + r"(?!(?:19|20)\d\d)\d{4}" + END, lambda m: groups(m[0]) if DOOR.search(before(m)) else None
 
     def _spelt(self, m: re.Match[str], said: Said) -> Said:
         """A telephone number of an English line in English digits."""
@@ -627,6 +653,23 @@ class Rules(Steps):
             rf"(?<!\w)({longest_first(ENGLISH['months'])}) ((?:1[5-9]|20)\d\d){END}",
             lambda m: f"{m[1]} {english_year(m[2])}",
         )
+        # The date of an English page: "17 Jul 2018", "Jul 17, 2018".
+        short = f"({longest_first(ENGLISH_SHORT.keys() - set(ENGLISH['months']))})"
+        yield (
+            START + rf"(\d\d?) {short}\.?,? ((?:19|20)\d\d)" + END,
+            lambda m: self._short_date(m, m[1], m[2], m[3]),
+        )
+        yield (
+            rf"(?<![\w-]){short}\.? (\d\d?), ((?:19|20)\d\d)" + END,
+            lambda m: self._short_date(m, m[2], m[1], m[3]),
+        )
+
+    @staticmethod
+    def _short_date(m: re.Match[str], day: str, name: str, year: str) -> Said:
+        month = ENGLISH_SHORT[name]
+        if is_english(m) or not is_date(day):
+            return english_date(day, ENGLISH["months"][month - 1], year)
+        return f"{with_the(dated(day, month))} {count(int(year))}"
 
     def _dates(self) -> Iterable[Step]:
         prefix = (
@@ -654,7 +697,7 @@ class Rules(Steps):
         yield rf"{prefix}(\d\d?){end}[ -]?(?:o )?(fis |mis )?({MONTH})", self._named_day
         # A date glued to the title before it: "y flwyddyn nesaf20 Meh 2014".
         yield (
-            rf"(?<={LOWER}{{3}})(\d\d?) ({MONTH})(?= \d{{4}}(?!\d))",
+            rf"(?<={LOWER}{{3}})(\d\d?) ({MONTH})(?=,? \d{{4}}(?!\d))",
             lambda m: f" {with_the(dated(m[1], MONTH_FORMS[m[2]]))}" if is_date(m[1]) else None,
         )
         yield (
@@ -680,7 +723,7 @@ class Rules(Steps):
         yield (
             (
                 rf"(?<![\w-])({MONTH})(?: yr?)? (\d\d?){end}(?!\w|[:.,/]\d|%|{HALF}|\s?{UNIT}"
-                rf"|\s?[-–]\s?\d| o(?!\w)| {MONTH})"
+                rf"|[-–]\d|\s[-–]\s?\d(?!\d?(?:[:.][0-5]\d)?{HALF})| o(?!\w)| {MONTH})"
             ),
             self._month_first,
         )
@@ -733,6 +776,27 @@ class Rules(Steps):
             lambda m: (
                 f"{led(m, MONTHS[int(m[1]) - 1])} {count(2000 + int(m[2]))}"
                 if m[1][0] == "0" or m[1] in {"11", "12"} or re.search(r"(?i)(?:MOT|tan|ers|i ben|hyd) $", before(m))
+                else None
+            ),
+        )
+        yield (
+            START + r"(0[1-9]|1[0-2])/(20\d\d)" + END,
+            lambda m: (
+                f"{led(m, MONTHS[int(m[1]) - 1])} {count(int(m[2]))}"
+                if m[1][0] == "0" or re.search(r"(?i)(?:MOT|tan|ers|hyd) $", before(m))
+                else None
+            ),
+        )
+        # "O 1.7. ymlaen", "31.12: ar gau".
+        yield (
+            r"(?:(?<![^\n])|(?<!\w)([Oo]|[Aa]r|[Tt]an|[Ee]rs) )(\d\d?)\.(\d\d?)(?:(\.)(?= [a-z])|(?=:(?: |$)))",
+            lambda m: (
+                (
+                    f"{m[1]} {with_the(dated(m[2], int(m[3])))}"
+                    if m[1] and m[1] not in "Oo"
+                    else with_prefix(m[1], dated(m[2], int(m[3])))
+                )
+                if is_date(m[2], m[3]) and ((m[4] and m[1]) or int(m[2]) > 24)
                 else None
             ),
         )
@@ -883,6 +947,10 @@ class Rules(Steps):
                 if VERSE.search(before(m))
                 else None
             ),
+        )
+        yield (
+            START + r"(\d+):(\d+)" + END,
+            lambda m: f"{count(int(m[1]))} i {soft(count(int(m[2])))}" if SCALE.search(before(m)) else None,
         )
         yield (
             START + rf"([01]?\d|2[0-4]):([0-5]\d)(?!\d|[.,:/]\d)(?:{HALF})?(?!\w)",
@@ -1207,6 +1275,10 @@ class Rules(Steps):
             lambda m: led(m, self._amount(m[2], m[1], m[3]) + (" a mwy" if m[4] else "")) + self._per(m[5]),
         )
         yield (
+            rf"(?<!\S)£\s?/\s?({PER_NAME})(?![\w/])",
+            lambda m: f"punnoedd{self._per(m[1])}",
+        )
+        yield (
             START + r"(\d+)['’′] ?[xX×] ?(\d+)['’′](?![\w'’\d])",
             lambda m: f"{led(m, self._with_unit(m[1], 'ft'))} wrth {soft(self._with_unit(m[2], 'ft'))}",
         )
@@ -1375,6 +1447,10 @@ class Rules(Steps):
 
     def _size(self, m: re.Match[str]) -> str:
         last = "mod" if m[6] and m[6] in '"”″' else m[6]
+        # "2 x 2.5l" are two tins.
+        filled = last in {"l", "L", "ml", "mL", "ML", "cl", "g", "kg", "Kg", "KG"} and not (m[2] or m[4] or m[5])
+        if filled and re.fullmatch(r"[1-9]|1\d|2[0-4]", m[1]):
+            return led(m, f"{self._times_over(int(m[1]))} {self._with_unit(m[3], last)}")
         parts = [(m[1], m[2]), (m[3], m[4] or (None if m[5] else last))] + ([(m[5], last)] if m[5] else [])
         said = [self._with_unit(n, unit) if unit else plain(n) for n, unit in parts]
         return " wrth ".join([led(m, said[0]), *map(soft, said[1:])])

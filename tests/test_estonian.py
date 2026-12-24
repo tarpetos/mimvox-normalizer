@@ -161,3 +161,32 @@ def test_short_forms_dates_and_times(reader, text, part):
 )
 def test_units_prices_and_names(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Tulime ka's ja kl'i", "Tulime ka's ja kl'i"),
+        ("Helistas P. Kask", "Helistas P. Kask"),
+        ("Avatud E–R 9–19, L 10–15", "laupäev kümnest viieteistkümneni"),
+        ("Kohtume 1.7. ja 3.7.", "esimesel juulil ja kolmandal juulil"),
+        ("Vaata punkt 3.7. all", "kolm punkt seitse"),
+        ("Koerad x4", "neli korda"),
+        ("Kott 20KG", "kakskümmend kilogrammi"),
+        ("Kuni 2 kala/pere", "kaks kala pere kohta"),
+        ("Kaart 4920 1234 5678 9012", "neli üheksa kaks null, üks kaks kolm neli"),
+        ("Uksekood 482 915", "neli kaheksa kaks, üheksa üks viis"),
+        ("Seaduse nr 4734 artiklile", "Seaduse number neli tuhat"),
+        ("Jõuab 1 kuni 3 päeva jooksul", "ühe kuni kolme päeva jooksul"),
+        ("Diameeter Ø20 cm", "kakskümmend sentimeetrit"),
+        ("Kestab 1h30min", "üks tund kolmkümmend minutit"),
+        ("Külma -15…-20 kraadi", "miinus viisteist kuni kakskümmend kraadi"),
+        ("Müüa Audi A4 2014. a, diisel", "kahe tuhande neljateistkümnenda aasta, diisel"),
+        ("Too poest 2 piima ja leiba", "kaks piima ja leiba"),
+        ("Võit 3–2 lisaajal", "kolm kaks lisaajal"),
+        ("Müüa puud, 40 l võrk", "neljakümne liitri võrk"),
+        ('Müüa jalgratas 16", kasutatud', "kuusteist tolli, kasutatud"),
+    ],
+)
+def test_kinds_of_short_text(reader, text, part):
+    assert part in reader.read(text)

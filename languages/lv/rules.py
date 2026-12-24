@@ -48,7 +48,7 @@ STOP_SIGN = r"(?:\.(?=\s*[a-zāčēģīķļņšūž\d(,;:/)+]))?"
 UNIT = rf"(?:{longest_first(UNITS)})(?:(?<=[%°‰º˚²³″])|(?![\w²³&]|-\w|\.\w| (?:un|and) [A-Z](?!\w)))"
 SIGNS = f"(?:{longest_first(name for name in MONEY if not name[0].isalpha() or (name.isupper() and len(name) > 2))}|Ls)"
 MONEYS = rf"(?:{longest_first(MONEY)})(?!\w|-[^\W\d_])"
-BIGS = rf"(?:{longest_first(BIG)})(?!\w)"
+BIGS = rf"(?:{longest_first(BIG)})(?!['’]?\w|(?<=[kK])-[^\W\d_])"
 PERS = rf"(?:\.?\s?(?:/|(?=mēn))\s?({longest_first({**PER, **PAR})})(?!\w))?"
 # People named by what happened to them: "ieslodzītos" is no "in".
 WHO = re.compile(r"(?:ieslodzīt|ievainot|cietuš|bojāgājuš|apsūdzēt|aizturēt|notiesāt|inficēt|\w{3,}āk|pēdēj|pirm)os")
@@ -110,7 +110,15 @@ LIMITED = re.compile(
 SURE = re.compile(r"(?:[:=>|(–-]\s?|^\s*)$")
 AFTER_NO = re.compile(r"(?i)(?<!\w)no (?:plkst\.? ?|pulksten )?$")
 KINGS = re.compile(rf"(?<!\w)(?:{'|'.join(DATA['kings'])})\w*\s$")
-WEEKDAY = re.compile(r"(?i)(?<!\w)(?:pirmdien|otrdien|trešdien|ceturtdien|piektdien|sestdien|svētdien)\w*[, (]*$")
+WEEKDAY = re.compile(
+    r"(?i)(?<!\w)(?:(?:pirmdien|otrdien|trešdien|ceturtdien|piektdien|sestdien|svētdien)\w*"
+    r"|(?:pirm|otr|treš|ceturt|piekt|sest|svēt)d\.)[, (]*$"
+)
+# Days of a feast or a sale, where "27.12" is no time and no decimal number.
+DATE_NEAR = re.compile(
+    r"(?i)(?<!\w)(?:dzimšanas dien|svētk|svinē|akcij|spēkā|derīg|tiekamies|tikšan|ballīt|koncert|termiņ|kāz|atnāk"
+    r"|notik|atvaļināj|slēgts|brīvdien|pasākum|ierodas|ieradīs)\w*[^.!?\n\d]{0,20}(?:\d\d?\.\d\d\.? (?:un|vai|līdz) )?$"
+)
 OPENED = re.compile(
     r"(?:(?i:laiks|laiki|laikā|strādā\w*|atvērt\w*|dienās|dienām|\bdien)[^.!?\n\d]{0,20}"
     r"|(?<!\w)(?:Pk|Sv|[POTCS])[.:]{0,2} ?)$"
@@ -588,6 +596,66 @@ class Rules(Steps):
 
     def _odd_spellings(self) -> Iterable[Step]:
         """Dates, years and sums that writers spell in their own way."""
+        # The number of a line: "- 1 Lūdzu".
+        yield (
+            r"(?:^|(?<=\n))(\s*[-–•]\s)1(?=\s[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ][a-zāčēģīķļņōŗšūž]+u[ ,])",
+            lambda m: f"{m[1]}viens",
+        )
+        # "-320 EUR + komunālie": the dash opens a line of an advert.
+        yield (
+            rf"(?:^|(?<=\n))[-–](?=\d[\d ]*\s?(?:{MONEYS})\s?\+)",
+            lambda _: "– ",
+        )
+        yield (
+            r"(?<![\w.,/-])(?:\d{4}[ -]){3}\d{4}(?!\w|[ .,/-]\d)",
+            lambda m: ", ".join(map(self._spell, re.findall(r"\d+", m[0]))),
+        )
+        yield (
+            r"(?<!\w)LV\s?(\d\d)\s?([A-Z]{4})\s?((?:\d{4}\s?){3}\d)(?!\w)",
+            lambda m: f"LV {self._spell(m[1])}, {m[2]}, {self._groups(m[3])}",
+        )
+        yield (
+            rf"(?<!\w)[Øø]\s?({N})\s?(mm|MM|cm|CM|m)(?!\w)",
+            lambda m: f"{self._with_name(m[1], None, UNITS[m[2]], 'm', 'GG')} diametrā",
+        )
+        yield (
+            rf"(?<![\w.,/:-])({N})\s?nm(?=\s[a-zāčēģīķļņōŗšūž]+u(?!\w))",
+            lambda m: self._with_name(m[1], None, "nanometrs", "m", "GG"),
+        )
+        yield (
+            START + r"(\d\d?)\s?h\s?(\d\d?)\s?min(?!\w)" + STOP_SIGN,
+            lambda m: f"{self._some(m[1], 'stunda', 'N')} {self._some(m[2], 'minūte', 'N')}",
+        )
+        yield (
+            START + r"(\d\d?)\s?d\.(?!\s?(?:\d|d\.|v\.|k\.))",
+            lambda m: (
+                self._measure(m, [m[1]], None, "diena", None)
+                if not re.search(r"(?i)(?:pant\w*|punkt\w*|\bp\.),? $", before(m))
+                else None
+            ),
+        )
+        yield r"(?<=\d),[-–](?![\w-])", lambda _: ""
+        yield (
+            r"(?i)(?<!\w)(rezolūcij\w{1,3} )(\d+\.\d+)(?!\w|[.,]\d)",
+            lambda m: m[1] + self._points(m[2]),
+        )
+        # "2 gab./pircējam".
+        yield (
+            r"(?<=[a-z.€])/(?=(?:pircēj|klient|dalībniek|bērn|apmeklētāj)am(?!\w)|(?:ģimen|komand|porcij|person)[ae]i(?!\w))",
+            lambda _: " ",
+        )
+        yield r"(?<=\d )(\w+(?:es|as|i|u|is|s))/pers(?!\w)\.?", lambda m: f"{m[1]} uz personu"
+        yield (
+            START + r"([0-3]\d)\.(0[1-9]|1[0-2])\s?[-–]\s?([0-3]\d)\.(0[1-9]|1[0-2])" + r"(?!\w|[.,:/-]\d)",
+            lambda m: (
+                self._span(m, self._date(m[1], m[2], None, "G"), self._date(m[3], m[4], None, "D"))
+                if DATE_NEAR.search(before(m))
+                and max(int(m[1]), int(m[3])) > 24
+                and is_date(m[1], m[2])
+                and is_date(m[3], m[4])
+                else None
+            ),
+        )
         # A run of years is no phone: "Hiace 2014 2015 2016".
         yield (
             START + rf"{YEAR}(?: {YEAR})+(?![\w%]|[.,:/-]\d)",
@@ -928,10 +996,13 @@ class Rules(Steps):
             self._day_range,
         )
         yield (
-            rf"(?<![\w.-])(?:{LETTER_DAY}\.,?\s(?:un )?)+{LETTER_DAY}\.(?=\s?(?:\d|no |plkst))",
+            (
+                rf"(?<![\w.-])(?:(?:{LETTER_DAY}\.,?\s(?:un )?)+{LETTER_DAY}\.(?=\s?(?:\d|no |plkst))"
+                rf"|(?:{LETTER_DAY}(?:, | un ))+{LETTER_DAY}(?=\s(?:no )?\d\d?(?:[.:]\d\d)?\s?[-–]\s?\d))"
+            ),
             # "Pieņem O. un C. 9-12" is on those days.
             lambda m: re.sub(
-                r"(\w+)\.",
+                r"(?<!\w)(?!un(?!\w))(\w+)\.?",
                 lambda day: (
                     decline(DAYS[day[1].lower()], "L", many=True)
                     if re.search(r"(?i)(?:pieņem\w*|strād\w*|notiek) $", before(m))
@@ -942,11 +1013,11 @@ class Rules(Steps):
         )
         yield (
             r"(?<![\w.°º-])(?<!° )(P|O|T|C|Pk|Sv|S)(?:\.|:|\.:)?(?=\s?\d\d?(?:[:.]\d\d|\s?[-–]\s?\d))",
-            lambda m: decline(DAYS[m[1].lower()], "N"),
+            self._day,
         )
         yield (
             r"(?<![\w.°º-])(?<!° )(P|O|T|C|Pk|Sv|S)\.?:?(?=\s?[-–]?\s?(?:slēgts|brīvs|brīvdien))",
-            lambda m: decline(DAYS[m[1].lower()], "N"),
+            self._day,
         )
         full = rf"(\d\d?)([./-])\s?(\d\d?)\2\s?({YEAR}|\d\d)(?![^\W_]|[,:/-]\d|\.\d)"
         year_word = r"(?:\.?\s?(?:g|gada|gads|gadā)(?!\w)\.?)?"
@@ -1205,6 +1276,10 @@ class Rules(Steps):
                 + decline(MONEY[m[1]], "G", many=True)
             ),
         )
+        yield (
+            rf"{START}(\d+(?:[.,]\d\d)?)e(?!['’]?\w|\s?klas|\s?-){PERS}",
+            lambda m: self._measure(m, [m[1]], None, "eiro", m[2]),
+        )
         yield r"(?<!\w)€(?!\w)", lambda _: "eiro"
         yield r"(?<![\w$])\$(?![\w$])", lambda _: "dolāri"
 
@@ -1280,7 +1355,11 @@ class Rules(Steps):
     def _sums(self) -> Iterable[Step]:
         yield (
             r"(?<=\d)\s?(?:\.{2,3}|…)\s?([-−+])?(?=\d)",
-            lambda m: " līdz " + ({"+": "plus "}.get(m[1], "mīnus ") if m[1] else ""),
+            # "Līdz -15…-20 grādiem" has its "līdz" already.
+            lambda m: (
+                (", " if re.search(r"(?i)(?<!\w)līdz [-−–+]?\d+$", before(m)) else " līdz ")
+                + ({"+": "plus "}.get(m[1], "mīnus ") if m[1] else "")
+            ),
         )
         yield r"√\s?(?=\d)", lambda _: "kvadrātsakne no "
         yield r"(?:\+/?-|±)\s?(?=\d)", lambda _: "plus mīnus "
@@ -1303,6 +1382,10 @@ class Rules(Steps):
             START + r"(\d+) ?[xX×](?=\s[a-zāčēģīķļņōŗšūžA-Z(]|[^\w\s]|\s?$)",
             lambda m: f"{self._some(m[1], 'reize', 'A')}",
         )
+        yield (
+            rf"(?<![\w=+×-])[x×]([1-9])(?!\w|[.,]\d|\s?(?:{UNIT}|{MONEYS}))",
+            lambda m: self._some(m[1], "reize", "A"),
+        )
         yield r"(?<=[^\W\d_] )[x×] ?(?=\d)", lambda _: "reiz "
         yield r"(?<![\w=<>-])>\s?(?=\d)", lambda _: "vairāk nekā "
         yield r"(?<![\w=<>-])<\s?(?=\d)", lambda _: "mazāk nekā "
@@ -1319,7 +1402,9 @@ class Rules(Steps):
                 + (
                     "s "
                     if re.search(
-                        rf"(?i)(?<!\w)(?:{'|'.join(DATA['nr_after'])}|(?-i:[a-zāčēģīķļņōŗšūž]{{3,}}[ae]s)) $", before(m)
+                        rf"(?i)(?<!\w)(?:{'|'.join(DATA['nr_after'])}|\w+ais|mans|tavs|mūsu|jūsu|viņa|viņas"
+                        rf"|(?-i:[a-zāčēģīķļņōŗšūž]{{3,}}[ae]s)) $",
+                        before(m),
                     )
                     else " "
                 )
@@ -1466,7 +1551,13 @@ class Rules(Steps):
         yield (
             rf"(?i)(?<![\w.])({longest_first(DATA['agreeing'])})\s?(?=((?:{WORD}\s?){{1,3}}))",
             lambda m: (
-                self._like(m[1], DATA["agreeing"][m[1].lower()]) + (ordinal_ending(next_words(m[2])[:1]) or "ais") + " "
+                self._like(m[1], DATA["agreeing"][m[1].lower()])
+                + (
+                    (self._dear(m[2]) if m[1].lower() in {"cien.", "god."} else None)
+                    or ordinal_ending(next_words(m[2])[:1])
+                    or "ais"
+                )
+                + " "
             ),
         )
         yield (
@@ -1482,6 +1573,15 @@ class Rules(Steps):
             rf"(?i)(?<![\w.@/&'’-])(?:{longest_first(WORDS)})(?![\w@&'’]|[-.]\w)",
             self._word,
         )
+
+    @staticmethod
+    def _dear(text: str) -> str | None:
+        """The ending of "cienījamie vecāki", "cienījamais Ozola kungs"."""
+        words = next_words(text)
+        if any(word in {"kungs", "kungi", "kundze", "kundzes"} for word in words[:3]):
+            title = next(word for word in words if word.startswith(("kung", "kundz")))
+            return {"kungs": "ais", "kungi": "ie", "kundze": "ā", "kundzes": "ās"}[title]
+        return "ie" if words and words[0][-1] == "i" else None
 
     # ---- numbers in words ----
 
@@ -1722,12 +1822,22 @@ class Rules(Steps):
         sure = (
             m[3] and len(m[2]) == 2 and (re.match(r"\s?(?:[a-zāčēģīķļņōŗšūž,;)–-]|$)", follows) or self._single(text))
         )
+        near_day = len(m[2]) == 2 and DATE_NEAR.search(text)
+        if near_day and (int(m[1]) > 24 or (int(m[1]) > 12 and m[2][1] not in "05")):
+            sure = True
         dated = len(m[2]) == 2 and (WEEKDAY.search(text) or re.search(r"(?i)datums?:? $", text) or int(m[1]) > 24)
         if not (sure or (dated and m[2][0] == "0") or (WEEKDAY.search(text) and m[3])):
             return None
         said = self._date(m[1], m[2], None, self._when(m))
         ends = m[3] and re.match(r"\s*(?:$|\n)|\s[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ]", follows)
         return said and (f"{said}." if ends else said)
+
+    @staticmethod
+    def _day(m: re.Match[str]) -> str:
+        """The reading: "sestdiena", or "sestdien" where the line has "svētdien" written out."""
+        line = before(m).rpartition("\n")[2] + after(m).partition("\n")[0]
+        written = re.search(r"(?i)(?<!\w)(?:pirm|otr|treš|ceturt|piekt|sest|svēt)dien(?!\w)", line)
+        return decline(DAYS[m[1].lower()], "N").removesuffix("a" if written else "\0")
 
     def _day_range(self, m: re.Match[str]) -> str | None:
         """Days like "P-Pk" and "O.-S.", where something shows that they are days."""

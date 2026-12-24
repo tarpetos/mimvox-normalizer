@@ -135,3 +135,41 @@ def reader():
 )
 def test_what_people_write(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Atėjo 2 d'Artagnan ir 10 k-pop", "du d'Artagnan ir dešimt k-pop"),
+        ("Dirbame Pr–Pn 9-18, Š 10-15, S nedirbame", "šeštadienį nuo dešimties iki penkiolikos, sekmadienį nedirbame"),
+        ("Susitinkam penkt. 12 val.", "penktadienį dvyliktą valandą"),
+        ("Gimtadienį švęsim 12.28, ateik", "gruodžio dvidešimt aštuntą dieną, ateik"),
+        ("Akcija 12.27-12.31.", "nuo gruodžio dvidešimt septintos iki gruodžio trisdešimt pirmos dienos"),
+        ("Priėmė 78 balsais už, 31 buvo prieš", "už, trisdešimt vienas buvo prieš"),
+        ("Gali pasakyti 1-2 skiemenis", "vieną du skiemenis"),
+        ("Pasaulio sveikatos nutarimu 63.17", "šešiasdešimt trys taškas septyniolika"),
+        ("Po 1991 m. rugpjūčio 19 d. pučo", "rugpjūčio devynioliktos dienos pučo"),
+        ("Liepos 5 d. įvyko koncertas", "penktą dieną įvyko"),
+        ("Maždaug 2, 5 ir net 20 minučių laikotarpius", "dviejų, penkių ir net dvidešimties minučių"),
+        ("Kūčioms turim sugalvoję tik 7.", "tik septynis."),
+        (
+            "Kaune 1973–84 redaktorius",
+            "septyniasdešimt trečių iki tūkstantis devyni šimtai aštuoniasdešimt ketvirtų metų",
+        ),
+        ("Įdėti (1-2 val.) aliejaus", "valgomieji šaukštai) aliejaus"),
+        ("Taukai ir kitų Omega 3 rūgščių", "Omega trys rūgščių"),
+        ("Audi 1.8 benzinas", "vienas aštuoni benzinas"),
+        ("VW Golf, 2014 m., dyzelis", "du tūkstančiai keturioliktų metų, dyzelis"),
+        ("Kava x4", "keturis kartus"),
+        ("Variklis 3000 aps/min", "trys tūkstančiai apsisukimų per minutę"),
+        ("Iki 2 vnt./pirkėjui", "pirkėjui"),
+        ("Kortelė 4920 1234 5678 9012", "keturi devyni du nulis, vienas du trys keturi"),
+        ("Šalta, -15...-20 laipsnių", "nuo minus penkiolikos iki minus dvidešimties laipsnių"),
+        ("Vamzdis Ø20 cm", "dvidešimties centimetrų skersmens"),
+        ("Trunka 1h30min", "trisdešimt minučių"),
+        ("Labas, atvažiuosiu 5 val.", "penktą valandą"),
+        ("Žr. 5 p.", "penktą puslapį"),
+    ],
+)
+def test_kinds_of_short_text(reader, text, part):
+    assert part in reader.read(text)

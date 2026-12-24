@@ -279,7 +279,7 @@ JOIN = r"(?:\s?[-–—−]\s?|,\s|\s(?:і|й|або|ці|ды|альбо)\s)"
 STOP_SIGN = r"(?:\.(?=\s*[а-яёіўa-z\d(,;:/)+–—-]))?"
 UNIT = rf"(?:{longest_first(UNITS)})(?:(?<=[%°º‰])|(?![\w²³]|-\w|\.[^\W\d_]|/[^\W\d_]|\.?\s?лыж))"
 SIGNS = f"(?:{longest_first(name for name in MONEY if not name[0].isalpha() or name.isupper() or name == 'Br')})"
-MONEYS = rf"(?:{longest_first(MONEY)})(?![\w]|-[^\W\d_])"
+MONEYS = rf"(?:{longest_first(MONEY)})(?:(?<=[€$£])(?=[А-ЯЁІЎA-Z](?:[а-яёіў]|\s))|(?![\w]|-[^\W\d_]))"
 BIGS = rf"(?:{longest_first(BIG)})(?!\w)"
 PERS = rf"(?:\s?/\s?({longest_first(PER)})(?!\w)|\s(?:у|ў|за)\s(гадз|мес|сек|сут|хв)(?!\w))?"
 MONTHS = {form: number for number, row in enumerate(DATA["months"], 1) for form in " ".join(row).split()}
@@ -364,6 +364,17 @@ FRACTIONS = {"½": (1, 2), "¼": (1, 4), "¾": (3, 4), "⅓": (1, 3), "⅔": (2,
 # What an ordinal has after its hyphen: the genders and cases, the likeliest first.
 ENDINGS = {ending: cases for cases, endings in DATA["endings"].items() for ending in endings.split()}
 ENGLISH = {key: words.split() for key, words in DATA["english"].items()}
+
+EVENT = r"\s(?:фінал|матч|канцэрт|сустрэч|сход|спектакл|паказ|пачына|пачн|будзе|гуля|старт|урок|заняткі)"
+ENGLISH_MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+# What long numbers belong to, and where a day of the month stands: "заплаціць да 25.".
+NUMBERED_LONG = re.compile(
+    r"(?i)(?<!\w)(?:дагавор|дамов|рахун|заказ|замов|карт|поліс|накладн|квітанц)\w*:? (?:(?:№|нумар\w*):? ?)?$"
+)
+DEADLINE = re.compile(
+    r"(?i)(?<!\w)(?:тэрмін|заплац|аплац|плац|заяўк|здаць|здайце|вярнуць|не пазней|даслаць|дасылайце|рэгістрац)"
+    r"[^.!?\n]{0,40}(?<!\w)(?<!\d )да $"
+)
 
 
 def before(m: re.Match[str]) -> str:
@@ -516,8 +527,14 @@ def noun(text: str) -> After | None:
     return last or (After("", gender, set()) if gender else None)
 
 
+def is_moved(m: re.Match[str]) -> bool:
+    """Whether "from 13h to 14.30" is of the clock: "from 5.24 to 5.16" can be a price."""
+    return bool(re.search(r"\d\s?[:г]", m[0])) or (min(int(m[2]), int(m[4])) > 6 and m[0][-1] in "05")
+
+
 class Rules(Steps):
     def steps(self) -> Iterable[Step]:
+        yield from self._notes()
         yield from self._names()
         yield from self._phones()
         yield from self._dates()
@@ -544,6 +561,85 @@ class Rules(Steps):
         return out
 
     # ---- places ----
+
+    def _notes(self) -> Iterable[Step]:
+        """Signs and short forms of notes, tables and adverts that later steps would take for something else."""
+        yield (
+            (
+                r"(?<![\w.,/-])(?<!\d )(?!(?:\d{4}[ -])?(?:19|20)\d\d[ -](?:19|20)\d\d)"
+                r"\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w/-]|[.,]\d)"
+            ),
+            lambda m: self._groups(m[0]),
+        )
+        yield (
+            START + r"\d{6,}" + END,
+            lambda m: (
+                self._groups(m[0])
+                if NUMBERED_LONG.search(before(m)) and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                else None
+            ),
+        )
+        # "2,2,6,6-тэтраметыл".
+        yield (
+            START + r"(\d\d?(?:,\d\d?){2,})-(?=[а-яёіў]{4})",
+            lambda m: ", ".join(count(int(part)) for part in m[1].split(",")) + "-",
+        )
+        # The dash of a list: "-20 красавіка".
+        yield rf"(?m)^[-–—](?=\d\d?\s?{MONTH})", lambda m: m[0]
+        # English lines: "June 29, 2015", "output of 18,000 tons".
+        yield (
+            rf"(?<!\w)({ENGLISH_MONTHS}) (\d\d?), ({YEAR})(?!\w|[.,]\d)",
+            lambda m: f"{m[1]} {self._english(int(m[2]))}, {self._english(int(m[3]))}",
+        )
+        yield (
+            r"(?<![\w.,:/-])\d{1,3},\d{3}(?![\w%]|[.,:/]\d|-\w)(?= [A-Za-z])",
+            lambda m: (
+                self._english(int(m[0].replace(",", "")))
+                if not re.search("[Ѐ-ӿ]", around := f"{before(m)[-60:]} {after(m)[:60]}")
+                and len(re.findall(r"[A-Za-z]{2,}", around)) > 3
+                else None
+            ),
+        )
+        yield r"(?<!\w)[хХxX](?=\d{1,2} (?:шт|штук\w*)(?!\w))", lambda _: "на "
+        yield (
+            START + rf"({N})\sжых\.",
+            lambda m: f"{self._number(m[1])} жыхароў" + ("." if re.match(r"\s*$|\s+[А-ЯЁІЎ]", after(m)) else ""),
+        )
+        # "Мін. шырыня 3 см", but "мін. 5".
+        yield (
+            r"(?<![\w.])(?<!\d )([Мм]ін|[Мм]акс)\.\s?(?=([а-яёіўА-ЯЁІЎ][а-яёіў]{2,}))",
+            lambda m: self._limit(m[1], m[2].lower()),
+        )
+        yield START + r"1(?= гадзіна (?:ночы|дня)(?!\w))", lambda _: "першая"
+        yield START + r"(\d\d?) г (?=\d\d? хв(?!\w))", lambda m: f"{self._some(m[1], 'гадз', self._case(m, 'a'))} "
+        yield r"(?<=\dл)\s?/\s?(?=100\s?км)|(?<=\d л)\s?/\s?(?=100\s?км)", lambda _: " на "
+        # "Сезон 2018/2019".
+        yield (
+            rf"(?i)(?<!\w)((?:сезон|чэмпіянат|турнір|першынств|розыгрыш)\w* )({YEAR})/({YEAR}|\d\d)" + END,
+            lambda m: (
+                f"{m[1]}{nth(int(m[2]), 'g')} — {nth(int(m[2]) + 1, 'g')} года"
+                if (int(m[2]) + 1) % 100 == int(m[3]) % 100
+                else None
+            ),
+        )
+        # "Пераносім з 13.00 на 14.30".
+        yield (
+            (
+                rf"(?<!\w)([Зз]) {HOUR}(?:[.:]{MINUTES}|\s?гадз\.?) на {HOUR}(?:[.:]{MINUTES}|\s?гадз\.?)"
+                rf"(?![\w%]|[.,:/-]\d|\s?(?:{UNIT}|{MONEYS}|{BIGS}))"
+            ),
+            lambda m: f"{m[1]} {self._hour(m[2], m[3], 'g')} на {self._hour(m[4], m[5], 'a')}" if is_moved(m) else None,
+        )
+        # "З 11.30 фінал".
+        yield (
+            rf"(?<=(?<!\w)[Зз] ){HOUR}\.(15|30|45)(?={EVENT})",
+            lambda m: self._clock(m, m[1], m[2]) if int(m[1]) > 6 else None,
+        )
+        # "Заплаціць да 25.", "заяўкі да 15. Дзякуй".
+        yield (
+            START + rf"(\d\d?)\.(?=\s*$|\s*\n|\s+(?!{MONTH})[А-ЯЁІЎ])",
+            lambda m: f"{nth(int(m[1]), 'g', 'n')}." if DEADLINE.search(before(m)) and 0 < int(m[1]) < 32 else None,
+        )
 
     def prepare(self, text: str) -> str:
         """The text with "і" in the place of a Latin "i" that stands among Belarusian letters."""
@@ -650,7 +746,13 @@ class Rules(Steps):
         )
         yield (
             rf"(?i)(?<![\w-])({longest_first(DAYS)}|{FULL_DAYS})\.?{DASH}({longest_first(DAYS)})(?!\w)" + STOP_SIGN,
-            lambda m: f"{self._day(m[1], '')} — {self._day(m[2], '')}",
+            lambda m: (
+                f"{like(m[1], 'з')} {self._day(m[1].lower(), 'g')} да {self._day(m[2].lower(), 'g')}"
+                if m[1].lower() in DAYS and not governing(before(m))
+                else f"{self._day(m[1], governing(before(m)))} да {self._day(m[2], 'g')}"
+                if m[1].lower() in DAYS and re.search(r"(?i)(?<!\w)(?:з|ад) $", before(m))
+                else f"{self._day(m[1], '')} — {self._day(m[2], '')}"
+            ),
         )
         yield (
             rf"(?i)(?<![\w-])({longest_first(DAYS)})(?![\w-])(?:\.(?=\s*[а-яёіў\d(,;:/]))?",
@@ -1480,6 +1582,12 @@ class Rules(Steps):
     # ---- dates and times ----
 
     @staticmethod
+    def _hour(hour: str, minutes: str | None, case: str) -> str:
+        """An hour of the day as an ordinal: "з адзінаццатай на пятнаццатую"."""
+        rest = f" {count(int(minutes))}" if minutes and int(minutes) else ""
+        return f"{nth(int(hour), case, 'f')}{rest}"
+
+    @staticmethod
     def _month(name: str) -> str:
         low = name.lower().rstrip(".")
         if low in OWN_GENITIVE:
@@ -2204,6 +2312,28 @@ class Rules(Steps):
         return count(whole, case, gender)
 
     # ---- short forms ----
+
+    @staticmethod
+    def _limit(written: str, word: str) -> str | None:
+        """Such as "мінімальная шырыня", "максімальны ўзрост": it goes with the noun after it."""
+        if word in STOP:
+            return None
+        ends = (
+            ("ая", "fn"),
+            ("ую", "fa"),
+            ("ае", "nn"),
+            ("ыя", "pn"),
+            ("а", "fn"),
+            ("я", "fn"),
+            ("у", "fa"),
+            ("ю", "fa"),
+        )
+        tag = next((tag for end, tag in ends if word.endswith(end)), "mn" if word[-1] not in VOWELS else "")
+        found = NOUNS.get(word)
+        if found and "sn" in found[0][1]:
+            tag = f"{found[0][0].gender}n"
+        stem = "мінімальн" if written.lower() == "мін" else "максімальн"
+        return like(written, adjective(stem)[tag]) + " " if tag in adjective(stem) else None
 
     @staticmethod
     def _short_form(row: str, m: re.Match[str]) -> str:

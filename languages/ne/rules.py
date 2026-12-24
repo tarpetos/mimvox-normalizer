@@ -165,6 +165,33 @@ def near(a: int, b: int) -> bool:
     return b == a + 1 or (b == a + 2 and (a == 2 or a >= 8)) or fives
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:बिहान|दिउँसो|बेलुका|बेलुकी|साँझ|राति|अपराह्न)[^\\s\\d]*"
+TO_WORD, HOURLY = "देखि", "बस|रेल|उडान|फ्लाइट|शो"
+WEEKDAYS = "सोम|मंगल|मङ्गल|बुध|बिही|शुक्र|शनि|आइत"
+MONTH_SHORTS = {
+    "जन": "जनवरी",
+    "फेब्रु": "फेब्रुअरी",
+    "अप्रि": "अप्रिल",
+    "अग": "अगस्ट",
+    "सेप्टे": "सेप्टेम्बर",
+    "अक्टो": "अक्टोबर",
+    "नोभे": "नोभेम्बर",
+    "डिसे": "डिसेम्बर",
+}
+ENGLISH_MONTHS = [
+    "जनवरी", "फेब्रुअरी", "मार्च", "अप्रिल", "मे", "जुन", "जुलाई", "अगस्ट", "सेप्टेम्बर", "अक्टोबर", "नोभेम्बर", "डिसेम्बर",
+]  # fmt: skip
+LATIN_MONTH = (
+    r"(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?"
+    r"|Nov(?:ember)?|Dec(?:ember)?)\.?"
+)
+
+
+def named(month: str) -> str:
+    return ENGLISH_MONTHS["JanFebMarAprMayJunJulAugSepOctNovDec".index(month[:3]) // 3]
+
+
 class Rules(Steps):
     signs = {0x966 + digit: str(digit) for digit in range(10)}  # noqa: RUF012
 
@@ -176,7 +203,122 @@ class Rules(Steps):
         text = re.sub(r"(?<=\d), (?=000(?!\d))", ",", text)
         text = re.sub(r"(?<=\d)÷(?=\d{1,6}(?!\d| ?=))|(?<=\d{4})र(?=\d{2,4}(?!\d))", "/", text)
         text = re.sub(rf"(?<![\d{W}.,/-])9([{L}]{{2,}}(?: [{L}]+){{0,4}})0(?![\d{W}])", r"(\1)", text)
-        return re.sub(rf"(?<=[{L}])¥(?=[यह])", "र्\u200d", text)
+        return self.known_forms(re.sub(rf"(?<=[{L}])¥(?=[यह])", "र्\u200d", text))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            (r"(?<![\w#])# (?=\d+(?!\w))", "#"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"(?<![\w.,])(\d[\d.]* ?(?:(?:फिट|फुट|मि|से|इन्च)[^\s\dxX×*]*|ft|feet|inch|cm|mm|m))"
+                    r" ?[xX×*] ?(?=\d[\d.]* ?(?:फिट|फुट|मि|से|इन्च|ft|feet|inch|cm|mm|m\b))"
+                ),
+                r"\1 बाइ ",
+            ),
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!फिट|फुट|मि|से|इन्च|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0900-\u097f]{2,}\.?(?: [\u0900-\u097f]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:रु|रू)\.?)? ?\d)"
+                ),
+                r"\1 गुणा ",
+            ),
+            (r"(?<=[\d-]) ?= ?(?=₹|(?:रु|रू)\.? ?\d)|(?<=[\u0900-\u097f]) ?= ?(?=(?:₹|(?:रु|रू)\.?)? ?\d)", " बराबर "),
+            (r"(?<=[xX×] )(\d{2,4}) ?m(?![\w²³/'])", r"\1 मिटर"),
+            (r"(?i)(?<=news) ?18(?![\w%]|[.,:/]\d)", " एटिन"),
+            (r"(?<![\w.,])(\d{1,3})['’′] ?([xX×]) ?(\d{1,3})['’′](?![\w'’′])", r"\1 \2 \3 फिट"),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{self.english(m[1])} एक्स"),
+            (r"(?<![\w.,])(\d[\d.]*) ?[\x22”″] ?[xX×] ?(\d[\d.]*) ?[\x22”″]", r"\1x\2 इन्च"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"एक्स {self.english(m[1])}"),
+            (r"(?<=राति )00:(?=[0-5]\d(?![\d:]))", "12:"),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {self.english(m[2])}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {self.english(m[1])} N {self.english(m[2])}"),
+            (r"(?<![\w-])([BGP])2([BCGP])(?!\w)", r"\1 टु \2"),
+            # "2.45" before hours is two and three quarters
+            (r"(?<![\w.,:/-])(\d\d?)\.15(?= ?(?:घण्टा|घन्टा))", r"सवा \1"),
+            (r"(?<![\w.,:/-])(\d\d?)\.30(?= ?(?:घण्टा|घन्टा))", r"\1.5"),
+            (r"(?<![\w.,:/-])(\d\d?)\.45(?= ?(?:घण्टा|घन्टा))", lambda m: f"पौने {int(m[1]) + 1}"),
+            (rf"(?<![\w.,:/-])([1-9]\d?)\.50?(?= ?{TO_WORD} [\d.]+ ?(?:लाख|करोड))", r"\1½"),
+            # A Nepali month has more days than twelve, a month after such a day is one of ours
+            (
+                r"(मिति[ :-]{0,3})(1[3-9]|2\d|3[01])[./](0?[1-9]|1[0-2])(?![\d%]|[.,/-]\d)",
+                lambda m: f"{m[1]}{m[2]} {ENGLISH_MONTHS[int(m[3]) - 1]}",
+            ),
+            (
+                rf"(?:(?<=\d)(\.)|(?<![A-Za-z\d])){LATIN_MONTH} (\d\d?),? (?=(?:19|20)\d\d(?!\d))",
+                lambda m: f"{'. ' * bool(m[1])}{m[3]} {named(m[2])} ",
+            ),
+            (rf"(?<![\w.,:/-])(\d\d?) {LATIN_MONTH}(?![A-Za-z])", lambda m: f"{m[1]} {named(m[2])}"),
+            # Days without a year
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:बजे))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|प्रतिशत|कि|लाख|करोड|रु|डिग्री|मि(?!नेट)|से))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?=(?: ?(?:को|वाला|वाली))? (?:{HOURLY}))",
+                r"\1:\2",
+            ),
+            # Short names of months and weekdays
+            (
+                rf"(?<![\u0900-\u097f.])({'|'.join(MONTH_SHORTS)})\.(?= ?\d)|(?<=\d )({'|'.join(MONTH_SHORTS)})\.",
+                lambda m: MONTH_SHORTS[m[1] or m[2]],
+            ),
+            (
+                (
+                    rf"(?<![\u0900-\u097f])(?:{WEEKDAYS})\.(?:(?= ?\d{{1,2}}[:.][0-5]\d)"
+                    rf"|(?:(?: ?[-–/,&] ?| ?(?:{TO_WORD}) )(?:{WEEKDAYS})(?:\.|(?![\u0900-\u097f])))+)"
+                ),
+                lambda m: (
+                    re.sub(rf"({WEEKDAYS})\.?", r"\1बार", m[0]) + "." * (m[0][-1] == "." and m.end() == len(m.string))
+                ),
+            ),
+            # Cards and vehicles
+            (
+                (
+                    r"(?<![\w.,/₹$-])(?!(?:(?:19|20)\d\d ?){3})(?:\d{4}(?: \d{4}){2,3}|1800 \d{3} \d{4})"
+                    r"(?![\w%]| \d|[.,/:-]\d)"
+                ),
+                lambda m: ", ".join(self.digits(p) for p in m[0].split(" ")),
+            ),
+            (
+                r"(?<![\w-])([A-Z]{2}[ -]?\d{1,2}[ -]?[A-Z]{1,3})[ -]?(\d{4})(?![\w]|[.,]\d)",
+                lambda m: f"{m[1]} {self.digits(m[2])}",
+            ),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.digits(m[2])}"),
+            (r"(?<=\d) ?(?:KMPH|[Kk]mph)(?!\w)", " km/h"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def is_ending(self, text: str, at: int, said: str) -> bool:
         return bool(ENDED.match(text, at)) and not is_latin_end(said)

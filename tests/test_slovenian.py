@@ -29,7 +29,7 @@ def reader():
         ("Dobimo se ob 13.05", "ob trinajstih in pet minut"),
         ("Pridi ob pol 9", "ob pol devetih"),
         ("Med 8.00 in 16.00", "Med osmo in šestnajsto uro"),
-        ("Odprto pon-pet 8.00-16.00", "ponedeljek do petka od osmih do šestnajstih"),
+        ("Odprto pon-pet 8.00-16.00", "od ponedeljka do petka od osmih do šestnajstih"),
         ("Zmaga v času 3:48,68", "tri minute oseminštirideset celih oseminšestdeset sekunde"),
         ("Od 5. do 9. razreda", "Od petega do devetega razreda"),
         ("Bil je 22. in 26., ona pa 3.", "dvaindvajseti in šestindvajseti, ona pa tri."),
@@ -117,3 +117,44 @@ def test_what_people_write(reader, text, part):
 )
 def test_what_stays(reader, text):
     assert reader.read(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Od -30 do +40 stopinj.", "Od minus tridesetih do plus štiridesetih stopinj."),
+        ("Pridem okol 10h.", "Pridem okol desetih."),
+        ("Prodam, reg. do 4/2026.", "Prodam, registriran do aprila dva tisoč šestindvajset."),
+        ("Arhitektura x86 je stara.", "Arhitektura x šestinosemdeset je stara."),
+        (
+            "Tor 16h govorilne ure, pet 17h trening.",
+            "Torek ob šestnajstih govorilne ure, petek ob sedemnajstih trening.",
+        ),
+        ("Torek-sobota 8-12h", "Od torka do sobote od osmih do dvanajstih"),
+        ("Delamo pon-pet 8-16h.", "Delamo od ponedeljka do petka od osmih do šestnajstih."),
+        ("Tek je trajal v 1 h 50 min.", "Tek je trajal v eni uri in petdesetih minutah."),
+        (
+            "It is only 7 km from the airport and 300m from the beach.",
+            "It is only seven kilometers from the airport and three hundred meters from the beach.",
+        ),
+        ("Na 100 HP ProLiant strežnikih.", "Na sto HP ProLiant strežnikih."),
+        ("Cena 14.99€V košarico.", "Cena štirinajst evrov in devetindevetdeset centov V košarico."),
+        ("Prestavljam s 13h na 14.30.", "Prestavljam s trinajstih na štirinajst trideset."),
+        ("Akcija do 31.12: meso.", "Akcija do enaintridesetega decembra: meso."),
+        ("Plačati do 25.", "Plačati do petindvajsetega."),
+        ("Prijave do 15. Hvala.", "Prijave do petnajstega. Hvala."),
+        ("Poraz proti Brightonu (0-2).", "Poraz proti Brightonu (nič dva)."),
+        (
+            "Kartica 1234 5678 9012 3456.",
+            "Kartica ena dva tri štiri, pet šest sedem osem, devet nič ena dva, tri štiri pet šest.",
+        ),
+        ("Moja nova št je 041 123 456.", "Moja nova številka je nič štiri ena, ena dva tri, štiri pet šest."),
+        ("Omrežje 60HZ.", "Omrežje šestdeset hercev."),
+        ("Učenci VII. b razred.", "Učenci sedmi b razred."),
+        ("Mesto ima 15.000 preb.", "Mesto ima petnajst tisoč prebivalcev."),
+        ("Vzeti 1/2 zvečer.", "Vzeti pol zvečer."),
+        ("Vijaki x4 kosi.", "Vijaki krat štiri kosi."),
+    ],
+)
+def test_notes_tables_and_adverts(reader, text, said):
+    assert reader.read(text) == said

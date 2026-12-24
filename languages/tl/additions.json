@@ -377,6 +377,17 @@
    "trilyong": 12
   },
   "units": {
+   "khz": "kilohertz",
+   "Khz": "kilohertz",
+   "KHz": "kilohertz",
+   "KHZ": "kilohertz",
+   "mhz": "megahertz",
+   "Mhz": "megahertz",
+   "MHZ": "megahertz",
+   "GM": "gram",
+   "GMS": "gram",
+   "KM/H": "kilometers per hour",
+   "Kph": "kilometers per hour",
    "km": "kilometer",
    "Km": "kilometer",
    "KM": "kilometer",

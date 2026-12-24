@@ -480,6 +480,16 @@ class Rules(Steps):
                 else english(int(m[1])) + (f" {english(int(m[2]))}" if int(m[2]) else " o'clock")
             ),
         )
+        yield (
+            rf"{LOOSE}({YEAR})[-–]({YEAR})(?![\w/]|[.,:-]\d)",
+            lambda m: (
+                f"{spanish(int(m[1]))} a {spanish(int(m[2]))}"
+                if (tongue := language_of(m)) == "es"
+                else f"{english_year(int(m[1]))} to {english_year(int(m[2]))}"
+                if tongue
+                else None
+            ),
+        )
         yield rf"{CHAINED}(\d{{1,3}})(st|nd|rd|th)(?!\w)", lambda m: english_nth(int(m[1]))
         # "Decreto 218/2005", "artículo 7.2", "grupo B1-B2", "XVI muestra".
         yield (
@@ -555,6 +565,17 @@ class Rules(Steps):
             r"(?<![\w*])\*(\d{1,4}(?:\*\d+)*)#",
             lambda m: "izartxoa " + " izartxoa ".join(digits(part) for part in m[1].split("*")) + " traola",
         )
+        # The code of a product, a number of a car, an order, and two telephones side by side.
+        yield (
+            r"(?<![\w-])([A-Z]{1,3})-(\d{5,}(?:-\d{1,4})?)(?![\w-])",
+            lambda m: f"{m[1]} {', '.join(groups(part) for part in m[2].split('-'))}",
+        )
+        yield r"(?<![\w.,/:-])\d{5,}-\d{1,3}(?![\w-]|[.,/:]\d)", lambda m: groups(m[0])
+        yield (
+            r"(?<=[Mm]atrikula )\d{4}(?= ?[B-DF-HJ-NP-TV-Z]{3}(?!\w))|(?<=[Ee]skaera )\d{5,}(?![\w/-]|[.,:]\d)",
+            lambda m: groups(m[0]),
+        )
+        yield r"(?<=\d{3} \d{3} \d{3}) (?=[679]\d\d \d{3} \d{3}(?![\w-]| \d))", lambda _: ", "
         gap, free = r"[\s()./–-]{0,3}", r"(?<![\w,/-])(?<!\d\.)"
         yield (
             rf"{free}\(?(\+\s?)(\d(?:{gap}\d){{8,13}})(?!\d)",
@@ -632,6 +653,18 @@ class Rules(Steps):
             rf"(?i)(?<![\w.-])(?<!\d )({names})\.(?=:? ?\d\d?[:.]\d\d)",
             lambda m: DAYS[m[1].lower()],
         )
+        # "Astel. 5", "og. 8", and any of them before a month: "or., urriak 9".
+        yield (
+            (
+                rf"(?i)(?<![\w.-])(?<!\d )(?:(astel|astear|asteaz|osteg|ostir|larunb|og|lr|ig)\.(?= ?\d\d?(?![\d.:/-]))"
+                rf"|(astel|astear|asteaz|osteg|ostir|larunb)\.(?=\s?[,;)]|\s[{LOW}])"
+                rf"|({names})\.(?=,? (?:{'|'.join(MONTHS)})a?(?:k|ren) \d))"
+            ),
+            lambda m: DAYS[(m[1] or m[2] or m[3]).lower()],
+        )
+        yield r"(?<!\w)([Tt])el(?=:? ?\+?\d{3})", lambda m: f"{m[1]}elefonoa"
+        # "Nagusia k. 25" is a street.
+        yield rf"(?<=[{LOW}] )k\.(?= \d)", lambda _: "kalea"
         yield (
             (
                 rf"(?<!\w)([Aa]stelehen|[Aa]stearte|[Aa]steazken|[Oo]stegun|[Oo]stiral|[Ll]arunbat|[Ii]gande)a?{DASH}"
@@ -691,6 +724,20 @@ class Rules(Steps):
         yield (
             r"(?<![\w.,/:-])(?P<month>\d\d?)[-/](?P<day>\d\d?)(?P<year>)(?=-?(?:e?an|ean|e?ko|e?tik|e?ra|ra|rako|ko|tik|a|n)(?!\w))",
             self._short_day,
+        )
+        # "27.12an" and "31.12: itxita" cannot be hours.
+        yield (
+            rf"{LOOSE}(2[5-9]|3[01])\.(0[1-9]|1[0-2])(?=e?an(?!\w)|: )",
+            lambda m: ended(m, day_of("", int(m[2]), m[1])),
+        )
+        yield (
+            rf"(?<![\w.,/:-])0([1-9])(?= (?i:{'|'.join(MONTHS)})(?i:ak?)?(?!\w))",
+            lambda m: cardinal(int(m[1])),
+        )
+        # "21/22 ikasturtea".
+        yield (
+            rf"{LOOSE}(\d\d)/(\d\d)(?= (?:ikastur|denboraldi))",
+            lambda m: pairs(cardinal(int(m[1])), cardinal(int(m[2]))) if int(m[2]) == (int(m[1]) + 1) % 100 else None,
         )
         names = longest_first(SHORT_MONTHS)
         yield (
@@ -791,16 +838,34 @@ class Rules(Steps):
             self._hours,
         )
         yield rf"{LOOSE}{hour}{DASH}{hour}(?: ?h)(?!\w)", self._hours_just
+        # The scale of a map.
         yield (
-            rf"{CHAINED}(\d\d?):([0-5]\d)(ko)?(?= (?:denbora|marka))",
+            rf"{LOOSE}1:(\d{{1,6}})(?!\w|[.,:]\d)",
+            lambda m: (
+                f"bat {cardinal(int(m[1]))}"
+                if re.search(r"(?i)(?<!\w)eskalan? $", before(m)) or re.match(" eskala", after(m))
+                else None
+            ),
+        )
+        # "10 km 49:50ean".
+        yield (
+            rf"{CHAINED}(2[5-9]|[3-5]\d):([0-5]\d)(?!\d|[.,:]\d)",
+            lambda m: (
+                (f"{counted(cardinal(int(m[1])), 'minutu')} eta {counted(low(int(m[2])), 'segundo', end[0])}", end[1])
+                if re.search(r"\d ?(?:km|kilometro)(?:ak|a)? $", before(m)) and (end := tail(m.string, m.end()))
+                else None
+            ),
+        )
+        yield (
+            rf"{CHAINED}(\d\d?):([0-5]\d)(e?ko)?(?= (?:denbora(?!ldi)|marka(?!gailu)))",
             lambda m: (
                 f"{counted(cardinal(int(m[1])), 'minutu')} eta {counted(low(int(m[2])), 'segundo', 'ko')}"
-                if int(m[1]) > 24
+                if int(m[1]) > (2 if m[3] else 24)
                 else None
             ),
         )
         yield rf"{CHAINED}{hour}([:.]){minute}(?!\d|[:/]\d|[.,]\d|%)(?:\s?(?:h|ord)(?!\w)\.?(?! ?\w*tik))?", self._time
-        yield rf"{LOOSE}{hour} ?h ?{minute}(?!\w)", self._hours_and_minutes
+        yield rf"{LOOSE}{hour} ?h ?{minute}( ?min)?(?!\w)(?! ?min)", self._hours_and_minutes
         # Bare hours: "goizeko 1etan", "arratsaldeko 2ak".
         yield (
             rf"(?i)(?<=eko )({hour})-?(etan|etatik|etara|etarako|ak)(?!\w)",
@@ -845,7 +910,7 @@ class Rules(Steps):
     def _hours_and_minutes(self, m: re.Match[str]) -> Said:
         """Say "2h30" as how long something takes and "17h30" as a time."""
         hours, minutes = int(m[1]), int(m[2])
-        if hours > 7:
+        if hours > 7 and not m[3]:
             return clock(hours, minutes, "")
         return f"{counted(cardinal(hours), 'ordu')} eta " + (
             "erdi" if minutes == 30 else counted(low(minutes), "minutu")
@@ -987,6 +1052,10 @@ class Rules(Steps):
         yield (
             rf"{LOOSE}{more} ?[lL] ?/ ?100 ?km(?!\w)",
             lambda m: self._amount(m, None, m[1], m[2], None, "litro", "ehun kilometroko"),
+        )
+        yield (
+            rf"{LOOSE}({N}) ?(?:bira|r|U)/min(?!\w)",
+            lambda m: self._amount(m, None, None, m[1], None, "bira", "minutuko"),
         )
         yield rf"{LOOSE}(\d+)e(?!\w)", lambda m: counted(cardinal(int(m[1])), "euro")
         yield r"(?<!\w)(?<!\d )[Mm]in\.(?= ?-?\d)", lambda m: same_size(m[0], "gutxienez")
@@ -1177,7 +1246,7 @@ class Rules(Steps):
                 m.start() + len(m[1]) + 8,
             ),
         )
-        yield rf"{CHAINED}(\d{{1,4}})/(\d{{1,5}})(?![\d_/]|[.,]\d)", self._slash
+        yield rf"{CHAINED}(\d{{1,6}})/(\d{{1,5}})(?![\d_/]|[.,]\d)", self._slash
         yield (
             r"(\d*) ?([½¼¾⅓⅔])",
             lambda m: self._with_unit(
@@ -1205,7 +1274,7 @@ class Rules(Steps):
         yield (
             (
                 rf"{CHAINED}(\d{{1,2}})\.(\d{{1,2}})(\.?)"
-                r"(?= (?:atal|artikulu|irudi|taula|puntu|kapitulu|bertsio|industria|gela(?!\w|k)|gelan))"
+                r"(?= (?:atal|artikulu|irudi|taula|puntu|kapitulu|bertsio|industria|areto|gela(?!\w|k)|gelan))"
             ),
             lambda m: f"{cardinal(int(m[1]))} puntu {pair(m[2])}",
         )

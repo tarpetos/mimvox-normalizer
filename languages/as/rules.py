@@ -499,12 +499,134 @@ def verse(m: re.Match[str]) -> str:
 EYES = re.compile("চছমা|চশমা|লেন্স|চকু")
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:পুৱা|দুপৰীয়া|আবেলি|গধূলি|সন্ধিয়া|ৰাতি|নিশা)[^\\s\\d]*"
+TO_WORD, HOURLY = "ৰ পৰা|ৰপৰা", "বাছ|ৰেল|ট্ৰেইন|ফ্লাইট"
+WEEKDAYS = "সোম|মঙ্গল|বুধ|বৃহস্পতি|শুক্ৰ|শনি|দেও"
+MONTH_SHORTS = {
+    "জানু": "জানুৱাৰী",
+    "ফেব্ৰু": "ফেব্ৰুৱাৰী",
+    "এপ্ৰি": "এপ্ৰিল",
+    "আগ": "আগষ্ট",
+    "ছেপ্টে": "ছেপ্টেম্বৰ",
+    "অক্টো": "অক্টোবৰ",
+    "নৱে": "নৱেম্বৰ",
+    "ডিচে": "ডিচেম্বৰ",
+}
+
+
 class Rules(Steps):
     signs = {0x9E6 + digit: str(digit) for digit in range(10)}  # noqa: RUF012
 
     def prepare(self, text: str) -> str:
         # Only the digit of the script says a word again, and all digits look alike in the steps.
-        return super().prepare(TWICE.sub(lambda m: m[0][:-1] + "²", text))
+        return self.known_forms(super().prepare(TWICE.sub(lambda m: m[0][:-1] + "²", text)))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            (r"(?<![\w#])# (?=\d+(?!\w))", "#"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"(?<![\w.,])(\d[\d.]* ?(?:(?:ফুট|মি|চে|ইঞ্চি)[^\s\dxX×*]*|ft|feet|inch|cm|mm|m))"
+                    r" ?[xX×*] ?(?=\d[\d.]* ?(?:ফুট|মি|চে|ইঞ্চি|ft|feet|inch|cm|mm|m\b))"
+                ),
+                r"\1 বাই ",
+            ),
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!ফুট|মি|চে|ইঞ্চি|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0980-\u09ff]{2,}\.?(?: [\u0980-\u09ff]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:টকা|টঃ)\.?)? ?\d)"
+                ),
+                r"\1 গুণ ",
+            ),
+            (r"(?<=[\d-]) ?= ?(?=₹|(?:টকা|টঃ)\.? ?\d)|(?<=[\u0980-\u09ff]) ?= ?(?=(?:₹|(?:টকা|টঃ)\.?)? ?\d)", " সমান "),
+            (r"(?<=[xX×])( ?\d[\d.]*) ?cm(?!\w)", r"\1 চেণ্টিমিটাৰ"),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{ENGLISH[int(m[1])]} এক্স"),
+            (r"(?<![\w.,])(\d[\d.]*) ?[\x22”″] ?[xX×] ?(\d[\d.]*) ?[\x22”″]", r"\1x\2 ইঞ্চি"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"এক্স {ENGLISH[int(m[1])]}"),
+            (r"টী-?(?=২০|20)", "টি-"),
+            (
+                r"(?<![\w-])([B-Z])([1-9])(?![\w.-])(?: (?=(?:টো|লৈ|ৰ|ত|ক)(?!\w)))?",
+                lambda m: f"{m[1]} {ENGLISH[int(m[2])]}",
+            ),
+            # The plates of vehicles: "এ এছ ০৫ চি : ৯৭৭৭"
+            (
+                rf"(?<![{A}])((?:এ ?)?এছ) ?(\d\d) ?({LETTER}) ?: ?(\d{{3,4}})(?!\d)",
+                lambda m: f"{m[1]} {spell(m[2])} {m[3]} {spell(m[4])}",
+            ),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {ENGLISH[int(m[2])]}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {ENGLISH[int(m[1])]} N {ENGLISH[int(m[2])]}"),
+            (r"(?<![\w-])([BGP])2([BCGP])(?!\w)", r"\1 টু \2"),
+            # "2.45" before hours is two and three quarters
+            (
+                r"(?<![\w.,:/-])(\d{1,2})\.(15|30|45)(?= ?(?:ঘ[ণন]্টা))",
+                lambda m: f"{int(m[1]) or ''}{'¼½¾'[int(m[2]) // 15 - 1]}",
+            ),
+            (rf"(?<![\w.,:/-])(\d{{1,2}}\.[1-9])0(?= ?(?:{TO_WORD}) [\d.]+ ?(?:লাখ|কোটি))", r"\1"),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:বজা))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|শতাংশ|কি|লাখ|কোটি|টকা|ডিগ্ৰী|মি[.টল]|চে))"
+                ),
+                r"\1:\2",
+            ),
+            (rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?=(?: ?(?:ৰ))? (?:{HOURLY}))", r"\1:\2"),
+            # Short names of months and weekdays
+            (
+                rf"(?<![\u0980-\u09ff.])({'|'.join(MONTH_SHORTS)})\.(?= ?\d)|(?<=\d )({'|'.join(MONTH_SHORTS)})\.",
+                lambda m: MONTH_SHORTS[m[1] or m[2]],
+            ),
+            (
+                (
+                    rf"(?<![\u0980-\u09ff])(?:{WEEKDAYS})\.(?:(?= ?\d{{1,2}}[:.][0-5]\d)"
+                    rf"|(?:(?: ?[-–/,&] ?| ?(?:{TO_WORD}) )(?:{WEEKDAYS})(?:\.|(?![\u0980-\u09ff])))+)"
+                ),
+                lambda m: (
+                    re.sub(rf"({WEEKDAYS})\.?", r"\1বাৰ", m[0]) + "." * (m[0][-1] == "." and m.end() == len(m.string))
+                ),
+            ),
+            # Cards and vehicles
+            (
+                (
+                    r"(?<![\w.,/₹$-])(?!(?:(?:19|20)\d\d ?){3})(?:\d{4}(?: \d{4}){2,3}|1800 \d{3} \d{4})"
+                    r"(?![\w%]| \d|[.,/:-]\d)"
+                ),
+                lambda m: ", ".join(spell(p) for p in m[0].split(" ")),
+            ),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {spell(m[2])}"),
+            (r"(?<=\d) ?(?:KMPH|[Kk]mph)(?!\w)", " km/h"),
+            (r"(?<=[½¼¾]) ?kg(?!\w)", " কেজি"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def _touch(self, first: str, second: str) -> bool:
         # A full stop of some keyboards is a number sign to Unicode, and the end of an emoji a vowel sign.

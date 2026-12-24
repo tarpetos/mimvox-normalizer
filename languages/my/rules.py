@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 DATA = json.loads((Path(__file__).parent / "additions.json").read_text("utf-8"))["said"]
 UNITS, MONEY, LAKH, SHORTS, PER = (DATA[name] for name in ("units", "money", "lakh", "shorts", "per"))
 MONTHS, ENGLISH, ROUND, RATES = (DATA[name] for name in ("months", "english_months", "round", "rates"))
+EN_MONTH = "|".join(sorted(ENGLISH, key=len, reverse=True))
 MONTH_NAMES = {number: name for name, number in reversed(MONTHS.items())}
 KYAT, DOLLAR = "ကျပ်", "ဒေါ်လာ"
 
@@ -301,11 +302,24 @@ class Rules(Steps):
             ((r"(?<![A-Za-z\d])@[A-Za-z_][\w.]*|#[A-Za-z_]\w*|(?<![\w-])[A-Za-z\d_-]+\.(?:pdf|docx?|xlsx?|jpe?g|png|mp[34]|zip|apk)"
              r"(?![A-Za-z])|(?<![A-Za-z\d.])[A-Za-z][A-Za-z\d-]*\.(?:com|net|org|mm|me|info|shop|gov|edu)(?:\.[a-z]{2})?"
              r"(?:/[!-~]*)?(?![A-Za-z])"), lambda m: m[0]),
+            # A sum of a file or a key: "a1131ef3cd33e2f01fc6".
+            (r"(?<![A-Za-z\d])(?=[a-f]*\d)(?=\d*[a-f])[\da-f]{12,}(?![A-Za-z\d])",
+             lambda m: re.sub(r"\d+", lambda run: f" {ones(run[0])} ", m[0]).strip()),
+            # The number of a card, and names of accounts and betting sites: "Mike1234", "Fun88".
+            (r"(?<![\d.,/-])(?!(?:19|20)\d\d )\d{4}(?: \d{4}){3}(?![ .,/-]?\d)", self._parts),
+            (r"(?<=[a-z]{2})(?!(?:19|20)\d\d(?!\d)|\d+00(?!\d))\d{4,}(?![\w.,/-])", lambda m: " " + spell(m[0])),
+            (r"(?:(?<=[A-Za-z]{2})|(?<=\bW))(?:88|77|99|66|888|777|999)(?![\w.])", lambda m: " " + ones(m[0])),
             # Telephone numbers, and codes such as "*131#".
             (r"(?<![\w*#])\*#?\d+(?:\*\d+)*#", self._star_code),
-            (r"\+ ?\d{1,3}(?:[ .-]?\(?\d{1,4}\)?){2,5}(?!\d)", self._abroad),
+            (r"(?<!B)\+ ?\d{1,3}(?:[ .-]?\(?\d{1,4}\)?){2,5}(?!\d)", self._abroad),
             (START + r"09(?:[ .-]{0,2}\d{2,9}){1,4}(?![\d]|[.,:]\d)", self._mobile),
             (START + r"0\d{1,2}[ -]\d{3,4}[ -]?\d{2,4}(?!\d)", self._parts),
+            (START + r"\(?[2-9]\d\d\)?[ -]\d{3}-\d{4}(?![\d-])", self._parts),
+            # The number of a post office after its town, "Yangon 11181", "Denver, CO 80205".
+            (r"(?:(?<=ရန်ကုန် )|(?<=မန္တလေး )|(?<=Yangon )|(?<=Mandalay )|(?<=Myanmar )|(?<=, [A-Z]{2} ))\d{5}(?![\d.,/-])",
+             lambda m: None if COUNTED_AFTER.match(after(m)) or int(m[0]) % 1000 == 0 else ones(m[0])),
+            (r"(?:(?<=အခန်း )|(?<=အခန်းနံပါတ် )|(?<=အခန်း)|(?<=အခန်းနံပါတ်)|(?<=[Rr]oom ))\d{3,4}(?![\d.,/-])",
+             lambda m: None if COUNTED_AFTER.match(after(m)) or int(m[0]) % 100 == 0 else ones(m[0])),
             # Identity cards "12/dagana(naing)123456" and car plates "7K-1234".
             (r"(?<!\d)(\d{1,2})/([\u1000-\u103f]{2,12}|[A-Za-z]{3,12}) ?\((နိုင်|ဧည့်|ပြု|[NCE])\) ?(\d{6})(?!\d)",
              lambda m: f"{say(int(m[1]))} {m[2]} {m[3]} {spell(m[4])}"),
@@ -321,16 +335,19 @@ class Rules(Steps):
             # Dates.
             (rf"(?<![\d/.-])(\(?)(\d{{1,2}}) ?([./-]) ?(\d{{1,2}}) ?\3 ?({YEAR[1:-1]}|\d\d)(?![\d/-]|\.\d)(\)?){DAY}",
              self._full_date),
+            (r"(?<=\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?",
+             lambda m: " " + self.clock(int(m[1]), int(m[2]), None, "")),
             (rf"(?<![\d/.-]){YEAR}([-/.])(\d{{1,2}})\2(\d{{1,2}})(?![\d/-]){DAY}",
              lambda m: self.date(int(m[4]), int(m[3]), int(m[1]), m[5])),
-            ((rf"(?<![\dA-Za-z])(?:(\d{{1,2}})(?:st|nd|rd|th)?[ -]([A-Za-z]{{3,9}})|([A-Za-z]{{3,9}})\.?[ -](\d{{1,2}})"
+            ((rf"(?<![\dA-Za-z])(?:(\d{{1,2}})(?:st|nd|rd|th)?[ -](?i:({EN_MONTH}))|(?i:({EN_MONTH}))\.?[ -](\d{{1,2}})"
              rf"(?:st|nd|rd|th)?)(?![\d:A-Za-z])(?:,?[ -]{YEAR}(?!\d))?{DAY}"), self._english_date),
-            (rf"({MONTH}လ?)([ ၊,]*)(\d{{1,2}})( ?[-–—/,၊] ?)(?={YEAR}(?!\d))", self._month_day_year),
+            (rf"({MONTH}လ?)([ ၊,]*)-?(\d{{1,2}})( ?[-–—/,၊] ?)(?={YEAR}(?!\d))", self._month_day_year),
             (rf"{START}(\d{{1,2}})/{YEAR}(?![\d/])", self._month_year),
             (rf"{START}(\d{{1,2}}) ?({MONTH})လ?(?:,? ?{YEAR}(?!\d)|(?<!မေ)(?<!မတ်){END})", self._day_month),
             ((rf"({MONTH}လ?) ?(?:\((\d{{1,2}})\)|(\d{{1,2}}))(?![\d:.,/%-]"
               rf"|\)? ?(?:ရက်|-|–|နာရီ|နှစ်|ခု|လ|ယောက်|ကျပ်|သိန်း|ဦး){END}| ?မှ ?\d)"),
-             lambda m: f"{m[1]} {ten(say(int(m[2] or m[3])))}ရက်" if 0 < int(m[2] or m[3]) < 32 else None),
+             lambda m: f"{m[1]} {ten(say(int(m[2] or m[3])))}" + "ရက်" * (not re.match(r" ?\) ?ရက်", after(m)))
+             if 0 < int(m[2] or m[3]) < 32 else None),
             (r"(?<!\d)(?:(?<=\D)|^)\d{3} \d(?= ?(?:ပြည့်နှစ်|ခုနှစ်))", lambda m: say(int(m[0].replace(" ", "")))),
             (r"(?<!\d)24/7(?!\d)", lambda _: "နှစ်ဆယ့်လေးနာရီ ခုနစ်ရက်"),
             (rf"(?<![\d/.-])(\d{{1,2}})/(\d{{1,2}}){DASH}(\d{{1,2}})/(\d{{1,2}})(?![\d/])", self._days),
@@ -343,9 +360,36 @@ class Rules(Steps):
              lambda m: f"{say(int(m[1]))}, {say(int(m[2]))}"),
             (START + r"(\d{1,3}):(\d{1,3})[-–](\d{1,3})(?![\d:])",
              lambda m: f"{say(int(m[1]))}, {say(int(m[2]))}မှ {say(int(m[3]))}"),
+            # Ratios, sizes to choose from, goals and "5*".
+            (rf"(?<=အချိုး)( ?){N} ?[:း] ?{N}(?![\d:း]|\.\d)",
+             lambda m: f"{m[1]}{' အချိုး '.join(value(n) for n in re.findall(N, m[0]))}"),
+            (rf"{START}(\d+) ?: ?(\d+\.\d+)(?![\d:])", lambda m: f"{value(m[1])} အချိုး {value(m[2])}"),
+            (r"(?:(?<=\d[LlVW])|(?<=\d[GMTm][BLl])) ?/ ?(?=\d+ ?(?:[LlVW]|[GMTm][BLl])(?![A-Za-z]))", lambda _: " "),
+            (r"(?<=\d[GMT]B) ?\+ ?(?=\d)", lambda _: f" {SIGNS['+']} "),
+            (START + r"(\d{1,2})[:း](\d{1,2})(?= ?ဂိုး)", lambda m: f"{ten(value(m[1]))}ဂိုး {ten(value(m[2]))}"),
+            (START + r"([1-7])\*(?![\w*])", lambda m: f"ကြယ် {say(int(m[1]))}ပွင့်"),
+            (START + rf"(?<![A-Za-z] )(?!0x|1x [A-Z])({N})[xX×](?![\w+=^²-]| ?\d)", lambda m: f"{ten(value(m[1]))}ဆ"),
+            (r"(?<![\w.,/'’\"-])x(?!86|64)(\d+)(?![\w-]|[.,]\d)", lambda m: f"{SIGNS['x']} {value(m[1])}"),
+            (r"(?:(?<=[\u1000-\u103f])|(?<=\dm)) ?(?!x(?:86|64))[x×] ?(?=\d)", lambda _: f" {SIGNS['x']} "),
+            (rf"{START}(\d{{2,3}})/(\d{{2,3}}) ?mmHg(?![A-Za-z])",
+             lambda m: f"{value(m[1])}, {value(m[2])} {UNITS['mmHg']}"),
+            (rf"{START}(\d+[.,]\d+)/(5|10)(?![/\d]|[.,]\d)", lambda m: f"{value(m[2])}မှာ {value(m[1])}"),
+            (rf"{START}(\d+)/(\d+) ?(Hz|W|V)(?![A-Za-z\d])",
+             lambda m: f"{value(m[1])}, {value(m[2])} {UNITS[m[3]]}"),
+            (START + r"([12]?\d) ?(?:h|hr|hrs) ?([0-5]?\d) ?(?:min|mins|mn)(?![A-Za-z])",
+             lambda m: f"{ten(say(int(m[1])))}နာရီ {ten(say(int(m[2])))}မိနစ်"),
+            (START + r"([12]?\d)h([0-5]\d)(?![A-Za-z\d])", lambda m: self.clock(int(m[1]), int(m[2]), None, "")),
+            (r"(?<![A-Za-z\d])Q([1-4])[/ -]((?:19|20)\d\d)(?!\d)",
+             lambda m: f"{say(int(m[2]))} {DATA['ordinals'][int(m[1])]} သုံးလပတ်"),
+            (r"(?<![\w.,/-])((?:19|20)?[1-9]0)['’]?s(?![A-Za-z\d])",
+             lambda m: f"{say(int(m[1]))}ပြည့်လွန်နှစ်များ" if len(m[1]) == 4 or int(m[1]) > 40 else None),
+            (START + r"[1-9]\d{0,2}(?:\.\d{3}){2,}(?!\.?\d)", lambda m: value(m[0].replace(".", ""))),
+            (START + r"[1-9]\d{0,2}(?: \d{3}){2,}(?!\d| \d)", lambda m: value(m[0].replace(" ", ""))),
+            (rf"(?<=[A-Za-z] )(\d{{3}})-(\d{{3}})(?![\d-]| ?(?:{UNIT}|{CASH}))",
+             lambda m: f"{value(m[1])} {value(m[2])}"),
             # Hours.
             ((rf"(?<![\dA-Za-z])(?<!\d[.,:/])(\d{{1,2}})([:း.])([0-5]\d)(?::([0-5]\d))?(?![\d%]|[.:]\d)(?: ?{AM_PM})?"
-             "(?: ?(နာရီ|မိနစ်))?"), self._time),
+"(?: ?(နာရီ|မိနစ်))?"), self._time),
             (rf"{START}(\d{{1,2}}){DASH}(\d{{1,2}}) ?{AM_PM}", self._hours),
             (rf"{START}(\d{{1,2}}) ?{AM_PM}(?: ?နာရီ)?", lambda m: self.clock(int(m[1]), 0, m[2], self._before(m))),
             # Parts of something, day and month, addresses, blood pressure.
@@ -367,7 +411,8 @@ class Rules(Steps):
              self._each),
             (rf"(?i){START}({N}) ?({either(RATES)})(?![A-Za-z])", self._rate),
             # Money.
-            (rf"(US\$|[$€£])? ?{START}({N}) ?(million|billion)(?![A-Za-z])", self._millions),
+            (rf"(US\$|[$€£])? ?{START}({N}) ?(million|billion|bn)(?![A-Za-z])", self._millions),
+            (rf"(US\$|[$€£]) ?({N}) ?([kKM])(?![A-Za-z\d])", self._cash_thousands),
             (rf"{START}({N}) ?([kKM])(?: ?({CASH}))?(?![A-Za-z\d])", self._thousands),
             (rf"(US\$|S\$|[$€£¥฿]|(?<![A-Za-z])(?:USD|MMK|Ks|THB)) ?({N})(?!\d)(?: ?ဒေါ်လာ{END})?", self._cash_before),
             ((rf"{START}(?P<a>{N}){DASH}(?P<b>{N})(?![\d:/]|\.\d|-\d)"
@@ -396,11 +441,13 @@ class Rules(Steps):
             (r"(?<!\d)8888(?!\d)", lambda _: "ရှစ်လေးလုံး"),
             (START + r"(\d{1,2})(?:st|nd|rd|th)(?![A-Za-z])",
              lambda m: DATA["ordinals"][int(m[1])] if 0 < int(m[1]) < 11 else f"{say(int(m[1]))}ကြိမ်မြောက်"),
-            (r"(?<=[A-Za-z\u1000-\u103f]{3} )(?:X{1,2}(?:I{1,3}|IV|VI{0,3}|IX)?|I{2,3}|IV|VI{1,3}|IX)(?![A-Za-z\d.-])",
+            ((r"(?<=[A-Za-z\u1000-\u103f]{3} )(?!(?<=[A-Za-z] )X(?![IV]))"
+             r"(?:X{1,2}(?:I{1,3}|IV|VI{0,3}|IX)?|I{2,3}|IV|VI{1,3}|IX)(?![A-Za-z\d.-])"),
              lambda m: say(from_roman(m[0]))),
             (START + r"(\d+)\+(?!\d)", lambda m: say(int(m[1])) + ("နှစ်အထက်" if m[1] in {"18", "21"} else "ကျော်")),
             (r"#(?=\d)", lambda _: "နံပါတ် "),
             (r"(?:№|(?<![A-Za-z])[Nn][Oo]\.?) ?(?=\(?\d)", lambda _: "အမှတ် "),
+            (r"[±≥≤] ?(?=\d)", lambda m: {"±": "အပေါင်းအနုတ် ", "≥": "အနည်းဆုံး ", "≤": "အများဆုံး "}[m[0][0]]),
             (r"[~≈] ?(?=\d)", lambda _: "ခန့်မှန်း "),
             (rf"{START}({N}) ?({either(ROUND)}){END}(?! ?မြောက်|နှစ်|ဝ)",
              lambda m: ROUND[m[2]] + value(m[1]) if is_round(m[1]) else None),
@@ -411,6 +458,8 @@ class Rules(Steps):
             (r"(?<=[A-Za-z\u1000-\u103f])-(?=\d)", lambda _: " "),
             (N, lambda m: self._number(m, m[0])),
             # Short forms and signs.
+            # A blessing in brackets: "(အ.စ)" after the names of prophets.
+            (r"(?<=\()အ\.စ\.?(?=\))", lambda _: "အလိုင်ဟစ္စလာမ်"),
             (rf"(?<!{LETTER})(?<!\.)[\u1000-\u1021](?:\.[\u1000-\u1021])+{END}\.?(?!\d)",
              lambda m: m[0].replace(".", "")),
             ((rf"(?<![A-Za-z\d@.&/_-]){either(word for word in SHORTS if word[0].isalpha())}"
@@ -498,7 +547,7 @@ class Rules(Steps):
         first, last = (self.date(int(found[n]), int(found[n + 1])) for n in (1, 3))
         return f"{first}မှ {last}" if first and last else None
 
-    def _time(self, found: re.Match[str]) -> str | None:
+    def _time(self, found: re.Match[str]) -> Said:
         hour, sign, minute, second, half, word = found.groups()
         before = self._before(found)
         if TIME_BEFORE.search(before) or (TIME_AFTER.match(after(found)) and not PRICE_BEFORE.search(before)):
@@ -507,6 +556,9 @@ class Rules(Steps):
         if sign == "." and not half and lasting and not PART_OF_DAY.search(before):
             return None
         said = self.clock(int(hour), int(minute), half, before)
+        if said and not second and (shut := re.match(r" ?\) ?နာရီ", after(found))):
+            # "(1:00)နာရီ" has the hour once.
+            return f"{said})", found.end() + shut.end()
         return f"{said} {ten(say(int(second)))}စက္ကန့်" if said and second and int(second) else said
 
     def _hours(self, found: re.Match[str]) -> str | None:
@@ -577,6 +629,11 @@ class Rules(Steps):
         full = str(round(number * (10**6 if sign == "M" else 1000)))
         return self.cash(full, unit) if unit else self.cash(full, KYAT).replace(KYAT, "").strip()
 
+    def _cash_thousands(self, found: re.Match[str]) -> str:
+        """The amount in "$1.5M" and "$50k"."""
+        number = float(found[2].replace(",", "")) * (10**6 if found[3] == "M" else 1000)
+        return self.cash(str(round(number)), MONEY[found[1]])
+
     def _millions(self, found: re.Match[str]) -> str:
         unit = f"{MONEY[found[1]]} " if found[1] else ""
         return unit + ten(self.value(found[2])) + ("သန်း" if found[3] == "million" else "ဘီလီယံ")
@@ -616,7 +673,8 @@ class Rules(Steps):
         word = UNITS.get(unit) or MONEY.get(unit) or LAKH.get(unit) or SHORTS.get(unit) or unit or ""
         if word in {"k", "K"}:
             word, a, b = "", str(int(x * 1000)), str(int(y * 1000))
-        if x < 9 and y == x + 1 and x == int(x) and not re.match(" ?(?:ရက်နေ့|တန်း|ပိုင်း)", new):
+        # "တစ်နှစ်" is one year too.
+        if x < 9 and x != 1 and y == x + 1 and x == int(x) and not re.match(" ?(?:ရက်နေ့|တန်း|ပိုင်း)", new):
             return value(a) + value(b) + word
         if word and unit != "%" and word != KYAT and is_round(a) and is_round(b):
             return f"{ROUND.get(word, word)} {value(a)}မှ {value(b)}"

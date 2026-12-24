@@ -170,3 +170,37 @@ def test_english_lines(reader, text, said):
 )
 def test_last_faults(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("(Ġożwè 1:8; Salm 1:1-3)", "Ġożwè wieħed, tmienja"),
+        ("1 Slaten 8:28-30", "L-Ewwel Slaten tmienja, tmienja u għoxrin sa"),
+        ('Daħħal "4" karburanti', '"erba\'" karburanti'),
+        ("fattura Nru 0482 għal €354.00", "għal tliet mija u erbgħa u ħamsin ewro"),
+        ("Checkin: Wara 12:00", "Wara t-tnax"),
+        ("Irid $6 Triljun", "sitt triljun dollaru"),
+        ("Ħu pillola 1 darbtejn", "pillola waħda"),
+        ("qabel did-data: Ott 9.", "disgħa ta' Ottubru"),
+        ("07 TA' MEJJU", "Sebgħa ta' Mejju"),
+        ("studio 20M2 -WIFI", "għoxrin metru kwadru"),
+        ("il-kg €3", "Il-kilogramm tliet"),
+        ("Ġim 9, il-Ġim.", "Il-Ġimgħa disgħa, il-Ġimgħa"),
+        ("L-istaġun 22/23", "tnejn u għoxrin, tlieta u għoxrin"),
+        ("Illum 10 km f'49:50", "f'disgħa u erbgħin minuta u ħamsin sekonda"),
+        ("31.12: magħluq", "Wieħed u tletin ta' Diċembru: magħluq"),
+        ("fil-15/3 niltaqgħu", "Fil-ħmistax ta' Marzu"),
+        ("x4 blalen", "Għal erbgħa blalen"),
+        ("Ir-rotta X300", "rotta X tliet mija"),
+        ("kam. 12, ap. 4", "amra tnax, appartament erbgħa"),
+        ("kard 4539 1488 0343 6467", "erbgħa ħamsa tlieta disgħa, wieħed"),
+        ("Valletta VLT 1117", "VLT wieħed wieħed wieħed sebgħa"),
+        ("ZenFone Max Pro M2", "M tnejn"),
+        ("A-031710-4", "sebgħa wieħed żero, erbgħa"),
+        ("9912 3456 9912 3457", "ħamsa sitta, disgħa"),
+        ("proporzjon 2:1, il-logħba fil-21:00", "fil-wieħed u għoxrin"),
+    ],
+)
+def test_faults_of_real_texts(reader, text, part):
+    assert part in reader.read(text)

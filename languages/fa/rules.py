@@ -68,8 +68,9 @@ SCORE = (
     r"|پنالتی|حساب|مسابقه|فینال|تنیس|والیبال|فوتبال|هندبال|بسکتبال|غلبه|مغلوب)"
 )
 CODE_BEFORE = re.compile(
-    r"(?<!\w)(?:کد|رمز|شماره\u200c? ?(?:کارت|حساب|شبا|پیگیری|ملی|سریال|تماس|همراه|موبایل|تلفن|مرسوله|سفارش|شناسنامه"
-    r"|پرونده|دانشجویی)|پسورد|پین|شبا|سریال|رهگیری|پیگیری|شناسه|تیکت|بارکد|آی ?دی|رقم (?:آخر|اول)|otp|OTP|pass|code"
+    r"(?<!\w)(?:کد|رمز|پارت ?نامبر|شماره\u200c? ?(?:فنی|قطعه|قرارداد|بیمه\u200c? ?نامه|کارت|حساب|"
+    r"شبا|پیگیری|ملی|سریال|تماس|همراه|موبایل|تلفن|مرسوله|سفارش|شناسنامه|پرونده|دانشجویی)"
+    r"|پسورد|پین|شبا|سریال|رهگیری|پیگیری|شناسه|تیکت|بارکد|آی ?دی|رقم (?:آخر|اول)|otp|OTP|pass|code"
     r"|PIN|ID|CVV2?|حساب)(?!\w)(?:(?:[ \u200c]+(?!تومان|ریال|مبلغ|قیمت|تعداد|هزینه)[^\W\d]+){0,3}[ :.\-«\"(#]*"
     r"|(?:[ \u200c]+(?!تومان|ریال|مبلغ|قیمت|تعداد|هزینه)[^\W\d]+){4,6} ?: ?)$"
 )
@@ -81,6 +82,16 @@ CLOCK_BEFORE = re.compile(
     r"|برگزاری|امروز|فردا|امشب)?[ :]*(?:از )?"
     r"(?:[\d:./]+ ?(?:-|تا|الی|و|یا) ?)?$"
 )
+BIBLE_BEFORE = re.compile(
+    r"(?<!\w)(?:متی|مرقس|لوقا|یوحنا|پیدایش|لاویان|اعداد|تثنیه|یوشع|داوران|تواریخ|مزمور|مزامیر|امثال|اشعیا|ارمیا|حزقیال"
+    r"|رومیان|قرنتیان|غلاطیان|افسسیان|فیلیپیان|کولسیان|تیموتائوس|عبرانیان|یعقوب|پطرس|مکاشفه) $"
+)
+SURE_DATE_BEFORE = re.compile(r"(?:(?<!\w)(?:تاریخ|مورخ|مورخه)|شنبه|جمعه)[ :،]*(?:از )?$")
+# Who won: "ایران ژاپن را 24:19 برد". The hour of a game is no result.
+WON_BEFORE = re.compile(
+    r"(?<!\w)(?:نتیجه|برد|باخت|شکست|مساوی|پیروز\w*|غلبه|مغلوب|تساوی)(?!\w)(?![^\n]*ساعت)[^\d.،\n]{0,30}$"
+)
+WON_AFTER = r" (?:[آ-ی]+ ){0,2}(?:را )?(?:برد|باخت|شکست (?:داد|خورد)|مغلوب|پیروز شد)(?!\w)"
 DATE_BEFORE = re.compile(r"(?:تاریخ|مورخ|مورخه|روز|شنبه|جمعه|مهلت|تولد|موعد|سررسید|تا|از|الی|لغایت|اعتبار)[ :]*$")
 CARDINAL_BEFORE = re.compile(
     r"(?:فاز|بخش|نوع|گروه|فصل|جلد|سطح|تایپ|کلاس|قسمت|مرحله|پارت|دیابت|تیپ|آیلتس|مدل|آیفون)[ :]*$"
@@ -180,6 +191,11 @@ class Rules(Steps):
             (r"(?<=[A-Za-z])(\d+)-(\d+)(?![\d-])", self.model),
             (FREE + rf"({DECIMAL})({S}{UNIT})? ?(?:-|~|_|\.\.+) ?({DECIMAL})(?![\d/]|-\d)({S}{UNIT})?", self.span),
             (r"(?<=\d) ?\^ ?(?=\d)", lambda _: " به توان "),
+            (r"(?<!\S)[-–−](?=\d{1,3} ?[%٪] ?(?:تخفیف))|(?:(?<=تخفیف ))[-–−](?=\d{1,3} ?[%٪])", lambda _: ""),
+            (
+                r"(?<!\w)(?<![\dA-Za-z] )(?<!=)[x×]([1-9]|1\d|2[0-4])(?![\w.,/:]| ?[A-Za-z])",
+                lambda m: f"ضربدر {self.count(int(m[1]))}",
+            ),
             (r"(?: |(?<=[^\W\d]))[×✕] ?(?=[^\W\d])", lambda _: " در "),
             (r"(?<=\d) ?\+ ?(?=\d)|(?<=[\w%)]) \+ (?=\w)", lambda _: " به علاوه "),
             *self.sided(),
@@ -204,6 +220,11 @@ class Rules(Steps):
             (FREE + r"(\d{1,2})( )?-( )?(\d{1,2}) - (\d{4})(?! ?-? ?\d)", self.year_last),
             (FREE + r"(\d{1,2})(?: ?(/) ?|([.-]))(\d{1,2})(?: ?\2 ?|\3)(\d{4}|\d{2})(?!\d|/\d|[.-]\d)", self.year_last),
             (r"(?<=/\d) ?- ?(?=\d{2,4}/\d{1,2}/\d)|(?<=/\d\d) ?- ?(?=\d{2,4}/\d{1,2}/\d)", lambda _: " تا "),
+            (
+                FREE + rf"(\d\d?)/(\d\d?) ?(?:-|تا|الی) ?(\d\d?)/(\d\d?)(?![\d/.]|{S}(?:{UNIT}|{WORD_UNIT}(?! ?\d)))",
+                self.day_span,
+            ),
+            (FREE + r"(\d\d?)\.(\d\d?)(?!\d|[./]\d)", self.dotted_day),
             (FREE + rf"{years}/(0?[1-9]|1[0-2])(?![\d/.])", lambda m: self.year_month(m, m[1], m[2])),
             (FREE + rf"(0?[1-9]|1[0-2])/{years}(?![\d/.])", lambda m: self.year_month(m, m[2], m[1])),
             (
@@ -214,6 +235,19 @@ class Rules(Steps):
 
     def times(self, hours: str) -> list[Step]:
         return [
+            (
+                FREE + r"(\d{1,3}) ?: ?(\d{1,3})(?:-(\d{1,3}))?(?![\d:])",
+                lambda m: (
+                    f"باب {self.count(int(m[1]))} آیه {self.count(int(m[2]))}"
+                    + (f" تا {self.count(int(m[3]))}" if m[3] else "")
+                    if near(m, BIBLE_BEFORE)
+                    else None
+                ),
+            ),
+            (
+                FREE + r"([1-9]\d{0,2}) ?: ?([1-9]\d{0,3})(?![\d:])",
+                lambda m: self.each(" به ", m.groups()) if near(m, r"(?:مقیاس|نسبت|اسکیل)[^\d\n]{0,15}$") else None,
+            ),
             (FREE + r"(\d{1,2}):([0-5]\d):([0-5]\d)(?![\d:])", self.long_time),
             (
                 FREE + rf"{hours}:([0-5]\d)(?: ?(-|~|تا|الی) ?{hours}(?::([0-5]\d)|(?!{S}{NO_HOUR})))?(?![\d:])"
@@ -255,6 +289,7 @@ class Rules(Steps):
                 lambda m: "، ".join(map(self.whole, re.findall(r"\d+", m[0]))) if near(m, PHONE_BEFORE) else None,
             ),
             (r"(?<![\w.,/:-])\d{3,4}[ -]\d{2,4}(?:[ -]\d{2,4})?(?![\d.,/]|-)", self.city_phone),
+            (r"(?<![\w.-])(?=[A-Za-z\d]*[A-Za-z])[A-Za-z]{0,4}\d+[A-Za-z\d]+(?![\w-])", self.part_number),
             (FREE + r"\d{4,}(?![\d/:]|[.,،]\d)", self.code),
             (r"(?<!\w)(\d{2}) ?([آ-ی]|الف) ?(\d{3})(?: ?-? ?(ایران) ?-? ?(\d{2}))?(?!\w)", self.car_plate),
         ]
@@ -274,6 +309,10 @@ class Rules(Steps):
             (r"(?<![\w.])(?:ن ?\. ?ک|نک(?= ?[.:]))(?!\w)[.:]?(?: به(?!\w))?", lambda _: "نگاه کنید به"),
             (r"(?<![\w.])و/یا(?!\w)", lambda _: "و یا"),
             (r"(?<!\w)ت ?[:.] ?(?=\(?0\d)", lambda _: "تلفن: "),
+            (
+                rf"(?<![\w.])س ?(?=\d{{1,2}}(?::\d\d|(?: ?(?:تا|الی|-) ?\d{{1,2}})? {DAY_PART}))",
+                lambda m: "" if after(m, r"\d{1,2}:00") else "ساعت ",
+            ),
             (r"(?<![\w.])(صص|ص ص|[صجشپکطخفم]|No\.|no\.|№)(?:\. ?| |: ?)?(?=\d)", self.before_number),
             (r"(?<![\w.])([خکم])(?:\. ?| )(?=[آ-ی]{2})", self.street),
         ]
@@ -477,6 +516,24 @@ class Rules(Steps):
         first = "اول" if m[1] == "1" and not after(m, "می(?!\\w)") else self.count(int(m[1]))
         return f"{first} تا {self.count(int(m[2]))} " if m[2] else f"{first} "
 
+    def day_span(self, m: re.Match[str]) -> Said:
+        """Read "1/7 تا 15/7" as days, by the number that can be no month."""
+        first, second, third, fourth = map(int, m.groups())
+        if not near(m, SURE_DATE_BEFORE):
+            return None
+        if max(second, fourth) <= 12 < max(first, third):
+            first, second, third, fourth = second, first, fourth, third
+        if not (1 <= first <= 12 >= third >= 1 and 1 <= second <= 31 >= fourth >= 1 and max(second, fourth) > 12):
+            return None
+        return f"{self.ordinal(second)} {SOLAR[first - 1]} تا {self.ordinal(fourth)} {SOLAR[third - 1]}"
+
+    def dotted_day(self, m: re.Match[str]) -> Said:
+        first, second = int(m[1]), int(m[2])
+        if not near(m, SURE_DATE_BEFORE) or after(m, rf"{S}(?:{UNIT}|{WORD_UNIT}(?! ?\d))"):
+            return None
+        day, month = max(first, second), min(first, second)
+        return f"{self.ordinal(day)} {SOLAR[month - 1]}" if 1 <= month <= 12 < day <= 31 else None
+
     # Times
 
     def clock(self, hour: int, minute: int) -> str:
@@ -494,6 +551,9 @@ class Rules(Steps):
     def time(self, m: re.Match[str]) -> Said:
         if not m[3] and near(m, r"(?:مدت|مدت زمان|طول)[ :]*$"):
             return f"{self.count(int(m[1]))} دقیقه و {self.count(int(m[2]))} ثانیه"
+        won = near(m, WON_BEFORE) or (int(m[2]) % 5 and not near(m, CLOCK_BEFORE) and after(m, WON_AFTER))
+        if won and not (m[3] or m[6]) and m[2] != "00":
+            return self.each(" بر ", (m[1], m[2]))
         said = self.clock(int(m[1]), int(m[2]))
         if m[4]:
             said += f" تا {self.clock(int(m[4]), int(m[5] or 0))}"
@@ -560,6 +620,17 @@ class Rules(Steps):
         phone = re.fullmatch(r"[2-9]\d{7}(?<!000)", m[0]) and (not counted or after(m, " ?داخلی"))
         return self.groups(m[0]) if phone else None
 
+    def part_number(self, m: re.Match[str]) -> Said:
+        """Read "55100c5050" sign by sign."""
+        if re.fullmatch(r"\d+[xX]\d+", m[0]):
+            return None
+        size = len(re.sub(r"\D", "", m[0]))
+        long = re.fullmatch(r"\d{4,}[A-Za-z]\d{3,}", m[0]) or (size > 3 and near(m, CODE_BEFORE))
+        if not long or (re.fullmatch(r"\d+[A-Za-z]+", m[0]) and after(m, " ") and not near(m, CODE_BEFORE)):
+            return None
+        parts = re.findall(r"\d+|[A-Za-z]+", m[0])
+        return "، ".join(self.groups(part) if part.isdigit() else " ".join(map(self.letter, part)) for part in parts)
+
     def book_number(self, m: re.Match[str]) -> Said:
         """Read the number of a book or a journal."""
         if not near(m, r"(?:ISBN|ISSN|شابک|شاپا)[ :]*$"):
@@ -589,6 +660,9 @@ class Rules(Steps):
             return self.each(" روی ", (m[2], m[3]))
         if both in {"24/7", "7/24"}:
             return "بیست و چهار ساعته، هفت روز هفته"
+        if near(m, SURE_DATE_BEFORE) and after(m, r" ?،? ?ساعت ?\d") and 1 <= min(first, second) <= 12:
+            day, month = (first, second) if first > 12 else (second, first)
+            return f"{self.ordinal(day)} {SOLAR[month - 1]}" if 1 <= day <= 31 else None
         if first == second >= 50:
             return self.each(" ", (m[2], m[3]))
         if near(m, NUMBERED_BEFORE):
@@ -747,9 +821,15 @@ class Rules(Steps):
     def with_unit(self, m: re.Match[str]) -> Said:
         number, unit, per, end = m[1], m[2], m[3] or "", m.end(2)
         glued, said, text = m.end(1) == m.start(2), UNITS[unit], m.string
-        if unit in {"ک", "گ", "M", "in", "x", "×", "w", "v", "V"} and not glued:
+        grams = (
+            unit == "گ" and self.plain(number).isdigit() and int(self.plain(number)) > 9 and text[end : end + 1] != "."
+        )
+        if unit in {"ک", "گ", "M", "in", "x", "×", "w", "v", "V"} and not glued and not grams:
             return None
         if unit in {"x", "×"} and re.compile(r" ?\d|\w").match(text, end):
+            return None
+        if unit in {"T", "K", "k", "M"} and re.search("[A-Za-z]$", ahead(text, m.start())):
+            # "QN50Q60T" is a model.
             return None
         if unit == "T" and self.plain(number) and float(self.plain(number).replace("/", ".")) < 10:
             return None

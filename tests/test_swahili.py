@@ -177,3 +177,35 @@ def test_english_words_and_numbers_stay_english(reader, text, said):
 )
 def test_web_lines_of_the_third_round(reader, text, said):
     assert reader.read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Toka 500 mpaka 700 jamani", "Toka mia tano mpaka mia saba jamani"),
+        ("Deluxe 3bdr/2ba in Clarendon Hills", "Deluxe three bedroom, two bath in Clarendon Hills"),
+        (
+            "Biblia, Kumbukumbu 4:1–6, na pia 4:3",
+            "Biblia, Kumbukumbu sura ya nne aya ya kwanza hadi sita, na pia sura ya nne aya ya tatu",
+        ),
+        ("Kitanda1 cha sofa", "Kitanda kimoja cha sofa"),
+        ("Kwamba moja ya 2 kuponi", "Kwamba moja ya mbili kuponi"),
+        ("Sehemu ya auto co., Ltd. Kiwanda", "Sehemu ya auto co., Ltd. Kiwanda"),
+        ("Tarehe 27.12 hadi 31.12", "Tarehe ishirini na saba Desemba hadi thelathini na moja Desemba"),
+        ("31.12: likizo", "Tarehe thelathini na moja Desemba: likizo"),
+        ("Latitudo 70 – 8.30", "Latitudo sabini, nane nukta tatu sifuri"),
+        ("27/12 - 31/12", "Tarehe ishirini na saba Desemba hadi thelathini na moja Desemba"),
+        ("2x haraka zaidi", "Mara mbili haraka zaidi"),
+        ("100KM/H, 100GM", "Kilomita mia moja kwa saa, gramu mia moja"),
+        (
+            "Kadi 4400 1234 5678 9012",
+            "Kadi nne nne sifuri sifuri, moja mbili tatu nne, tano sita saba nane, tisa sifuri moja mbili",
+        ),
+        ("11101 Dar es Salaam", "Moja moja moja sifuri moja Dar es Salaam"),
+        ("Ramani 1:50,000", "Ramani moja kwa elfu hamsini"),
+        ("Jtt-Iju 8:00", "Jumatatu hadi Ijumaa saa nane"),
+        ("Jtt, Jtn na Iju", "Jumatatu, Jumatano na Ijumaa"),
+    ],
+)
+def test_faults_of_the_test_of_all_languages(reader, text, said):
+    assert reader.read(text) == said

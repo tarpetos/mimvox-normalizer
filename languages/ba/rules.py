@@ -94,6 +94,7 @@ RESULT = re.compile(
     r"(?i)(?<!\w)(?:иҫәп|иҫәб|отто|ота|еңде|еңеп|еңел|уйнан|матч\w* һуң|гол|нисбәт|күләмендә|масштаб|бул[аһ])\w*"
 )
 VERSE = re.compile(r"(?i)(?:сүрә|ҡөрьән|инжил|матфей|иоанн|марк|лука|псал)[^.!?\n]{0,25}$")
+VERSE_WORD = re.compile(r"(?i)(?<!\w)(?:матфей|иоанн|марк|лука|псалом)\w{0,3} $")
 COLD = re.compile(r"(?i)(?:температура|һауа|һалҡын|һыуы|йылы|көндөҙ|төндә|градусник)[^.!?\n]{0,40}$")
 GLASSES = re.compile(r"(?i)(?:күҙлек|линза|диоптри|sph|cyl)[^.!?\n]{0,30}$")
 PRESSURE = re.compile(r"(?i)баҫым[^.!?\n]{0,25}$")
@@ -142,7 +143,15 @@ RUSSIAN_NTH = {
     "го": "masculine-genitive",
     "м": "masculine-prepositional",
 }
+GENITIVE = re.compile(r"(?i)(?<!\w)(?:в течени[еи]|более|менее|около|свыше|от|до|из|после|без|для|старше|младше) $")
 RUSSIAN_SIGNS = {"%": "процентов", "₽": "рублей", "руб.": "рублей", "р.": "рублей", "№": "номер"}
+
+
+# A number of degrees, and not the start of a telephone number.
+SMALL = r"\d\d?(?![\w(-]| ?[\d(])"
+
+
+OTHER_DATE = re.compile(r"(?<![\d.,])\d\d?\.(?:0[1-9]|1[0-2])(?![\d%])")
 
 
 def before(m: re.Match[str]) -> str:
@@ -378,8 +387,11 @@ class Rules(Steps):
         say = self.russian.say
         nth = "%spellout-ordinal-"
 
-        def number(digits: str, *, count: bool = False) -> str:
+        def number(digits: str, *, count: bool = False, ahead: str = "") -> str:
             by_digit = not count and (len(digits) > 6 or (digits[0] == "0" and len(digits) > 1))
+            # "более 100 человек" is "более ста человек". After "до 21" the gender counts too.
+            if not by_digit and GENITIVE.search(ahead) and not re.search("(?<!1)1$", digits):
+                return say("%spellout-cardinal-masculine-genitive", int(digits))
             return " ".join(
                 say("%spellout-cardinal-masculine", int(part)) for part in (digits if by_digit else [digits])
             )
@@ -415,10 +427,16 @@ class Rules(Steps):
         )
         yield START + r"(\d\d?)(?::|\.(?=00|30))(\d\d)" + END, lambda m: f"{number(str(int(m[1])))} {number(m[2])}"
         yield r"(?<!\w)[СCс]\.\s?(?=\d)", lambda _: "страница "
-        yield START + r"[1-9]\d{0,2}(?: \d{3})+(?!\d)", lambda m: number(m[0].replace(" ", ""), count=True)
+        yield (
+            START + r"[1-9]\d{0,2}(?: \d{3})+(?!\d)",
+            lambda m: number(m[0].replace(" ", ""), count=True, ahead=before(m)),
+        )
         yield (
             r"\d+",
-            lambda m: self._joint(m) + number(m[0]),
+            lambda m: (
+                self._joint(m)
+                + number(m[0], ahead=before(m) if re.match(r" (?!\w+(?:ь|рт|ст|май) )[а-я]{2}|%| ?₽", after(m)) else "")
+            ),
         )
         yield r"(?<=\d)[.:](?=\d)", lambda m: " точка" if m[0] == "." else ""
         yield r"(?<=\d),(?=\d)", lambda _: " запятая"
@@ -447,6 +465,8 @@ class Rules(Steps):
     # Telephones, codes
 
     def _codes(self) -> Iterable[Step]:
+        # A long number of a contract is no amount.
+        yield r"№\s?(\d{7,})(?![\w/.-])", lambda m: f"номер {self._groups(m[1])}"
         # The numbers of notes in an encyclopedia.
         yield r"(?<=[^\s\[])(?:\[\d{1,3}\])+", lambda _: ""
         yield (
@@ -478,7 +498,7 @@ class Rules(Steps):
                 else None
             ),
         )
-        yield START + r"\d{4}(?: \d{4}){3}" + END, lambda m: self._groups(m[0])
+        yield START + r"(?<!\d )\d{4}(?: \d{4}){3}(?! \d)" + END, lambda m: self._groups(m[0])
         yield r"(?<!\w)([248])[KК](?!\w)", lambda m: f"{self._say(m[1])} K"
         yield START + r"4[45]\d{4}(?=,\s[^\W\d_])", lambda m: self._groups(m[0])
         yield START + r"(?!\d*0{3})\d{9,}" + END, lambda m: self._groups(m[0])
@@ -515,11 +535,22 @@ class Rules(Steps):
         yield (
             START + r"([0-3]\d)\.(0[1-9]|1[0-2])(?:\.(?!\d))?" + rf"({ENDING})?" + END,
             lambda m: (
-                with_ending(f"{self._nth(m[1])} {MONTHS[int(m[2]) - 1]}", bare(m[3]))
+                with_ending(
+                    f"{self._nth(m[1])} {MONTHS[int(m[2]) - 1]}", bare(m[3]) or ("ға" if UNTIL.match(after(m)) else "")
+                )
                 if is_date(m[1], m[2])
                 and not HOURS_NEAR.search(before(m))
                 and not VERSION.search(before(m))
                 and not re.match(rf"\s?(?:{MEASURE}|{BIGS})", after(m))
+                else None
+            ),
+        )
+        # "1.03-тән 15.03-кә тиклем", "1.03 көнө".
+        yield (
+            START + rf"([1-9])\.(0[1-9]|1[0-2])(?:(?=\sкөн)|({ENDING}))" + END,
+            lambda m: (
+                with_ending(f"{self._nth(m[1])} {MONTHS[int(m[2]) - 1]}", bare(m[3]))
+                if not HOURS_NEAR.search(before(m)) and (not m[3] or OTHER_DATE.search(before(m) + "|" + after(m)))
                 else None
             ),
         )
@@ -555,7 +586,7 @@ class Rules(Steps):
             lambda m: self._stopped(m, f"{self._list(m[1])} {self._year_noun(m)}"),
         )
         yield (
-            START + r"([2-9]\d\d)(?=\sйыл(?:да|дың)(?!\w))",
+            START + r"([2-9]\d\d)(?=\sйыл(?:да|дың|ында(?:ғы)?)(?!\w))",
             lambda m: self._nth(m[1]) if int(m[1]) % 50 and not COUNTED_YEARS.match(after(m)) else None,
         )
         yield (
@@ -599,6 +630,8 @@ class Rules(Steps):
         if not (is_date(m[1], m[2]) and is_date(m[4], m[5])) or HOURS_NEAR.search(before(m)):
             return None
         first, second = (MONTHS[int(month) - 1] for month in (m[2], m[5]))
+        if not m[6] and re.match(r"\s(?:араһ|арал)", after(m)):
+            return f"{self._nth(m[1])} {first} – {self._nth(m[4])} {second}"
         if not m[6]:
             return self._until(with_case(f"{self._nth(m[1])} {first}", "дан"), f"{self._nth(m[4])} {second}", m)
         until = "" if UNTIL.match(after(m)) else " тиклем"
@@ -646,7 +679,7 @@ class Rules(Steps):
             lambda m: " ".join(self._digits(part) if part[0] == "0" else self._say(part) for part in m.groups()),
         )
         yield (
-            rf"{START}{CLOCK}({ENDING}|{GLUED})?(?![^\W_]|[:/]\d|[.,]\d)",
+            rf"{START}{CLOCK}({ENDING}|{GLUED})?(?![^\W_]|[:/]\d|[.,]\d| 000)",
             self._time,
         )
 
@@ -696,6 +729,14 @@ class Rules(Steps):
             ),
         )
         yield (
+            rf"{START}(\d{{1,3}}):([1-9]\d{{0,2}}(?: \d{{3}})+)" + END,
+            lambda m: f"{with_case(self._say(m[1]), 'ға')} {self._say(m[2])}",
+        )
+        yield (
+            rf"{START}(\d{{1,3}}),(\d{{1,3}})" + END,
+            lambda m: f"{self._say(m[1])}, {self._say(m[2])}" if VERSE_WORD.search(before(m)) else None,
+        )
+        yield (
             rf"{START}(\d{{1,4}}):(\d{{1,4}})(?::(\d{{1,4}}))?" + END,
             lambda m: (
                 f"{self._say(m[1])}, {self._say(m[2])}"
@@ -711,6 +752,10 @@ class Rules(Steps):
             lambda m: (
                 f"{self._marked(m[1], m[2])} – {self._marked(m[3], m[4])}" + (f" {self._measure(m[5])}" if m[5] else "")
             ),
+        )
+        yield (
+            START + r"(\d{1,4}) ?([ГМТG][БбB]) ?/ ?(\d{1,4}) ?([ГМТG][БбB])(?!\w)",
+            lambda m: f"{self._say(m[1])} {self._measure(m[2])}, {self._say(m[3])} {self._measure(m[4])}",
         )
         yield START + r"24/7" + END, lambda _: "егерме дүрт ете"
         yield START + r"(\d{1,4})/(\d{1,4})(?![^\W_]|[.,:/]\d)", self._slash
@@ -729,6 +774,8 @@ class Rules(Steps):
 
     def _slash(self, m: re.Match[str]) -> str:
         a, b = int(m[1]), int(m[2])
+        if re.search(r"(?i)график[^\w\n]{1,3}$", before(m)):
+            return f"{self._say(m[1])}-{self._say(m[2])}"
         if PRESSURE.search(before(m)):
             return f"{with_case(self._say(m[1]), 'ға')} {self._say(m[2])}"
         if a < b <= 10 and not STREET.search(before(m)) and not after(m).startswith(" ҡат"):
@@ -771,9 +818,24 @@ class Rules(Steps):
             ),
         )
         yield r"№\s?", lambda _: "номер "
+        # "x4", but not "x64" of a program.
+        yield (
+            r"(?<!\S)[xх×](?!64|86|32)(\d{1,3})(?![\w%/-]|[.,]\d)",
+            lambda m: f"{self._say(m[1])} тапҡыр",
+        )
+        # Both ends of a range may have their plus.
+        yield r"(?<=\d)\+(?=\d)", lambda m: " плюс " if re.search(r"(?<!\w)\+\d+$", before(m)) else None
         # "9 «А» синыфы", "9А класы".
         yield rf"{START}\d\d?{CLASS}", lambda m: self._nth(m[0])
         yield rf"{START}(\d+)-(?=(?:{'|'.join(DATA['ordinal_nouns'])}))", lambda m: f"{self._nth(m[1])} "
+        # "2-, 3- һәм 4-се кластар"
+        yield (
+            (
+                rf"{START}(\d{{1,3}})-(?=(?:(?:,|,? (?:һәм|йәки|йә)) ?\d{{1,3}}-)+"
+                rf"(?:с[ыеө]|{'|'.join(DATA['ordinal_nouns'])}))"
+            ),
+            lambda m: self._nth(m[1]),
+        )
         # "213.28-се статья" has two numbers, and only the last one is an ordinal.
         yield (
             rf"{START}(\d+)\.(\d+)[-‐‑]с[ыеө](?!\w)",
@@ -793,7 +855,7 @@ class Rules(Steps):
             lambda m: " нөктә ".join(self._say(part) for part in m[0].split(".")),
         )
         yield r"(?<=[^\W\d_])-(?=\d)|(?<=\d)-(?=йыл|[а-яәөүғҡңҙҫһ]{4})", lambda _: " "
-        yield r"(?<=\d)[xхXХ](?!\w)(?!\s?\d)", lambda _: " тапҡыр"
+        yield r"(?<=\d)(?:[xхXХ]| ?×)(?!\w)(?!\s?\d)", lambda _: " тапҡыр"
         yield (
             r"\d+",
             lambda m: self._say(m[0]) if len(m[0]) < 7 or m[0].endswith("000") else self._groups(m[0]),
@@ -821,11 +883,16 @@ class Rules(Steps):
                 said = self._range(said, self._nth(second))
             rest = re.fullmatch(r"(?:[ыеөо]?н)?с[ыеөо](.*)", ending)
             return self._sign(m, said + (rest[1] if rest else ""))
+        noun = short or (m["ahead"] or "").strip()
+        if noun and self._measure(noun) == "һум" and not (second or big) and re.search(r"[1-9],\d\d$", first):
+            whole, tin = first.split(",")
+            money = f"{self._say(whole)} һум" + (f" {self._cardinal(int(tin))} тин" if int(tin) else "")
+            said = self._sign(m, f"{PER[per]} {money}" if per else with_ending(money, ending) if ending else money)
+            return self._stopped(m, said) if m[0].endswith(".") else said
         said = self._say(first)
         if second:
             said = self._range(said, self._say(second))
         nouns = [BIG[big]] if big else []
-        noun = short or (m["ahead"] or "").strip()
         if noun:
             nouns.append(self._measure(noun))
         said = " ".join([said, *nouns])
@@ -861,7 +928,11 @@ class Rules(Steps):
         cold = (m["unit"] and self._measure(m["unit"]) == "градус") or re.match(r"\s?градус", after(m))
         near = COLD.search(before(m)) or GLASSES.search(before(m))
         starts = not before(m).strip() and re.match(r"\s*$", after(m))
-        return f"минус {said}" if cold or near or starts else f"{sign} {said}"
+        # "-3, көндөҙ +6"
+        pair = re.match(rf"[^.!?\n]{{0,20}}\s\+{SMALL}", after(m)) or re.search(
+            rf"(?<!\w)\+{SMALL}[^.!?\n]{{0,20}}$", before(m)
+        )
+        return f"минус {said}" if cold or near or starts or pair else f"{sign} {said}"
 
     # Words and signs
 
@@ -903,6 +974,7 @@ class Rules(Steps):
         yield r"(?<=[–—-] )Б\.\s?(?=\d)", lambda _: "бит "
         yield r"(?:(?<=[–—-] \d\d )|(?<=[–—-] \d\d\d ))б\.", lambda m: self._stopped(m, "бит")
         yield r"(?<=\d )(аш|сәй)\sҡ\.", lambda m: f"{m[1]} ҡалағы"
+        yield r"(?<=\d )([асш])\.\s?ҡ\.", lambda m: "аш ҡалағы" if m[1] == "а" else "сәй ҡалағы"
         yield r"(?<=\d )ст\.(?=\s[а-яәөүғҡңҙҫһ])", lambda _: "стакан"
         yield r"(?<=[-‐‑–]с[ыеө] )й\.", lambda m: self._stopped(m, "йорт")
         yield (
@@ -934,6 +1006,11 @@ class Rules(Steps):
         yield (
             rf"(?<![\w.-])({days})\.?{DASH}({days})(?!\w)\.?",
             lambda m: self._stopped(m, f"{DAYS[m[1]]}-{DAYS[m[2]]}"),
+        )
+        # Short days with no stop, in a row ahead of an hour.
+        yield (
+            rf"(?<![\w.-])({days})(?=(?:,\s?(?:{days}))*(?:,|\sсәғәт)?\s\d\d?[:.]\d\d)",
+            lambda m: DAYS[m[1]],
         )
         yield rf"(?<![\w.-])({days})\.(?=\s|,|$)", lambda m: self._stopped(m, DAYS[m[1]])
         yield (

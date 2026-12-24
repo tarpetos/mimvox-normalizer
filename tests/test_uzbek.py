@@ -93,3 +93,28 @@ def test_every_apostrophe_stays_in_its_word(reader, mark):
 )
 def test_each_text_in_its_own_letters(reader, text, said):
     assert reader.read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("dars du-chor-juma 15:00-16:30", "dars dushanba, chorshanba, juma oʻn beshdan oʻn olti oʻttizgacha"),
+        ("Shan. 10:00 dan", "Shanba soat oʻndan"),
+        ("+22+27 daraja", "Plyus yigirma ikki plyus yigirma yetti daraja"),
+        ("va -1-2 daraja sovuqda", "va minus bir-ikki daraja sovuqda"),
+        ("4061/71 markali", "Toʻrt ming oltmish bir, yetmish bir markali"),
+        ("3-, 4- va 5-mashqlar", "Uchinchi, toʻrtinchi va beshinchi mashqlar"),
+        ("Ibroniylarga 9,13 da", "Ibroniylarga, toʻqqizinchi bob oʻn uchinchi oyatda"),
+        ("Ariza 27.12 gacha qabul qilinadi", "Ariza yigirma yettinchi dekabrgacha qabul qilinadi"),
+        ("31.12: bayram", "Oʻttiz birinchi dekabr: bayram"),
+        ("Batareya x4", "Batareya toʻrt karra"),
+        ("2x tezroq", "Ikki karra tezroq"),
+        ("Quvvati 800VT, uzunligi 800MM", "Quvvati sakkiz yuz vatt, uzunligi sakkiz yuz millimetr"),
+        ("1 osh q. shakar, 2 ch.q. tuz", "Bir osh qoshiq shakar, ikki choy qoshiq tuz"),
+        ("Pochta indeksi 100010", "Pochta indeksi yuz, nol oʻn"),
+        ("Masshtab 1:50 000", "Masshtab birga ellik ming"),
+        ("16 GB/512 GB", "Oʻn olti gigabayt/besh yuz oʻn ikki gigabayt"),
+    ],
+)
+def test_faults_of_the_test_of_all_languages(reader, text, said):
+    assert reader.read(text) == said

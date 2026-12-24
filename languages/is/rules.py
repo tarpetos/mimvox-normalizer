@@ -114,6 +114,16 @@ CODE = re.compile(
     rf"(?i)(?:(?<![\w-])(?:{longest_first(NEAR['code'])})|{rules.LETTER}{{2,}}(?:númer|kóði)(?:ið|inu|inn)?)(?!\w)"
     r"(?:[^\w\n]|\s(?:er|í|á|nr|númer|til|með)\b){0,4}$"
 )
+# "Kóði á lyklaboxi 3906".
+DOOR = re.compile(r"(?i)(?<!\w)\w*kóð(?:i|a|inn|ann) (?:á|að|í|fyrir) [a-záéíóúýþæö ]{2,25}(?:\ber|:)? ?$")
+STATE = (
+    r"(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]"
+    r"|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])"
+)
+SIDE = {"L": "lengd", "B": "breidd", "H": "hæð", "D": "dýpt"}
+SHORT_DAYS = {"þr": "þri", "mi": "mið", "fi": "fim", "fö": "fös", "la": "lau", "su": "sun"}
+# The letters of a fishing boat: "Bergur VE 44".
+BOAT = re.compile(r"[A-ZÁÉÍÓÚÝÞÆÖ]\w+ (?:AK|ÁR|BA|DA|EA|GK|GR|HF|HU|ÍS|KE|KÓ|MB|NK|NS|ÓF|RE|SF|SH|SI|SK|SU|VE|ÞH) $")
 NAMED = after_word("label", r"[.:]? ?$")
 JOINED_LABEL = re.compile(r"(?i)\w(?:herbergi|stofa|kafli|kafla|skjal|skjali|númer|flokkur|deild|braut|þáttur)[.:]? $")
 PRICE = after_word("price", r"[ :]{0,2}$")
@@ -424,6 +434,9 @@ def governing(ahead: str, kind: str = "") -> str | None:
         if word == "um" and kind and last in {"er", "eru", "var", "voru", "verður"}:
             return "n"
         if word in {"í", "á"}:
+            # "Vindur fór þar í 38 m/s".
+            if last in {"þar", "þá", "síðan", "svo", "jafnvel", "mest", "hæst"} and words[-2:-1]:
+                last = words[-2]
             if word == "á" and last == "milli":
                 return "g"
             if kind == "money" or last in TOWARDS or (word == "á" and last in OWNERS):
@@ -474,6 +487,13 @@ def is_unit(text: str) -> bool:
     return bool(re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIG_ALONE})", text))
 
 
+def is_amount(m: re.Match[str]) -> bool:
+    """Whether "800-1000" counts something and is no telephone."""
+    follows = after(m)
+    noun = follows.startswith(" manns") or agreeing(follows, many=True, governed=None)
+    return bool(re.search(r"-\d+00$", m[0]) and noun)
+
+
 def is_followed(text: str) -> bool:
     """Whether a noun or its adjective stands right after a number."""
     word = re.match(r" ([^\W\d_]{2,})", text)
@@ -507,7 +527,7 @@ def number_words(written: str, gender: str = "m", case: str = "n") -> str:
         return spelled(whole + decimals)
     said = year_words(int(whole), gender, case) if re.fullmatch(r"1[1-9]\d\d", written) else ""
     said = said or in_words(int(whole), gender, case)
-    if not decimals:
+    if not decimals or (decimals == "00" and len(whole) > 2):
         return said
     short = len(decimals) == 1 or (len(decimals) == 2 and decimals[0] != "0")
     return f"{said} komma {in_words(int(decimals), gender, case) if short else spelled(decimals)}"
@@ -577,7 +597,18 @@ class Rules(Steps):
             lambda m: m[0] if re.search(r"[^\W\d]", m[0].rpartition(".")[0] or m[0]) else None,
         )
         yield r"(?<![\w/])24/7(?![\w/])", lambda _: "tuttugu og fjögur sjö"
-        yield r"<3+(?!\d)|(?<=\s)8-?\)(?=\s|$)|(?<!\w)og/eða(?!\w)", lambda m: m[0]
+        yield r"<3+(?!\d)|(?<=\s)8-?\)(?=\s|$)|(?<!\w)og/eða(?!\w)|(?<!\S)[:;]-?0\)", lambda m: m[0]
+        # "Wilson, WY 83014" is in America.
+        yield rf"(?<=, )({STATE}) (\d{{5}})(?![\w-]|[.,]\d)", lambda m: f"{m[1]} {spelled(m[2])}"
+        # "SKATM-2010-21-14".
+        yield (
+            rf"(?<![\w.,/-])({UPPER}{{2,}})((?:-\d{{1,4}}){{2,}})(?![\w-]|[.,/]\d)",
+            lambda m: f"{m[1]} {', '.join(number_words(part, 'n') for part in m[2][1:].split('-'))}",
+        )
+        yield (
+            r"(?<!\w)[LBHD](?: ?[x×] ?[LBHD]){1,2}(?!\w)",
+            lambda m: " sinnum ".join(SIDE[side] for side in re.findall("[LBHD]", m[0])),
+        )
         # "Kristján 10." and "Elísabet II" are "Kristján tíundi" and "Elísabet önnur".
         yield (
             (
@@ -613,11 +644,14 @@ class Rules(Steps):
             START + rf"([4-8]\d\d)([ .-]?)(\d{{4}})(?:{END}|(?={UPPER}{LOWER}))(?! ?\d)",
             lambda m: (
                 None
-                if is_unit(after(m)) or (m[2] == "-" and re.search(r"(?i)nr\.? ?$|númer $", before(m)))
+                if is_unit(after(m))
+                # "800-1000 orð".
+                or (m[2] == "-" and is_amount(m))
+                or (m[2] == "-" and re.search(r"(?i)nr\.? ?$|númer $", before(m)))
                 else groups(m[0])
             ),
         )
-        yield START + r"[4-8]\d\d[ -]\d\d[ -]?\d\d" + END, lambda m: groups(m[0])
+        yield START + r"[4-8]\d\d[ -]\d\d[ -]?\d\d" + END, lambda m: None if is_amount(m) else groups(m[0])
         yield (
             START + r"[4-8] \d{3} \d{3}" + END,
             lambda m: groups(m[0].replace(" ", "")) if re.search(r"(?i)sím|hring|neyðar|gsm", before(m)) else None,
@@ -638,6 +672,7 @@ class Rules(Steps):
                 else None
             ),
         )
+        yield START + r"(?!(?:19|20)\d\d)\d{4}" + END, lambda m: groups(m[0]) if DOOR.search(before(m)) else None
         yield r"(?<!\w)([Kk])t\.?:?(?= ?\d{6})", lambda m: f"{m[1]}ennitala"
         yield (
             rf"(?<![\w-])({longest_first(DATA['winds'])})(?=-átt|,? ?\d+(?:{DASH}\d+)? ?m/s)(-átt)?",
@@ -691,6 +726,10 @@ class Rules(Steps):
         yield (
             rf"(?i)(?<![\w-])({DAY})\.?({DASH}|/| og )({DAY})(?:\.(?=\s+[a-záéíóúýþæöð\d(]|\s?[,;:)/]))?",
             self._two_weekdays,
+        )
+        yield (
+            rf"(?<![\w-])({longest_first(SHORT_DAYS)})\.? (?=\d\d?\. ?{MONTH})",
+            lambda m: f"{self._day(SHORT_DAYS[m[1]], self._weekday_case(m))} ",
         )
         # "Hittumst á lau", "vaktir mán, mið og fös".
         yield (
@@ -766,6 +805,15 @@ class Rules(Steps):
                 else None
             ),
         )
+        # "Þann 27.12 komum við", "31.12: lokað".
+        yield (
+            r"(?:(?<![^\n])|(?<=\b[Þþ]ann ))(\d\d?)\.(\d\d?)(?=:(?: |$)| [a-záéíóúýþæö])",
+            lambda m: (
+                self._date(m, m[1], m[2])
+                if (after(m)[:1] == ":" and int(m[1]) > 24) or before(m).endswith("ann ")
+                else None
+            ),
+        )
         nth = r"(?:\.|sti|sta|ði|ða|ji|ja|ti|ta|di|da)?"
         yield (
             START
@@ -783,7 +831,7 @@ class Rules(Steps):
             ),
         )
         yield (
-            START + rf"(\d\d?){nth}[ -]?({MONTH}){MONTH_STOP}(?:-(?=\d{{4}}))?{YEAR}(?!\w)",
+            rf"(?:{START}|(?<={LOWER}{{3}}))(\d\d?){nth}[ -]?({MONTH}){MONTH_STOP}(?:-(?=\d{{4}}))?{YEAR}(?!\w)",
             lambda m: f"{self._nth_day(m, m[1])} {self._month(m[2])}{self._of(m[3])}" if is_date(m[1]) else None,
         )
         yield (
@@ -1322,6 +1370,9 @@ class Rules(Steps):
             owned = any(word.endswith(head) and (word == head or len(head) > 4) for head in HEADS["share"])
         elif not name:
             owned = False
+        # "Með 25 mm stöngum", "með 10 cm breiðum borða".
+        elif kind == "size" and len(word) > 4 and word.endswith("um") and word not in STOP:
+            owned = True
         elif kind == "money" or LEXEMES[name][0] == "n" or name.endswith(("lítri", "skeið")):
             owned = word.startswith(tuple(HEADS["box"])) or word in HEADS["dim"]
         else:
@@ -1333,6 +1384,9 @@ class Rules(Steps):
         # "Fullvaxinn er hann 20-25 cm á lengd".
         if re.search(r"(?<!\w)(?:er|var) (?:hann|hún|það) $", before(m)) and re.match(r" (?:á|að) ", after(m)):
             return "n"
+        # "Á bara 7% eftir".
+        if re.search(r"(?<!\w)á (?:bara|aðeins|enn|samt|nú|núna) $", before(m)) and after(m).startswith(" eftir"):
+            return "a"
         case = governing(before(m), kind)
         # The wind of a forecast is named, and what else tells nothing is mostly an object.
         return case or ("n" if "m/s" in m[0] else "a")
@@ -1389,7 +1443,7 @@ class Rules(Steps):
             lambda m: self._priced(m, m[3], m[2], m[4], m[5], sign=m[1]),
         )
         yield (
-            rf"{START}(?:({N})(?:\s?{MONEYS})?{TO})?({N})(?:,--?|\.-)?{big}\s?({MONEYS})(?:-(?!\w))?{PERS}",
+            rf"{START}(?:({N})(?:\s?{MONEYS}(?!\s?og\s))?{TO})?({N})(?:,--?|\.-)?{big}\s?({MONEYS})(?:-(?!\w))?{PERS}",
             lambda m: self._priced(m, m[2], m[4], m[3], m[5], first=m[1]),
         )
         yield (
@@ -1444,6 +1498,13 @@ class Rules(Steps):
             START + r"([3-9])(?:ja|ra)(?= (?:sinn|skipti|sæti)(?!\w))",
             lambda m: nth_words(int(m[1]), Noun("n", many=False, case="n")),
         )
+        yield (
+            START + r"(?:(\d+(?:,\d)?)\s?[-–]\s?)?(\d+(?:,\d)?)[ -]stjörnu(?!\w)",
+            lambda m: " til ".join(number_words(n, "f", "g") for n in m.groups() if n) + " stjörnu",
+        )
+        # "3-2-5" of a team.
+        yield START + r"\d(?:-\d){2,}" + END, lambda m: " ".join(in_words(int(digit)) for digit in m[0][::2])
+        yield r"(?<=\d í )pk(?!\w)\.?", lambda m: f"pakka{self._stop(m)}"
         # "1.stk" is no ordinal.
         yield START + r"(\d{1,4})\.(stk|pk)\.?(?!\w)", lambda m: self._amount(m, m[1], UNITS[m[2]][0], None)
         yield START + r"([123])(?:var|svar|isvar|sinnum)(?!\w)", lambda m: TIMES[int(m[1])]
@@ -1510,6 +1571,10 @@ class Rules(Steps):
         yield (
             r"(?<!\w)x ?([2-9])(?= ?(?:á |/ ?|í ))",
             lambda m: TIMES.get(int(m[1])) or f"{in_words(int(m[1]), 'n', 'd')} sinnum",
+        )
+        yield (
+            r"(?<!\w)x ?(\d\d?)(?=[;)]|,(?!\d)|\s*$| (?:og|eða)(?!\w))",
+            lambda m: f"sinnum {in_words(int(m[1]), 'm')}" if not re.search(r"[A-Z]\w* $", before(m)) else None,
         )
         yield r"(?<!\w)1xBet", lambda _: "eitt x Bet"
         yield START + r"4x4" + END, lambda _: "fjórum sinnum fjórir"
@@ -1821,11 +1886,20 @@ class Rules(Steps):
             return number_words(number, "n")
         if split_number(number)[1] and not is_followed(follows):
             return number_words(number)
+        if BOAT.search(ahead):
+            return number_words(number, "n")
         return self._counted(m, number, follows)
 
     @staticmethod
     def _up_to(m: re.Match[str]) -> str | None:
         ahead = before(m)
+        # "22. febrúar - 15.00 - 17.00".
+        if (
+            " " in m[0]
+            and re.search(rf"(?:{MONTH})(?: \d{{4}})?$", ahead)
+            and re.match(r"\d\d?[.:]\d\d(?!\d)", after(m))
+        ):
+            return ", "
         if " " in m[0] and not re.match(rf"\d\d?(?:[.:/]\d|\.? {MONTH})|{MONTH}", after(m)):
             return None
         if re.match(r"0\d", after(m)) and " " not in m[0]:

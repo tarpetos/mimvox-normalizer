@@ -60,7 +60,7 @@ UNIT = (
     r"|(?:(?<=\d)|(?<=\d ))[sVAWq](?!\w|\s[^\W\d_]|[-.]\w)"
     r"|(?<=\d)[VAWq](?!\w|[-.]\w)|(?<=12 |24 |20 |30 |80 |00 )V(?!\w)|(?<=\d )W(?=\s[a-zľščťž]))"
 )
-MONEYS = rf"(?:{longest_first(MONEY)})(?!\w|-[^\W\d_])"
+MONEYS = rf"(?:{longest_first(MONEY)})(?:(?<=[€$£])(?=[A-ZČĽŠŤŽ](?:[a-zľščťžýáíéú]|\s))|(?!\w|-[^\W\d_]))"
 SIGNS = f"(?:{longest_first(name for name in MONEY if not name[0].isalpha() or name.isupper())})"
 BIGS = rf"(?:{longest_first(name for name in BIG if len(name) > 1)}|(?<=\d)[kK])(?!\w)"
 PERS = rf"(?:\s?/\s?({longest_first(PER)})(?!\w))?"
@@ -94,7 +94,7 @@ OPEN_DAY = re.compile(
 )
 FROM = re.compile(r"(?i)(?<!\w)(?:od|do|zo?|bez|okolo|podľa|počas|vedľa|u) $")
 PAID = re.compile(
-    r"(?i)(?:pla[tť]|uhra[dď]|po[sš]l|odovzd|term[ií]n|prihl[aá]s|najnesk|n[aá]jom|fakt[uú]r"
+    r"(?i)(?:pla[tť]|uhra[dď]|po[sš]l|odovzd|term[ií]n|prihl[aá][sš]|najnesk|n[aá]jom|fakt[uú]r"
     r"|mesiac|dovolenk|po[zž]i[cč]|vr[aá]t|vybav|doru[cč]|\d\. ?(?:do|až))"
     r"[^!?\n]{0,50}$"
 )
@@ -123,6 +123,19 @@ NTH_WORDS = {
 CAPITAL = "[A-ZÁÄČĎÉÍĽĹŇÓÔŔŠŤÚÝŽ]"
 LOWER = "[a-záäčďéíľĺňóôŕšťúýž]"
 QUEENS = "|".join(word[:-1] for word in DATA["queens"])
+
+# What long numbers belong to, and where a day or a result stands: "št 17:00", "prehra (0-2)".
+NUMBERED_LONG = re.compile(
+    r"(?i)(?<!\w)(?:zmluv|faktúr|objednávk|kart|kreditk|poistk|zásielk|spis)\w*:? (?:(?:č\.?|čísl\w):? ?)?$"
+)
+LOCK = re.compile(r"(?i)(?<!\w)(?:pin|kód|heslo)(?: (?:od|na|do|k|ku|pre|zo?) \w+)?(?: je)?:? $")
+OTHER_DAY = re.compile(r"(?i)(?<!\w)(?:pon?|uto?|st|str|štv?|pia?|sob?|ned?)(?:\.|:)?\s(?=\d)")
+MATCH = re.compile(
+    r"(?i)(?<!\w)(?:prehr|výhr(?!y)|vyhr|zápas|lig[aeuy]|futbal|hokej|gól|remíz|víťazstv|porazil|porážk|domác|host(?:ia|í))"
+)
+MILLIONS = re.compile(r"\s?(?:tis|mil|mld|bil)")
+AGED_ROW = re.compile(r"(?i)(?<!\w)(?:det[ií]|vek|rok|mesiac)\w*[^.!?\n]{0,15}$")
+TEAMS = re.compile(rf"(?:^|[\n:,;(] ?){CAPITAL}[\w.]+(?: {CAPITAL}\w+)? ?[-–] ?{CAPITAL}[\w.]+(?: {CAPITAL}\w+)? $")
 
 # Cases: nominative, genitive, dative, accusative, locative, instrumental.
 CASES = "ngdali"
@@ -454,8 +467,14 @@ ROW = (
 )
 
 
+def is_moved(m: re.Match[str]) -> bool:
+    """Whether "from 13h to 14.30" is of the clock: "from 5.24 to 5.16" can be a price."""
+    return bool(re.search(r"\d\s?[:h]", m[0])) or (min(int(m[2]), int(m[4])) > 6 and m[0][-1] in "05")
+
+
 class Rules(Steps):
     def steps(self) -> Iterable[Step]:
+        yield from self._notes()
         yield from self._names()
         yield from self._phones()
         yield from self._dates()
@@ -470,6 +489,115 @@ class Rules(Steps):
         yield from self._words()
 
     # ---- places ----
+
+    def _notes(self) -> Iterable[Step]:
+        """Signs and short forms of notes, tables and adverts that later steps would take for something else."""
+        # A drill of the kind "SDS max".
+        yield r"(?<=SDS[ -])(?i:max|plus)(?![\w.])", lambda m: m[0]
+        yield (
+            (
+                r"(?<![\w.,/-])(?<!\d )(?!(?:\d{4}[ -])?(?:19|20)\d\d[ -](?:19|20)\d\d)"
+                r"\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w/-]|[.,]\d)"
+            ),
+            lambda m: self._groups(m[0]),
+        )
+        yield (
+            START + r"\d{6,}" + END,
+            lambda m: (
+                self._groups(m[0])
+                if NUMBERED_LONG.search(before(m)) and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                else None
+            ),
+        )
+        # "PIN od brány 4471".
+        yield START + r"\d{4,8}(?! \d)" + END, lambda m: self._groups(m[0]) if LOCK.search(before(m)) else None
+        # "2,2,6,6-tetrametyl".
+        yield (
+            START + rf"(\d\d?(?:,\d\d?){{2,}})-(?={LOWER}{{4}})",
+            lambda m: ", ".join(map(self._say, m[1].split(","))) + "-",
+        )
+        # The dash of a list: "-20. apríla".
+        yield rf"(?m)^[-–—](?=\d\d?\.?\s?{MONTH})", lambda m: m[0]
+        yield r"(?<!\w)[xX](?=\d{1,2} (?:ks|kus\w*)(?!\w))", lambda _: "krát "
+        yield r"(?<!\w)(?<!\d )č(?=\s(?:mi\s)?je(?!\w))", lambda _: "číslo"
+        yield (
+            START + rf"({N})\sobyv\.",
+            lambda m: f"{self._number(m[1])} obyvateľov" + ("." if re.match(rf"\s*$|\s+{CAPITAL}", after(m)) else ""),
+        )
+        yield (
+            r"(?<=\()(\d\d?)\.(?=\s(miesto|cena|kolo|ročník|trieda|diel|časť)\))",
+            lambda m: self._nth(m[1], *(single(m[2], before(m)) or ("m", "n"))),
+        )
+        # "Sezóna 2018/2019".
+        yield (
+            rf"(?<=[Ss]ez[óo]n[aeuy] )({YEAR})/({YEAR}|\d\d)" + END,
+            lambda m: f"{self._say(m[1])} {self._say(m[2])}" if (int(m[1]) + 1) % 100 == int(m[2]) % 100 else None,
+        )
+        yield (
+            rf"(?<![\w.-])(?<!\w [-–—−] )([Pp]o):?\s{HOUR}(?:[:.]{MINUTES}|\s?h)(?![\w%]|[.,:/-]\d|\s?[-–]\s?\d)",
+            lambda m: (
+                f"{self._like(m[1], 'pondelok')} {self._clock(m[2], m[3], '')}"
+                if self._in_week(m) and not RATIO.search(before(m))
+                else None
+            ),
+        )
+        # "So" is also "with" and "po" is "after": "po 8:00 servis, št 17:00 rodičovské, so 10:00 trh".
+        yield (
+            (
+                r"(?i)(?<![\w.-])(?<!\w [-–—−] )(?:(ut|št|štv|pi|st)|po|so|ne)"
+                r"(?=:?\s\d\d?(?:[:.]\d\d|\s?h|\s?[-–]\s?\d\d?(?:[:.]\d\d|\s?h))(?!\w))"
+            ),
+            lambda m: self._like(m[0], DAYS[m[0].lower()]) if m[1] or self._in_week(m) else None,
+        )
+        # "Presúvam z 13h na 14.30".
+        yield (
+            (
+                rf"(?<!\w)([Zz]o?) {HOUR}(?:[.:]{MINUTES}|\s?h) na {HOUR}(?:[.:]{MINUTES}|\s?h)"
+                rf"(?![\w%]|[.,:/-]\d|\s?(?:{UNIT}|{MONEYS}|{BIGS}))"
+            ),
+            lambda m: (
+                f"{m[1]} {self._clock(m[2], m[3], 'g')} na {self._clock(m[4], m[5], 'a')}" if is_moved(m) else None
+            ),
+        )
+        # "Akcia do 31.12: mäso", "do 27.12, potom", "27.12 o 18h", "16.2. (v nedeľu)".
+        yield (
+            START + r"([12]?\d|3[01])\.(1[0-2])(?=(:)\s|,?\s*$|,\s|\s[a-zľščťžúô])",
+            lambda m: (
+                self._date(m[1], m[2])
+                if re.match(r"\so \d\d?(?:[:.]\d\d|\s?h)", after(m))
+                or (m[3] and not before(m).strip())
+                or (
+                    re.search(r"(?i)(?<!\w)(?:do|dňa) $", before(m))
+                    and (m[3] or int(m[1]) > 24)
+                    and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                    and not noun(after(m))
+                )
+                else None
+            ),
+        )
+        yield (
+            START + r"(\d\d?)\.\s?(\d\d?)\.(?=\s\((?:vo? )?(?:pondel|utor|stred|štvrt|piat|sobot|nedeľ))",
+            lambda m: self._date(m[1], m[2], ahead=before(m)),
+        )
+        # Results: "prehra s Brightonom (0-2)", "Slovan - Trnava 0-2".
+        yield (
+            r"(?:(?<=\()|(?<=[^\W\d_] ))(\d\d?)[-–](\d\d?)(?=(\))|\s*$|\s*\n|[,;.!](?!\d))",
+            lambda m: (
+                self._score(re.match(r"(\d+).(\d+)", m[0]))
+                if (
+                    m[3]
+                    and (m[1] == "0" or MATCH.search(before(m) + "|" + after(m)))
+                    and not AGED_ROW.search(before(m))
+                )
+                or (not m[3] and TEAMS.search(before(m)))
+                else None
+            ),
+        )
+        # The number of a part: "podpis. 2.5 Digitálny podpis".
+        yield (
+            rf"(?<={LOWER}\. )(\d\.\d\d?)(?=\s{CAPITAL}{LOWER})(?!\s?(?:{UNIT}|{MONEYS}|{BIGS}))",
+            lambda m: self._points(m[1]),
+        )
 
     def _names(self) -> Iterable[Step]:
         yield (
@@ -1252,6 +1380,15 @@ class Rules(Steps):
             lambda m: self._named_before(m).strip(),
         )
 
+    @staticmethod
+    def _in_week(m: re.Match[str]) -> bool:
+        """Whether a short day opens a part of a line that has other days."""
+        around = before(m) + "|" + after(m)
+        return bool(
+            re.search(r"(?:^|[,;(\n]\s?)$", before(m))
+            and (OTHER_DAY.search(around) or re.search(r"(?i)(?<!\w)po\s?[-–]\s?pi(?!\w)", around))
+        )
+
     # ---- numbers in words ----
 
     def _say(self, digits: str | int, gender: str = "m", case: str = "n") -> str:
@@ -1623,6 +1760,8 @@ class Rules(Steps):
         whole, decimals = parse(main)
         if decimals and not decimals.strip("0"):
             decimals = ""
+        if len(decimals) == 1 and name[0] == "euro" and whole and not last and not MILLIONS.match(after(m)):
+            decimals += "0"
         if len(decimals) == 2 and name[0] in {"euro", "koruna", "česká koruna", "dolár"}:
             cents = DATA["cent"]["f" if name[7] == "f" else "n"]
             small = f"{self._say(decimals)} {self._named(cents, int(decimals), '', 'n')}"
@@ -1702,7 +1841,11 @@ class Rules(Steps):
 
     def _class(self, m: re.Match[str]) -> str | None:
         """A class at school: "9.A", "IX.D"."""
-        asked = re.search(r"(?i)(?<!\w)(?:v|vo|z|zo|do|od|k|ku|zrpš|žia\w+|učiteľ\w*|rodič\w+|tried[ye]) $", before(m))
+        asked = re.search(
+            r"(?i)(?<!\w)(?:v|vo|z|zo|do|od|k|ku|zrpš|exkurzi\w|výlet|rozvrh|besiedka"
+            r"|žia\w+|učiteľ\w*|rodič\w+|tried[ye]) $",
+            before(m),
+        )
         nth = self._nth if m[1].isdigit() else self._roman_nth
         said = nth(m[1], "f", "g" if asked else "n")
         return f"{said} {m[2]}" if said else None

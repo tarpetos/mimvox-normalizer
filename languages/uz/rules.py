@@ -307,11 +307,15 @@ def is_date(day: str, month: str) -> bool:
     return 1 <= int(day) <= 31 and 1 <= int(month) <= 12
 
 
+def of_month(day: str, month: str) -> str:
+    return f"{ordinal(day)} {MONTHS[int(month) - 1]}"
+
+
 def date(day: str, month: str, year: str) -> str:
     """The day in the order in which it is said: the year first, so that an ending comes after the month."""
     if len(year) == 2:
         year = ("20" if int(year) < 40 else "19") + year
-    return f"{ordinal(year)} yil {ordinal(day)} {MONTHS[int(month) - 1]}"
+    return f"{ordinal(year)} yil {of_month(day, month)}"
 
 
 def english(number: int, *, nth: bool = False) -> str:
@@ -387,7 +391,9 @@ def foreign(text: str) -> list[Found]:
         words = WORD.findall(re.sub(r"^\w+", "", ahead) if len(ahead) == 60 else ahead)[-5:] + WORD.findall(rest)[:5]
         low = [word.lower() if len(word) > 1 else word for word in words]
         hits = [word for word in low if word in NEAR["english"]]
-        if len(hits) > 1 and 4 * len(hits) >= len(low):
+        beside = re.search(r"([^\W\d_]+)\W*$", ahead)
+        # "Голос Дети 2" in a line with English names.
+        if len(hits) > 1 and 4 * len(hits) >= len(low) and not (beside and re.search("[Ѐ-ӿ]", beside[1])):
             is_year = re.fullmatch(r"1[5-9]\d\d|20\d\d", m[0])
             out.append(Found(m.start(), m.end(), None, english_year(m[0]) if is_year else english(int(m[0]))))
             continue
@@ -604,6 +610,8 @@ class Rules(Steps):
             START + r"\d{3,}(?:[ -]\d{2,})*(?![\w%]|[.,:/]\d|[ -]\d)",
             lambda m: grouped(m[0]) if CODE.search(before(m)) and len(m[0]) > 3 else None,
         )
+        yield r"(?i)(?:(?<=indeks)|(?<=indeksi))([^\w\n]{1,3})(\d{6})(?!\w)", lambda m: m[1] + spelled(m[2])
+        yield r"(?<![^\n])\d{6}(?=, [A-Z])", lambda m: spelled(m[0])
         # "103 ga qo'ng'iroq qiling", "telefon: 1084".
         yield (
             START + rf"(1\d\d\d?)(?![%]|[.,:/]\d| ?[-–] ?\d)(?: ?-?({CASE})(?![\w’])|(?!\w))",
@@ -669,15 +677,50 @@ class Rules(Steps):
             START + r"(0[1-9]|1[0-2])[./]((?:19|20)\d\d)(?![\w/%]|[.,-]\d)",
             lambda m: f"{ordinal(m[2])} yil {MONTHS[int(m[1]) - 1]}",
         )
+        # "01.03-15.03", "20.12-31.12 oralig'ida", "Sana: 27.12" and "31.12: bayram".
+        day = r"(\d\d?)\.(0[1-9]|1[0-2])"
+        yield (
+            rf"{START}{day}({HYPHEN}){day}(?: ?-?({CASE})(?!\w))?(?![\w%]|[.,:]\d| ?(?:{UNIT}|{MONEYS}|{BIGS})(?!\w))",
+            lambda m: (
+                f"{of_month(m[1], m[2])} – {joined_to(of_month(m[4], m[5]), m[6] or '')}"
+                if is_date(m[1], m[2])
+                and is_date(m[4], m[5])
+                and not CLOCK.search(before(m))
+                and (
+                    max(int(m[1]), int(m[4])) > 24
+                    or (m[1][0] == m[2][0] == "0" or m[4][0] == m[5][0] == "0")
+                    or re.match(" (?:oraligʻ|kun|sana)", after(m))
+                )
+                else None
+            ),
+        )
+        yield (
+            rf"{START}{day}(?=\s?: ?[^\W\d]| [–—] [^\W\d]|\s*[.,;)]?(?:\s|$))",
+            lambda m: (
+                of_month(m[1], m[2])
+                if is_date(m[1], m[2])
+                and (
+                    re.search(r"(?i)(?<!\w)(?:sana|sanasi|muddat|muddati)\s?: ?$", before(m))
+                    or (re.search(r"(?:^|\n)\s*$", before(m)) and re.match(r"\s?: ?[^\W\d]", after(m)))
+                )
+                else None
+            ),
+        )
         # News begin with "TOSHKENT, 4 sen – Sputnik".
         yield r"(?<=, )(\d{1,2}) sen(?= [-–—] )", lambda m: f"{ordinal(m[1])} sentabr"
         # "15.04 kuni", "sana: 15.04", "01.09 dan 25.05 gacha".
         yield (
             START + r"(\d{1,2})[./](\d\d)(?: ?-?(dan|gacha|da)(?!\w)|(?= (?:kuni|sana|kundan|kungacha)))(?![\d:])",
             lambda m: (
-                joined_to(f"{ordinal(m[1])} {MONTHS[int(m[2]) - 1]}", m[3] or "")
+                joined_to(of_month(m[1], m[2]), m[3] or "")
                 if is_date(m[1], m[2])
-                and (not m[3] or (m[2][0] == "0" and m[1][0] in "0123" and len(m[1]) == 2))
+                and (
+                    not m[3]
+                    or (m[2][0] == "0" and m[1][0] in "0123" and len(m[1]) == 2)
+                    or int(m[1]) > 24
+                    # "1.03 dan 15.03 gacha"
+                    or (m[3] == "dan" and (last := re.match(rf" {day} ?-?gacha", after(m))) and int(last[1]) < 32)
+                )
                 and not CLOCK.search(before(m))
                 else None
             ),
@@ -781,7 +824,10 @@ class Rules(Steps):
         def one(m: re.Match[str]) -> Said:
             ahead = before(m)
             if not is_time(m[1]) or (
-                not CLOCK_FAR.search(ahead) and (SCORE.search(ahead) or SCORE_AFTER.match(after(m)))
+                not CLOCK_FAR.search(ahead)
+                # "21:00 da oʻyin" is a time.
+                and not (len(m[1]) == 2 and m[2] in {"00", "30"} and (m[3] or m[1] > "10"))
+                and (SCORE.search(ahead) or SCORE_AFTER.match(after(m)))
             ):
                 return None
             return named(m, joined_to(clock(m[1], m[2]), m[3] or ""), full=m[2] == "00" and m[3] != "gacha")
@@ -806,7 +852,7 @@ class Rules(Steps):
                 span(m) if m[0].count(":") > 1 or CLOCK_FAR.search(before(m)) or {m[2], m[4]} <= {"00", "30"} else None
             ),
         )
-        yield rf"{START}(\d{{1,2}}) ?: ?([0-5]\d){end}(?!\w|[.,:]\d)", one
+        yield rf"{START}(\d{{1,2}}) ?: ?([0-5]\d){end}(?!\w|[.,:]\d| 000)", one
         yield (
             rf"{START}(\d{{1,2}}):([0-5]\d)()(?=[A-Z][a-z])",
             lambda m: said and f"{said} " if (said := one(m)) else None,
@@ -827,9 +873,9 @@ class Rules(Steps):
             ),
         )
         yield (
-            rf"{START}(\d{{1,3}}) ?: ?(\d{{1,6}})(?:-?({CASE})(?![\w’]))?(?![\w:]|[.,]\d)",
+            rf"{START}(\d{{1,3}}) ?: ?(\d{{1,3}}(?: \d{{3}})+|\d{{1,7}})(?:-?({CASE})(?![\w’]))?(?![\w:]|[.,]\d)",
             lambda m: (
-                joined_to(f"{joined_to(cardinal(int(m[1])), 'ga')} {cardinal(int(m[2]))}", m[3] or "")
+                joined_to(f"{joined_to(cardinal(int(m[1])), 'ga')} {value(m[2], measured=True)}", m[3] or "")
                 if RATIO.search(before(m)[-30:] + after(m)[:20])
                 else joined_to(f"{cardinal(int(m[1]))}-{cardinal(int(m[2]))}", m[3] or "")
                 if len(m[2]) < 4
@@ -846,6 +892,16 @@ class Rules(Steps):
                 f"{ordinal(m[1])} sura {ordinal(m[2])} oyat"
                 if re.search(r"(?i)(?:qur.?on|sura)[\w’]*[^\w\n]", before(m)[-25:])
                 else None
+            ),
+        )
+        # "Ibroniylarga 9,13 da" is a chapter and a verse, no decimal.
+        yield (
+            (
+                rf"(?<!\w)((?:{longest_first(DATA['books'])})(?:ga|da|dan|ning)?),? (\d{{1,3}}),(\d{{1,3}})"
+                rf"(?:-(\d{{1,3}}))?(?: ?-?({CASE})(?![\w’]))?(?![\w:-]|,\d)"
+            ),
+            lambda m: joined_to(
+                f"{m[1]}, {ordinal(m[2])} bob {ordinal(m[3])}{f'-{ordinal(m[4])}' if m[4] else ''} oyat", m[5] or ""
             ),
         )
         yield (
@@ -892,11 +948,33 @@ class Rules(Steps):
             lambda m: (
                 None
                 if (m[1] == "xon" and not re.search(r"\d-?$", before(m)))
+                or (m[1] == "qav" and not re.search(r"\d-?\s?$", before(m)))
                 or (m[1] in {"tel", "mob"} and re.match(r"[^\W\d]", after(m)))
                 else STOPS[m[1]] + (stop(m) or spaced(m))
             ),
         )
         yield r"(?<![\w.@/’-])([Tt])el(?=\s?:|\s?[+\d(])", lambda m: f"{m[1]}elefon{spaced(m)}"
+        # "du-chor-juma", "dush, chor, jum kunlari", "shan. 10:00".
+        yield (
+            (
+                rf"(?i)(?<![\w.’-])(?:{longest_first(DAYS)})(?:(?:\.?, ?| va |-)(?:{longest_first(DAYS)})){{1,6}}\.?"
+                r"(?=((?:,| kun\w*| soat)? \d\d?[:.]\d\d| kun)?)(?![\w’-])"
+            ),
+            lambda m: (
+                re.sub(
+                    r"[a-z]+",
+                    lambda word: DAYS.get(word[0].lower(), word[0]),
+                    re.sub(r"\.?, ?|-", ", ", m[0].rstrip("."), flags=re.IGNORECASE),
+                    flags=re.IGNORECASE,
+                )
+                if m[0].count("-") > 1 or (m[1] and "-" not in m[0])
+                else None
+            ),
+        )
+        yield (
+            r"(?i)(?<![\w.’-])(dush|sesh|chor|pay|jum|shan|yak)\.?(?=:? \d\d?:\d\d)",
+            lambda m: DAYS[m[1].lower()],
+        )
         yield (
             rf"(?i)(?<![\w.])({longest_first(DAYS)})\.?{HYPHEN}({longest_first(DAYS)})(?![\w’])\.?",
             lambda m: f"{DAYS[m[1].lower()]}dan {DAYS[m[2].lower()]}gacha",
@@ -970,11 +1048,18 @@ class Rules(Steps):
 
         # Goals: "67' Shomurodov".
         yield START + r"(\d{1,3})['’′](?= [A-Z][a-z])", lambda m: f"{ordinal(m[1])} daqiqa"
+        yield START + r"(\d{1,2})-qav\.(?!\w)", lambda m: f"{ordinal(m[1])} qavat"
         yield START + r"(\d{1,4})\s?-\s?b\.(?!\w)", lambda m: f"{ordinal(m[1])} bet"
         yield r"(?:(?<=[^\W\d_])-)?(?<!\d)(\d{1,6})\s?-\s?(?=son(?:li)?(?![\w’]))", lambda m: f"{ordinal(m[1])} "
         yield (
             rf"{START}(1\d|2[01]) (?=asr{MONTH_END}(?![\w’])(?! (?:oldin|avval|ilgari|davomida)))",
             lambda m: f"{ordinal(m[1])} ",
+        )
+
+        # "3-, 4- va 5-mashqlar"
+        yield (
+            rf"{START}(\d{{1,3}})-(?=(?:(?:,|,? (?:va|hamda|yoki)) ?\d{{1,3}}-)+([a-zʻ’]{{3,}}))",
+            lambda m: None if COUNTED.match(m[2]) else ordinal(m[1]),
         )
 
         def listed(m: re.Match[str]) -> Said:
@@ -1050,9 +1135,10 @@ class Rules(Steps):
             ),
             sizes,
         )
+        yield rf"{START}({N}) ?×(?![\w/-]| ?\d)", lambda m: f"{value(m[1])} karra"
         yield r"(?<=\w) [x×*] (?=\d)", lambda _: " koʻpaytiruv "
         yield (
-            START + r"(\d{1,3})x(?!\w)|(?<![\w,(])(?<!\d va )x(\d{1,3})(?!\w|(?:, ?| va )[xyz]\d)",
+            START + r"(\d{1,3})x(?!\w)|(?<![\w,(])(?<!\d va )[x×](?!64|86|32)(\d{1,3})(?!\w|(?:, ?| va )[xyz]\d)",
             lambda m: f"{cardinal(int(m[1] or m[2]))} karra",
         )
 
@@ -1105,9 +1191,11 @@ class Rules(Steps):
             START + r"(\d{1,4})/(\d{1,4})(?![\d/])(?:-(?=[^\W\d_])| ?(G[Bb])(?!\w))?",
             lambda m: (
                 f"{joined_to(cardinal(int(m[1])), 'ga')} {cardinal(int(m[2]))}{' gigabayt' if m[3] else ''}"
-                if (int(m[1]) >= 70 and 30 <= int(m[2]) <= 140)
+                if (70 <= int(m[1]) <= 400 and 30 <= int(m[2]) <= 140)
                 or m[2] in {"64", "128", "256", "512"}
                 or int(m[1]) + int(m[2]) == 100
+                else f"{cardinal(int(m[1]))}, {cardinal(int(m[2]))}"
+                if len(m[1]) == 4
                 else f"{cardinal(int(m[1]))} kasr {cardinal(int(m[2]))}"
             ),
         )
@@ -1170,7 +1258,7 @@ class Rules(Steps):
         )
 
     def _numbers(self) -> Iterable[Step]:
-        begin = r"(?<![\w/])(?<!\d[.,:–—-])"
+        begin = r"(?:(?<=[GMT][Bb]/)|(?<![\w/]))(?<!\d[.,:–—-])"
         yield r"(?<![\w.,])\.(\d{1,3})\s?%", lambda m: f"{decimal(0, m[1])} foiz"
         yield (
             rf"{begin}({N})\s?/\s?({N})\s?(Hz|HZ|Gs|V|W|Vt)(?![\w’])",
@@ -1284,6 +1372,10 @@ class Rules(Steps):
             lambda m: (
                 "minus "
                 if re.match(rf"{N}\s?(?:°|º|˚|daraja|gradus|%|sph|dptr|, ?[-−]\d)", m.string[m.end() : m.end() + 20])
+                or re.match(r"\d+(?:[.,]\d+)?-\d+ ?(?:°|daraja|gradus)", after(m))
+                # "-3, kunduzi +6"
+                or re.match(r"\d\d?(?![\d-])[^.!?\n]{0,20}\s\+\d\d?(?![\w(-]| ?[\d(])", after(m))
+                or re.search(r"(?<!\w)\+\d\d?(?![\w(-]| ?[\d(])[^.!?\n]{0,20}\s$", before(m))
                 or re.search(r"[(=:]\s?$", before(m))
                 or COLD.search(before(m))
                 or re.match(r"\d+[.,]\d\d(?!\d)", after(m))
@@ -1292,6 +1384,11 @@ class Rules(Steps):
         )
         yield r"(?<=\d[^\W\d_]) [-–](?=\d)|(?<=\d[^\W\d_]{2}) [-–](?=\d)", lambda _: " – "
         yield r"(?<![\w+])\+\s?(?=\d)", lambda _: "plyus "
+        # "+22+27 daraja" is a range, "2+3" a sum.
+        yield (
+            r"(?<=\d)\+(?=\d)",
+            lambda m: " plyus " if re.search(r"(?<!\w)\+\d+$", before(m)) else None,
+        )
         yield r"(?<=\d)\s?\+\s?(?=\d)", lambda _: " qoʻshuv "
         yield r"(?<=\d)\+(?!\w)", lambda _: " plyus"
         yield (

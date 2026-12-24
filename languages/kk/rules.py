@@ -43,7 +43,11 @@ LOOSE = r"(?<![\w.,/:])"
 DASH = r"\s?[-–—‑−]\s?"
 LETTERS = "[а-яёәғқңөұүһіəi]"
 MONTH = rf"(?i:{longest_first(MONTHS)})(?:{LETTERS}*)(?!\w)"
-SHORT_MONTH = rf"({longest_first(SHORT_MONTHS)})(?:\.|(?=,? (?:19|20)\d\d(?!\d)| [—–]))"
+SHORT_MONTH = rf"({longest_first(SHORT_MONTHS)})(?:\.|(?=,? (?:19|20)\d\d(?!\d)| [—–]|,? \d\d?:\d\d))"
+# "Макарова Ольга, 16 ақп": the short names that are words too ("қаз", "жел") need a comma ahead.
+SURE_MONTH = r"(?i:ақп|қаңт?|наур?|сәу|шіл|қырк|желт)(?=\s*$|\n|,)"
+OTHER_MONTH = r"(?i:мам|маус?|там|қыр|қа[зр]|жел)(?=\s*$)"
+LAST_MONTH = rf"({SURE_MONTH}|(?<=, \d ){OTHER_MONTH}|(?<=, \d\d ){OTHER_MONTH})"
 # "жыл" with its endings, without "жылдам", "жылқы" and "жылдығы".
 YEAR_WORD = r"жыл(?=\W|$|[дғым])(?!д[аы]м|дық|дығ)[а-яғқңі]*(?!\w)"
 # "2000 жыл бұрын" counts years, and "500 жылдан кейін" does too, but "2020 жылдан кейін" is a date.
@@ -69,7 +73,7 @@ NTH = re.compile(
     r"|лига\w*|маршрут\w*|дәрежелі|дәрежесі\w*|санатты?|санатын\w*"
     r"|ауысым(?:да|ға|ның)|топ(?:тағы)?(?= мүгед)|аят(?:ы\w*|та)"
     r"|(?:кезең|тур|бөлім|тарау|серия|тоқсан)(?:с?[іы]н(?:де|да|дегі|дағы|ен|ан|е|а))"
-    r"|орындар\w*|орын(?:ға|ды) (?:ие|көтер|иелен|қой)|мкр)"
+    r"|орындар\w*|орын(?:ға|ды) (?:ие|көтер|иелен|қой)|мкр|каб\.|пәт\.)"
     r"(?!\w)"
 )
 # "1 топ:", "2 бөлім." and "3 сабақ" as headings.
@@ -142,6 +146,15 @@ ROMAN_NOUN = re.compile(
     r"|дүниежүз"
     r"|халықаралық|республикалық|облыстық|съез|том|кітап|бап|санат|мыңжылд|қысқы|жазғы|сатыл|деңгей)"
 )
+SHORT_PARTS = {
+    "сур": "сурет",
+    "кест": "кесте",
+    "б": "бет",
+    "сын": "сынып",
+    "каб": "кабинет",
+    "қаб": "қабат",
+    "пәт": "пәтер",
+}
 FILES = r"pdf|docx?|xlsx?|jpg|png|mp4|mp3|zip"
 SITES = r"com|org|net|kz|ru|info|tv|edu|gov|biz|io|me|es|uz|kg|online|site"
 
@@ -571,6 +584,15 @@ class Rules(Steps):
                 f"{russian(int(m[1]))} {'ноль ' * (m[2][0] == '0')}{russian(int(m[2]))}" if foreign(m) == "ru" else None
             ),
         )
+        # "в 2017/2018 учебном году"
+        yield (
+            rf"{START}({YEAR})([/–-])({YEAR}|\d\d)(?= (?:учебн(ый|ом|ого)|год(а|у|)(?!\w)))",
+            lambda m: (
+                f"{russian_nth(int(m[1]), end)}-{russian_nth(int(m[3]), end)}"
+                if int(m[3]) % 100 == (int(m[1]) + 1) % 100 and (end := m[4] or {"": "ый", "а": "ого", "у": "ом"}[m[5]])
+                else None
+            ),
+        )
         yield rf"{LOOSE}({YEAR})(?= году(?!\w))", lambda m: russian_nth(int(m[1]), "ом")
         yield (
             rf"{LOOSE}({YEAR}) г\.",
@@ -614,6 +636,8 @@ class Rules(Steps):
         return " " + re.sub("ов$", "" if last == 1 else "а" if 1 < last < 5 else "ов", said)
 
     def _short_forms(self) -> Iterable[Step]:
+        # "б.з.-дың": the words have this ending already.
+        yield r"(?<![\w.])б\. ?з\.?-[дн]ың(?!\w)", lambda _: DATA["phrases"]["б.з"]
         yield (
             rf"(?<![\w.])({longest_first(DATA['phrases'])})(?:\.|(?!\w))(?!\w)",
             lambda m: self._stop(m, DATA["phrases"][m[1]]),
@@ -651,16 +675,16 @@ class Rules(Steps):
         yield rf"{LOOSE}(?<![^\W\d_]-)(\d{{1,2}})[- ]?мкр\.?(?!\w)", lambda m: f"{self._nth(m[1])} шағын аудан"
         yield r"(?<=\d) ?мкр\.?(?!\w)", lambda _: " шағын ауданы"
         yield (
-            rf"{LOOSE}(\d{{1,3}})(?:-| (?=сын))(сур|кест|б|сын)\.(?!\w)",
+            rf"{LOOSE}(\d{{1,3}})(?:-| (?=сын|каб|қаб|пәт))(сур|кест|б|сын|каб|қаб|пәт)\.(?!\w)(?! үй)",
             # "6-сын." may be "алтысын" at the end of a sentence.
             lambda m: (
                 None
                 if m[2] == "сын" and self._whole(int(m[1]))[-1] in VOWELS and not re.match(rf" {LETTERS}", after(m))
-                else self._stop(
-                    m, f"{self._nth(m[1])} {({'сур': 'сурет', 'кест': 'кесте', 'б': 'бет', 'сын': 'сынып'})[m[2]]}"
-                )
+                else self._stop(m, f"{self._nth(m[1])} {SHORT_PARTS[m[2]]}")
             ),
         )
+        # A long number of a contract is no amount.
+        yield r"№\s?(\d{7,})(?![\w/.-])", lambda m: f"нөмірі {self._groups(m[1])}"
         yield r"[№#]\s?(?=\d)|№\s?(?=[^\W\d_])", lambda _: "нөмірі "
         yield r"(?<![\w.])(бб?)\. ?(?=\d)", lambda m: "беттер " if m[1] == "бб" else "бет "
         yield rf"{LOOSE}(\d{{1,4}}) ?(бб?)\.", lambda m: self._stop(m, f"{self._whole(int(m[1]))} бет")
@@ -696,6 +720,14 @@ class Rules(Steps):
     def _date(self, day: str, month: str, year: str) -> str:
         return f"{self._nth(year)} жылғы {self._nth(day)} {MONTH_NAMES[int(month) - 1]}"
 
+    def _day(self, day: str, month: str) -> str:
+        return f"{self._nth(day)} {MONTH_NAMES[int(month) - 1]}"
+
+    def _until(self, said: str, rest: str) -> str:
+        """The date with the ending that "дейін" and "бастап" ask for, where the writer left it out."""
+        limit = re.match(" (дейін|бастап)", rest)
+        return with_case(said, "to" if limit[1] == "дейін" else "from") if limit else said
+
     def _dates(self) -> Iterable[Step]:
         ends = r"(?!\d|[./]\d)(?:\s?(?P<word>ж\.?(?!\w)|жыл[а-яғқңі]*(?!\w)))?"
 
@@ -713,9 +745,7 @@ class Rules(Steps):
             said = f"{self._nth(year)} жылғы {days} {name}"
             if word.endswith(".") and not after(m).strip():
                 said += "."
-            if limit := re.match(" (дейін|бастап)", after(m)):
-                return with_case(said, "to" if limit[1] == "дейін" else "from")
-            return tail(m.string, m.end(), said)
+            return tail(m.string, m.end(), self._until(said, after(m)))
 
         yield (
             r"(?<![\w.,/:])(?<!\d-)(?:(?P<first>\d{1,2})[-–](?=\d{1,2}\.))?"
@@ -726,6 +756,33 @@ class Rules(Steps):
             rf"{START}({YEAR})-(0\d|1[0-2])-([0-3]\d)(?![\w-])",
             lambda m: tail(m.string, m.end(), self._date(m[3], m[2], m[1])) if is_date(m[3], m[2]) else None,
         )
+        # "20.12-31.12 аралығында", "1.03-нан 15.03-ке дейін" and "27.12-де": a decimal has a comma in Kazakh.
+        days = r"(\d\d?)\.(0[1-9]|1[0-2])"
+        yield (
+            rf"{START}{days}( ?[-–—] ?){days}(?![\w%]|[.,:]\d)(?! ?(?:{UNIT}|{MONEYS}|{BIGS}))",
+            lambda m: (
+                f"{self._day(m[1], m[2])}{m[3]}{self._day(m[4], m[5])}"
+                if is_date(m[1], m[2])
+                and is_date(m[4], m[5])
+                and not CLOCK.search(before(m))
+                and (max(int(m[1]), int(m[4])) > 24 or re.match(" (?:аралығ|арасын|күн|дейін)", after(m)))
+                else None
+            ),
+        )
+        yield (
+            rf"{LOOSE}{days}(?=-(?:[дт][ае]|[дт][ае]н|нан|нен|[гк]е|[ғқ]а)(?!\w))",
+            lambda m: (
+                tail(m.string, m.end(), self._day(m[1], m[2]))
+                if is_date(m[1], m[2])
+                and not CLOCK.search(before(m))
+                and (int(m[1]) > 24 or re.search(rf"(?<![\d.,]){days}(?![\d%])", before(m) + "|" + after(m)))
+                else None
+            ),
+        )
+        yield (
+            rf"{LOOSE}{days}(?=\s?: ?[^\W\d]|\. [а-яәғқңөұүһі]| [–—] [^\W\d])",
+            lambda m: self._day(m[1], m[2]) if is_date(m[1], m[2]) and LINE_START.search(before(m)) else None,
+        )
         # "05.09 күні", "01.02-ге дейін".
         yield (
             (
@@ -733,7 +790,7 @@ class Rules(Steps):
                 r"(?=(?:-\d\d\.\d\d)?(?: күн| туған|(?: ?-? ?(?:[гк]е|[ғқ]а|[дт][ае]н|нан))? (?:дейін|бастап)))"
             ),
             lambda m: (
-                tail(m.string, m.end(), f"{self._nth(m[1])} {MONTH_NAMES[int(m[2]) - 1]}")
+                tail(m.string, m.end(), self._until(self._day(m[1], m[2]), after(m)))
                 if is_date(m[1], m[2]) and not CLOCK.search(before(m))
                 else None
             ),
@@ -742,11 +799,13 @@ class Rules(Steps):
         yield (
             (
                 rf"{LOOSE}(\d{{1,2}})(?:-?[ыі]?н?ш[ыі])?(?:(?={CHAIN}\s?{MONTH})|-(?={MONTH})"
-                rf"|(?={CHAIN} (?:{longest_first(SHORT_MONTHS)})(?:\.|,? {YEAR}| [—–])))"
+                rf"|(?={CHAIN} (?:{longest_first(SHORT_MONTHS)})(?:\.|,? {YEAR}| [—–]|,? \d\d?:\d\d))"
+                rf"|(?={CHAIN} {SURE_MONTH})|(?<=, \d)(?= {LAST_MONTH})|(?<=, \d\d)(?= {LAST_MONTH}))"
             ),
             lambda m: self._nth(m[1]) + " " * m[0].endswith("-") if 0 < int(m[1]) < 32 else None,
         )
         yield rf"(?<=\d )(?i:{SHORT_MONTH})", lambda m: SHORT_MONTHS[m[1].lower()]
+        yield rf"(?<=\d ){LAST_MONTH}", lambda m: SHORT_MONTHS[m[1].lower()]
         month_ahead = re.compile(rf"(?i)(?:{longest_first(MONTHS)}|{longest_first(SHORT_MONTHS)}){LETTERS}*[.,]? $")
         yield (
             rf"{LOOSE}({YEAR})(?![\w-]|[.,:/]\d| ?(?:жыл|ж(?!\w)))(?:(?=, \d{{1,2}} {MONTH}))?",
@@ -829,7 +888,7 @@ class Rules(Steps):
             self._hours,
         )
         yield (
-            rf"{LOOSE}{hour}:{minute}(?!\d|[:/]\d|[.,]\d)",
+            rf"{LOOSE}{hour}:{minute}(?!\d|[:/]\d|[.,]\d| 000)",
             lambda m: None if self._is_score(m) else self._at(m),
         )
         yield (
@@ -851,6 +910,10 @@ class Rules(Steps):
         yield (
             rf"{LOOSE}(\d{{1,2}}) (?:д[ае]|т[ае])(?= [^\W\d_]|[.,!?]|$)",
             lambda m: with_case(self._whole(int(m[1])), "at") if CLOCK_WORD.search(before(m)) else None,
+        )
+        yield (
+            rf"{LOOSE}(\d{{1,3}}) ?: ?([1-9]\d{{0,2}}(?: \d{{3}})+|\d{{4,7}})(?![\w:]|[.,]\d)",
+            lambda m: f"{with_case(self._whole(int(m[1])), 'to')} {self._say(m[2])}",
         )
         yield (
             rf"{LOOSE}(\d{{1,3}})(?: : |:)(\d{{1,3}})(?![\w:]|[.,]\d)(?!\s?=)",
@@ -903,6 +966,9 @@ class Rules(Steps):
             rf"{START}({N}) ?[xXхХ×*] ?({N})(?: ?[xXхХ×*] ?({N}))?(?![\d])",
             self._sizes,
         )
+        # "x4" and "2x", but not "x64" of a program.
+        yield r"(?<!\S)[xх×](?!64|86|32)(\d{1,3})(?![\w%/-]|[.,]\d)", lambda m: f"көбейту {self._whole(int(m[1]))}"
+        yield rf"{LOOSE}(\d{{1,3}}(?:[.,]\d)?)(?:[xх]| ?×)(?![\w/-]| ?\d)", lambda m: f"{self._say(m[1])} есе"
         yield r"(?<=[\w)₸$€₽%]) ?= ?(?=[\w(₸$€₽-])", lambda _: " тең "
 
     def _sizes(self, m: re.Match[str]) -> Said:
@@ -954,7 +1020,7 @@ class Rules(Steps):
         )
         yield (
             (
-                rf"{minus}{LOOSE}({N})(?:\s?({BIGS})\.?)?(\+)?"
+                rf"{minus}(?:{LOOSE}|(?<=[БB]/))({N})(?:\s?({BIGS})\.?)?(\+)?"
                 rf"(?: ?(?:({MONEYS})(?![^\W_])\.?|(%)|(°) ?([CСFФ])?(?!\w)"
                 rf"|-?({UNIT})(?:\.(?=\s?[а-яәғқңөұүһі\d(,)]))?))(?P<per>{PER_UNIT})?"
             ),
@@ -1024,6 +1090,9 @@ class Rules(Steps):
                 and (
                     re.search("градус|пайыз", said)
                     or mark == "−"
+                    # "-3, күндіз +6"
+                    or re.search(r"(?<!\w)\+\d\d?(?![\w(-]| ?[\d(])[^.!?\n]{0,20}$", before(m))
+                    or re.match(r"[^.!?\n]{0,20}\s\+\d\d?(?![\w(-]| ?[\d(])", after(m))
                     or COLD.search(before(m))
                     or re.search("градус|°", after(m))
                     or before(m)[-1:] == "("
@@ -1063,6 +1132,11 @@ class Rules(Steps):
         yield (
             rf"{START}(\d{{1,2}})[-–](\d{{1,2}})(?= орын(?:ды|дарды) (?:ал|иелен|бөліс|жеңіп))",
             lambda m: f"{self._nth(m[1])}-{self._nth(m[2])}" if int(m[1]) < int(m[2]) else None,
+        )
+        # "2-, 3- және 4-сыныптар"
+        yield (
+            rf"{START}(\d{{1,3}})-(?=(?:(?:,|,? (?:және|мен|бен|пен|немесе)) ?\d{{1,3}}-)+({LETTERS}{{3,}}))",
+            lambda m: None if CARDINAL_NOUN.match(m[2]) else self._nth(m[1]),
         )
         # "Лексус-570", "ЖЭО-2-ні", "SO2", "Экспо 2017" and "A4".
         yield (
@@ -1182,7 +1256,9 @@ class Rules(Steps):
             if number > 99 and re.match("жыл(?:дан баст|ға дейін|дың)", rest.lstrip(" -")):
                 # "988 жылдан бастап" is a date, and "120 жылдан кейін" may not be.
                 return not LASTS.match(rest)
-            return bool(re.match("жылы$|жылғы|жылдары", word)) and (number > 99 or (number % 10 == 0 and "дар" in word))
+            return bool(re.match("жылы$|жылғы|жылдары|жылында", word)) and (
+                number > 99 or (number % 10 == 0 and "дар" in word)
+            )
         if re.match(rf"{CHAIN} (?:оқу|қаржы) жыл", rest):
             return True
         if NTH.match(rest) or CLASS.match(rest) or (number < 13 and QUOTED_CLASS.match(rest)):

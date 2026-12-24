@@ -117,3 +117,30 @@ def test_sentences_of_other_languages_keep_theirs(reader, text, said):
 )
 def test_faults_of_the_last_check(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("o partido é ás 21:00 no bar", "ás vinte e unha no bar"),
+        ("07 de maio", "Sete de maio"),
+        ("Out 9, mércores", "Nove de outubro"),
+        ("Vémonos xov 8 e dom 11", "xoves oito e domingo once"),
+        ("Aberto lu-ve e sáb. pola mañá", "luns a venres e sábado pola"),
+        ("Curso 21/22", "vinte e un vinte e dous"),
+        ("Hoxe 10 km en 49:50", "corenta e nove minutos e cincuenta segundos"),
+        ("aula 1.12", "aula un punto doce"),
+        ("antes do 15.3", "quince de marzo"),
+        ("o 31.12: pechado", "trinta e un de decembro: pechado"),
+        ("2x leite", "Dúas veces leite"),
+        ("o kg a 3 €, o m² vale 5 €", "o quilo a tres euros, o metro cadrado vale"),
+        ("núm 5, páx 12", "Número cinco, páxina doce"),
+        ("CP 15001", "Código postal un cinco"),
+        ("matrícula 1234 BCD", "un dous tres catro BCD"),
+        ("tarxeta 4539 1488 0343 6467", "catro cinco tres nove, un catro"),
+        ("moito tqm", "quérote moito"),
+        ("qingzhou fabrica de equipos de oro 241 o de planta", "douscentos corenta e un o de"),
+    ],
+)
+def test_faults_of_real_texts(reader, text, part):
+    assert part in reader.read(text)

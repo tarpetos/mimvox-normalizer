@@ -129,3 +129,39 @@ def test_parts(reader, text, part):
 )
 def test_what_only_looks_like_a_short_form_stays(reader, text):
     assert reader.read(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("21/22 ikasturtea", "Hogeita bat–hogeita bi ikasturtea"),
+        ("domina irabazi du 17:52ko denborarekin", "hamazazpi minutu eta berrogeita hamabi segundoko"),
+        ("10 km 49:50ean egin ditut", "berrogeita bederatzi minutu eta berrogeita hamar segundoan"),
+        ("17:52ko trena", "amazazpiak eta"),
+        (
+            "1936-1945 Conculcación de los Derechos Humanos durante la Guerra Civil",
+            "seis a mil novecientos cuarenta y cinco",
+        ),
+        ("astel. 5, og. 8", "stelehena bost, osteguna zortzi"),
+        ("2.4 aretoan", "Bi puntu lau aretoan"),
+        ("27.12an itxita", "Abenduaren hogeita zazpian"),
+        ("31.12: itxita", "Abenduaren hogeita hamaika: itxita"),
+        ("07 MAIATZA", "Zazpi MAIATZA"),
+        ("1200 bira/min", "Minutuko mila eta berrehun bira"),
+        ("800MM eta 20M2", "ortziehun milimetro eta hogei metro karratu"),
+        ("Nagusia k. 25", "Nagusia kalea hogeita bost"),
+        ("eskaera 45678", "skaera lau bost sei"),
+        ("matrikula 1234 BCD", "bat bi hiru lau BCD"),
+        ("eskala 1:50", "skala bat berrogeita hamar"),
+        ("espediente zk. 12345/2024", "bost barra bi mila"),
+        ("2 h 30 min falta dira", "Bi ordu eta erdi falta"),
+        ("erref. 12345-6", "rreferentzia bat bi hiru, lau bost, sei"),
+        ("20 pers. etorri dira", "Hogei pertsona etorri"),
+        ("A-031710-4", "zazpi bat zero, lau"),
+        ("tel 612345678", "lefonoa sei bat bi"),
+        ("Tel Aviveko gobernua", "Tel Aviveko"),
+        ("612 345 678 612 345 679", "zazpi zortzi, sei"),
+    ],
+)
+def test_faults_of_real_texts(reader, text, part):
+    assert part in reader.read(text)

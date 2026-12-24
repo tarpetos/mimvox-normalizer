@@ -72,7 +72,7 @@
    "näd.": ["nädal", "nädala", "nädalat"], "ööp": ["ööpäev", "ööpäeva", "ööpäeva"], "ööp.": ["ööpäev", "ööpäeva", "ööpäeva"],
    "lööki/min": ["löök minutis", "löögi minutis", "lööki minutis"], "õpil.": ["õpilane", "õpilase", "õpilast"], "õpil": ["õpilane", "õpilase", "õpilast"],
    "küs.": ["küsimus", "küsimuse", "küsimust"], "küs": ["küsimus", "küsimuse", "küsimust"], "tp": ["tööpäev", "tööpäeva", "tööpäeva"],
-   "tp.": ["tööpäev", "tööpäeva", "tööpäeva"], "in.": ["inimene", "inimese", "inimest"], "bpm": ["löök minutis", "löögi minutis", "lööki minutis"],
+   "tp.": ["tööpäev", "tööpäeva", "tööpäeva"], "in.": ["inimene", "inimese", "inimest"], "inim.": ["inimene", "inimese", "inimest"], "inim": ["inimene", "inimese", "inimest"], "bpm": ["löök minutis", "löögi minutis", "lööki minutis"],
    "fps": ["kaader sekundis", "kaadri sekundis", "kaadrit sekundis"], "kbit/s": ["kilobitt sekundis", "kilobiti sekundis", "kilobitti sekundis"],
    "kbps": ["kilobitt sekundis", "kilobiti sekundis", "kilobitti sekundis"], "µmol": ["mikromool", "mikromooli", "mikromooli"],
    "μmol": ["mikromool", "mikromooli", "mikromooli"], "bar": ["baar", "baari", "baari"], "tl": ["teelusikatäis", "teelusikatäie", "teelusikatäit"],
@@ -114,7 +114,8 @@
    "kwh": "kilovatt-tunni kohta", "MWh": "megavatt-tunni kohta", "tk": "tükk", "tükk": "tükk", "h": "tunnis", "t": "tunnis", "tund": "tunnis",
    "min": "minutis", "s": "sekundis", "sek": "sekundis", "päev": "päevas", "päevas": "päevas", "p": "päevas", "ööpäev": "ööpäevas", "ööp": "ööpäevas",
    "nädal": "nädalas", "näd": "nädalas", "kuu": "kuus", "kuus": "kuus", "aasta": "aastas", "a": "aastas", "öö": "öö kohta", "in": "inimese kohta",
-   "inimene": "inimese kohta", "pakk": "pakk", "kord": "kord", "tuba": "toa kohta"
+   "inimene": "inimese kohta", "pakk": "pakk", "kord": "kord", "tuba": "toa kohta", "klient": "kliendi kohta", "ostja": "ostja kohta",
+   "pere": "pere kohta", "majapidamine": "majapidamise kohta", "osaleja": "osaleja kohta", "laps": "lapse kohta"
   },
   "nouns": [
    "aasta aasta aastat", "kuu kuu kuud", "nädal nädala nädalat", "päev päeva päeva", "tund tunni tundi", "minut minuti minutit", "sekund sekundi sekundit",

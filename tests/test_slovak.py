@@ -120,3 +120,42 @@ def test_second_round(reader, text, said):
 )
 def test_last_round(reader, text, said):
     assert reader.read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Kladivo SDS max MAKITA.", "Kladivo SDS max MAKITA."),
+        ("Zabudnuté heslo 0850 211 112", "Zabudnuté heslo nula osem päť nula, dva jeden jeden, jeden jeden dva"),
+        ("PIN od brány 4471.", "PIN od brány štyri štyri sedem jeden."),
+        ("Vyhral 5 000 korún (2. miesto).", "Vyhral päťtisíc korún (druhé miesto)."),
+        ("Koniec. 2.5 Digitálny podpis.", "Koniec. Dva bodka päť Digitálny podpis."),
+        ("Látka 2,2,6,6-tetrametylpiperidín.", "Látka dva, dva, šesť, šesť-tetrametylpiperidín."),
+        ("Dnes je št 17:00 rodičovské združenie.", "Dnes je štvrtok sedemnásť hodín rodičovské združenie."),
+        (
+            "Otvorené po-pi 8-16h, so 9-12h.",
+            "Otvorené pondelok až piatok od ôsmej do šestnástej hodiny, sobota od deviatej do dvanástej hodiny.",
+        ),
+        ("Otvorené Po - Pi 8:30 - 17:00.", "Otvorené pondelok až piatok od ôsmej tridsať do sedemnástej."),
+        ("Investícia €3,5 milióna.", "Investícia tri celé päť eura milióna."),
+        ("Stojí 4,9 €.", "Stojí štyri eurá deväťdesiat centov."),
+        ("Cena 14.99€Do košíka.", "Cena štrnásť eur deväťdesiatdeväť centov Do košíka."),
+        ("Stretnutie 16.2. (v nedeľu).", "Stretnutie šestnásteho februára (v nedeľu)."),
+        ("Akcia do 31.12: mäso.", "Akcia do tridsiateho prvého decembra: mäso."),
+        ("Vidíme sa 27.12 o 18h.", "Vidíme sa dvadsiateho siedmeho decembra o osemnástej hodine."),
+        ("Presúvam z 13h na 14.30.", "Presúvam z trinástej na štrnástu tridsať."),
+        ("Prihlášky do 15. Ďakujem.", "Prihlášky do pätnásteho. Ďakujem."),
+        ("Prehra s Brightonom (0-2).", "Prehra s Brightonom (nula dva)."),
+        (
+            "Kartička 1234 5678 9012 3456.",
+            "Kartička jeden dva tri štyri, päť šesť sedem osem, deväť nula jeden dva, tri štyri päť šesť.",
+        ),
+        ("Moje nové č je 0905 123 456.", "Moje nové číslo je nula deväť nula päť, jeden dva tri, štyri päť šesť."),
+        ("Sieť 60HZ.", "Sieť šesťdesiat hertzov."),
+        ("Mesto má 15 000 obyv.", "Mesto má pätnásťtisíc obyvateľov."),
+        ("V sezóne 2018/2019 získal pohár.", "V sezóne dvetisíc osemnásť dvetisíc devätnásť získal pohár."),
+        ("Skrutky x4 kusy.", "Skrutky krát štyri kusy."),
+    ],
+)
+def test_notes_tables_and_adverts(reader, text, said):
+    assert reader.read(text) == said

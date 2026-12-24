@@ -108,3 +108,30 @@ def test_what_people_write(reader, text, part):
 )
 def test_words_and_links_stay(reader, text):
     assert reader.read(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Pris: 219.00", "Pris: to hundre og nitten"),
+        ("5.2. Naftifin", "Fem punkt to. Naftifin"),
+        ("27 til 33,3 pg", "tre pikogram"),
+        ("Kode på nøkkelboks 3906", "tre ni null seks"),
+        ("Det nye nr mitt er 412 07 693", "nummeret mitt er fire én to"),
+        ("Formel 1-håpet Hauger", "Formel én-håpet"),
+        ("Den første mandagen i mnd.", "i måneden."),
+        ("En 2019-mod. til salgs", "nitten-modell"),
+        ("EU-godkjent til 06/2027", "til juni to tusen og tjuesju"),
+        ("Vi ses ti 9. mars, on 10. mars", "tirsdag niende mars, onsdag tiende mars"),
+        ("Vi ses på lø", "på lørdag"),
+        ("Finland8 oktober, 2019", "Finland åttende oktober"),
+        ("31.12: stengt", "Trettiførste desember: stengt"),
+        ("Fra 1.7. gjelder dette", "Fra første juli gjelder"),
+        ("4056 Tananger", "Fire null fem seks Tananger"),
+        ("LxBxH i cm", "Lengde ganger bredde ganger høyde"),
+        ("49 kr inkl. mva. Man blir vant", "merverdiavgift. Man"),
+        ("22. februar - 15.00 - 17.00", "Tjueandre februar, femten til sytten"),
+    ],
+)
+def test_faults_of_the_blind_test(reader, text, part):
+    assert part in reader.read(text)

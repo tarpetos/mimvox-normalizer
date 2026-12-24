@@ -102,6 +102,12 @@ LAWS = {
     "D": "decreto",
     "L": "lei",
 }
+# After these words "3.5" is a day and a month.
+UNTIL = re.compile(
+    rf"(?i)(?<!\w)(?:(?:ata|antes|despois|desde|dende|a partir) (?:do |de |o )?(?:día )?"
+    rf"|día |{FULL_DAY},? |{SHORT_DAY}\. )$"
+)
+LASTED = re.compile(r"(?i)(?<!\w)(?:km|quilómetros|maratón|carreira|tempo|marca)(?!\w)[^.!?\n]{0,15}$|(?<!\w)en $")
 BETWEEN = re.compile(r"(?i)(?<!\w)entre (?:os? |as? )?(?:anos )?$")
 ON_DAY = re.compile(
     rf"(?i)(?<!\w)(?:días?|o|do|ao|no|ata|dende|desde|data|antes do|de|{FULL_DAY}|{SHORT_DAY}\.?),? ?[(:]? ?$"
@@ -167,11 +173,14 @@ def translation(text: str, start: int, end: int) -> dict[str, str] | None:
     around = re.sub(r"(?<=[^\s|] )(?:La|El|Los|Las) (?=[A-ZÁÉÍÓÚ])|\band\.|\bof(?=\.|$| \d)", "", around)
     words = re.findall(r"[^\W\d_]+", around.lower())
     own = sum(word in GALICIAN for word in words)
+    spanish = sum(word in FOREIGN[0][0] for word in words)
     for known, table in FOREIGN:
         # The name of a month is enough.
         count = sum((word in known) + (word in MONTHS and word in known) for word in words)
         # "El" is also "he" in Galician.
         if {word for word in words if word in known} == {"el"} and len(words) > 1:
+            continue
+        if table is DATA["translate_en"] and spanish >= count:
             continue
         if count > own and (count > 1 or len(words) < 6):
             return table
@@ -532,6 +541,13 @@ class Rules(Steps):
             START + r"[6-9]\d\d(?:([ .-]?)\d{3}\1\d{3}|([ .-])\d\d\2\d\d\2\d\d|[ .-]\d{6}|[ .-]\d{3}[ .-]?\d{3})" + END,
             lambda m: None if is_unit(after(m)) or (m[1] == "." and is_noun_next(after(m))) else groups(m[0]),
         )
+        # Two telephones side by side.
+        yield r"(?<=\d[ .-]\d{3}) (?=[6-9]\d\d(?:[ .-]\d{3}[ .-]\d{3}|\d{6})(?!\d))", lambda _: ", "
+        yield (
+            START + r"(\d{4})[ -]?([B-DF-HJ-NP-TV-Z]{3})(?!\w)",
+            lambda m: f"{spelled(m[1])} {m[2]}" if re.search(r"(?i)matr[ií]cula[^.\n]{0,15}$", before(m)) else None,
+        )
+        yield r"(?<!\w)C\.? ?P\.?:? ?(\d{5})(?!\w)", lambda m: f"código postal {spelled(m[1])}"
         yield START + r"\d\d[ .]\d{3}[ .]\d\d[ .]\d\d" + END, lambda m: groups(m[0])
         yield r"(?<=ISBN)(\W{0,3}(?:1[03]:? )?)(\d[\d-]{8,}[\dXx])", lambda m: m[1] + groups(m[2])
         yield (
@@ -551,7 +567,6 @@ class Rules(Steps):
                 else None
             ),
         )
-        yield r"(?<!\w)C\.? ?P\.?:? ?(\d{5})(?!\w)", lambda m: f"código postal {spelled(m[1])}"
         # "15701 Santiago" at the start of a line, after a comma or after "C.P.".
         yield (
             START + r"[0-5]\d{4}(?!\w|[.,]\d)",
@@ -566,6 +581,18 @@ class Rules(Steps):
         yield (
             r"(?<![\w-])L ?(-|–|a) ?([VSD])(?![\w-])",
             lambda m: f"luns a {DAYS[m[2]]}",
+        )
+        yield (
+            r"(?<![\w-])([Ll]u) ?[-–] ?(xo|ve|s[áa]|do)(?![\w-])",
+            lambda m: f"{like(m[1], 'luns')} a {DAYS[m[2].replace('sa', 'sá')]}",
+        )
+        yield (
+            r"(?<![\w-])(?i:(lu|ma|mé|xo|ve|sá))\. (?=\d\d?(?!\w|[.,/%]\d| ?%))",
+            lambda m: like(m[1], DAYS[m[1].lower()]) + " ",
+        )
+        yield (
+            r"(?<![\w-])(?i:(lun|mér|xov|sáb|dom))\.(?= [a-záéíóúñ(])",
+            lambda m: like(m[1], DAYS[m[1].lower()]),
         )
         # "Mar." and "dom." are days in front of a number, and with another day.
         short = longest_first(name for name in DAYS if len(name) == 3)
@@ -628,7 +655,25 @@ class Rules(Steps):
                 else date(m[1], m[3], m[4])
             ),
         )
+        # The years of "a tempada 11/12".
+        yield (
+            START + r"(\d\d)/(\d\d)" + END,
+            lambda m: (
+                f"{cardinal(int(m[1]))} {cardinal(int(m[2]))}"
+                if SCHOOL_YEAR.search(before(m)) and int(m[2]) == (int(m[1]) + 1) % 100
+                else None
+            ),
+        )
         yield START + r"(\d\d?)/(\d\d?)" + END, self._slash_date
+        yield START + r"(\d\d?)\.(\d\d?)" + END, self._point_date
+        yield START + rf"0([1-9])(?= (?i:de) {MONTH})", lambda m: cardinal(int(m[1]))
+        yield (
+            (
+                r"(?<![\w-])(Xan|Feb|Abr|Xuñ|Xul|Ago|Out|Nov|Dec)\.? ([1-9]|[12]\d|3[01])"
+                r"(?:,? ((?:19|20)\d\d)(?!\w)|(?=[,;)]|\.?\s*$|\. [A-Z]))"
+            ),
+            lambda m: date(m[2], str(MONTHS[m[1].lower()]), m[3]),
+        )
         yield (
             START + r"([0-3]\d)[.-]([01]\d)" + END,
             lambda m: (
@@ -672,7 +717,11 @@ class Rules(Steps):
     @staticmethod
     def _short_date(m: re.Match[str]) -> str | None:
         name = m[2].lower()
-        if not is_date(m[1]) or (name in {"mar", "set", "out", "dec"} and not (m[3] or "." in m[0])):
+        if (
+            not is_date(m[1])
+            or (name in {"mar", "set", "dec"} and not (m[3] or "." in m[0]))
+            or (name == "out" and after(m).startswith(" of"))
+        ):
             return None
         return date(m[1], str(MONTHS[name]), m[3])
 
@@ -703,6 +752,22 @@ class Rules(Steps):
         ):
             return None
         return date(m[1], m[2])
+
+    @staticmethod
+    def _point_date(m: re.Match[str]) -> str | None:
+        """The day of "ata o 3.5" and "o 27.12". Decimals have a comma, but some people write a point."""
+        ahead, follows = before(m), after(m)
+        if (
+            m[1][0] == "0"
+            or is_unit(follows)
+            or is_noun_next(follows)
+            or re.match(r" (?:de|por|sobre)(?!\w)|\s?[xX×%]", follows)
+        ):
+            return None
+        whole = len(m[1] + m[2]) == 4 and (
+            re.search(r"(?i)(?<!\w)(?:o|do|ao) $", ahead) or (int(m[1]) > 24 and re.match(r": ", follows))
+        )
+        return date(m[1], m[2]) if whole or UNTIL.search(ahead) else None
 
     @staticmethod
     def _years(m: re.Match[str]) -> str | None:
@@ -788,6 +853,13 @@ class Rules(Steps):
             START + r"(\d\d?)['’´′] ?([0-5]?\d)(?:''|’’|\"|”|″)(?!\w)",
             lambda m: f"{self._lasting(m[1], 'min')} e {self._lasting(m[2], 's')}",
         )
+        # No clock has 49 hours.
+        yield (
+            START + r"(2[5-9]|[3-5]\d):([0-5]\d)" + END,
+            lambda m: (
+                f"{self._lasting(m[1], 'min')} e {self._lasting(m[2], 's')}" if LASTED.search(before(m)) else None
+            ),
+        )
         yield (
             START + r"(\d\d?)[.:]([0-5]\d)(?= minutos)",
             lambda m: f"{cardinal(int(m[1]))} {cardinal(int(m[2]))}",
@@ -831,7 +903,11 @@ class Rules(Steps):
     def _time(m: re.Match[str]) -> str | None:
         hour, sign, minutes, hours = m.groups()
         ahead, follows = before(m), after(m)
-        if sign == ":" and (RATIO.search(ahead) or (SCORE.search(ahead) and hour[0] != "0" and int(minutes) < 10)):
+        if (
+            sign == ":"
+            and not AT_CLOCK.search(ahead)
+            and (RATIO.search(ahead) or (SCORE.search(ahead) and hour[0] != "0" and int(minutes) < 10))
+        ):
             return None
         if sign in "hH" and int(hour) < 7 and not AT_CLOCK.search(ahead):
             return f"{Rules._lasting(hour, 'h')} e {Rules._lasting(minutes, 'min')}"
@@ -1036,6 +1112,7 @@ class Rules(Steps):
         return said + (f" de {one if not whole or whole == '0' else many}" if unit else "")
 
     def _sums(self) -> Iterable[Step]:
+        yield START + r"(\d{1,2})[x×](?= [a-záéíóúñ]{2})", lambda m: f"{cardinal(int(m[1]), fem=True)} veces"
         yield r"(?:\+/?-|±)\s?(?=\d)", lambda _: "máis menos "
         yield rf"(?<!\S)\+(?={N} ?[€$])", lambda _: "máis "
         yield r"(?<=UTC|GMT)\+(?=\d)", lambda _: " máis "
@@ -1382,8 +1459,10 @@ class Rules(Steps):
             "ha",
             "€",
         }
-        counted = re.search(r"(?i)(?<!\w)(?:por|en|de|cantos|moitos|mil|os|poucos|millóns de|cada|cen) $", before(m))
-        single = re.search(r"(?i)(?<!\w)(?:por|cada) $", before(m))
+        counted = re.search(
+            r"(?i)(?<!\w)(?:por|o|do|ao|en|de|cantos|moitos|mil|os|poucos|millóns de|cada|cen) $", before(m)
+        )
+        single = re.search(r"(?i)(?<!\w)(?:por|cada|o|do|ao) $", before(m))
         return UNITS[m[1]][0 if single else 1] if sure and counted else None
 
     @staticmethod

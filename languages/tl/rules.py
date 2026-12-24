@@ -129,6 +129,12 @@ SUMS = (
     | dict.fromkeys("÷/:", "divided by")
     | {"+": "plus", "=": "equals", ">": "is greater than", "<": "is less than"}
 )
+OWN_DAYS = {"Lun": "Lunes", "Mar": "Martes", "Miy": "Miyerkules", "Miyer": "Miyerkules", "Huw": "Huwebes"}
+OWN_DAYS |= {"Biy": "Biyernes", "Sab": "Sabado", "Lin": "Linggo"}
+# Provinces after a postcode and a town.
+PROVINCES = (
+    "Laguna|Cavite|Bulacan|Batangas|Rizal|Pampanga|Quezon|Cebu|Iloilo|Pangasinan|Tarlac|Metro Manila|Philippines"
+)
 SITES = r"com|org|net|ph|co|gov|edu|info|me|ly|tv|io"
 FILES = r"pdf|docx?|xlsx?|jpg|png|mp4|mp3|mq4|zip"
 ORDINAL_IRREGULAR = {1: "una", 2: "ikalawa", 3: "ikatlo"}
@@ -349,7 +355,10 @@ class Rules(Steps):
             ),
         )
         yield START + r"(\d\d)[kK](?=[ -](?:\w+ )?(?i:gold|ginto|saudi|real))", lambda m: f"{english(int(m[1]))} karat"
-        yield START + r"(\d)-in-(\d)(?!\w)", lambda m: f"{english(int(m[1]))}-in-{english(int(m[2]))}"
+        yield (
+            START + r"(\d)([- ])in\2(\d)(?!\w|[.,:/]\d)",
+            lambda m: f"{m[2]}in{m[2]}".join(english(int(n)) for n in (m[1], m[3])),
+        )
         yield START + r"(1080|1440|2160)(?=p(?!\w))", lambda m: pairs(m[1])
         yield START + r"(\d\d?)-(\d\d?)-(\d\d)" + END, lambda m: " ".join(english(int(n)) for n in m.groups())
         yield START + r"(\d\d?)-K(?!\w)", lambda m: f"{english(int(m[1]))} K"
@@ -395,6 +404,21 @@ class Rules(Steps):
             ),
             self._stopped,
         )
+        # "Lun, Miy, Biy 8am", "Lun-Biy", "Mon, Wed, Fri".
+        for days in (OWN_DAYS, DATA["days"]):
+            day = "(?:" + longest_first(days) + r")(?!\w)\.?"
+            yield (
+                rf"(?<!\w){day}(?:(?:, ?|/| ?& ?| at | and ){day})+(?: (?=\d))?",
+                lambda m, days=days: re.sub(r"[A-Z]\w+\.?", lambda d: days[d[0].rstrip(".")], m[0]).replace("/", ", "),
+            )
+        yield (
+            rf"(?<!\w)({longest_first(OWN_DAYS)})\.?\s?[-–]\s?({longest_first(OWN_DAYS)})(?!\w)",
+            lambda m: f"{OWN_DAYS[m[1]]} hanggang {OWN_DAYS[m[2]]}",
+        )
+        yield (
+            rf"(?<!\w)({longest_first(OWN_DAYS)})\.? (?=\d\d?(?::\d\d)? ?(?i:[ap]\.?m))",
+            lambda m: f"{OWN_DAYS[m[1]]} ",
+        )
         yield (
             rf"(?<!\w)({WEEKDAY})\.?\s?[-–]\s?({WEEKDAY})(?!\w)",
             lambda m: f"{DATA['days'][m[1]]} to {DATA['days'][m[2]]}",
@@ -426,6 +450,7 @@ class Rules(Steps):
         )
         yield START + r"1[- ]?800[- ]\d{1,4}(?:[- ]\d{3,4}){1,3}" + END, lambda m: groups(m[0])
         yield START + r"[2-9]\d{2,3}-\d{4}(?:-\d{4})?" + END, self._landline
+        yield START + r"(?<!\d )\d{4}(?: \d{4}){3}(?! \d)" + END, lambda m: groups(m[0])
         # "TIN 123-456-789-000", "combination 12-34-56".
         yield (
             START + r"(?!\d\d?-\d\d?-(?:19|20)\d\d(?!\d))\d{2,}(?:[- ]\d+)+" + END,
@@ -457,7 +482,7 @@ class Rules(Steps):
         yield (
             (
                 rf"{SURA}(?<![^\W\d_])({BOOK})\.? ?(\d{{1,3}}) ?: ?(\d{{1,3}})"
-                r"[a-c]?((?: ?[-–] ?\d{1,3}| ?, ?\d{1,3}(?! ?:))*)[a-c]?(?![\d:])"
+                r"[a-c]?((?: ?[-–] ?\d{1,3}| ?, ?\d{1,3}(?! ?:)|\.\d{1,3}(?! ?:))*)[a-c]?(?![\d:])"
             ),
             verse,
         )
@@ -509,6 +534,19 @@ class Rules(Steps):
         yield (
             START + r"((?:19|20)\d\d)([/.-])(\d{1,2})\2(\d{1,2})" + END,
             lambda m: self._date(m[3], m[4], m[1]) if is_date(m[3], m[4]) else None,
+        )
+        # "Petsa: 12.27", "31.12: sarado" and "12/31: sarado".
+        yield (
+            START + r"(\d{1,2})([./])(\d{1,2})(?=\s?: ?[^\W\d]|\s*(?:$|\n|[;)]|[.,](?!\d)))",
+            lambda m: (
+                self._numeric(m[1], m[3], "")
+                if (len(m[3]) == 2 or m[2] == "/")
+                and (
+                    re.search(r"(?i)(?<!\w)(?:petsa|date|deadline|due)\s?:? ?$", before(m))
+                    or (re.search(r"(?:^|\n)\s*$", before(m)) and re.match(r"\s?: ?[^\W\d]", after(m)))
+                )
+                else None
+            ),
         )
         # "July 9 at 10", "Hunyo 5, 6 at 7".
         yield (
@@ -565,9 +603,9 @@ class Rules(Steps):
     def _times(self) -> Iterable[Step]:
         # "alas-3:30", "alas 2", "ala-1", and after it the end of a range.
         yield (
-            r"(?i)(?<!\w)(alas?)(?: |\s?[-–]\s?|)(\d{1,2})(?:[:.](\d\d))?(?![\w%]|[.,:]\d)",
+            r"(?i)(?<!\w)([mnp]ag-a?)?alas?(?: |\s?[-–]\s?|)(\d{1,2})(?:[:.](\d\d))?(?![\w%]|[.,:]\d)",
             lambda m: (
-                self._cased(m, self._clock(int(m[2]), int(m[3] or 0)))
+                self._cased(m, (m[1] or "") + self._clock(int(m[2]), int(m[3] or 0)))
                 if int(m[2]) < 25 and int(m[3] or 0) < 60
                 else None
             ),
@@ -668,6 +706,11 @@ class Rules(Steps):
             lambda m: ", ".join(self._say(int(part)) for part in re.findall(r"\d+", m[0])),
         )
         yield START + r"(\d{1,3})/(\d{1,3})" + END, self._slash
+        yield START + r"1 ?: ?(\d{1,3}(?:[, ]\d{3})+)" + END, lambda m: f"one is to {number_of(m[1])}"
+        yield (
+            START + r"(\d{1,2}):(\d{1,2})" + END,
+            lambda m: f"{english(int(m[1]))} {english(int(m[2]))}" if SCORE.search(before(m)) else None,
+        )
         yield START + r"(\d{1,3}(?:\.\d)?)/(5|10|100)" + END, lambda m: f"{number_of(m[1])} out of {number_of(m[2])}"
         yield (
             START + r"\d{1,3}( ?):\1\d{1,3}(?:\1:\1\d{1,3})*" + END,
@@ -701,7 +744,7 @@ class Rules(Steps):
             ),
             self._size,
         )
-        yield r"(?<=\s)[xX×](?=\d{1,3}(?!\w))", lambda _: "times "
+        yield r"(?<!\S)[xX×](?!64|86|32)(?=\d{1,3}(?!\w| [A-Z]))", lambda _: "times "
         yield START + r"(\d{1,3})[xX×](?![\w-])", lambda m: f"{english(int(m[1]))} times"
 
     def _codes(self) -> Iterable[Step]:
@@ -711,6 +754,14 @@ class Rules(Steps):
             START
             + r"(\d{1,4})(?= (?:[A-ZÑ][\w.]* ){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Drive|Ext)(?!\w))",
             lambda m: pairs(m[1]) if len(m[1]) > 2 else english(int(m[1])),
+        )
+        yield (
+            rf"(?:(?<=^)|(?<=\n)|(?<=, ))(\d{{4}})(?= [A-ZÑ][\w.]*(?: [A-ZÑ][\w.]*)?, (?:{PROVINCES})(?!\w))",
+            lambda m: spell(m[1]),
+        )
+        yield (
+            r"(?i)(?<!\w)((?:vitamin|bitamina)s?) ([a-k]) ?-?(\d{1,2})(?!\w|[.,]\d)",
+            lambda m: f"{m[1]} {m[2]} {english(int(m[3]))}",
         )
         # "Quezon City 1100" of an address.
         yield (
@@ -790,6 +841,10 @@ class Rules(Steps):
         yield r"(?<=\s)\+(?=\s\w)", lambda _: "plus"
         yield r"(?<![\w+])\+\s?(?=\d)", lambda _: "plus "
         yield rf"(?<=[a-z\d])/({longest_first(PER)})(?!\w)", self._per_word
+        yield (
+            rf"(?<=[a-z\d] per )({longest_first(per for per in PER if len(per) > 1 or per in 'kL')})\.?(?!\w)",
+            lambda m: PER[m[1]] + ("." if m[0][-1] == "." and self._ends(m) else ""),
+        )
 
     def _words(self) -> Iterable[Step]:
         yield (
@@ -878,6 +933,9 @@ class Rules(Steps):
         rest = after(m)
         if not number:
             return None
+        # "Mag-19 years old".
+        if prefix == "mag" and re.match(r"\s?(?:years? old|yrs|y/?o)(?!\w)", rest):
+            return f"{m[1]}-{english(number)}"
         word = re.match(r"\s?([^\W\d_]+)", rest)
         noun = bool(word) and word[1].lower() not in NEAR["function"]
         if prefix == "ika":
@@ -1258,6 +1316,9 @@ class Rules(Steps):
         if unit == "w" and re.match(r"(?i) (?:na|pa|po|and|preg\w*|buntis)(?!\w)", after(m)):
             return f"{number_of(digits)} {plural('week', number)}"
         said = number_of(digits) if digits[0] != "." else f"point {spell(digits[1:])}"
+        # A radio station: "DWBL 1242 kHz".
+        if UNITS[unit] == "kilohertz" and re.fullmatch(r"\d{3,4}", digits):
+            said = pairs(digits)
         stop = "." if unit[-1] == "." and self._ends(m) else ""
         return f"{'negative ' if minus else ''}{said} {plural(UNITS[unit], number)}{self._per(per)}{stop}"
 
@@ -1321,6 +1382,10 @@ class Rules(Steps):
             or re.search(r"[+=×÷\[] ?$", ahead)
         ):
             return "", 0
+        # The verse "17 Maghihintay ako".
+        verse = r" [A-ZÑ][a-zñ]+ (?:ako|ka|siya|sila|kami|tayo|kayo|si)(?!\w)"
+        if not ahead.strip() and low not in NEAR["function"] and re.match(verse, rest):
+            return "plain", 0
         # A name with a number: "Star Circle Quest 2 runner up".
         beside = re.search(r"([a-z]+) $", ahead)
         english_beside = bool(beside) and (

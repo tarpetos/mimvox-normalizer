@@ -123,6 +123,11 @@ COUNTED = re.compile(r"((?:ng['’])?[^\W\d_]+)(?: ((?:ng['’])?[^\W\d_]+))?:? 
 # "2naenda" is "tunaenda", and "wa2" is "watu".
 WE = r"(?:(?:na|me|ta|li|ka|ki|ko|po|si|ja|wa|ku|m|sha|end|fany|ong|on|pig|pat|som|chek|kut|pend)\w*)"
 PERIODS = {"month": "mwezi", "day": "siku", "night": "usiku", "person": "mtu", "year": "mwaka", "week": "wiki"}
+# Short forms of days, in ranges and lists.
+DAYS = {"Jtt": "Jumatatu", "Jtatu": "Jumatatu", "Jnn": "Jumanne", "Jnne": "Jumanne", "Jtn": "Jumatano"}
+DAYS |= {"Jtano": "Jumatano", "Alh": "Alhamisi", "Ijm": "Ijumaa", "Iju": "Ijumaa", "Jms": "Jumamosi"}
+DAYS |= {"Jmosi": "Jumamosi", "Jpl": "Jumapili", "Jpili": "Jumapili"}
+TOWNS = "Dar es Salaam|Dodoma|Arusha|Mwanza|Morogoro|Zanzibar|Nairobi|Mombasa|Kisumu|Nakuru|Kampala"
 FILES = r"pdf|docx?|xlsx?|jpg|png|mp4|mp3|zip"
 SITES = r"com|org|net|co|go|ac|or|info|tz|ke|ug|me|ly|tv|blog|blogspot"
 
@@ -232,6 +237,15 @@ def english_year(year: str) -> str:
 
 class Rules(Steps):
     def steps(self) -> Iterable[Step]:
+        for what, by in self._all_steps():
+            yield what, lambda m, by=by: self._as_written(m, by(m))
+
+    @staticmethod
+    def _as_written(m: re.Match[str], said: str | None) -> str | None:
+        """The word of the writer in "500 mpaka 700"."""
+        return said.replace(" hadi ", " mpaka ") if said and " mpaka " in m[0] else said
+
+    def _all_steps(self) -> Iterable[Step]:
         yield from self._names()
         for what, by in self._short_forms():
             yield what, lambda m, by=by: None if is_english(m) else by(m)
@@ -298,6 +312,10 @@ class Rules(Steps):
             rf"(?<![\w./@#-])({longest_first(NEAR['english_names'])}|i(?=[3579])|V(?=[68]|1[02]))-?(\d{{1,2}})(s?)(?![\w-]|[.,]\d)",
             lambda m: f"{m[1]} {english(int(m[2]))}{m[3]}",
         )
+        yield (
+            START + r"(\d)\s?(?:bdr?m?|br)/(\d(?:\.5)?)\s?(?:ba|bath|bth)(?!\w)",
+            lambda m: f"{english(int(m[1]))} bedroom, {english_number(m[2])} bath",
+        )
         yield START + r"(?:[48]K|[23]D)(?!\w)", lambda m: f"{english(int(m[0][0]))} {m[0][1]}"
         yield r"(?<=\w)  and  (?=[A-Z](?!\w))", lambda _: " and "
         yield (
@@ -339,6 +357,13 @@ class Rules(Steps):
             ),
         )
         yield r"(?<!\w)([Nn])o\.?(?= (?:yangu|yake|yako|yetu|yao|yenu|ya|mpya|gani|hii)(?!\w))", lambda m: f"{m[1]}amba"
+        day = "(?:" + longest_first(DAYS) + r"|Juma\w+|Alhamisi|Ijumaa)(?!\w)"
+        yield (
+            rf"(?<!\w){day}(?:\s?[-–]\s?{day}|(?:(?:, ?|/| na ){day})+)",
+            lambda m: re.sub(
+                r"\w+", lambda d: DAYS.get(d[0], d[0]), re.sub(r"\s?[-–]\s?", " hadi ", m[0]).replace("/", ", ")
+            ),
+        )
         yield (
             rf"(?<!\w)(?:Std|STD|std)\.? ?(\d)(?:{DASH}(\d))?(?!\w)",
             lambda m: f"darasa la {self._nth(m[1])}" + (f" hadi {self._nth(m[2])}" if m[2] else ""),
@@ -384,6 +409,8 @@ class Rules(Steps):
             ),
             lambda m: ("jumlisha " if m[1] else "") + self._groups(m[2]),
         )
+        yield START + r"(?<!\d )\d{4}(?: \d{4}){3}(?! \d)" + END, lambda m: self._groups(m[0])
+        yield rf"(?:(?<=^)|(?<=\n)|(?<=, ))\d{{5}}(?= (?:{TOWNS})(?!\w))", lambda m: self._spell(m[0])
         yield START + r"(?:0?[18]|1[38])00[- ]\d{3}[- ]\d{3}" + END, lambda m: self._groups(m[0])
         yield (
             START + r"\d{3,}(?:[- ]\d{3,}){2,}" + END,
@@ -457,6 +484,7 @@ class Rules(Steps):
         yield (
             (
                 r"(?i:(?<=[(\[])|(?<=quran )|(?<=qur['’]an )|(?<=[qk]urani )|(?<=biblia )|(?<=\bA\w-\w{4} )"
+                r"|(?<=\d, na pia )|(?<=\d; )"
                 r"|(?<=\bA\w-\w{5} )|(?<=\bA\w-\w{6} ))(\d{1,3}) ?: ?(\d{1,3})(?:[-–](\d{1,3}))?(?![\w:])"
             ),
             lambda m: (
@@ -550,6 +578,32 @@ class Rules(Steps):
                 f"{self.language.months[int(m[1]) - 1]} {self._say(m[2])}"
                 if is_date("1", m[1]) and not ADDRESS.search(before(m))
                 else f"{self._say(m[1])} ya mwaka {self._say(m[2])}"
+            ),
+        )
+        # "Tarehe 27.12", "31.12: likizo", "27/12 - 31/12".
+        yield (
+            START + rf"(\d{{1,2}})([/.])(0?[1-9]|1[0-2]){TO}(\d{{1,2}})\2(0?[1-9]|1[0-2])" + END,
+            lambda m: (
+                self._date_pair(m)
+                if DATED.search(before(m)) or (m[2] == "/" and max(int(m[1]), int(m[4])) > 12)
+                else None
+            ),
+        )
+        yield (
+            START + r"(\d{1,2})\.(0?[1-9]|1[0-2])(?![^\W_]|[.,:/-]\d|\s?%)\.?(?=(.?))",
+            lambda m: (
+                (self._date(m, m[1], m[2]) or "")
+                + ("." if m[0][-1] == "." and not re.match(" [a-z]", after(m)) else "")
+                if is_date(m[1], m[2])
+                and (
+                    DATED.search(before(m))
+                    or (
+                        re.search(r"(?:^|\n)\s*$", before(m))
+                        and len(m[2]) == 2
+                        and re.match(r"\s?: ?[^\W\d]", after(m))
+                    )
+                )
+                else None
             ),
         )
         yield r"(?<=mwaka )['’](?=\d\d(?!\w))", lambda _: ""
@@ -653,6 +707,7 @@ class Rules(Steps):
         yield r"(?<!\w)Q([1-4])[ /-]?(?=(?:19|20)\d\d(?!\d))", lambda m: f"robo ya {self._nth(m[1])} ya "
         yield START + r"(\d{1,3})/(\d{1,3})" + END, self._slash
         yield START + r"(\d{1,3}(?:\.\d)?)/(5|10)" + END, lambda m: f"{self._number(m[1])} kati ya {self._say(m[2])}"
+        yield START + r"1 ?: ?(\d{1,3}(?:[, ]\d{3})+)" + END, lambda m: f"moja kwa {self._number(m[1])}"
         yield START + r"(\d{1,3})(?::| : )(\d{1,3})((?: ?: ?\d{1,3})*)" + END, self._ratio
         yield (
             START + r"(\d+)-?(?i:st|nd|rd|th)(?!\w)",
@@ -677,6 +732,11 @@ class Rules(Steps):
                 r"|(?<=\d) ?([+×÷]) ?(?=\d)"
             ),
             lambda m: f" {SUMS[m[1] or m[2]]} ",
+        )
+        # "2x haraka", "2× haraka".
+        yield (
+            START + r"(\d{1,2})(?:x| ?×)(?![\w/,-]| ?\d| [A-Z])",
+            lambda m: None if re.search(r"(?<!\w)[A-Z]\w+ $", before(m)) else f"mara {self._say(m[1])}",
         )
         # "3 x 4 m", "120x160cm".
         yield (
@@ -1042,6 +1102,15 @@ class Rules(Steps):
         said = f"{self._day(day)} {self.language.months[int(month) - 1]}" + (f" {self._say(year)}" if year else "")
         return said if named else f"tarehe {said}"
 
+    def _date_pair(self, m: re.Match[str]) -> str | None:
+        day, _, month, last_day, last_month = m.groups()
+        if not is_date(day, month) or not is_date(last_day, last_month):
+            return None
+        first, last = (
+            f"{self._day(d)} {self.language.months[int(n) - 1]}" for d, n in ((day, month), (last_day, last_month))
+        )
+        return ("" if DATED.search(before(m)) else "tarehe ") + f"{first} hadi {last}"
+
     def _date_range(self, m: re.Match[str]) -> str | None:
         day, month, last_day, last_month, year = m.groups()
         if not is_date(day, month or "1") or not is_date(last_day, last_month):
@@ -1128,7 +1197,8 @@ class Rules(Steps):
         one, two, big = m.groups()
         ahead, low, high = before(m), value(one), value(two)
         dash = re.search(r"\d\s?[-–—−]\s?\d", m[0])
-        if dash and not big and max(low, high) < 100 and (low >= high or not low or SCORE.search(ahead)):
+        whole = (one + two).isdigit()
+        if dash and not big and whole and max(low, high) < 100 and (low >= high or not low or SCORE.search(ahead)):
             return f"{self._say(one, 'ma' if GOALS.search(ahead) else '')} kwa {self._say(two)}"
         if dash and low >= high and not (len(two) == 2 and len(one) == 4 and low % 100 < high):
             return f"{self._number(one)}, {self._number(two)}"
@@ -1180,7 +1250,7 @@ class Rules(Steps):
             return SINGLE.get(word) or f"{word} moja ya {rest[3:]}"
         kind = class_of(word)
         said = ("hasi " if minus else "") + self._number(digits, kind[0] if kind and not kind[1] else "")
-        if per in {"h", "hr", "s"}:
+        if per in {"h", "hr", "s", "H"}:
             return self._measure(unit, said, ahead) + (" kwa sekunde" if per == "s" else " kwa saa")
         return self._measure(unit, said, ahead) + self._per(per)
 
@@ -1233,8 +1303,11 @@ class Rules(Steps):
         # "wa2", "vi2".
         if digits == "2" and len(letters) < 4 and letters.islower() and low not in NOUNS and letters[-1] in "aeioum":
             return None
-        if not joint and not ending and len(letters) > 3 and (kind := class_of(low)):
-            return f"{letters} {self._number(digits, '' if kind[1] else kind[0])}"
+        if not joint and not ending and len(letters) > 3 and low != "mmoja" and (kind := class_of(low)):
+            # "Kitanda1", but not the note "Jumba La Kifalme1".
+            is_noun = letters.islower() or not before(m).strip()
+            one = kind[1] and not (digits == "1" and is_noun)
+            return f"{letters} {self._number(digits, '' if one else kind[0])}"
         if joint == " " and not (letters.isupper() and len(letters) < 4 and len(digits) > 4):
             return None
         long = len(digits) > 4 or digits[0] == "0"
@@ -1319,6 +1392,9 @@ class Rules(Steps):
         word = m[1]
         said = CHAT.get(word) or CHAT.get(word.lower())
         if not said or (word.isupper() and len(word) < 5 and not re.fullmatch(r"J\W?\d", word)):
+            return None
+        # "Auto co., Ltd."
+        if word.lower() == "co" and re.match(r"\.?,? ?(?:Ltd|LTD|ltd|Inc)", after(m)):
             return None
         # "L * a * b, yy L": no pronoun.
         if len(set(word)) == 1 and re.match(r"\W*[A-Z*]", after(m)):

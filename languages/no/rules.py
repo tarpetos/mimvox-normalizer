@@ -73,6 +73,14 @@ CODE = re.compile(
 CODED = re.compile(r"(?i)(?<!\w)(?:\w*kode(?:n|r)?|pin|postnummeret|passordet?)(?!\w)[^.!?\n\d]{0,40}(?: er|:) $")
 VIPPS = re.compile(r"(?i)vipps[^.!?\n]{0,50}(?: til|:) $")
 LABEL = after_word("label", r"[.:]? $")
+# "Kode på nøkkelboks 3906".
+DOOR = re.compile(r"(?i)(?<!\w)\w*kode(?:n)? (?:på|til|for) [a-zæøå ]{2,25}(?:\ber|:)? ?$")
+PRICED = re.compile(r"(?i)(?:pris\w*:?|(?<!\w)(?:nå|før|nu|kun)) (?:nå |før |kun |nu )?$|pris:$")
+STATE = (
+    r"(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]"
+    r"|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])"
+)
+SIDE = {"L": "lengde", "B": "bredde", "H": "høyde", "D": "dybde"}
 # English, German or Swedish around a short form.
 FOREIGN = after_word("foreign", r"(?!\w)")
 IS, LONE = (after_word(kind, r" $") for kind in ("is", "lone"))
@@ -299,7 +307,27 @@ class Rules(Steps):
             lambda m: m[0],
         )
         yield r"(?<![\w/])24/7(?![\w/])", lambda _: "tjuefire sju"
-        yield r"<3+(?!\d)|(?<=\s)8-?\)(?=\s*$)", lambda m: m[0]
+        yield r"<3+(?!\d)|(?<=\s)8-?\)(?=\s*$)|(?<!\S)[:;]-?0\)", lambda m: m[0]
+        # "5.2. Innledning" at the start of a line is a section, and "Wilson, WY 83014" a place in America.
+        yield (
+            r"(?:(?<![^\n])|(?<=^[-*•] )|(?<=\n[-*•] ))((?:1[0-2]|\d)(?:\.[1-9]\d?)+)\.(?= +[A-ZÆØÅ])",
+            lambda m: f"{self._points(m[1])}.",
+        )
+        yield rf"(?<=, )({STATE}) (\d{{5}})(?![\w-]|[.,]\d)", lambda m: f"{m[1]} {self._spell(m[2])}"
+        # "SKATM-2010-21-14".
+        yield (
+            r"(?<![\w.,/-])([A-ZÆØÅ]{2,})((?:-\d{1,4}){2,})(?![\w-]|[.,/]\d)",
+            lambda m: f"{m[1]} {', '.join(self._number(part) for part in m[2][1:].split('-'))}",
+        )
+        # The colour "S 1002-Y".
+        yield (
+            r"(?<!\w)S (\d\d)(\d\d)-([YRBGN]\d{0,2}[YRBG]?)(?!\w)",
+            lambda m: f"S {self._two(m[1])} {self._two(m[2])}-{m[3]}",
+        )
+        yield (
+            r"(?<!\w)[LBHD](?: ?[x×] ?[LBHD]){1,2}(?!\w)",
+            lambda m: " ganger ".join(SIDE[side] for side in re.findall("[LBHD]", m[0])),
+        )
         yield rf"(?<![\w-])((?:{longest_first(DATA['kings'] + DATA['queens'])})) ([IVX]+)(?![\w-])", self._king
 
     def _phones(self) -> Iterable[Step]:
@@ -366,6 +394,14 @@ class Rules(Steps):
                 else None
             ),
         )
+        yield (
+            START + r"(?!(?:19|20)\d\d)\d{4}" + END,
+            lambda m: self._groups(m[0]) if DOOR.search(before(m)) and not re.match(" [a-zæøå]", after(m)) else None,
+        )
+        yield (
+            r"(?<![^\n])\d{4}(?= [A-ZÆØÅ][a-zæøå]+\s*(?:$|[\n,]))",
+            lambda m: self._spell(m[0]) if m[0] > "2100" else None,
+        )
         # "Storgata 5B, 4614 Kristiansand".
         yield (
             r"(?:(?<=, )|(?<=\bN-)|(?<=\bNO-))\d{4}(?= [A-ZÆØÅ][a-zæøå]+)",
@@ -417,7 +453,10 @@ class Rules(Steps):
         nth = START + r"(\d{1,4})(?i:st|nd|rd|th)(?!\w)"
         yield nth, lambda m: english(int(m[1]), nth=True) if is_english(m) else None
         yield (
-            rf"{START}({N})(?:{DASH}({N}))?(?:\s?({longest_first(ENGLISH['units'])})(?!\w))?(?![\w/]|[.,:]\d|-\d)",
+            (
+                rf"{START}({N})(?:{DASH}({N}))?(?:\s?({longest_first(ENGLISH['units'])})(?!\w))?"
+                rf"(?![\w/]|[.,:]\d|-\d|\. ?{MONTH})"
+            ),
             lambda m: (
                 english_number(m[1])
                 + (f" to {english_number(m[2])}" if m[2] else "")
@@ -437,6 +476,23 @@ class Rules(Steps):
         yield (
             rf"(?i)(?<![\w-])({longest_first(PAIRS)})[-–]({longest_first(PAIRS)}){DAY_STOP}(?=:? ?\d)",
             lambda m: f"{self._like(m[1], PAIRS[m[1].lower()])} til {PAIRS[m[2].lower()]}",
+        )
+        # Short names of days that are words too: "ma 8. mars", "på lø".
+        short = f"(?i:{longest_first(PAIRS)})"
+        yield (
+            rf"(?<![\w-])({short})\.?(?=,? (?:den )?\d\d?(?:\.? ?{MONTH}|/\d\d?(?![\d/])))",
+            lambda m: None if is_foreign(m) and m[1] != "on" else self._like(m[1], PAIRS[m[1].lower()]),
+        )
+        yield (
+            (
+                rf"(?<=\b[Pp]å )(ma|on|fr|lø|sø)(?:( og |, | eller )({short}))?"
+                r"(?=\s*(?:$|[?!,.)\n])| (?:kl|og|men|så|da)(?!\w))"
+            ),
+            lambda m: PAIRS[m[1]] + (m[2] + PAIRS[m[3].lower()] if m[2] else ""),
+        )
+        yield (
+            r"(?<![\w.-])([Ll]ø|[Ss]ø)\.?(?= (?:kl(?!\w)|\d\d?(?:[.:]\d\d)?\s?[-–]))",
+            lambda m: self._like(m[1], PAIRS[m[1].lower()]),
         )
         yield rf"(?i)(?<![\w-])({DAY})\.?/({DAY}){DAY_STOP}", lambda m: f"{self._day(m[1])} og {self._day(m[2])}"
         yield rf"(?<!\w)({DAY})-(?=,| og )", lambda m: f"{self._day(m[1])}s-"
@@ -499,6 +555,17 @@ class Rules(Steps):
                 else None
             ),
         )
+        yield (
+            START + r"(0[1-9]|1[0-2])/(20\d\d)" + END,
+            lambda m: (
+                f"{self.language.months[int(m[1]) - 1]} {self._year(m[2])}"
+                if re.search(
+                    r"(?i)(?<!\w)(?:til|fra|siden|synet|t\.?o\.?m\.?|gyldig|best før:?|utløper|udløber|exp:?) $",
+                    before(m),
+                )
+                else None
+            ),
+        )
         # "9. til 12. februar", "8. og 17. mai", "12.-14. mars", "1.-3.5".
         yield (
             START
@@ -511,8 +578,11 @@ class Rules(Steps):
             ),
         )
         yield (
-            START
-            + rf"(\d\d?)\.?[ -]?({MONTH})(?:{MONTH_STOP}(?= ?\d| [a-zæøå]|[,;)]))?(?:[- ](?=\d{{4}}))?{year}(?![^\W_])",
+            (
+                rf"(?:{START}|(?<=[a-zæøå]{{2}}))"
+                rf"(\d\d?)\.?[ -]?({MONTH})"
+                rf"(?:{MONTH_STOP}(?= ?\d| [a-zæøå]|[,;)]))?(?:[- ](?=\d{{4}}))?{year}(?![^\W_])"
+            ),
             lambda m: (
                 f"{self._nth(m[1])} {self._month(m[2])}{self._of(m[3])}"
                 if is_date(m[1], "1") and not (m[2] == "des" and is_foreign(m))
@@ -522,12 +592,12 @@ class Rules(Steps):
         # "November 12" in the order of English.
         yield (
             (
-                rf"(?<![\w-])(?<!\d )(?<!\d\. )({MONTH}) (\d\d?)(?:st|nd|rd|th)?(?:, ?((?:19|20)\d\d)|(?! ?[a-zæøå]))"
-                r"(?![\w%]|[.,:/-]\d)"
+                rf"(?<![\w-])(?<!\d )(?<!\d\. )({MONTH})\.? (\d\d?)(?:st|nd|rd|th)?"
+                r"(?:, ?((?:19|20)\d\d)|(?! ?[a-zæøå]))(?![\w%]|[.,:/-]\d)"
             ),
             lambda m: (
                 f"{self._nth(m[2])} {self._month(m[1])}{self._of(m[3])}"
-                if (m[3] or (m[1][0].isupper() and m[1] != "Jan")) and is_date(m[2], "1")
+                if (m[3] or (m[1][0].isupper() and m[1] != "Jan" and "." not in m[0])) and is_date(m[2], "1")
                 else None
             ),
         )
@@ -765,9 +835,13 @@ class Rules(Steps):
         )
         yield START + r"\d(?:,\d){2,}" + END, lambda m: ", ".join(self._say(digit) for digit in m[0].split(","))
         yield (
-            START + r"(\d+(?:[,.]\d+)?)[-–]([a-zæøå]{2,})",
+            START + r"(\d+(?:[,.]\d+)?)[-–]([a-zæøå]{2,})(?:(?<=mod)\.(?=,| [a-zæøå\d]))?",
             lambda m: (
-                self._stem(m[1], m[2]) + m[2]
+                f"{self._year(m[1])}-modell"
+                if m[2] == "mod" and len(m[1]) == 4
+                else f"{self._say(m[1], neuter=False).replace('en', 'én')}-{m[2]}"
+                if m[1] == "1" and LABEL.search(before(m))
+                else self._stem(m[1], m[2]) + m[2]
                 if m[1].isdigit() and (len(m[1]) < 4 or m[1].endswith("00") or DECADE.match(m[2]))
                 else f"{self._number(m[1])}-{m[2]}"
             ),
@@ -965,7 +1039,17 @@ class Rules(Steps):
         )
         yield (
             rf"(?<![\w./-])(?:{longest_first(DATA['alone'])})(?![\w/-])(?:(?<=mnd|stk)\.(?= [a-zæøå]))?",
-            lambda m: UNITS[m[0].rstrip(".")][1],
+            lambda m: (
+                "måneden"
+                if m[0][:3] == "mnd" and re.search(r"(?<!\w)(?:i|siste?) $", before(m))
+                else UNITS[m[0].rstrip(".")][
+                    not re.search(r"(?i)(?<!\w)(?:hver|per|en|én|et|neste|forrige|denne|annenhver) $", before(m))
+                ]
+            ),
+        )
+        yield (
+            r"(?i)(?<=\ben )(pk|ds|fl|msk|ss|ts)(?!\w)\.?|(?<=\bet )(stk)(?!\w)\.?",
+            lambda m: UNITS[(m[1] or m[2]).lower()][0] if (m[1] or m[2]).lower() in UNITS else None,
         )
 
     def _words(self) -> Iterable[Step]:
@@ -991,6 +1075,11 @@ class Rules(Steps):
         yield (
             rf"(?i)(?:(?<![\w.@/&'’-])|(?<=\d\.))(?:{longest_first(WORDS)})(?![\w@&'’]|[-.]\w|/\w\w?(?!\w))",
             self._word,
+        )
+        # "Jobbet bl.a.med".
+        yield (
+            r"(?<![\w.@/-])((?:[a-zæøå]{1,3}\.){2,3})(?=[a-zæøå]{2,}(?![\w.@]))",
+            lambda m: f"{WORDS[m[1]]} " if m[1] in WORDS else None,
         )
         # "Tlf.samtale", "avd.leder": pieces of long words.
         yield (
@@ -1080,6 +1169,8 @@ class Rules(Steps):
         if not decimals:
             return self._say(whole, neuter=neuter)
         short = len(decimals) == 1 or (len(decimals) == 2 and decimals[0] != "0")
+        if decimals == "00" and len(whole) > 2:
+            return self._say(whole)
         return f"{self._say(whole)} komma {self._say(decimals) if short else self._spell(decimals)}"
 
     def _year(self, year: str) -> str:
@@ -1376,14 +1467,30 @@ class Rules(Steps):
         if re.fullmatch(r"20\d\d", number):
             word = re.match(r" ([^\W\d_]+)", follows)
             return self._say(number) if word and word[1].lower() in COUNTED else self._year(number)
+        whole, decimals = self._split(number)
+        if (
+            whole != "0"
+            and len(decimals) == 2
+            and PRICED.search(ahead)
+            and not re.match(r" ?(?:[%°]|prosent|poeng|mil)", follows)
+        ):
+            return self._say(whole) + (f" {self._two(decimals)}" if decimals != "00" else "")
         # "Kapittel 1 handler om" has no noun of the number.
         return self._number(number, neuter=not LABEL.search(ahead) and noun_is_neuter(follows))
 
     @staticmethod
     def _up_to(m: re.Match[str]) -> str | None:
+        ahead = before(m)
+        # "22. februar - 15.00 - 17.00".
+        if (
+            " " in m[0]
+            and re.search(rf"(?:{MONTH})(?: \d{{4}})?$", ahead)
+            and re.match(r"\d\d?[.:]\d\d(?!\d)", after(m))
+        ):
+            return ", "
         if " " in m[0] and not re.match(rf"{N} ?{UNIT}|\d\d?(?:[.:/]\d|\.? {MONTH})|{MONTH} \d", after(m)):
             return None
-        if re.search(rf"(?i)(?:\d|\d ?(?:{UNIT})|(?<!\w)(?:{MONTH})|(?:19|20)\d\d)$", before(m)):
+        if re.search(rf"(?i)(?:\d|\d ?(?:{UNIT})|(?<!\w)(?:{MONTH})|(?:19|20)\d\d)$", ahead):
             return " til "
         return None if " " in m[0] else " "
 
@@ -1474,6 +1581,12 @@ class Rules(Steps):
             )
         if low.rstrip(".") in DEFINITE and re.search(r"(?i)(?<!\w)(?:i|fra|til|på|ved) $", before(m)):
             return DEFINITE[low.rstrip(".")] + ("." if written[-1] == "." and ends_sentence(follows) else "")
+        # "Det nye nr mitt".
+        if WORDS[name].endswith("nummer") and (
+            re.match(r" (?:mitt|ditt|sitt|hans|hennes|vårt|deres)(?!\w)", follows)
+            or re.search(r"(?i)(?<!\w)det (?:nye|gamle|andre|rette) $", before(m))
+        ):
+            return self._like(written, f"{WORDS[name]}et")
         said = WORDS[name] if shouted else self._like(written, WORDS[name])
         ends = written.endswith(".") and ends_sentence(follows)
         return f"{said}." if ends and (low not in DATA["no_stop"] or not follows.strip()) else said

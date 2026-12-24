@@ -157,6 +157,8 @@ def near(kind: str, rest: str) -> re.Pattern[str]:
     return re.compile(rf"(?i)(?<!\w)(?:{longest_first(NEAR[kind])})(?!\w){rest}$")
 
 
+UPPER = "A-ZČĆŠŽĐ"
+LOWER = "a-zčćšžđ"
 # A number: "1.200.000", "1 200 000", "1,200,000", "200,000", "12", "7,5", "2.4".
 N = (
     r"(?:[1-9]\d{0,2}(?:\.\d{3})+(?!\d)(?:,\d+)?|[1-9]\d{0,2}(?: \d{3})+(?!\d)(?:,\d+)?"
@@ -169,7 +171,7 @@ DASH = r"\s?[-–—−]\s?"
 STOP_SIGN = r"(?:\.(?=\s*[a-zčćšžđ\d(,;:/)+]))?"
 UNIT = rf"(?:{longest_first(UNITS)})(?:(?<=[%°‰º˚²³.])|(?![\w²³]|-\w|\.\w))"
 SIGNS = f"(?:{longest_first(name for name in MONEY if not name[0].isalpha() or (name.isupper() and len(name) == 3))})"
-MONEYS = rf"(?:{longest_first(MONEY)})(?:(?<=\.)|(?!\w|-[^\W\d_]))"
+MONEYS = rf"(?:{longest_first(MONEY)})(?:(?<=\.)|(?<=[€$£])(?=[{UPPER}][{LOWER}\s])|(?!\w|-[^\W\d_]))"
 BIGS = rf"(?:{longest_first(BIG)})(?:(?<=\.)|(?!\w))"
 PERS = rf"(?:\s?/\s?({longest_first(PER)})(?!\w))?"
 OF_MONTH = longest_first([name for names in MONTHS["full"] for name in names[1:]])
@@ -181,8 +183,6 @@ FULL_DAY = f"(?:{longest_first(form for forms in DAYS.values() for form in forms
 FULL_DAY += "|sredu|ponedeljak|ponedeljka|nedelj[aeu])"
 HOUR, MINUTES = r"([01]?\d|2[0-4])", r"([0-5]\d)"
 O_CLOCK = rf"(?:\s?(?:(sati|sata|sat|časova|časa|čas)|h|hrs)(?!\w){STOP_SIGN})"
-UPPER = "A-ZČĆŠŽĐ"
-LOWER = "a-zčćšžđ"
 WORD = r"[^\W\d_]+(?:-[^\W\d_]+)*"
 # Other numbers of a row up to the noun: "2., 3. i 4. razred", "16. do 18. maja".
 ROW = re.compile(r"(?:\s?[-–—,/]\s?|,?\s(?:i|ili|do|te)\s)(?:od\s|do\s)?\d+(?:[.,]\d+)*\.?")
@@ -267,6 +267,29 @@ SITES = r"hr|ba|rs|com|net|org|info|eu|io|edu|gov|tv|me|pdf|docx?|xlsx?|jpg|png|
 WRITTEN = {written: end for end, forms in DATA["written"].items() for written in forms}
 COMPOUND = "|".join(DATA["compound"])
 SINGLE_HEAD = re.compile(r"(?:^|\n)[\s\-–•*|(]*$")
+
+SIZES = {
+    *("visina", "širina", "dužina", "duljina", "dubina", "debljina", "težina", "brzina", "nosivost", "snaga"),
+    *("temperatura", "cijena", "plaća", "plata", "količina", "potrošnja", "kazna", "ocjena", "kapacitet", "iznos"),
+}
+# What long numbers belong to, and where a time or a day stands: "uto 8.15", "s 13h na 14.30", "rok je do 15.".
+NUMBERED = re.compile(
+    r"(?i)(?<!\w)(?:ugovor|račun|narudžb|kartic|polic|predmet|faktur|pošiljk)\w*:? (?:(?:br\.?|broj):? ?)?$"
+)
+OTHER_DAY = re.compile(r"(?i)(?<!\w)(?:pon|uto?|sri|[čc]et|sub|ned)(?!\w)")
+AFTER_DAY = re.compile(rf"(?i)(?<!\w)(?:{FULL_DAY}|{DAY}\.?):? $")
+MOVED = re.compile(
+    r"(?i)(?<!\w)(?:sa?|od) (?:(?:[7-9]|1\d|2[0-4])\.\d\d|\d\d?:\d\d|\d\d?(?:[:.]\d\d)?\s?h) (?:na|do) $"
+)
+DEADLINE = re.compile(
+    r"(?i)(?<!\w)(?:rok(?:a|u|ovi)?(?!\w)|plati|plaća|uplat|prijav|preda|vrati|dostav|najkasnije|javi|poša?lj|posla)"
+    r"[^.!?\n]{0,40}(?<!\w)(?<!\d )do $"
+)
+MATCH = re.compile(
+    r"(?i)(?<!\w)(?:poraz|pob?j?ed|utakmic|lig[aeiou]|nogomet|fudbal|košark|rukomet|gol(?:a|ov)|remi|gost(?:i|uj)|susret|prvenstv)"
+)
+AGED_ROW = re.compile(r"(?i)(?<!\w)(?:dj?e[ct]|beb|dob|uzrast|godin)\w*[^.!?\n]{0,15}$")
+TEAMS = re.compile(rf"(?:^|[\n:,;(] ?)[{UPPER}][\w.]+(?: [{UPPER}]\w+)? ?[-–] ?[{UPPER}][\w.]+(?: [{UPPER}]\w+)? $")
 
 
 def before(m: re.Match[str]) -> str:
@@ -367,6 +390,16 @@ def is_few(number: int) -> bool:
     return number % 10 in {2, 3, 4} and number % 100 not in {12, 13, 14}
 
 
+def is_counted(text: str) -> bool:
+    """Whether a number has things to count after it: "od 7.30 bodova", but not "od 11.30 igrati"."""
+    if re.match(r"\s(?:posto|odsto|puta|više|manje|do\s\d|na\s\d)", text):
+        return True
+    found = head(text)
+    if not found:
+        return False
+    return any(tag[1:] == "pg" for tag in found[1]) if found[1] else bool(re.search("(?:a|[^tć]i)$", found[0]))
+
+
 def is_date(day: str, month: str) -> bool:
     return 1 <= int(day) <= 31 and 1 <= int(month) <= 12
 
@@ -409,6 +442,7 @@ def like(written: str, said: str) -> str:
 
 class Rules(Steps):
     def steps(self) -> Iterable[Step]:
+        yield from self._notes()
         yield from self._names()
         yield from self._phones()
         yield from self._law()
@@ -436,6 +470,103 @@ class Rules(Steps):
         return out
 
     # ---- places ----
+
+    def _notes(self) -> Iterable[Step]:
+        """Signs and short forms of notes, tables and adverts that later steps would take for something else."""
+        yield r"(?<!\w)([xX])(86|64)(?![\w%]|[.,]\d)", lambda m: f"{m[1]} {self._say(m[2])}"
+        yield (
+            (
+                r"(?<![\w.,/-])(?<!\d )(?!(?:\d{4}[ -])?(?:19|20)\d\d[ -](?:19|20)\d\d)"
+                r"\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w/-]|[.,]\d)"
+            ),
+            lambda m: self._groups(m[0]),
+        )
+        # "Ugovor br. 20231145".
+        yield (
+            START + r"\d{6,}" + END,
+            lambda m: (
+                self._groups(m[0])
+                if NUMBERED.search(before(m)) and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                else None
+            ),
+        )
+        # "2,2,6,6-tetrametil".
+        yield (
+            START + rf"(\d\d?(?:,\d\d?){{2,}})-(?=[{LOWER}]{{4}})",
+            lambda m: ", ".join(map(self._say, m[1].split(","))) + "-",
+        )
+        # The dash of a list: "-20. aprila".
+        yield rf"(?m)^[-–—](?=\d\d?\.?\s?{MONTH})", lambda m: m[0]
+        yield START + r"(\d+)in(?!\w)", lambda m: f"{self._say(m[1])} inča"
+        yield (
+            r"(?i)(?<!\w)(?:(?<=novi )|(?<=stari )|(?<=moj )|(?<=tvoj )|(?<=njen )|(?<=krivi ))br(?![\w.])",
+            lambda _: "broj",
+        )
+        # "Grad ima 15.000 st.", "250 st. na četvorni kilometar".
+        yield (
+            START + rf"({N})\s?st\.(?!\w)(?=(\s?(?:na|po|/)\s?(?:četvorn|kvadratn|km))?)",
+            lambda m: f"{self._number(m[1])} stanovnika{self._stop(m, '.')}" if m[2] or parse(m[1])[0] > 2100 else None,
+        )
+        yield (
+            r"(?<![\w.])(I{1,3}|IV|VI{0,3}|IX)(?:\.?-|\.\s?)([a-h])(?=\s(razred\w*))",
+            lambda m: f"{self._nth(from_roman(m[1]), ending(before(m), f' {m[3]}'))} {m[2]}",
+        )
+        # "Pet" is also five: "pet 17h trening", "pon 8:30 škola, pet do 12 h posao".
+        yield (
+            r"(?i)(?<![\w.-])(?<!\w [-–—−] )pet(?=:?\s(od\s|do\s)?\d\d?(?:[:.]\d\d|\s?h)(?!\w))",
+            lambda m: (
+                self._day(m[0])
+                if OTHER_DAY.search(before(m) + "|" + after(m))
+                or (not m[1] and re.search(r"(?:^|[,;(\n]\s?)$", before(m)))
+                else None
+            ),
+        )
+        # "Uto 8.15 servis", "s 13h na 14.30".
+        yield (
+            START + rf"{HOUR}\.([0-5][05])(?![\w%]|[.,:/-]\d|\.\s?\d|\s?(?:{UNIT}|{MONEYS}|{BIGS})|{O_CLOCK}"
+            r"|\s?[-–—]\s?\d|\s(?:do|i)\s\d)",
+            lambda m: (
+                self._clock(m[1], m[2])
+                if (AFTER_DAY.search(before(m)) and m[2] not in {"05", "10"})
+                or MOVED.search(before(m))
+                or (
+                    re.search(r"(?i)(?<!\w)(?:od|do|s|sa) $", before(m))
+                    and int(m[1]) > 6
+                    and m[2] in {"00", "15", "30", "45"}
+                    and not is_counted(after(m))
+                )
+                else None
+            ),
+        )
+        # "Vidimo se 27.12 u 18h", "31.12: zatvoreno".
+        yield (
+            START + r"(\d\d?)\.(0?[1-9]|1[0-2])(?=(,?\su\s\d\d?(?:\s?h|[:.]\d\d|\ssati)(?!\w))|:\s)",
+            lambda m: self._date(m, m[1], m[2]) if m[3] or SINGLE_HEAD.search(before(m)) else None,
+        )
+        # "Platiti do 25.", "rok je do 15. Hvala".
+        yield (
+            START + rf"(\d\d?)\.(?=\s*$|\s*\n|\s+(?!{MONTH})[{UPPER}])",
+            lambda m: f"{self._nth(m[1], 'og')}." if DEADLINE.search(before(m)) and is_date(m[1], "1") else None,
+        )
+        # Results: "poraz u 3. kolu kod Brightona (0-2)", "Dinamo - Hajduk 0-2".
+        yield (
+            r"(?:(?<=\()|(?<=[^\W\d_] ))(\d\d?)[-–](\d\d?)(?=(\))|\s*$|\s*\n|[,;.!](?!\d))",
+            lambda m: (
+                f"{self._say(m[1])} {self._say(m[2])}"
+                if (
+                    m[3]
+                    and (m[1] == "0" or MATCH.search(before(m) + "|" + after(m)))
+                    and not AGED_ROW.search(before(m))
+                )
+                or (not m[3] and TEAMS.search(before(m)))
+                else None
+            ),
+        )
+        # "2x2 karte": the noun bends the last number.
+        yield (
+            rf"(?<=\d[xX×])(\d+)(?=\s[{LOWER}]{{4}})",
+            lambda m: self._say(m[1], self._tag(int(m[1]), "", after(m))),
+        )
 
     def _names(self) -> Iterable[Step]:
         yield (
@@ -907,7 +1038,12 @@ class Rules(Steps):
         )
         yield (
             START + rf"['’]?(\d+)(?:\.?\s?[-–]\s?|(?<=\d)(?=\w\w)|(?<=0)['’])({longest_first(WRITTEN)})(?!\w)",
-            lambda m: self._nth(m[1], WRITTEN[m[2]]),
+            # "Uzeti 11 - to je dosta".
+            lambda m: (
+                None
+                if m[2] in {"to", "ti", "ta", "te", "tu", "i", "a", "o", "u"} and re.search(r"\s[-–]\s", m[0])
+                else self._nth(m[1], WRITTEN[m[2]])
+            ),
         )
         # "70.-godišnjicu".
         yield (
@@ -1086,7 +1222,7 @@ class Rules(Steps):
             START + r"(\d+) ?[xX×](?=\s[a-zčćšžđ(]|[^\w\s]|\s?$)",
             lambda m: "jednom" if m[1] == "1" else f"{self._say(m[1])} puta",
         )
-        yield r"(?<=[^\W\d_] )[x×] ?(?=\d)", lambda _: "puta "
+        yield r"(?m)(?:(?<=[^\W\d_] )|(?<=[,;(] )|(?<=\()|^)[x×] ?(?=\d)", lambda _: "puta "
         yield r"(?<![\w=<>-])>\s?(?=\d)", lambda _: "više od "
         yield r"(?<![\w=<>-])<\s?(?=\d)", lambda _: "manje od "
         yield r"(?<=\s)\+(?=\s\w)", lambda _: "plus"
@@ -1293,8 +1429,7 @@ class Rules(Steps):
             r"(?<!\w)([Mm])(ax|aks|in)\.?\s(?=(\w+))",
             lambda m: (
                 f"{m[1]}{'inimaln' if m[2] == 'in' else 'aksimaln'}{ending(before(m), f' {m[3]}')} "
-                if m[3].lower() in FORMS
-                or m[3].lower() in {"visina", "brzina", "težina", "nosivost", "dužina", "plata", "cijena"}
+                if m[3].lower() in FORMS or m[3].lower() in SIZES
                 else None
             ),
         )
@@ -1340,7 +1475,7 @@ class Rules(Steps):
         yield (
             (
                 rf"(?<![\w.])([Dd]r|[Mm]r|[Pp]rof|[Mm]ons|[Kk]ard|[Gg])\.(\s?sc\.)?\s?"
-                rf"(?=((?:dr\.|mr\.|sc\.|\s)*)([{UPPER}]\w+)(?: ([{UPPER}]\w+))?)"
+                rf"(?=((?:dr\.|mr\.|sc\.|[{UPPER}]\.|\s)*)([{UPPER}]\w+)(?: ([{UPPER}]\w+))?)"
             ),
             self._title,
         )
@@ -1670,6 +1805,9 @@ class Rules(Steps):
         end = YEAR_ENDINGS[word[5:].lower()] if word else "e"
         if end == "e" and joint.strip() == "i" and not word and asked(ahead)[:1] == "l":
             end = "oj"
+        # "Za akademsku godinu 2013./2014.".
+        if not word and joint == "/" and (noun := re.search(r"(?i)godin(a|e|i|u|om) $", ahead)):
+            end = {"i": "oj"}.get(noun[1].lower(), noun[1].lower())
         if end == "im":
             end = "oj" if asked(ahead)[:1] == "l" else "e"
         between = self._joint(m)
@@ -1757,6 +1895,15 @@ class Rules(Steps):
             return None
         if re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", follows) or re.search(r"(?i)(?<!\w)(?:br\.?|broj) $", ahead):
             return None
+        # "Za nadolazeću 2023, ali".
+        if not m[2] and "1900" < m[1] < "2100" and not re.match(r" \w", follows):
+            of_year = re.search(
+                r"(?i)(?<!\w)(?:sre[tć]n|nov|prošl|protekl|cijel|nadolazeć|predstojeć|naredn|sljedeć|iduć|minul)"
+                r"(a|e|u|oj) $",
+                ahead,
+            )
+            if of_year:
+                return self._nth(m[1], of_year[1])
         found = head(follows) if follows[:1] == " " else None
         counts = found and found[1] and not follows[1:2].isupper()
         if m[2]:
@@ -1836,7 +1983,15 @@ class Rules(Steps):
         end = "og"
         out: list[str] = []
         said = m[0]
-        ending_stop = "" if re.match(r" (?:Zakon|Ustav|Statut|Pravilnik|Uredb|Odluk|Sporazum)", after(m)) else said[-1]
+        ending_stop = (
+            ""
+            if re.match(
+                rf" (?:[{UPPER}]\w+(?:og|eg|e) )?(?:\w+(?:og|eg|e) )?"
+                r"(?:[Zz]akon|Ustav|Statut|Pravilnik|Uredb|Odluk|Sporazum)",
+                after(m),
+            )
+            else said[-1]
+        )
         # The numbers of a row have no stop where the writer gave the first one none.
         for part in re.finditer(r"([^\W\d_]+)(\.?)(\s?)|(\d+)([a-z]?)(\.?)|(\W)", said):
             word, _, _, digits, letter, _, other = part.groups()
@@ -2318,7 +2473,11 @@ class Rules(Steps):
         """The "o." of "o. Anton" is a priest and "s. Marija" a nun."""
         if m[1] == "fra":
             return "fra "
-        return "otac " if m[1] == "o" else "sestra " if re.match(r"\w+a(?!\w)", after(m)) else None
+        if m[1] == "o":
+            return "otac "
+        name = re.match(rf"(\w+a)(?!\w)( [{UPPER}])?", after(m))
+        is_name = name and not name[1].endswith("ska") and (name[2] or name[1] in DATA["saints_f"])
+        return "sestra " if is_name else None
 
     def _word(self, m: re.Match[str]) -> str | None:
         written = m[0]

@@ -125,3 +125,32 @@ def test_what_people_write(reader, text, part):
 )
 def test_words_and_links_stay(reader, text):
     assert reader.read(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Pris: 219.00", "Pris: tvåhundranitton"),
+        ("5.2. Naftifin", "Fem punkt två. Naftifin"),
+        ("Mötet flyttas till må 8 mars", "måndag åttonde mars"),
+        ("Kommer du på lö?", "på lördag?"),
+        ("Hur må du?", "Hur må du?"),
+        ("Kaffe 49:90 st", "fyrtionio och nittio styck"),
+        ("Finland8 oktober, 2019", "Finland åttonde oktober tjugohundranitton"),
+        ("5 MIN LÄSNING, 800MM bred", "Fem minuter LÄSNING, åttahundra millimeter bred"),
+        ("Arbetat bl.a.med handel", "bland annat med handel"),
+        ("31.12: stängt", "Trettioförsta december: stängt"),
+        ("Från 1.7. gäller", "Från första juli gäller"),
+        ("Kod på nyckelskåpet 3906", "tre nio noll sex"),
+        ("LxBxH i cm", "Längd gånger bredd gånger höjd"),
+        ("SKATM-2010-21-14", "SKATM tvåtusen tio, tjugoett, fjorton"),
+        ("Besiktigad till 06/2027", "till juni tjugohundratjugosju"),
+        ("Sep. 4, 2019", "Fjärde september tjugohundranitton"),
+        ("Färgkod S 1002-Y", "S tio noll två-Y"),
+        ("22 februari - 15.00 - 17.00", "Tjugoandra februari, femton till sjutton"),
+        ("5 ng/ml", "Fem nanogram per milliliter"),
+        ("AWS 70 ST.HI", "sjuttio ST.HI"),
+    ],
+)
+def test_faults_of_the_blind_test(reader, text, part):
+    assert part in reader.read(text)

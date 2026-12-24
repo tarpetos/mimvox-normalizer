@@ -63,7 +63,7 @@ START, END = (
     # "מחיר10" is written without a space too.
     r"(?:(?<![\w/])|(?<=[א-ת]{2}))(?<!\d[.,:–—−־-])(?<![A-Za-z]-)",
     # "5ילדים" is written without a space, but "21א" is a house.
-    r"(?![A-Za-z\d²³]|[א-ת]{1,2}(?!\w)|[.,:/־-]\d)",
+    rf"(?![A-Za-z\d²³]|[א-ת]{{1,2}}(?!\w|{QUOTE}[א-ת])|[.,:/־-]\d)",
 )
 DASH = r"\s?[-–—−־]\s?"
 UNIT = rf"(?:{either(UNITS, ' ?')})(?:(?<=[%°‰º˚²³℃⁰])|(?![\w²³]|{QUOTE}\w|(?<=עמ{TICK})\s?\d))"
@@ -133,6 +133,19 @@ ADDRESS = re.compile(
 TOWNS = "מוצקין|אתא|ביאליק|ים|גת|שמונה|אונו|מלאכי|טבעון|עקרון|ארבע|חיים|היובל"
 AT = re.compile(rf"(?<!\w)[ושהכלבמ]{{0,3}}(?:שעה|שעות)[: ]*(?:{M}|\s|בין|מ|ה|עד|[-–])*$|(?<!\w)בשעה[^.\n]{{0,12}}$")
 DAYTIME = rf"(?=\s(?:בבוקר|בערב|בצהריים|בצהרים|בלילה|בערוץ|אחה{QUOTE}צ|לפנות|לפנה{QUOTE}צ))"
+# A game won by 24:19 is no hour, "ניצחה ב-20:30" is one.
+BEATEN = re.compile(
+    r"(?<!\w)[ושה]{0,2}(?:ניצח\w*|נוצח\w*|הביס\w*|הובס\w*|מביס\w*|גבר(?:ה|ו)?|הפסיד\w*|תוצאה|תוצאת|תיקו)(?!\w)[^.!?\n]{0,40}$"
+    r"|(?<!\w)בתוצאה[^.!?\n]{0,15}$"
+)
+# "להזיז את הפגישה מ-11:00 ל-13:30" is no span.
+MOVED = re.compile(
+    r"(?<!\w)[ושהנ]{0,2}(?:להזיז|הזזנו|הזזתי|הוזז\w*|מוזז\w*|להעביר|העברנו|העברתי|הועבר\w*|מועבר\w*|עבר(?:ה|ו)?|לדחות|דחינו|דחיתי"
+    r"|נדח\w+|להקדים|הקדמנו|הקדמתי|הוקדמ\w*|הוקדם|לשנות|שונה|שונתה|שינינו|שיניתי|שינוי|להחליף)(?!\w)[^.!?\n]{0,50}$"
+)
+# "מצ״ב" is said by the noun after it only where it opens a clause: "הקובץ מצ״ב תודה" is another case.
+OPENS = re.compile(r"(?:^|[\n,.:;!?–-])\s*$")
+CONTACT = re.compile(r"(?:^|[\n,.|(–-])\s*$")
 BETWEEN = re.compile(rf"(?<!\w)ש?בין (?:ה{M})?(?:ה?שעות )?$")
 CLASS = rf"[ושהלבמ]{{0,2}}(?:{either(DATA['classes'])})"
 TAGGED = rf"[ושהלבמ]{{0,2}}(?:{either(DATA['lettered'])})"
@@ -472,6 +485,17 @@ class Rules(Steps):
             ),
             lambda m: m[0],
         )
+        flat = re.compile(
+            rf"(?:רחוב|רח{TICK}?|שד{TICK}|שדרות|דרך|סמטת|קומה|ק[.'׳]|ד[.'׳]|דירה)(?!\w)[^.!?\n]{{0,40}}[\d,]\s?$"
+        )
+        yield (
+            rf"(?<!\w)([דק])(?:\.|{TICK}) ?(?=\d{{1,3}}(?!\d))",
+            lambda m: {"ד": "דירה ", "ק": "קומה "}[m[1]] if flat.search(before(m)) else None,
+        )
+        yield (
+            rf"(?<!\w)([ושכבלמ]{{0,2}})ק(?:\.|{TICK}) ?(?=(?:{TOWNS})(?!\w))",
+            lambda m: f"{m[1]}קריית ",
+        )
         yield r"(?<![\w/])24/7(?![\w/])", lambda _: "עשרים וארבע שבע"
         yield (
             r"(?<![\w.,:/-])\d{1,6}(?:(?:st|nd|rd|th)(?!\w))?(?![\w%]|[.,:/]\d|-\w)",
@@ -515,6 +539,10 @@ class Rules(Steps):
             lambda m: self._phone(f"{m[2]}-{m[1]}"),
         )
         yield r"(?<![\w.,/:-])1-?[789]00(?:-\d{2,4}){2,3}(?!\w|-\d)", lambda m: groups(m[0])
+        yield (
+            r"(?<!\w)טל(?=[ :]{1,2}\(?\+?[0-9*])",
+            lambda m: "טלפון" if CONTACT.search(before(m)) or after(m)[0] == ":" else None,
+        )
         yield r"(?<![\w.,/:-])1-?[789]00-?\d{6}(?!\w|-\d)", lambda m: groups(m[0])
         yield (
             START + r"\d+(?:[ /-]\d+){0,6}(?!\w|[.,:]\d)",
@@ -730,6 +758,15 @@ class Rules(Steps):
         # "11.4.2023 20:26" would sound like one number.
         yield r"(?<=\d) (?=\d\d?:\d\d(?!\d))", lambda _: ", "
         yield (
+            START + r"(\d{1,3}):(\d{1,3})" + END,
+            lambda m: (
+                f"{say(m[1])} {say(m[2])}"
+                if BEATEN.search(before(m))
+                and not re.search(rf"שעה|שעות|(?:ב{M}|היום|אתמול|אמש|הערב|מחר|בין) ?$", before(m))
+                else None
+            ),
+        )
+        yield (
             START + rf"{HOUR}:{MINUTES}" + END + r"(?:\s?([AP]M|[ap]m)(?!\w))?",
             lambda m: clock(m[1], m[2]) + self._half_day(m[3]) if not RATIO.search(before(m)) else None,
         )
@@ -782,7 +819,7 @@ class Rules(Steps):
             rf"(?<=[א-ת\d%])\s?/\s?({either(PER)})(?!\w)",
             lambda m: (
                 f" {PER[plain(m[1])]}"
-                if re.search(rf"(?:שקל|שקלים|דולר|אירו|ש{QUOTE}?ח|מחיר|{UNIT})$", before(m))
+                if re.search(rf"(?:שקל|שקלים|דולר|אירו|ש{QUOTE}?ח|מחיר|{UNIT}|/\s?ל?(?:{either(PER)}))\s?$", before(m))
                 else None
             ),
         )
@@ -808,12 +845,30 @@ class Rules(Steps):
             ),
             lambda m: None if m[0].strip() == "×" else self._sum(m[m.lastindex or 0]),
         )
+        # "מארז ×4", "2× מסכים" and "2x מהיר".
+        yield (
+            r"(?<!\w)(?<![\dA-Za-z] )(?<!=)[x×]([1-9]|1\d|2[0-4])(?!\w|[.,:/×x-]\d)",
+            lambda m: f"כפול {say(m[1])}" if not re.match(r"\s?[A-Za-z]", after(m)) else None,
+        )
+        yield (
+            START + r"([2-9]|10)\s?[xX×](?=\s(?:יותר|מהיר|מהר|גדול|חזק|טוב|זול|קטן|ארוך|מאשר)\w{0,2}(?!\w))",
+            lambda m: f"פי {'שניים' if m[1] == '2' else say(m[1], 'm')}",
+        )
+        yield START + r"(\d{1,2})(?:[xX]|\s?×)(?= [א-ת]{3})", lambda m: self._plain(m) if noun(after(m)) else None
         # "60x65", "3 x 4 מ'".
         yield (
             rf"(?<![\w/.,-])({N})\s?(?:{UNIT})?\s?[xX×*]\s?({N})(?:\s?(?:{UNIT})?\s?[xX×*]\s?({N}))?(?:\s?({UNIT}))?(?![^\W_]|[.,:/]\d)",
             self._size,
         )
         yield START + rf"({N})\+(?!\w)", lambda m: f"{number_of(m[1])} פלוס"
+        # A discount: "-30% הנחה", "עד -30%!".
+        yield (
+            (
+                r"(?<!\S)[-−–](?=\d{1,3} ?% ?(?:הנחה|הנחות))"
+                r"|(?:(?<=הנחה )|(?<=הנחה של )|(?<=הנחות ))[-−–](?=\d{1,3} ?%)|(?<=עד )[-−–](?=\d{1,3}%!)"
+            ),
+            lambda _: "",
+        )
         yield (
             r"(?<![\w.,)%°º\"״'׳])([-−–])(?=\d)",
             lambda m: (
@@ -968,9 +1023,32 @@ class Rules(Steps):
 
     def _words(self) -> Iterable[Step]:
         yield (
-            rf"(?<!\w)([ושכבלמ]{{0,2}})ק(?:\.|{TICK}) ?(?=(?:{TOWNS})(?!\w))",
-            lambda m: f"{m[1]}קריית ",
+            rf"(?<!\w)([ושכבלמ]{{0,2}})(ה?)א(?:\.|{TICK}) ?(?=(בוקר|צהריים|צהרים|ערב)(?!\w|;))",
+            lambda m: f"{m[1]}ארוחת {'ה' * len(m[2])}",
         )
+        yield (
+            r"(?<!\w)מ\.ר\.?(?=[\s:]{1,2}\d{4,6}(?!\d))",
+            lambda _: "מספר רישיון",
+        )
+        yield (
+            rf"(?<!\w)כ{QUOTE}א(?!\w)",
+            lambda m: (
+                "כל אחד"
+                if (
+                    re.search(rf"(?:{MONEYS}|(?<!\w){SIGNS}\s?{N}|{N}\s?₪)\s?$", before(m))
+                    and not re.match(
+                        rf"\s[בל]?(?:{MONTH}|תשרי|חשוון|חשון|כסלו|טבת|שבט|אדר|ניסן|אייר|סיוון|סיון|תמוז|אב|אלול)",
+                        after(m),
+                    )
+                )
+                or re.match(r"\s(?:מהם|מהן|מאיתנו|מאתנו|מכם|מהמשתתפים)(?!\w)", after(m))
+                else None
+            ),
+        )
+        # "רח הרצל 5", "עמ 15", "ד. 3 ק. 2".
+        yield r"(?<!\w)([בלומ]?)רח(?= [א-ת]{2}[א-ת\s\"״'׳-]{0,20} \d)", lambda m: f"{m[1]}רחוב"
+        yield r"(?<!\w)([במ]?)מס(?= \d{1,3}(?![\d%]|[.,]\d| (?:%|אחוז)))", lambda m: f"{m[1]}מספר"
+        yield r"(?<!\w)([בו]?)עמ\.?(?= ?\d{1,4}(?!\d))", lambda m: f"{m[1]}עמוד"
         yield (
             rf"(?<!\w)(?!(?:{either(KEPT)})(?!\w))(?P<pre>[ושכבלמ]{{0,3}}?)(?P<he>ה?)(?P<word>{either(WORDS)})(?!\w)",
             self._word,
@@ -986,7 +1064,8 @@ class Rules(Steps):
     def _to(m: re.Match[str], joint: str) -> str:
         """The word between two ends: "3-5" is "שלוש עד חמש", and "בין 3-5" is "בין שלוש לחמש"."""
         if re.fullmatch(DASH, joint) or joint == " עד ":
-            return " ל" if BETWEEN.search(before(m)) else " עד "
+            moved = f" ל{M}" in m[0] and MOVED.search(before(m))
+            return " ל" if BETWEEN.search(before(m)) or moved else " עד "
         return joint.replace(M, "")
 
     @staticmethod
@@ -1074,7 +1153,13 @@ class Rules(Steps):
     def _date_range(self, m: re.Match[str]) -> str | None:
         day, month, year, last, last_month, last_year = m.groups()
         sure = (
-            year or last_year or ON_DAY.search(before(m)) or month[0] == "0" or re.search(rf"/\d+ (?:ו?עד|ל{M})", m[0])
+            year
+            or last_year
+            or ON_DAY.search(before(m))
+            or month[0] == "0"
+            or re.search(rf"/\d+ (?:ו?עד|ל{M})", m[0])
+            # "בין 1.7 ל-15.7".
+            or (BETWEEN.search(before(m)) and int(last) > 12 and not noun(after(m)))
         )
         first, end = self._date(m, day, month, year), self._date(m, last, last_month, last_year)
         return f"{first}{self._to(m, ' עד ')}{end}" if sure and first and end else None
@@ -1114,6 +1199,9 @@ class Rules(Steps):
     ) -> str:
         key = plain(sign)
         name = MONEY.get(key) or MONEY[{"ש": "₪", "ד": "$"}.get(key[0], "€")]
+        # "180 שקלים חדשים".
+        if key == "שקלים" and re.match(r"\sחדשים(?!\w)", after(m)):
+            name = [*name[:2], "שקלים", *name[3:]]
         said = self._pair(
             m,
             first,
@@ -1237,6 +1325,34 @@ class Rules(Steps):
         key = plain(m["word"])
         said = WORDS[key]
         follows = after(m)
+        # "שב״כ" is a word of its own.
+        if key == 'ב"כ' and "ש" in m["pre"]:
+            return None
+        # "ות״ת" is the committee that plans the universities.
+        if key == 'ת"ת' and m["pre"].endswith("ו"):
+            if not re.search(
+                rf"(?<!\w)ו?(?:יו{QUOTE}ר|חבר\w*|מל{QUOTE}ג|תקציב\w*|מודל|החלט\w*|המלצ\w*|נציג\w*|של) $", before(m)
+            ):
+                return None
+            return f"{m['pre'][:-1]}הוועדה לתכנון ולתקצוב"
+        # "בימ״ש המחוזי": the adjective has the article of its noun.
+        if len(said) > 1 and re.match(
+            r"\sה(?:מחוזי|עליון|יסודי|תיכון|ממלכתי|כללי|ממשלתי|ציבורי|מקומי|צבאי|ארצי|אזורי|פרטי)(?!\w)", follows
+        ):
+            said = said[1:]
+        if key == 'מצ"ב' and (thing := re.match(r"\s([א-ת]{3,})", follows)) and thing[1] not in STOP:
+            bare = re.sub("^ה", "", thing[1])
+            gender = many(bare)
+            if OPENS.search(before(m)) and thing[1][0] not in "לבכ":
+                return (
+                    m["pre"]
+                    + (
+                        {"m": "מצורפים", "f": "מצורפות"}[gender]
+                        if gender
+                        else {"m": "מצורף", "f": "מצורפת"}[single(bare)]
+                    )
+                    + " בזאת"
+                )
         if key in {"טל.", "עמ.", "ס'"} and not re.match(r"[\s:]*\d", follows):
             return None
         if key == 'ת"א' and re.match(r"\s?\d+[-/]\d", follows):
@@ -1260,6 +1376,19 @@ class Rules(Steps):
         """A number and the noun after it: "2 בנות", "21 יום", "המקום ה-3"."""
         whole, decimals = parse(m[1])
         ahead, follows = before(m), after(m)
+        # "לילה 1 במתנה".
+        if m[1] == "1" and re.search(
+            r"(?<!\w)[ושהבלכמ]{0,2}(?:לילה|יום|חודש|שבוע|ליטר|קילו|כרטיס|אדם|ילד|שקל) $", ahead
+        ):
+            return "אחד"
+        if (
+            ahead.endswith(f"ה{M}")
+            and m[1].isdigit()
+            and is_date(m[1], "1")
+            and re.search(rf"{WEEKDAY}[ ,]{{1,2}}ה{M}$", ahead)
+            and not noun(follows)
+        ):
+            return day_of(m[1], the=True)
         if re.fullmatch(r"0\d+", m[1]) or (m[1].isdigit() and len(m[1]) > 9):
             return groups(m[1])
         labelled = LABEL.search(ahead)

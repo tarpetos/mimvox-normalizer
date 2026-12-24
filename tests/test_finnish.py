@@ -149,3 +149,28 @@ def test_words_like_short_forms(reader, text):
 )
 def test_last_faults(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Tämä oli uutinen yht'äkkiä", "uutinen yht'äkkiä"),
+        ("Paketti on noudettava ma mennessä", "maanantaihin mennessä"),
+        ("Treenit ma, ke ja pe klo 18", "maanantaina, keskiviikkona ja perjantaina"),
+        ("Tarjous on voimassa 31.12 asti", "kolmanteenkymmenenteenensimmäiseen joulukuuta asti"),
+        ("Nähdään 31.12: juhlat", "kolmaskymmenesensimmäinen joulukuuta: juhlat"),
+        ("Kirje tuli lokakuun 15 p:n jälkeen", "lokakuun viidennentoista päivän jälkeen"),
+        ("Levy 18X300X800MM", "kahdeksantoista kertaa kolmesataa kertaa kahdeksansataa millimetriä"),
+        ("Vuoden 2019 MM kisat", "MM kisat"),
+        ("Rajoitus 2 kalaa/talous", "kaksi kalaa per talous"),
+        ('Pyörä 16", käytetty', "kuusitoista tuumaa, käytetty"),
+        ("Ohjuksen 300-400 kilometrin kantama", "kolmensadan–neljänsadan kilometrin kantama"),
+        ("Hän teki 500. NHL-maalinsa", "viidennensadannen NHL-maalinsa"),
+        ("Hänen sijoituksensa oli 19.", "oli yhdeksästoista."),
+        ("Kirja, ISBN: 9789529415236Katso alta", "yhdeksän seitsemän kahdeksan, yhdeksän viisi kaksi"),
+        ("Oliko häitä?..201", "häitä?..kaksisataayksi"),
+        ("Kortti 4920 1234 5678 9012", "neljä yhdeksän kaksi nolla, yksi kaksi kolme neljä"),
+    ],
+)
+def test_kinds_of_short_text(reader, text, part):
+    assert part in reader.read(text)

@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from mimvox_normalizer.rules import ahead
+from mimvox_normalizer.rules import ahead, quoted
 from mimvox_normalizer.steps import Steps, is_letter
 from mimvox_normalizer.written import from_roman
 
@@ -158,7 +158,7 @@ NO_TIME = re.compile(
 COUNTRY = r"1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3}"
 TOWN = re.compile(rf"(?:{either(DATA['towns'])}|மாவட்டம்|தமிழ்நாடு|தமிழகம்|அஞ்சல்)$")
 CODES = re.compile(
-    r"(?i)(?:\botp|ஓடிபி|ஓ\.டி\.பி\.?|\bpin(?: ?code)?|பின் ?கோடு|பின் எண்|அஞ்சல் குறியீடு|கடவுச்சொல்|password"
+    r"(?i)(?:\botp|ஓடிபி|ஓ\.டி\.பி\.?|\bpin(?: ?code)?|பின் ?கோடு|பின் (?:எண்|நம்பர்)|அஞ்சல் குறியீடு|கடவுச்சொல்|password"
     r"|பாஸ்வேர்ட்|a/c(?: no\.?)?|account(?: no\.?)?|கணக்கு (?:எண்|நம்பர்)|ஆதார்(?: அட்டை)?(?: எண்| நம்பர்)?|\bpnr|கோடு|\bcode|குறியீடு"
     r"|(?:ரயில்|வண்டி) எண்|(?:உதவி|ஹெல்ப்லைன்|இலவச|புகார்|தொடர்பு|தொலைபேசி|தொலைப்பேசி|அலைபேசி|கைபேசி|கைப்பேசி|செல்போன்"
     r"|செல்பேசி|மொபைல்|போன்|ஃபோன்|வாட்ஸ்அப்|வாட்ஸ் ?ஆப்|ஆர்டர்|டிக்கெட்|புக்கிங்"
@@ -260,6 +260,11 @@ def in_latin(number: int) -> str:
     return f"{in_latin(number // size)} {name}" + (f" {in_latin(number % size)}" if number % size else "")
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:காலை|மதியம்|பிற்பகல்|மாலை|இரவு)[^\\s\\d]*"
+TO_WORD, HOURLY = "முதல்", "பேருந்து|பஸ்|ரயில்|விமானம்"
+
+
 class Rules(Steps):
     signs = {0xBE6 + digit: str(digit) for digit in range(10)} | {0x2009: " "}
 
@@ -339,7 +344,7 @@ class Rules(Steps):
         )
         yield (
             (
-                rf"{START}(?P<mon>{MONTH})[ -]?(?P<d>\d\d?)(?:st|nd|rd|th)?(?![\d:.]\d|\d)"
+                rf"{START}(?P<mon>{MONTH})[ -]?(?P<d>\d\d?)(?:st|nd|rd|th)?(?![\d:.]\d|\d|,\d{{3}}(?!\d))"
                 rf"(?:,? ?(?P<y>(?:19|20)\d\d)(?!\d))?{SUF}"
             ),
             self._month_first,
@@ -541,7 +546,81 @@ class Rules(Steps):
     def prepare(self, text: str) -> str:
         """Many pages write "ர்" with the sign "ா", which looks the same: "போ்" for "பேர்"."""
         text = text.replace("ெ" + "ா", "ொ").replace("ே" + "ா", "ோ").replace("ோ்", "ேர்").replace("ா்", "ர்")
-        return super().prepare(text)
+        return self.known_forms(super().prepare(text))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            # A quarter to one at night
+            (r"(?<![\d:.,/-])00:([0-5]\d)(?![\d:])", r"12:\1"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!அடி|மீ|செ\.?மீ|இன்ச்|அங்குல|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0b80-\u0bff]{2,}\.?(?: [\u0b80-\u0bff]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:ரூ)\.?)? ?\d)"
+                ),
+                r"\1 பெருக்கல் ",
+            ),
+            (r"(?<=[xX×] )(\d{2,4}) ?m(?![\w²³/'])", r"\1 மீட்டர்"),
+            (r"(?<=[xX×])( ?\d[\d.]*) ?cm(?!\w)", r"\1 சென்டிமீட்டர்"),
+            # A short name of a month before an amount
+            (
+                rf"(?:{either(m for m in SHORT_MONTHS if m[0] > 'z')})\.(?= ?\d{{1,3}},\d{{3}})",
+                lambda m: month(m[0][:-1]),
+            ),
+            (r"(?i)(?<=news) ?18(?![\w%]|[.,:/]\d)", " எய்ட்டீன்"),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{self.english(int(m[1]))} எக்ஸ்"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"எக்ஸ் {self.english(int(m[1]))}"),
+            (r"(?<![\w.,])(\d{1,3})K(?= ?(?:பஸ்|பேருந்து))", lambda m: f"{self.english(int(m[1]))} கே"),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {self.english(int(m[2]))}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {self.english(int(m[1]))} N {self.english(int(m[2]))}"),
+            # "2.45" before hours is two and three quarters
+            (
+                r"(?<![\w.,:/-])(\d{1,2})\.(15|30|45)(?= ?(?:மணி ?நேர))",
+                lambda m: f"{int(m[1]) or ''}{'¼½¾'[int(m[2]) // 15 - 1]}",
+            ),
+            (
+                rf"(?<![\w.,:/-])([1-9]\d?)\.(25|50?|75)(?= ?(?:{TO_WORD}) [\d.]+ ?(?:லட்ச|கோடி))",
+                lambda m: m[1] + {"2": "¼", "5": "½", "7": "¾"}[m[2][0]],
+            ),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:மணி))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|சத|கிமீ|கி\.|லட்ச|கோடி|ரூ|டிகிரி|மடங்))"
+                ),
+                r"\1:\2",
+            ),
+            (rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?= (?:{HOURLY}))", r"\1:\2"),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.digits(m[2])}"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def _touch(self, first: str, second: str) -> bool:
         return super()._touch(first, second) or (first in set(".,:)%+=") and is_letter(second))
@@ -835,7 +914,11 @@ class Rules(Steps):
             said = f"{said[:-1]}ாயிரம்" if name == "ஆயிரம்" and said[-1] == "ு" else f"{said} {name}"
         return self.linked(m["links"]) + said
 
-    def _unit(self, m: Match) -> str:
+    def _unit(self, m: Match) -> Said:
+        # A quotation mark that closes one before it is no inch.
+        line = m.string[max(0, m.start() - 300) : m.start()].rpartition("\n")[2]
+        if m["u"] in {'"', "”"} and ("“" in line or quoted(line)):
+            return None
         first, last, name, ending = m["a"], m["b"], UNITS[m["u"]], also(m)
         front, _, word = name.rpartition("|")
         said = self.value(last or first, halves=bool(HALVES.match(word)))

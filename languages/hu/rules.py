@@ -49,7 +49,7 @@ YEAR = r"(?:1\d{3}|20\d\d)"
 DAY = r"(?:0?[1-9]|[12]\d|3[01])(?!\d)"
 MONTH = rf"(?:(?i:{longest_first(MONTHS)})|(?i:{longest_first(SHORT_MONTHS)})\.?)"
 ROMAN_MONTH = r"(?:XI{0,2}|IX|IV|VI{0,3}|I{1,3})"
-UNIT = "(?:" + longest_first(UNITS) + r")(?![^\W_]|[²³])"
+UNIT = "(?:" + longest_first(UNITS) + r")(?![^\W_]|[²³]|(?<=MM)-[A-Z])"
 MONEYS = "(?:" + longest_first(MONEY) + r")(?![^\W_])"
 BIGS = "(?:" + longest_first(BIG) + ")"
 PER_UNIT = rf"\s?/\s?(\d+ ?)?({longest_first(PER)})(?![^\W_]|[²³])"
@@ -105,6 +105,13 @@ WORD_ENDING = re.compile(
     r"(?P<kind>féle\w*|nyi\w*|szeres\w*|szoros\w*|szörös\w*)|(?P<times>sz[oeö]r)(?P<times_rest>[ir]?\w?)"
     rf"|(?P<each>[aeoö]?nként)|(?P<adj>[aoeö]?s)(?P<adj_rest>(?:[aeoö]k)?{ANY_CASE}?|[aeoö]k)|(?P<nth>[aeoö]?dik|ik)(?P<nth_rest>\w*)"
     rf"|(?P<share>[aeoö]d)(?P<share_rest>(?:sz[oeö]r\w*|{ANY_CASE})?)|(?P<people>[ae]n)|(?P<of>[aej]{{0,2}}i)"
+)
+SECRET = re.compile(rf"(?i)(?<![\w-])(?:[{LOW}-]*kód(?:ja|ot|om|od|unk|dal)?|jelszó|pin)[: ]{{1,3}}$")
+# What tells that "12.27" is a day.
+DATE_NEAR = re.compile(
+    r"(?i)(?<!\w)(?:találkozunk|találkozó|gyere|gyertek|jövök|jön|jönnek|megyünk|buli|szülinap\w*|születésnap\w*|érvényes"
+    r"|határidő|lejárat|koncert|esküvő|dátum|szabadság|szünet|kezdete|vége|leadás|szállítás|akció|időpont|ma|holnap"
+    r"|hétfő|kedd|szerda|csütörtök|péntek|szombat|vasárnap)(?: (?:és|vagy) )?[,: ]{1,2}$"
 )
 # What cannot be a word of its own after a space or right after digits: "2010 -ben", "80 as", "1990ben".
 SURE = "ban|ben|ból|ből|ról|ről|tól|től|hoz|hez|höz|nak|nek|nál|nél|kor|ig|as|os|ös|án|én|jén|szor|szer|ször|dik|ik"
@@ -413,6 +420,9 @@ class Rules(Steps):
         # "'56-os" is a year, and "'90s" a decade.
         text = re.sub(r"(?<!\w)['’‘´](?=\d\d(?:s(?!\w)|-[a-z]|[ .,]))", "", super().prepare(text))
         text = re.sub(r"(?<![\w-])(\d0)s(?!\w)", r"\1-es", text)
+        # "1h30min" and "Ø20 cm" too.
+        text = re.sub(r"(?<![\w.,])(\d+)([hó])(?=\d+ ?(?:m|min|p|perc)(?!\w))", r"\1 \2 ", text)
+        text = re.sub(r"(?<=[Øø⌀])(?=\d)", " ", text)
         # "jegelve159 990 FtBudapest" has lost its spaces.
         text = re.sub(rf"(?<=\d )Ft(?=[{HIGH}][{LOW}])", "Ft ", text)
         text = re.sub(r"(?<=\d\.)(?=(?:em|ker|sz|oszt|évf)(?!\w))", " ", text)
@@ -568,12 +578,30 @@ class Rules(Steps):
             ),
         )
         yield rf"{free}1/\d{{3}}[ -]?\d{{4}}(?![\w-])", lambda m: self._called(m, groups(m[0]))
+        # A bank card and "kapukód 482 915".
+        yield (
+            r"(?<![\w.,/-])(?<!\d )\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w-]| \d)",
+            lambda m: ", ".join(digits(part) for part in re.findall(r"\d{4}", m[0])),
+        )
+        yield (
+            r"(?<![\w.,/-])\d{2,}(?:[ -]\d{2,})+(?!\w|-\d|[.,]\d)",
+            lambda m: self._called(m, groups(m[0])) if SECRET.search(before(m)) else None,
+        )
         # Numbers of accounts and codes.
         yield (
             r"(?<![\w-])\d{8}-\d{8}(?:-\d{8})?(?![\w-])|(?<![\w-])\d{8}-\d-\d\d(?![\w-])",
             lambda m: self._called(m, groups(m[0])),
         )
-        yield r"(?<=ISBN)(?:[- ]1[03])? ?:? ?[\d-]{10,17}(?!\w)", lambda m: f" {groups(m[0])}"
+        yield r"(?<=ISBN)(?:[- ]1[03])? ?:? ?[\d-]{10,17}(?![\d-])", lambda m: f" {groups(m[0])}"
+        # A case of a court: "42.K.27.963/2019/7. számú végzés".
+        yield (
+            (
+                r"(?<![\w./])(\d{1,3})\. ?([A-Z][a-z]{0,2}[a-z.]?[a-z]{0,2})\. ?(\d{1,3}(?:\.\d{3})?"
+                r"|\d{4,6})/([12]\d{3})"
+                r"(?:/(\d{1,3}))?(?![\w/])(\.?)(?: (számú|sz\.))?"
+            ),
+            self._case,
+        )
         yield (
             r"(?<![\w-])[A-Z]{2}\d\d(?: ?[\dA-Z]{4}){2,}(?: ?[\dA-Z]{1,3})?(?!\w)",
             lambda m: ", ".join(part if part.isalpha() else groups(part) for part in re.findall("[A-Z]+|\\d+", m[0])),
@@ -582,11 +610,22 @@ class Rules(Steps):
             r"(?<![\w.,/-])\d{4,}(?:[ -]\d{3,})*(?!\w|-\d|[.,]\d)",
             lambda m: (
                 self._called(m, groups(m[0]))
-                if (CODE.search(before(m)) and not re.match(rf" ?(?:{MONEYS}|év)", after(m)))
+                if (
+                    (CODE.search(before(m)) or SECRET.search(before(m)))
+                    and not re.match(rf" ?(?:{MONEYS}|év)", after(m))
+                )
                 or (m[0].isdigit() and len(m[0]) > 8 and m[0][-3:] != "000")
                 else None
             ),
         )
+
+    def _case(self, m: re.Match[str]) -> str:
+        parts = [m[3].replace(".", ""), m[4], *([m[5]] if m[5] else [])]
+        said = " per ".join(cardinal(int(part)) for part in parts)
+        head = f"{cardinal(int(m[1]))} {m[2]} "
+        if m[7]:
+            return f"{head}{bend(said, 'adj')} számú"
+        return head + said + ("." if m[6] and ENDS_SENTENCE.match(after(m)) else "")
 
     def _short_forms(self) -> Iterable[Step]:
         yield r"(?<!\w)1(?=(?:általán|let|ség|szerű|forma|más|előre|úttal|két|ütt))", lambda _: "egy"
@@ -628,7 +667,7 @@ class Rules(Steps):
         )
         bare = [*DATA["bare"], *(word.capitalize() for word in DATA["bare"] if len(word) > 1)]
         yield (
-            rf"(?<![\w./@-])(?<!\d )({longest_first(bare)})(?![\w/.-])",
+            rf"(?<![\w./@'’-])(?<!\d )({longest_first(bare)})(?![\w/.-]|['’´`]\w)",
             lambda m: None if is_english(m) else same_size(m[1], DATA["bare"][m[1].lower()]),
         )
         yield rf"{CHAINED}(?:(\d{{1,3}})\.?{DASH})?(\d{{1,3}})\. ?o\.(?=[ ,)-]|$)", self._class
@@ -638,6 +677,13 @@ class Rules(Steps):
         # Days of a week in opening hours: "H-P: 8-16", "Szo: 9-13".
         yield r"(?<![\w.-])Szo\.?(?=:? \d\d?[-–]\d\d?(?!\d|\.\d))", lambda _: "szombat"
         names = longest_first(DAYS)
+        yield (
+            (
+                rf"(?<![\w.-])(?<!\d )(?!K és H)({names})\.?(?= (?:reggel|délelőtt|délben|délután|este|éjjel|hajnal"
+                rf"|(?:és|vagy) (?:{names})\.?:? \d))"
+            ),
+            lambda m: DAYS[m[1]],
+        )
         yield (
             rf"(?<![\w.-])({names})\.?{DASH}({names})(?![\w-])\.?(?=\s?:?\s?\d|\s*[,:;)]|$)",
             lambda m: f"{bend(DAYS[m[1]], 'from')} {bend(DAYS[m[2]], 'until')}" if m[1] != m[2] else None,
@@ -681,6 +727,10 @@ class Rules(Steps):
             lambda _: "Tisztelt ",
         )
         yield r"(?<=\d\. )em(?![\w.])|(?<=\d )em(?![\w.])", lambda _: "emelet"
+        yield (
+            r"(?<=(?<!\w)[IV]\. )o\.(?= [a-zá-ű]|[,;)])|(?<=(?<!\w)I[IV]\. )o\.(?= [a-zá-ű]|[,;)])",
+            lambda _: "osztály",
+        )
         yield r"(?<=[IVX]\. )sz\.(?!\w)(-\w+)?", lambda m: tail(m.string, m.start() + 3, "század")
         yield r"(?<!\w)[Ss]z\.(?= \d)", lambda m: same_size(m[0], "szám")
         yield (
@@ -798,6 +848,38 @@ class Rules(Steps):
                 None
                 if m[1].lower() in ("már", "dec") and not re.search(r"\d\.? $", before(m))
                 else tail(m.string, m.end(), same_size(m[1], MONTHS[SHORT_MONTHS[m[1].lower()] - 1]))
+            ),
+        )
+        # "dec 24", but "már 24" is a word.
+        yield (
+            rf"(?<!\w)dec (?P<day>{DAY})(?![\w%]|[.,:]\d|-?\d)(?P<stop>\.?)",
+            lambda m: self._after_day(m, f"december {day(m['day'])}", bool(m["stop"])) if after(m)[:1] != "-" else None,
+        )
+        # "érvényes 12.27-12.31." and "buli 12.27", but "nyitva 10.00-12.30".
+        month_day = r"(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])"
+        yield (
+            (
+                rf"(?<![\w.,/:-]){month_day}\.?{DASH}{month_day}(\.?)(?![\w%]|[.,:/]\d|-\w| ?(?:{MONEYS}|{UNIT}|óra"
+                rf"|{BIGS}(?!\w)))"
+            ),
+            lambda m: (
+                None
+                if not (m[5] or DATE_NEAR.search(before(m)))
+                or (int(m[2]) % 5 == 0 and int(m[4]) % 5 == 0)
+                or (m[1], m[2]) >= (m[3], m[4])
+                else f"{MONTHS[int(m[1]) - 1]} {bend(day(m[2]), 'from')} "
+                + self._after_day(m, f"{MONTHS[int(m[3]) - 1]} {bend(day(m[4]), 'until')}", bool(m[5]))
+            ),
+        )
+        yield (
+            (
+                rf"(?<![\w.,/:-]){month_day}(?![\w%.]|[,:/]\d|-(?!ig(?!\w))| ?[-–] ?\d| ?(?:{MONEYS}|{UNIT}|óra"
+                rf"|{BIGS}(?!\w)))(-ig)?"
+            ),
+            lambda m: (
+                f"{MONTHS[int(m[1]) - 1]} {bend(day(m[2]), 'until') if m[3] else day(m[2])}"
+                if int(m[2]) % 5 and (DATE_NEAR.search(before(m)) or (m[3] and not HOURS_JUST.search(before(m))))
+                else None
             ),
         )
         # "2012/2013-as", "2021/22" and "1848-49" are two years next to each other.
@@ -1047,7 +1129,22 @@ class Rules(Steps):
         # "60x90 cm" and "2x" are "hatvanszor kilencven" and "kétszer".
         size = rf"({N})(?: ?({UNIT}))?"
         yield rf"{LOOSE}{size} ?[xX×*] ?{size}(?: ?[xX×*] ?{size})?(?!\d)", self._sizes
+        yield (
+            rf"{LOOSE}(\d+)[-–](\d+) ?[x×](?!\w| ?\d)",
+            lambda m: f"{two(cardinal(int(m[1])))}-{bend(say(m[2]), 'times')}",
+        )
         yield rf"{LOOSE}(\d+) ?[x×](?!\w)", lambda m: bend(say(m[1]), "times")
+        yield (
+            rf"(?<![\w.,/])(?<!\d )[x×]([1-9])(?![\w/-]|[.,]\d| ?[x×]| ?(?:{UNIT}))",
+            lambda m: bend(say(m[1]), "times"),
+        )
+        yield r"(?<!\w)\+ ?(?=(?i:áfa)(?!\w))", lambda _: "plusz "
+        # "1,5 óra" and "2,5 év".
+        yield (
+            rf"{LOOSE}([1-9])[.,]5(?=(?: | ?-)?(?:óra|órá|év(?!f)|nap|hét|hetes|heti|hónap|perc)[{LOW}]*(?!\w))( ?-)?",
+            lambda m: ("másfél" if m[1] == "1" else f"{two(cardinal(int(m[1])))} és fél") + (" " if m[2] else ""),
+        )
+        yield rf"{LOOSE}1,5(?= (?:millió|milliárd)(?!\w))", lambda _: "másfél"
         yield r"(?<=[\w)€$%]) ?= ?(?=[\w(€$-])", lambda _: " egyenlő "
         yield r"(?<=[\d%])\+(?=[^\W\d_]{3})|(?<=\d[ek])\+(?=[^\W\d_]{3})", lambda _: " plusz "
         yield r"(?<=[^\W\d_][²³ ])[x×](?= ?\d)", lambda _: "szorozva"
@@ -1160,6 +1257,11 @@ class Rules(Steps):
             lambda m: self._amount(m, m[1], m[2], m[3], m[4], MONEY[m[5]]),
         )
         yield rf"{LOOSE}({N})(?:,-|,–|\.-)(?![\w-])", lambda m: f"{say(m[1])} forint"
+        # "-15...-20 fok"
+        yield (
+            rf"(?<![\w.,/-])[-−–]({N}) ?(?:\.{{2,3}}|…|[-–]) ?[-−–]({N}) ?(?:fok|°C?)(?![\w/])",
+            lambda m: f"mínusz {say(m[1])}, mínusz {two(say(m[2]))} {'fok' if m[0][-1] in 'k°' else 'Celsius-fok'}",
+        )
         yield (
             (
                 rf"{minus}{LOOSE}{more}(\+)?(?: ?(%|‰)| ?(°|º|fok) ?([CF])(?!\w)| ?([°º])(?!\w)|[ -]?({UNIT}))"
@@ -1501,11 +1603,23 @@ class Rules(Steps):
     def _free_units(self, start: str) -> Step:
         """Units without a number: "hány km-re", "Ft/hó"."""
         return (
-            rf"{start}(?<!\w)({longest_first(DATA['free_units'])})({PER_UNIT})?(?![\w/²³])",
+            rf"{start}(?<!\w)(?<!\w['’])({longest_first(DATA['free_units'])})({PER_UNIT})?(?![\w/²³]|['’´`]\w|(?<=MM)-[A-Z])",
             lambda m: tail(m.string, m.end(), (UNITS.get(m[1]) or MONEY[m[1]]) + (f" per {PER[m[4]]}" if m[2] else "")),
         )
 
     def _words(self) -> Iterable[Step]:
+        # A lone sign closes no quote: "gyerekbicikli 16", használt".
+        yield (
+            (
+                r"(?<=(?<!\d )(?<![\w.,:'’´′])\d\d)[\"”](?![\w-])|(?<=(?<!\d )(?<![\w.,:'’´′])\d)[\"”](?![\w-])"
+                r"|(?<=\d[.,]\d)[\"”](?![\w-])"
+            ),
+            lambda m: (
+                " colos"
+                if not re.search(r"[\"“”„]", m.string[: m.start()] + m.string[m.end() :]) and not is_english(m)
+                else None
+            ),
+        )
         # A screen of so many inches. A quotation mark after a number is mostly only that.
         yield (
             (
@@ -1515,7 +1629,10 @@ class Rules(Steps):
             lambda _: " colos",
         )
         yield (
-            r"(?<=[\w²³])/(perc|csoport|szoba|éj|éjszaka|fő|nap|hó|hónap|év|óra|hét|alkalom|db|kg)(?!\w)",
+            (
+                r"(?<=[\w²³])/(perc|csoport|szoba|éj|éjszaka|fő|nap|hó|hónap|év|óra|hét|alkalom|db|kg"
+                r"|vásárló|vevő|család|személy|vendég|háztartás)(?!\w)"
+            ),
             lambda m: tail(m.string, m.end(), f" per {PER[m[1]]}"),
         )
         yield rf"{LOOSE}(\d+,\d)/(10|5)(?![\w/])", lambda m: f"{say(m[1])} per {cardinal(int(m[2]))}"
