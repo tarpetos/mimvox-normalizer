@@ -113,6 +113,21 @@ A bare "1" is a count ("1 донька" is "одна"), and "1-ша" is "пер�
 ("1/2 склянки" is always "одна друга"), and the case of money and percent after a verb or a
 noun ("бракує 200 грн", "знижку 15 %").
 
+### A second opinion beside the model
+
+Ukrainian also has rules that pick the form (`choose.py`, with its word lists in `choose.json`). They look at the noun
+after a number and the word that governs it. Where the model is nearly certain, its form stands. Where the two differ
+otherwise, both are offered: the model's form first, or that of the rules if the model is weak. The model stays, as it
+reads more of the writers' own words right than the rules alone.
+
+Some signs mean two things: "20.09" is a date or a fraction. `doubts.py` writes such a sign as its other meaning, the
+text is read again, and where the words differ both readings are options of one `Piece`. At most 8 signs of a text are
+read again. A language takes part through `Rules.second` and `Rules.others`; the other languages have neither.
+
+On 228 web lines that nobody had read before, 95.2 % had nothing wrong or unread, and 96.5 % with the options counted.
+Version 0.10.0 has 90.4 % and 94.7 % on the same lines. With so few lines the first number may lie between 92 and 98 %.
+A model trained again on 572,000 pairs was no better: of 5,997 sentences it put 45 right and 39 wrong.
+
 ## Results for Czech, Polish and German
 
 Czech and German write an ordinal with a full stop ("3. místo", "am 3. Oktober"), so "3." before a word is an ordinal
