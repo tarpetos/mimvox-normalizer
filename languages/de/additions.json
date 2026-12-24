@@ -882,6 +882,12 @@
     "bis"
   ],
   "unit_forms": {
+    "duration-night": {
+      "other|": "Nächte",
+      "other|accusative": "Nächte",
+      "other|dative": "Nächten",
+      "other|genitive": "Nächte"
+    },
     "force-kilowatt-hour-per-100-kilometer": {
       "one|": "Kilowattstunde pro hundert Kilometer",
       "one|accusative": "Kilowattstunde pro hundert Kilometer",

@@ -224,14 +224,14 @@ DAY_PLACES = [
         # "Restmüll kommt Mo." at the end, but not "What to Do."
         r"(?<=[a-zäöüß,&] )(?<!\bto )(?<!\byou )(?<!\bwe )(?<!\band )(?P<day>Mo|Di|Mi|Do|Sa)(?=\.[ \t]*$)",
         # "jeden Di", "am Mo um 8"
-        rf"(?<!\w)(?:[Aa]m|[Jj]eden|[Bb]is|[Aa]b) {ANY}(?![\w-])(?:\.(?=,| [a-z]))?",
+        rf"(?<!\w)(?:[Aa]m|[Jj]eden|[Bb]is|[Aa]b) {ANY}(?![\w-])(?:\.(?=[,:;)!?]| [a-z]))?",
         rf"(?<!\w)(?:nächst|letzt|kommend|dies)en {ANY}(?![\w.-])",
         # "Do 18 Uhr", "Sa 3. Mai", "Fr Abend"
         rf"{ANY}\.?,?(?= (?:um |ab |von )?{CLOCK}(?: ?[-–] ?{CLOCK})?{SPACE}?(?:Uhr|h)(?!\w))",
         rf"{ANY}\.?(?=,? \d{{1,2}}\. ?(?:(?:0?[1-9]|1[0-2])\.|Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez))",
         rf"{SIX}\.?(?= (?:früh|[Vv]ormittag|[Nn]achmittag|[Mm]ittag|[Aa]bend)s?(?!\w))",
         # Chat: "am sa", "bis fr dann"; "am so genannten" is no Sunday.
-        r"(?<!\w)(?:am|bis) (?P<day>mo|di|mi|do|fr|sa)(?![\w.-])",
+        r"(?<!\w)(?:am|bis) (?P<day>mo|di|mi|do|fr|sa)(?![\w./-])",
         r"(?<!\w)am (?P<day>so)(?= (?:um|ab|gegen|früh|abend|mittag|nachmittag|\d+)(?!\w)|[?!,]|[ \t]*$)",
     )
 ]
@@ -254,7 +254,10 @@ DAY_LAST = re.compile(
     rf"(?:(?P<end>(?=[ \t]*$| (?:{BEGINS})(?!\w)))|(?=[,;:!?)]| [a-zäöü]))"
 )
 # "wir sind zu 8., soll ich": people write the stop as if "zu acht" were an ordinal.
-IN_ALL = re.compile(r"(?<=\bzu )([2-9]|1\d|20)\.(?=, ?[^\W\d])")
+IN_ALL = re.compile(
+    r"(?<=\bzu )([2-9]|1\d|20)\.(?=, ?[^\W\d]"
+    r"| (?:im(?! (?:Insolvenz|Verfahren|Prozess))|in|da|am|beim|dort|unterwegs)(?!\w))"
+)
 # "bis Freitag, 19.04.2024" and "bis Freitag, 19. April": an accusative.
 UNTIL_DAY = re.compile(
     rf"(?<!\w)([Bb]is (?:{WEEKDAYS}),? )(0?[1-9]|[12]\d|3[01])\.{SPACE}?"
@@ -273,11 +276,11 @@ LOOSE_DATE = re.compile(
 # "in 1:08 h" lasts, "um 9:30 h" is a time.
 LASTS = re.compile(
     r"(?i)(?<!\w)(?P<word>in|unter|über|knapp|insgesamt|innerhalb von|\w*dauer:?|dauerte?|\w*zeit:?|brauchte?"
-    rf"|benötigt|km:?){SPACE}(?P<hours>\d{{1,2}}):(?P<minutes>[0-5]\d){SPACE}?(?:h|Std\.?|Stunden)(?!\w)"
+    rf"|benötigt|km:?|zeigt|noch|Fahrt|Fahrzeit){SPACE}(?P<hours>\d{{1,2}}):(?P<minutes>[0-5]\d){SPACE}?(?:h|Std\.?|Stunden)(?!\w)"
 )
 SAINT = re.compile(
     r"(?<![\w.-])(?<!\d )(?<!\d\. )(?:St|St\.|st\.) "
-    r"(?=[A-ZÄÖÜ][a-zäöüß]{2,})(?!James|John|Louis|Andrews|Patrick|Pancras|Tropez|George's)"
+    r"(?=[A-ZÄÖÜ][a-zäöüß]{2,})(?!James|John|Louis|Andrews|Patrick|Pancras|Pete(?!r)|Tropez|George's)"
 )
 # "(s. Analyse" is "siehe", "5 s. Danach" are seconds, "s. Oliver" makes clothes.
 SEE = re.compile(r"(?:(?<=\()|(?<=[,;–] ))s\. ?(?=(?!Oliver)[A-ZÄÖÜ]|auch |oben|unten|hier|dazu)")
@@ -300,7 +303,8 @@ UNIT_ALONE = re.compile(rf"(?<=\b(?:pro|das|der|den) )(?:{'|'.join(UNITS_ALONE)}
 OTHERS = [
     (re.compile(what), by)
     for what, by in (
-        (r"(?<=[a-zäöüß]{3})(?:nr|-Nr)\.?(?![\w-])", "nummer"),
+        (r"(?<=[a-zäöüß]{3})(?:nr|-Nr)\.(?=\d)", "nummer "),
+        (r"(?<=[a-zäöüß]{3})(?:nr|-Nr)(?:\.|(?=:? ?\d))(?![\w-])", "nummer"),
         # The article shows the ending of "sog."; after "der" it may be either.
         (
             r"(?i)(?<!\w)(den|dem|des|diesen|einem|einen|einer|eines|im|am|zum|zur|vom|beim|von|mit) sog\.(?= )",
@@ -343,6 +347,7 @@ class Rules(rules.Rules):
         self.linked = re.compile(rf"(?<![\w-])(?P<digits>[XVI]+)(?:,|{SPACE}(?:und|oder|bis|sowie|[-–]))?{SPACE}$")
         self.law = re.compile(rf"(?<!\w)(?:Paragraf|Paragrafen|Artikel|Absatz|Nummer|Ziffer|Satz){SPACE}$")
         self.letter = re.compile(rf"{SPACE}?[a-z]")
+        self.everyday = rules.module(language, "everyday").Everyday(language)
         months = language.months
 
         def date(day: str, month: str, year: str = "") -> str:
@@ -369,7 +374,7 @@ class Rules(rules.Rules):
 
     def _shorts(self, text: str) -> str:
         """Short forms of everyday, and days that only the words around them tell."""
-        text = SAINT.sub("Sankt ", FLATS.sub(self._flat, text))
+        text = self.everyday.open(SAINT.sub("Sankt ", FLATS.sub(self._flat, text)))
         text = SEE_PLACE.sub("siehe ", SEE.sub("siehe ", SHORTS.open(text)))
         text = LOVE.sub("hab dich lieb", GREETING.sub("liebe Grüße", text))
         for what in DAY_PLACES:
@@ -491,6 +496,8 @@ class Rules(rules.Rules):
             text = DAY_MONTH.sub(day_month, text)
             # "7.07.–18.07.2025": the full stop of the month is no part of its name.
             text = re.sub(rf"((?:{'|'.join(months)}))\.(?={SPACE}?[-–]{SPACE}?\d)", r"\1", text)
+        # "seit 3.10., Tel."
+        text = re.sub(rf"(?<=\d\. )({'|'.join(months)})\.(?=[,;:)!?])", r"\1", text)
         return BULLET_DATE.sub(lambda m: f"{m[1]}{date(m[2], m[3])}", text)
 
     def _short_date(self, found: re.Match[str]) -> str:

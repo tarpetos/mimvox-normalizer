@@ -1297,6 +1297,9 @@
   "same": {
     "(?<!\\w)'(?=\\w)": "",
     "\\bper cento\\b": "percento",
+    "\\bvent'anni\\b": "venti anni",
+    "ant'anni\\b": "anta anni",
+    "\\btrent'anni\\b": "trenta anni",
     "(vent|trent|quarant|cinquant|sessant|settant|ottant|novant|mille|mila)un\\b": "\\1uno",
     "cent(uno?|undici|undicesim[oaie])\\b": "cento\\1",
     "centoott": "centott",
@@ -1786,6 +1789,6 @@
     "sums": {"x": "per", ":": "diviso"},
     "week": {"short": ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], "names": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"], "join": " – ", "in": "il|al|dal|ogni", "clear": [], "and": "e|o"},
     "said": [["(?<![\\w.,+/:-])(?<!\\d )(3[2-9]\\d) (\\d{6,7})(?!\\w|[.,:/]\\d| \\d| ?[€%])", "{1:group}, {2:group}"], ["(?<![\\w'])1'([0-5]\\d)[\\\"”](\\d\\d)(?!\\w)", "un minuto {1:count} secondi e {2:count} centesimi"], ["(?<![\\w'])(\\d{1,2})'([0-5]\\d)[\\\"”](\\d\\d)(?!\\w)", "{1:count} minuti {2:count} secondi e {3:count} centesimi"], ["(?i)((?<!\\w)(?:perso|vinto|vince|vinciamo|perde|perdiamo|finit[ao]|terminat[ao]|pareggi\\w*|batt\\w+)(?!\\w)[^.\\n]{0,40}?(?<![\\w.,])\\d{1,2} a) 1(?!\\w|[.,]\\d)", "{1} uno"], ["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
-    "ends": {"after": "ecc|a\\. ?C|d\\. ?C"}
+    "ends": {"goes_on": "Agata|Agnese|Agostino|Alessandro|Alessio|Ambrogio|Andrea|Angelo|Anna|Antonino|Antonio|Apollinare|Barbara|Bartolomeo|Basilio|Benedetto|Bernardino|Bernardo|Biagio|Bonaventura|Brigida|Carlo|Cassiano|Caterina|Cecilia|Chiara|Ciro|Cosma|Cosimo|Cristina|Cristoforo|Croce|Cuore|Daniele|Domenico|Donato|Elena|Elia|Eufemia|Eusebio|Eustachio|Famiglia|Faustino|Felice|Ferdinando|Filippo|Francesca|Francesco|Gaetano|Gennaro|Giacomo|Gimignano|Giorgio|Giovanni|Giovannino|Girolamo|Giuliano|Giulia|Giuseppe|Giusta|Giustina|Giusto|Grata|Gregorio|Ignazio|Ilario|Lazzaro|Leonardo|Leone|Lorenzo|Luca|Lucia|Luigi|Marco|Margherita|Maria|Marinella|Marino|Martino|Martire|Matteo|Maurizio|Mauro|Messa|Michele|Miniato|Monica|Natale|Nazario|Nicola|Nicolò|Niccolò|Pancrazio|Paolo|Pasqua|Patrizio|Pellegrino|Petronio|Pietro|Pio|Raffaele|Remo|Rita|Rocco|Romano|Rosa|Rosalia|Rosario|Sabina|Salvatore|Sebastiano|Severino|Severo|Siro|Sepolcro|Silvestro|Sofia|Spirito|Stefano|Susanna|Teresa|Tommaso|Trinità|Valentino|Venerdì|Vincenzo|Vitale|Vito|Vittore|Vittoria|Zaccaria|Zeno|Zita|Padre|Madre", "after": "ecc|a\\. ?C|d\\. ?C"}
   }
 }

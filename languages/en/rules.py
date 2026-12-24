@@ -178,7 +178,7 @@ DAY_MONTH = re.compile(
     r"(?:\.(?! *$| [A-Z]))?"
 )
 IN_MONTH = re.compile(
-    rf"(?m)(?<!\w)(?P<before>(?:[Ii]n|[Ss]ince|[Bb]y|[Uu]ntil|[Tt]ill|[Ll]ate|[Ee]arly|[Mm]id) )"
+    rf"(?m)(?<!\w)(?P<before>(?:[Ii]n|[Ss]ince|[Bb]y|[Uu]ntil|[Tt]ill?|[Ll]ate|[Ee]arly|[Mm]id) )"
     rf"(?!Jan(?!\.)|Mar(?!\.))(?P<month>{MONTH_NAMES})(?![\w'-])(?:\.(?! *$| [A-Z]))?"
 )
 # "08/2027" is a month and a year, "Issue 5/2020" a number.
@@ -279,10 +279,11 @@ OTHERS = [
 class Rules(rules.Rules):
     def __init__(self, language: Language) -> None:
         super().__init__(language)
+        self.everyday = rules.module(language, "everyday").Everyday(language)
         forms = [form for unit in language.units.values() for form in unit["forms"].values()]
         self.unit_words = {form for form in forms if form.isalpha()}
         month = f"(?P<month>{either(language.months)})"
-        day = r"(?:0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?(?![\w,]*\d|[.:/%]\d|%)"
+        day = r"(?:0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?(?![\w,]*\d|[.:/%]\d|%| ?[ap]\.?m(?!\w))"
         to = rf"(?:{SPACE}?[-–]{SPACE}?|{SPACE}(?:and|or|to|through|until){SPACE})"
         year = rf"(?:(?P<comma>,)?{SPACE}(?P<year>[12]\d{{3}})(?![\w-]|,\d|\.\d))"
         self.month_first = re.compile(
@@ -299,7 +300,7 @@ class Rules(rules.Rules):
 
     def _shorts(self, text: str) -> str:
         """Short forms of everyday, and days that only the words around them tell."""
-        text = YOUR.sub("your", YOU_ARE.sub("you're", SHORTS.open(text)))
+        text = YOUR.sub("your", YOU_ARE.sub("you're", SHORTS.open(self.everyday.open(text))))
         for what in DAY_PLACES:
             text = what.sub(lambda m: m[0][: m.start("day") - m.start()] + DAYS[m["day"].lower()], text)
         for what, by in OTHERS:
