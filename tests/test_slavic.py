@@ -1,7 +1,10 @@
 """Ukrainian, Russian, Polish and Czech: places where the right reading was not offered at all."""
 
+import re
+
 import pytest
 
+from mimvox_normalizer import slavic
 from mimvox_normalizer.language import Language
 from mimvox_normalizer.text import Finder, Reader
 
@@ -28,7 +31,7 @@ class FirstOption(Reader):
         ("ru", "Вчера 08 06 2015 было", "Вчера 8 июня 2015 г. было"),
         # The short name of a month after the day.
         ("ru", "МОСКВА, 3 дек — РИА", "МОСКВА, 3 декабря — РИА"),
-        ("pl", "Mamy 25 lis. w kalendarzu", "Mamy 25 listopada. w kalendarzu"),
+        ("pl", "Mamy 25 lis. w kalendarzu", "Mamy 25 listopada w kalendarzu"),
         ("pl", "Mamy 25 lis w kalendarzu", "Mamy 25 lis w kalendarzu"),
         ("uk", "посадили 5 лип", "посадили 5 лип"),
         ("uk", "посадили 5 лип 2020 року", "посадили 5 липня 2020 року"),
@@ -361,3 +364,99 @@ def test_russian_prepositional_of_the_twenties_and_thirties():
     language = Language("ru")
     table = "%spellout-cardinal-masculine-prepositional"
     assert [language.say(table, n) for n in (20, 25, 33)] == ["двадцати", "двадцати пяти", "тридцати трёх"]
+
+
+FINDERS = {}
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        # A day and a month where decimals have a comma, and the decimals beside them.
+        ("uk", "Квитки на 27.12 чи на 28.12?", "на 27 грудня чи на 28 грудня?"),
+        ("uk", "Курс зріс на 5.12 пункта", "5.12 пункта"),
+        ("ru", "Показания за 31.12: 4567", "за 31 декабря: "),
+        ("pl", "Stan licznika 30.11: prąd", "licznika trzydziestego listopada: "),
+        ("pl", "Python 3.10 lub 3.12", "3.12"),
+        ("cs", "Stav k 31. 12.: VT", "k třicátému prvnímu prosinci: VT"),
+        ("cs", "Přijdu před 24. 12. večer", "před dvacátým čtvrtým prosincem večer"),
+        ("cs", "Koncert 27.12. v 18:00", "dvacátého sedmého prosince v"),
+        ("ru", "запись на 24, 25 и 26 декабря", "двадцать четвёртое, двадцать пятое и двадцать шестое декабря"),
+        ("uk", "Прийду 12 січ. о 15:00", "12 січня о"),
+        # The short names of days, and words that look like them.
+        ("uk", "Пн - басейн о 17:00, ср - англійська", "Понеділок - басейн"),
+        ("uk", "ср. також розділ 3", "ср. також"),
+        ("ru", "в ср в 15:00 совещание", "в среду в"),
+        ("ru", "с пн по пт", "с понедельника по пятницу"),
+        (
+            "pl",
+            "Wt. basen 18:00, czw. angielski 17:15",
+            "Wtorek basen osiemnasta, czwartek angielski siedemnasta piętnaście",
+        ),
+        ("cs", "Sejdeme se v so v 9", "v sobotu v"),
+        ("cs", "Ne, to není pravda", "Ne, to"),
+        ("cs", "v ne příliš velké", "v ne příliš"),
+        ("uk", "Прийом: вт. і чт. з 9 до 12", "вівторок і четвер з"),
+        ("cs", "Ordinace: út a čt 9-12", "úterý a čtvrtek"),
+        ("pl", "kapitan z SB w Sosnowcu", "z SB w"),
+        ("ru", "лампы (мощность в Вт): 5", "в Вт):"),
+        ("pl", "Doszło do tego po godzinie 21.10: auto", "dwudziestej pierwszej dziesięć: auto"),
+        ("pl", "Przyjazd 15.07, wyjazd 20.07", "Przyjazd piętnastego lipca, wyjazd dwudziestego lipca"),
+        ("pl", "Buty roz. 42, 3 p.", "rozmiar 42, trzecie piętro"),
+        # How many times.
+        ("uk", "Молоко 2,5% x4, сир", "на чотири, сир"),
+        ("pl", "Na bazie 14cm x 14 cm z papieru", "czternaście na 14 cm"),
+        ("cs", "převýšila nabídku 5,75x a", "5,75 krát a"),
+        ("cs", "Bílé-100x200 cm", "Bílé - sto krát 200"),
+        # Deadlines, contracts and accounts.
+        ("uk", "Сплатити до 15.", "до п'ятнадцятого."),
+        ("ru", "Подготовить до 15 тестов", "до 15 тестов"),
+        ("pl", "Zapłacić czynsz do 15., potem", "do piętnastego, potem"),
+        ("cs", "číslo smlouvy 20250318", "dva nula dva pět nula tři jedna osm"),
+        ("pl", "Konto 61 1090 1014 0000 0712 1981 2874", "sześć jeden, jeden zero dziewięć zero"),
+        # The price of a unit.
+        ("uk", "Ціна 45 грн/кВт·год", "за кіловат-годину"),
+        ("ru", "45 000 ₽/мес., залог", "в месяц, залог"),
+        ("pl", "Drewno 350 zł/mp, dowóz", "za metr przestrzenny, dowóz"),
+        ("cs", "Látka 45 Kč/bm", "za běžný metr"),
+        # Two numbers below zero, two hours, midnight.
+        ("uk", "від -4 до -6 градусів", "від мінус чотирьох до мінус шести градусів"),
+        ("pl", "zadzwoń między 7 a 8", "między siódmą a ósmą"),
+        ("ru", "вс-чт 12:00-00:00", "до полуночи"),
+        # Per cents and a noun are one adjective, a part of something is not.
+        ("pl", "z 50% rabatem", "z pięćdziesięcioprocentowym rabatem"),
+        ("pl", "dają 50% rabatu", "50% rabatu"),
+        # Classes, flats, spoons, engines.
+        ("uk", "а ти в якій квартирі живеш, у 47 чи 74?", "у сорок сьомій чи сімдесят четвертій?"),
+        ("uk", "Продаж 2к квартира", "двокімнатна квартира"),
+        ("uk", "ну ти даєш, 3 год ночі", "третя година ночі"),
+        ("uk", "датовані 8 липня 2017 року", "датовані восьмим липня"),
+        ("ru", "Контрольная в 8 «А» переносится", "в восьмом «А»"),
+        ("ru", "берём 2 яйца, 1/2 ч. л. соли", "половину чайной ложки соли"),
+        ("ru", "диски для Киа Рио 1.6?", "Рио один и шесть?"),
+        ("ru", "900 тыс. б/с", "баррелей в сутки"),
+        ("pl", "Korepetycje, kl. 4-8, 70 zł", "klasy od czwartej do ósmej"),
+        ("pl", "dom o pow 168m2 na 660m działce", "na sześćsetsześćdziesięciometrowej działce"),
+        ("pl", "VII Bieg Uliczny", "Siódmy Bieg"),
+        ("pl", "w tie-breaku było 15:13", "piętnaście do trzynastu"),
+        ("cs", "kurz 7. A a 7. B se koná", "sedmé A a sedmé B"),
+        ("cs", "přilba zn. Gabel", "přilba značky Gabel"),
+        ("cs", "koupíš 2 mlíka a chleba", "dvě mlíka"),
+        ("cs", "asi 1,0 m (39 3/8 palců)", "třicet devět a tři osminy palce"),
+    ],
+)
+def test_messages_and_small_ads(code, text, part):
+    finder = FINDERS.get(code) or FINDERS.setdefault(code, Finder(Language(code)))
+    assert part in finder.prepare(text)
+
+
+def test_the_accusative_after_a_verb_that_takes():
+    verbs, people = re.compile("скинь $"), re.compile(" осіб")
+    options = [("одна тисяча", 0.6), ("одну тисячу", 0.4)]
+    for text, first in (
+        ("скинь 1000 грн", "одну тисячу"),
+        ("скинь 1000 осіб", "одна тисяча"),
+        ("є 1000 грн", "одна тисяча"),
+    ):
+        start = text.index("1000")
+        assert slavic.taken(text, start, start + 4, options, verbs, people)[0][0] == first
