@@ -115,6 +115,8 @@
    "written": "asis ojo ajam ąjį uoju ajame ieji ųjų iesiems uosius aisiais uosiuose oji osios ajai ąją ąja ojoje osioms ąsias osiomis osiose as is os o ai am ą u ame oje i a ų ių iems oms ioms us ius ais iais omis iomis uose iuose ose iose tas ta tą to tos tam tai tame toje ti tų tus tais mas ma mą ras ra rą eri erius erių eriems eriais eriuose erios erias erioms eriomis eji ejų ejus ejiems ejais ejuose ejos ejas ejose iejų iem ims imis ui čiai ijų ies jų ji ją jį jo jai jam jame joji asias asios uju aji aja ajį ajų ioji iojo iąją iąjį iosios ios ias ia ią io iam iai iu ioje iame iasis iųjų iuoju iaisiais iuosius ojai toji tąją tojo tąjį tasis tosios taisiais tieji tųjų tuosius ąjai ka"
   },
   "units": {
+   "kiauš.": "kiaušinis",
+   "mmol/l": "milimolis ~litre", "oz": "uncija", "uncijos": "uncija", "laš.": "lašas", "porc.": "porcija",
    "kg": "kilogramas", "Kg": "kilogramas", "KG": "kilogramas", "kg.": "kilogramas", "kilogr.": "kilogramas", "g": "gramas", "gr": "gramas",
    "gr.": "gramas", "mg": "miligramas", "mg.": "miligramas", "µg": "mikrogramas", "μg": "mikrogramas", "mcg": "mikrogramas",
    "mkg": "mikrogramas", "t": "tona", "t.": "tona", "km": "kilometras", "Km": "kilometras", "KM": "kilometras", "km.": "kilometras",
@@ -244,6 +246,10 @@
    "trilijono": "trilijonas"
   },
   "per": {
+   "erdm.": "erdmetrį", "erdm": "erdmetrį", "erdmetris": "erdmetrį", "ktm.": "kietmetrį", "ktm": "kietmetrį", "kietm.": "kietmetrį",
+   "dėžutė": "dėžutę", "vizitas": "vizitą", "pamoka": "pamoką", "maišas": "maišą", "bilietas": "bilietą", "porcija": "porciją",
+   "tab.": "tabletę", "šeimai": "šeimą", "aras": "arą", "a": "arą", "savaitė": "savaitę", "mėnuo": "mėnesį", "diena": "dieną",
+   "valanda": "valandą", "kartas": "kartą", "kartą": "kartą",
    "kg": "kilogramą", "KG": "kilogramą", "kilogramą": "kilogramą", "g": "gramą", "t": "toną", "toną": "toną", "l": "litrą", "L": "litrą",
    "ltr": "litrą", "litrą": "litrą", "m2": "kvadratinį metrą", "m²": "kvadratinį metrą", "kv.m": "kvadratinį metrą",
    "kv. m": "kvadratinį metrą", "kvm": "kvadratinį metrą", "kv.m.": "kvadratinį metrą", "kv. m.": "kvadratinį metrą",
@@ -259,6 +265,7 @@
    "pora": "porą", "porą": "porą", "2 sav.": "dvi savaites"
   },
   "ordinal": [
+   "dozė", "įėjimas", "išėjimas", "langelis", "kasa", "terminalas", "poskyris", "skambutis",
    "ciklas", "pastraipa", "eilutė", "stulpelis", "namas", "klasė", "dydis", "aukštas", "kursas", "vieta", "dalis", "etapas", "lygis", "grupė",
    "skyrius", "žingsnis", "laipsnis", "tipas", "kategorija", "amžius", "diena", "valanda", "eilė", "ratas", "turas", "kėlinys", "sezonas",
    "serija", "epizodas", "tomas", "numeris", "kartas", "ketvirtis", "pusmetis", "semestras", "trimestras", "modulis", "korpusas", "laiptinė",
@@ -295,6 +302,7 @@
    "mergaite", "moterimi", "kele"
   ],
   "stop": [
+   "nemokamai", "dovanų",
    "anksčiau", "ant", "apie", "ar", "arba", "arti", "atgal", "atvyko", "augo", "aš", "be", "bei", "bent", "bet", "beveik", "brangiau", "bus",
    "buvo", "būdavo", "būna", "būtų", "dabar", "dar", "daugiau", "dažniau", "dirba", "dėl", "esame", "esant", "esate", "esi", "esu", "gal",
    "gali", "galima", "galėjo", "gavo", "gerai", "gimė", "gyvena", "iki", "ir", "iš", "išaugo", "iškart", "jai", "jam", "jas", "jau", "jei",
@@ -471,6 +479,7 @@
    "n": ["visi", "kiti", "tie", "šie", "visos", "kitos", "tos", "šios", "pirmieji", "paskutiniai"]
   },
   "measured": [
+   "temp.", "gylyj", "aukštyj", "ilgyj",
    "stori", "ilgi", "ploči", "aukšči", "gyli", "dydži", "skersmen", "plot", "talp", "svori", "atstum", "spindul", "nuolaid", "doz", "nuokryp",
    "tikslum", "greiči", "greit", "tarif", "PVM", "mokes", "mokest", "alkohol", "koncentrac", "tirpal", "ekran", "būst", "butas", "buto", "bute",
    "butą", "butai", "sklyp", "televizor", "bak", "varikl", "raišk", "tūri", "riebum", "piening", "įtamp", "srov", "kelion", "trukm", "kelias",
@@ -494,12 +503,14 @@
    "pirmojo", "antrojo", "trečiojo", "pirmąjį", "antrąjį", "pirmaj", "antraj", "trečiaj"
   ],
   "of_day": [
+   "skryd", "reis",
    "aktas", "akto", "aktą", "trėmim", "nuosprend", "nutart", "auk", "sukilim", "naujien", "numeryje", "nutarim", "įsakym", "sprendim",
    "įstatym", "rašt", "posėd", "protokol", "sutart", "koncert", "rengin", "rinkim", "susitikim", "redakc", "pranešim", "potvark", "dekret",
    "reglament", "direktyv", "orai", "oro", "orų", "rungtyn", "varžyb", "laid", "numer", "įvyki", "duomen", "konferenc", "data", "proga", "puč", "perversm", "šventės", "šventę", "gynėj"
   ],
   "near": {
    "duration": [
+    "nevalgyti", "negerti", "nevalgykite", "negerkite", "nevalgius", "miegoti", "nemiegojau", "laukti", "važiuoti", "skristi",
     "pamainomis", "pamainos", "per", "kas", "trunka", "truks", "truko", "trukmė", "trukmės", "trukusi", "trukęs", "truputį", "ilgiau",
     "trumpiau", "ištisas", "dirba", "dirbo", "miega", "miegojau", "miegojo", "laukiau", "laukėme", "laukė", "garantuojame", "praėjo", "praeina",
     "kelias", "užtruko", "užtrunka", "užtruks", "važiavome", "važiavom", "skrydis", "valandinė"
@@ -511,6 +522,7 @@
     "kabelio", "kabelį", "laidas", "laido", "laidą", "virvė", "virvės", "virvę", "žarna", "žarnos", "žarną", "vamzdis", "tvora", "tvoros"
    ],
    "score": [
+    "laimėjom", "pralaimėjom", "setai",
     "rezultatu", "rezultatas", "rezultatą", "laimėjo", "laimėjome", "pralaimėjo", "pralaimėjome", "nugalėjo", "įveikė", "pergalė", "pergalę",
     "pralaimėjimas", "lygiosios", "lygiosiomis", "pirmavo", "kėlinys", "kėlinį", "kėlinio", "rungtynės", "rungtynes", "rungtynėse", "setas",
     "setus", "setų", "pusfinalis", "pusfinalyje", "finale", "komanda", "mačas", "mače", "mačą", "sutriuškino", "palaužė", "įveikėme",
@@ -531,6 +543,8 @@
     "žvaigždutės", "rating"
    ],
    "ratio": [
+    "skiesti", "skieskite", "skiesk", "skiedžiama", "skiedžiamas", "skiedimas", "skiedimo", "skiedinys", "tirpalas", "tirpalą",
+    "maišyti", "maišykite", "sumaišyti",
     "santykis", "santykiu", "santykiai", "mastelis", "masteliu", "proporcija", "proporcija", "proporcijomis", "santykį", "kraštinių",
     "koeficientas"
    ],
@@ -539,6 +553,7 @@
     "bėgimas"
    ],
    "version": [
+    "framework",
     "versija", "versiją", "versijos", "versijoje", "ver", "v", "windows", "android", "ios", "wordpress", "linux", "ubuntu", "python", "php",
     "java", "wifi", "bluetooth", "usb", "hdmi", "web", "photoshop", "office", "firmware", "directx"
    ],
@@ -573,6 +588,13 @@
    ]
   },
   "words": {
+   "žiups.": "žiupsnis", "dyz.": "dyzelis", "asm. rekordas": "asmeninis rekordas", "asm. duomenys": "asmens duomenys",
+   "asm. daiktai": "asmeniniai daiktai",
+   "vid. tel.": "vidaus telefonas", "vid. telefonas": "vidaus telefonas", "įm. kodas": "įmonės kodas", "įmonės kod.": "įmonės kodas",
+   "PVM mok. kodas": "PVM mokėtojo kodas", "PVM mok. k.": "PVM mokėtojo kodas", "mok. kodas": "mokėtojo kodas",
+   "mok. metai": "mokslo metai", "mok. metų": "mokslo metų", "mok. metais": "mokslo metais", "asm. kodas": "asmens kodas",
+   "temp.": "temperatūra", "t. Y.": "tai yra", "T. Y.": "tai yra", "gim. diena": "gimimo diena", "gim. data": "gimimo data",
+   "darbo val.": "darbo valandos", "mėn. mokestis": "mėnesio mokestis",
    "pvz.": "pavyzdžiui", "pvz.:": "pavyzdžiui:", "pvz": "pavyzdžiui", "t. y.": "tai yra", "t.y.": "tai yra", "t.y": "tai yra",
    "t.t.": "taip toliau", "t. t.": "taip toliau", "t.t": "taip toliau", "ir pan.": "ir panašiai", "ir kt.": "ir kiti",
    "ir t.t.": "ir taip toliau", "ir t. t.": "ir taip toliau", "ir tt.": "ir taip toliau", "ir tt": "ir taip toliau", "ir pan": "ir panašiai",

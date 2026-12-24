@@ -155,8 +155,61 @@ def test_last_round(reader, text, said):
         ("Mesto má 15 000 obyv.", "Mesto má pätnásťtisíc obyvateľov."),
         ("V sezóne 2018/2019 získal pohár.", "V sezóne dvetisíc osemnásť dvetisíc devätnásť získal pohár."),
         ("Skrutky x4 kusy.", "Skrutky krát štyri kusy."),
-        ("Strih po–pi 9.00–17.00.", "Strih pondelok až piatok deväť až sedemnásť."),
+        ("Strih po–pi 9.00–17.00.", "Strih pondelok až piatok od deviatej do sedemnástej."),
     ],
 )
 def test_notes_tables_and_adverts(reader, text, said):
+    assert reader.read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Kurz je Ut a Št 15.00 - 18.00", "Kurz je Utorok a Štvrtok od pätnástej do osemnástej"),
+        ("kurz v Po a St", "kurz v pondelok a stredu"),
+        ("stretko v pi o 19", "stretko v piatok o devätnástej"),
+        ("nemysli na ne", "nemysli na ne"),
+        ("koncert, pi 13. 6. v sále", "koncert, piatok trinásteho júna v sále"),
+        ("tréning 16.30-18.00", "tréning od šestnástej tridsať do osemnástej"),
+        ("vlak ide 6.42", "vlak ide šesť hodín štyridsaťdva minút"),
+        ("hra sa o 17,30", "hra sa o sedemnástej tridsať"),
+        ("od 14 do 16 nejde voda", "od štrnástej do šestnástej nejde voda"),
+        ("čísla od 1 do 10", "čísla od jedného do desiatich"),
+        ("príď do 6", "príď do šiestej"),
+        ("volaj medzi 17-19", "volaj medzi sedemnástou a devätnástou"),
+        ("správa zo sept. 2023", "správa zo septembra dvetisíc dvadsaťtri"),
+        ("zavreté 25. dec. - 1. jan.", "zavreté dvadsiateho piateho decembra až prvého januára"),
+        ("rodič, zač. 20. stor.", "rodič, začiatkom dvadsiateho storočia."),
+        ("už v 28. tt", "už v dvadsiatom ôsmom týždni tehotenstva"),
+        ("po 2. sv. vojne", "po druhej svetovej vojne"),
+        ("výlet s 3.A, nie pre 4.B", "výlet s treťou A, nie pre štvrtú B"),
+    ],
+)
+def test_days_hours_and_dates(reader, text, said):
+    assert reader.read(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("chlieb 1,80, rožky 0,12", "chlieb jedno osemdesiat, rožky dvanásť centov"),
+        ("visíš mi 12,50 za lístky", "visíš mi dvanásť päťdesiat za lístky"),
+        ("drevo 60 €/prm", "drevo šesťdesiat eur za priestorový meter"),
+        ("vajcia 10 ks/2,50 €", "vajcia desať kusov za dve eurá päťdesiat centov"),
+        ("už 50 %-ná zľava", "už päťdesiatpercentná zľava"),
+        ("nová 9V batéria", "nová deväťvoltová batéria"),
+        ("hľadá 30r. žena", "hľadá tridsaťročná žena"),
+        ("má 8-hod. prac. čas", "má osemhodinový pracovný čas"),
+        ("deti 3-6 rokov a 4-6 vajec", "deti troch až šiestich rokov a štyri až šesť vajec"),
+        ("pridaj 3 pol. lyžice hl. múky", "pridaj tri polievkové lyžice hladkej múky"),
+        ("piecť na 180 st.", "piecť na sto osemdesiat stupňov."),
+        ("riediť 1:10, TK 140/90", "riediť jeden ku desiatim, tlak sto štyridsať na deväťdesiat"),
+        ("nástroj 8v1", "nástroj osem v jednom"),
+        ("od p. učiteľky pre p. Nováka", "od pani učiteľky pre pána Nováka"),
+        ("byt na Kpt. Jaroša 7, č. dv. 12", "byt na Kapitána Jaroša sedem, číslo dverí dvanásť"),
+        ("ihrisko (do 3 km)", "ihrisko (do troch kilometrov)"),
+        ("z matiky som dostal 2", "z matiky som dostal dvojku"),
+    ],
+)
+def test_prices_sizes_and_short_forms(reader, text, said):
     assert reader.read(text) == said

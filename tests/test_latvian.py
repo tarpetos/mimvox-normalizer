@@ -199,3 +199,80 @@ def test_last_faults(reader, text, part):
 )
 def test_kinds_of_short_text(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Tiekamies piektd. plkst. 18.30", "piektdien pulksten"),
+        ("Atsūti līdz piektd. 12.00", "līdz piektdienai divpadsmitiem"),
+        ("Būšu ap 19", "ap deviņpadsmitiem"),
+        ("Rīt no 14 līdz 16 nebūs ūdens", "no četrpadsmitiem līdz sešpadsmitiem nebūs"),
+        ("Pusdienu pārtraukums 12-13", "no divpadsmitiem līdz trīspadsmitiem"),
+        ("Pārtraukums 1-2 dienas", "vienu līdz divas dienas"),
+        ("Treniņš šodien 17.30, nevis 18.00", "nevis astoņpadsmitos"),
+        ("Vilciens brauc apm. 1 h 15 min.", "vienu stundu piecpadsmit minūtes"),
+        ("Noskrēju 10 km 52:14", "piecdesmit divas minūtes četrpadsmit sekundes"),
+        ("P. nestrādāsim", "Pirmdien nestrādāsim"),
+        ("TA līdz 2025.05", "divdesmit piektā gada maijam"),
+        ("Katra mēn. 10. datumā", "mēneša desmitajā datumā"),
+        ("19. gs. b. ēka", "gadsimta beigu ēka"),
+        ("2015. g. VW Passat", "piecpadsmitā gada VW"),
+        ("Būšu pec 15 min", "piecpadsmit minūtēm"),
+    ],
+)
+def test_hours_and_dates(reader, text, part):
+    assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Pie dr. Ozoliņas", "doktores Ozoliņas"),
+        ("Dr. Kalniņa pieņem otrd.", "Doktore Kalniņa pieņem otrdien"),
+        ("Pie dr. Bērziņa", "doktora Bērziņa"),
+        ("God. Bērziņa kgs, paldies", "Godājamais Bērziņa kungs"),
+        ("5.b kl. ekskursija", "Piektās b klases ekskursija"),
+        ("9.-12. kl. skolēniem", "Devītās līdz divpadsmitās klases skolēniem"),
+        ("Kr. Valdemāra ielā 38", "Krišjāņa Valdemāra"),
+        ("Brīvības g. 178, 2. korp.", "gatve simt septiņdesmit astoņi, otrais korpuss"),
+        ("Lāčplēša ielā 10 k-2", "desmit korpuss divi"),
+        ("Puika 5 gadi, meita 8 g.", "meita astoņi gadi."),
+        ("Meklē auklīti 3 g. meitenītei", "triju gadu meitenītei"),
+        ("2. pas. karš", "Otrais pasaules karš"),
+        ("Cilvēki, u.c. preces", "un citas preces"),
+        ("32. grūtn. ned.", "Trīsdesmit otrā grūtniecības nedēļa"),
+        ("Pa 5 ml 3 r. dienā", "trīs reizes dienā"),
+        ("Istaba ar 2 pieaug.", "diviem pieaugušajiem"),
+        ("Vērtība pieaug.", "pieaug."),
+        ("Piezvani Aldim 29 123 456", "divi deviņi, viens divi trīs"),
+    ],
+)
+def test_names_and_numbered_things(reader, text, part):
+    assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Maize 1,80, piens 0,99", "viens astoņdesmit, piens deviņdesmit deviņi centi"),
+        ("Cena no 9,90", "no deviņiem deviņdesmit"),
+        ("Malka 55 €/ber.m³", "eiro par beramo kubikmetru"),
+        ("Medus 7 €/0,5 l", "eiro par puslitru"),
+        ("Biļetes à 5 €", "pa pieciem eiro"),
+        ("Ņemot 5 kg - 3 €/kg", "kilogramus - trīs eiro"),
+        ("Šķīdums 1:5", "viens pret pieci"),
+        ("Pārdod siltumnīcu 3x8 m", "trīs reiz astoņi metri"),
+        ("Paņem 35m3 konteineru", "trīsdesmit piecu kubikmetru konteineru"),
+        ("2 pers. gulta", "Divu personu gulta"),
+        ("12V lampiņa", "Divpadsmit voltu lampiņa"),
+        ('Caurule 1/2"', "puscolla"),
+        ("Cept 30 min. 200 °C temp.", "Celsija temperatūrā."),
+        ("Min. 2 naktis", "Minimāli divas naktis"),
+        ("Zemes gabals 6 a", "seši āri"),
+        ("Pārd. sivēnus", "Pārdod sivēnus"),
+        ("Līgums uz 1 g.", "uz vienu gadu."),
+    ],
+)
+def test_prices_sizes_and_short_forms(reader, text, part):
+    assert part in reader.read(text)

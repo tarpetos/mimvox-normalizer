@@ -123,9 +123,33 @@ OPENED = re.compile(
     r"(?:(?i:laiks|laiki|laikā|strādā\w*|atvērt\w*|dienās|dienām|\bdien)[^.!?\n\d]{0,20}"
     r"|(?<!\w)(?:Pk|Sv|[POTCS])[.:]{0,2} ?)$"
 )
+# An hour in such words needs no "plkst.": "būšu ap 19", "no 14 līdz 16 nebūs ūdens".
+AWAITED = re.compile(
+    r"(?i)(?<!\w)(?:būšu|būsim|būs|nebūšu|atnāk\w*|atnāc\w*|nāc|nāciet|tiekamies|satiekamies|atbrauk\w*"
+    r"|atbrauc\w*|gaid\w+"
+    r"|(?:ne)?strādā\w*|pasākum\w*|nodarbīb\w*|notiek|notiks|atvērts|mājās|zvan\w*|piezvan\w*|tel\.|tālr\.|rīt"
+    r"|šodien|vakarā)[^.!?\n\d]{0,20}\s(?:ap|pēc|līdz|no|pirms) $"
+)
+OUTAGE = re.compile(r"\s(?:nebūs|nav|nestrādā\w*|slēgts|slēgta|izslēg\w+|atslēg\w+|brīvs|būšu|esmu)(?!\w)")
+AGED = re.compile(
+    r"(?i)(?<!\w)(?:tēt|tēv|mamm|mām|vecmām|vecmamm|vectēv|vīram|sievai|onkul|krustmāt|meit|dēl|puik|zēn|meiten"
+    r"|bērn|sieviet|vīriet|suns|kaķ|mazmeit|mazdēl|jauniet|skolniec|brāl|mās|draug)\w*"
+    r"[^.!?\n]{0,20}$|(?:^|, )no $"
+)
+# "Maize 1,80": a price without its sign.
+PRICED = re.compile(
+    r"(?i)(?<!\w)(?:cena(?: no| tikai)?|maksā(?: tikai)?|kopā|summa|parād\w*|samaksāj\w+|ieskaitīj\w+|pārskaitīj\w+"
+    r"|iedev\w*|atdev\w*|no tikai|benzīns|dīzelis)[ :]{1,2}$"
+)
+DRIVES = re.compile(r"(?i)(?<!\w)(?:brauc|ilgst|lido|iet|gaidīj\w+|ceļoj\w+)(?: apm\.| apmēram| aptuveni| tikai)? $")
+RINGS = re.compile(r"(?i)(?<!\w)(?:(?:pie)?zvan|rakst|whatsapp|sazin|sūt\w* sms)\w*[^.!?\n\d]{0,30}$")
+MEASURES = re.compile(
+    r"(?i)(?<!\w)(?:svar|gar|augst|plat|dziļ|vidēj|koef|kurs|indeks|attiec|likm|faktor|laik|pant|punkt)"
+)
 CAPITALS = re.compile(rf"(?i)(?:{'|'.join(DATA['capitals'])})")
 HAPPENED = re.compile(
-    r"(?<!\w)(?:sākās|beidzās|notika|norisinājās|dzimis|dzimusi|miris|mirusi|piedzima|nomira|dibinā\w+|celt[as]?|uzcelt[as]?"
+    r"(?<!\w)(?:sākās|beidzās|notika|norisinājās|dzimis|dzimusi|miris|mirusi|piedzima|nomira|dibinā\w+|celt[as]?"
+    r"|uzcelt[as]?"
     r"|būvēt[as]?|izdot[as]?) $"
 )
 # "Publicēts: 5.03.2021" is on that day.
@@ -176,7 +200,8 @@ DONE_BY = re.compile(
 PEOPLE = re.compile(r"iedzīvotāj|aptauj|respondent|vēlētāj|deputāt|cilvēk|skolēn|dalībniek|uzņēm|sievie|vīrie")
 NO_NOUN = re.compile(r"\s*(?:$|[^\w\s]|\d)")
 BIBLE = re.compile(
-    r"(?<!\w)(?:Mateja|Marka|Lūkas|Jāņa|Romiešiem|Korintiešiem|Psalm\w+|Ps\.|Mt\.?|Mk\.?|Lk\.?|Jņ\.?|Pēt\.?|Kor\.?|Tim\.?"
+    r"(?<!\w)(?:Mateja|Marka|Lūkas|Jāņa|Romiešiem|Korintiešiem|Psalm\w+|Ps\.|Mt\.?|Mk\.?|Lk\.?|Jņ\.?|Pēt\.?"
+    r"|Kor\.?|Tim\.?"
     r"|Rom\.?|Atkl\.?|Jesajas|Sal\. ?pam\.?|Ebr\.?|Gal\.?|Ef\.?|evaņģēlij\w+|Ap\. ?d\.?) (?:[\d:,;\s–-]*[;,] ?)?$"
 )
 ROMAN_NOUN = re.compile("|".join(DATA["roman"]))
@@ -596,6 +621,38 @@ class Rules(Steps):
 
     def _odd_spellings(self) -> Iterable[Step]:
         """Dates, years and sums that writers spell in their own way."""
+        # "Rīt no 14 līdz 16 nebūs ūdens", "būšu ap 19".
+        yield (
+            START + rf"{HOUR}(?: līdz {HOUR})?(?![\w%°/+]|[.,:/-]\d|\s?(?:{UNIT}|{MONEYS}|{BIGS}))",
+            lambda m: (
+                self._clock(m[1], None, "D") + (f" līdz {self._clock(m[2], None, 'D')}" if m[2] else "")
+                if re.search(r"(?i)(?<!\w)no $" if m[2] else r"(?i)(?<!\w)(?:ap|pēc|līdz|no|pirms) $", before(m))
+                and int(m[1]) != int(m[2] or 0)
+                and (AWAITED.search(before(m)) or OUTAGE.match(after(m)))
+                and (OUTAGE.match(after(m)) or re.match(r"\s*(?:$|[\n,!?)]|\.(?:\s*$|\s[^a-zāčēģīķļņšūž]))", after(m)))
+                else None
+            ),
+        )
+        # "Noskrēju 5 km 24:30".
+        yield (
+            START + r"(\d\d?):([0-5]\d)" + END,
+            lambda m: (
+                f"{self._some(m[1], 'minūte', 'G' if text.endswith('pēc ') else 'N')}"
+                f" {self._some(m[2], 'sekunde', 'N')}"
+                if re.search(r"(?i)\d\s?km(?: skrējien\w*)?(?: pa| par|:)? $", text := before(m))
+                else None
+            ),
+        )
+        # "TA līdz 2025.05".
+        yield (
+            START + rf"({YEAR})[./](0[1-9]|1[0-2])(?!\w|[.,:/-]\d)",
+            lambda m: (
+                f"{self._nth(m[1], 'ā')} gada {decline(MONTHS[int(m[2]) - 1], self._single(before(m)) or 'L')}"
+                if re.search(r"(?i)(?<!\w)(?:līdz|no|kopš|TA|skate) $", before(m))
+                else None
+            ),
+        )
+        yield from self._short_forms()
         # The number of a line: "- 1 Lūdzu".
         yield (
             r"(?:^|(?<=\n))(\s*[-–•]\s)1(?=\s[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ][a-zāčēģīķļņōŗšūž]+u[ ,])",
@@ -607,7 +664,7 @@ class Rules(Steps):
             lambda _: "– ",
         )
         yield (
-            r"(?<![\w.,/-])(?:\d{4}[ -]){3}\d{4}(?!\w|[ .,/-]\d)",
+            r"(?<![\w.,/-])(?=[3-6])(?:\d{4}[ -]){3}\d{4}(?!\w|[ .,/-]\d)",
             lambda m: ", ".join(map(self._spell, re.findall(r"\d+", m[0]))),
         )
         yield (
@@ -624,7 +681,10 @@ class Rules(Steps):
         )
         yield (
             START + r"(\d\d?)\s?h\s?(\d\d?)\s?min(?!\w)" + STOP_SIGN,
-            lambda m: f"{self._some(m[1], 'stunda', 'N')} {self._some(m[2], 'minūte', 'N')}",
+            lambda m: " ".join(
+                self._some(part, unit, "A" if governed(before(m)) == "AA" or DRIVES.search(before(m)) else "N")
+                for part, unit in zip(m.groups(), ("stunda", "minūte"), strict=True)
+            ),
         )
         yield (
             START + r"(\d\d?)\s?d\.(?!\s?(?:\d|d\.|v\.|k\.))",
@@ -641,7 +701,10 @@ class Rules(Steps):
         )
         # "2 gab./pircējam".
         yield (
-            r"(?<=[a-z.€])/(?=(?:pircēj|klient|dalībniek|bērn|apmeklētāj)am(?!\w)|(?:ģimen|komand|porcij|person)[ae]i(?!\w))",
+            (
+                r"(?<=[a-z.€])/(?=(?:pircēj|klient|dalībniek|bērn|apmeklētāj)am(?!\w)|(?:ģimen|komand|porcij"
+                r"|person)[ae]i(?!\w))"
+            ),
             lambda _: " ",
         )
         yield r"(?<=\d )(\w+(?:es|as|i|u|is|s))/pers(?!\w)\.?", lambda m: f"{m[1]} uz personu"
@@ -785,6 +848,148 @@ class Rules(Steps):
             lambda m: f"{m[1]} numurs ",
         )
 
+    def _short_forms(self) -> Iterable[Step]:
+        """Short forms whose reading hangs on the words around them."""
+        # "Puika 5 gadi, meita 8 g.", "bērniem 3-6 g.".
+        yield (
+            START + r"(?:(\d\d?)\s?[-–]\s?)?(\d\d?)\s?g\.(?=\s*(?:$|[\n,;)])|\s[A-ZĀČĒĢĪĶĻŅŠŪŽ])",
+            lambda m: (
+                (f"{self._say(m[1], 'm', 'NN')} līdz " if m[1] else "")
+                + self._some(m[2], "gads", governed(before(m))[1] if re.search(r"(?:no|līdz) $", before(m)) else "N")
+                + ("." if re.match(r"\s*(?:$|\n)|\s[A-Z]", after(m)) else "")
+                if AGED.search(before(m)) or re.search(r"(?i)^no $", before(m))
+                else None
+            ),
+        )
+        yield (
+            START + r"([12])\.\s?pas\.\s?(kar\w+)",
+            lambda m: f"{self._nth(m[1], ordinal_ending([m[2]]) or 'ais')} pasaules {m[2]}",
+        )
+        yield START + r"(\d)\s?r\.?(?=\s(?:dien|ned|mēn|gad)\w*)", lambda m: self._some(m[1], "reize", "A")
+        yield (
+            START + r"(\d+)\s?pieaug\.?(?!\w)",
+            lambda m: (
+                f"{self._say(m[1], 'm', 'D')} pieaugušajiem"
+                if GOVERNOR.search(before(m))
+                else f"{self._say(m[1], 'm', 'N')} pieaugušie"
+            ),
+        )
+        yield (
+            r"(?i)(?<![\w.])(pirm|otr|treš|ceturt|piekt|sest|svēt)d\.(?!\s?[-–])",
+            lambda m: (
+                f"{m[1]}dien" + (decline("a", self._single(before(m))) if self._single(before(m)) else "")
+                if (before(m).strip() or after(m).strip()) and after(m)[:1] != ":"
+                else None
+            ),
+        )
+        yield r"(?i)(?<=katra )mēn\.|(?<=šā )mēn\.|(?<=šī )mēn\.|(?<=nākamā )mēn\.", lambda _: "mēneša"
+        yield (
+            r"(?i)(?<!\w)(?<!\d )min\.(?=\s?\d)",
+            lambda m: self._like(m[0], "minimāli" if re.match(r"\s?\d+[.,]?\d*\s?\S", after(m)) else "vismaz"),
+        )
+        yield (
+            r"(?<!\w)(un )?u\.\s?c\.(?=\s([a-zāčēģīķļņšūž]+))",
+            lambda m: "un cit" + ("u" if m[2][-1] == "u" else "as" if m[2].endswith(("as", "es")) else "i"),
+        )
+        yield (
+            START + r"(\d\d?)[-–](\d\d?)(?=\s*(?:$|[\n,.;]))",
+            lambda m: (
+                f"no {self._clock(m[1], None, 'D')} līdz {self._clock(m[2], None, 'D')}"
+                if re.search(r"(?i)(?<!\w)(?:pārtraukum|pasākum|nodarbīb|treniņ)\w* $", before(m))
+                and 5 < int(m[1]) < int(m[2]) < 25
+                else None
+            ),
+        )
+        yield (
+            r"(?:(?<=°C )|(?<=grādu ))temp\.",
+            lambda m: f"temperatūrā{self._ends(m)}",
+        )
+        yield (
+            r"(?:^|(?<=\n)|(?<=, ))(P|O|T|C|Pk|Sv|S)\.(?=\s(?:(?:ne)?strādā|no \d))",
+            lambda m: self._like(m[0], DAYS[m[1].lower()].removesuffix("a")),
+        )
+        yield (
+            r"(?<=[a-zāčēģīķļņšūž]s )g\.(?=\s?\d{1,3}(?!\d))",
+            lambda m: "gatve" if re.search(r"(?<!\w)[A-ZĀČĒĢĪĶĻŅŠŪŽ]\w+ $", before(m)) else None,
+        )
+        yield (
+            START + r"(\d\d?)\s?[-–]\s?(\d\d?)\s?d\.(?=\slaikā)",
+            lambda m: f"{self._say(m[1], 'f', 'GG')} līdz {self._say(m[2], 'f', 'GG')} dienu",
+        )
+        yield (
+            r"(?<=gs\. )(b|s)\.(?=(\s[a-zāčēģīķļņšūž]{3,})?)",
+            lambda m: (
+                {"b": "beig", "s": "sākum"}[m[1]]
+                + (("u" if m[1] == "b" else "a") if m[2] else ("ās" if m[1] == "b" else "ā"))
+            ),
+        )
+        yield (
+            START + r"(\d+(?:,\d+)?)\s?a(?!\w)",
+            lambda m: (
+                self._with_name(m[1], None, "ārs", "m", governed(before(m)))
+                if re.search(r"(?i)(?<!\w)(?:gabal|zem|platīb)\w*:? $", before(m))
+                else None
+            ),
+        )
+        yield (
+            START + r"(\d\d?)\s?g\.(?=\s(?:meiten|puis|puik|zēn|bērn|dēl|meit))",
+            lambda m: self._some(m[1], "gads", "G"),
+        )
+        yield (
+            START + r"(\d\d?)\s?g\.(?=\sbez maksas)",
+            lambda m: self._some(m[1], "gads", governed(before(m))[1]) if before(m).endswith("līdz ") else None,
+        )
+        yield (
+            START + r"([1-9])\s?g\.(?!\w)",
+            lambda m: (
+                self._some(m[1], "gads", "A") + self._ends(m)
+                if re.search(r"(?i)(?:līgum|abonement|garantij|termiņ)\w* uz $", before(m))
+                else None
+            ),
+        )
+        yield r"(?:(?<=\dx )|(?<=reizes )|(?<=reizi ))ned\.?(?!\w)", lambda m: f"nedēļā{self._ends(m)}"
+        yield r"(?<=[€$])\s?=\s?(?=\d)", lambda _: " ir "
+        yield r"(?i)(?<=stāvs )(\d\d?)\.(?=\s*(?:$|,))", lambda m: self._nth(m[1])
+        # At the head of an advert.
+        yield (
+            r"(?:^|(?<=\n))(Iz|Nop|Īr|Pārd|Mekl)\.(?=\s\S)",
+            lambda m: {"Iz": "Izīrē", "Nop": "Nopērk", "Īr": "Īrē", "Pārd": "Pārdod", "Mekl": "Meklē"}[m[1]],
+        )
+        yield r"(?<!\w)Kr\.(?=\s(?:Valdemār|Baron))", lambda _: "Krišjāņa"
+        yield (
+            r"(?<=[a-zāčēģīķļņšūž]s )pr\.(?=\s?\d)",
+            lambda m: (
+                f"prospekt{'ā' if re.search(r'(?i)(?:dzīvo|atrodas|tiekamies|strādā)[^.!?]*$', before(m)) else 's'}"
+            ),
+        )
+        yield r"(?:(?<=\d )|(?<=milj\. )|(?<=tūkst\. ))iedzīv\.?(?!\w)", lambda m: f"iedzīvotāju{self._ends(m)}"
+        # "Medus 7 €/0,5 l", "biļetes à 5 €".
+        yield (
+            rf"(?<=€)\s?/\s?({N})\s?({UNIT})",
+            lambda m: (
+                f" par pus{decline(UNITS[m[2]], 'A')}"
+                if m[1] in {"0,5", "0.5"}
+                else f" par {self._with_name(m[1], None, UNITS[m[2]], gender_of(UNITS[m[2]]), 'AD')}"
+            ),
+        )
+        yield (
+            rf"(?<!\S)[àáā@]\s({N})\s?(?:€|eur|EUR|eiro)(?!\w)",
+            lambda m: f"pa {self._with_name(m[1], None, 'eiro', 'm', 'DD')}",
+        )
+        yield (
+            START + r"([1-9])/([248])\s?[\"”″](?!\w)",
+            lambda m: (
+                "puscolla"
+                if m.group(1, 2) == ("1", "2")
+                else f"{self._some(m[1], self._part(int(m[2])) + 'daļa', 'N').removeprefix('viena ')} collas"
+            ),
+        )
+
+    @staticmethod
+    def _ends(m: re.Match[str]) -> str:
+        """The stop of a short form that also ends the sentence."""
+        return "." if m[0][-1] == "." and re.match(r"\s*(?:$|\n)|\s[A-ZĀČĒĢĪĶĻŅŠŪŽ]", after(m)) else ""
+
     def joined(self, text: str, places: list[Found]) -> list[Found]:
         """Places that touch as one: the stop of "Nr. 5" ends no sentence."""
         out: list[Found] = []
@@ -840,7 +1045,7 @@ class Rules(Steps):
             ),
         )
         yield (
-            r"(?<![\w.,/-])(\d{1,3})(?:\s?([A-Za-z])(?!\w))?(?:\s?k-?(\d))?(?:\s?[-–/]\s?(\d{1,3})([A-Z])?)?(?![\w%]|[.,:/-]\d)",
+            r"(?<![\w.,/-])(\d{1,3})(?:\s?(?!k-?\d)([A-Za-z])(?!\w))?(?:\s?k-?(\d))?(?:\s?[-–/]\s?(\d{1,3})([A-Z])?)?(?![\w%]|[.,:/-]\d)",
             self._address,
         )
         yield r"(?<=\b[A-E] )kat\.|(?<=\b[A-E]E )kat\.", lambda _: "kategorijas"
@@ -904,7 +1109,10 @@ class Rules(Steps):
         )
         yield (
             START + r"(\d\d?)\.?\s?([A-Ha-h])\s(?:(?=(klas\w+))|kl\.)",
-            lambda m: f"{self._nth(m[1], ordinal_ending([m[3] or 'klase']) or 'ā')} {m[2]} {'' if m[3] else 'klase'}",
+            lambda m: (
+                f"{self._nth(m[1], ordinal_ending([m[3] or self._class(m)]) or 'ā')} {m[2]}"
+                f" {'' if m[3] else self._class(m)}"
+            ),
         )
         yield START + r"([1-9]|1[0-2])\.([a-h])(?!\w|\.\w)", lambda m: f"{self._nth(m[1], 'ā')} {m[2]}"
         yield r"(?<!\w)LV\s?-\s?(\d{4})(?!\d)", lambda m: f"LV {self._spell(m[1])}"
@@ -941,7 +1149,7 @@ class Rules(Steps):
                 None
                 if re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
                 or re.fullmatch(rf"{YEAR}-(?:{YEAR}|\d\d-\d\d)", m[0])
-                or (" " in m[0] and re.fullmatch(N, m[0]) and not PHONE.search(before(m)))
+                or (" " in m[0] and re.fullmatch(N, m[0]) and not (PHONE.search(before(m)) or RINGS.search(before(m))))
                 else self._groups(m[0])
             ),
         )
@@ -1040,7 +1248,10 @@ class Rules(Steps):
         )
         # "3.II", "14.V 1965", "1997. 14. V".
         yield (
-            rf"(?<![\w/.-])(?:({YEAR})\.\s?(?:g\.\s?)?(\d\d?)\.\s?|(\d\d?)\.(?:\s(?=[IVX]+\.?\s{YEAR}))?)([IVX]+)(?!\w|-)\.?(?:\s?({YEAR})(?!\w|[.,:/-]\d))?",
+            (
+                rf"(?<![\w/.-])(?:({YEAR})\.\s?(?:g\.\s?)?(\d\d?)\.\s?"
+                rf"|(\d\d?)\.(?:\s(?=[IVX]+\.?\s{YEAR}))?)([IVX]+)(?!\w|-)\.?(?:\s?({YEAR})(?!\w|[.,:/-]\d))?"
+            ),
             lambda m: (
                 self._date(m[2] or m[3], str(ROMAN_MONTHS.index(m[4]) + 1), m[1] or m[5], self._when(m))
                 if m[4] in ROMAN_MONTHS and not (m[1] and m[5]) and not ROMAN_NOUN.match(after(m).strip().lower())
@@ -1258,7 +1469,10 @@ class Rules(Steps):
             ),
         )
         yield (
-            rf"(?<![\w.,])(-)?({SIGNS})\s?({N})(?:{DASH}(?:{SIGNS})?\s?({N}))?{big}{PERS}(?!\d|[.,]\d|\s(?:miljon|miljard|tūksto))",
+            (
+                rf"(?<![\w.,])(-)?({SIGNS})\s?({N})(?:{DASH}(?:{SIGNS})?\s?({N}))?{big}{PERS}(?!\d|[.,]\d|\s(?:miljon"
+                rf"|miljard|tūksto))"
+            ),
             lambda m: (
                 self._measure(m, [m[3], m[4]], m[5], MONEY[m[2]], m[6], minus=bool(m[1]))
                 if not re.search(rf"(?<!{'[$€£] '})(?<!\d)\d+\s?$", before(m)[-12:])
@@ -1266,7 +1480,10 @@ class Rules(Steps):
             ),
         )
         yield (
-            rf"{START}(-)?({N})(?:\s?{MONEYS})?(?:({DASH}|\slīdz\s)({N}))?{big}\s?({MONEYS}){STOP_SIGN}{PERS}{STOP_SIGN}",
+            (
+                rf"{START}(-)?({N})(?:\s?{MONEYS})?(?:({DASH}"
+                rf"|\slīdz\s)({N}))?{big}\s?({MONEYS}){STOP_SIGN}{PERS}{STOP_SIGN}"
+            ),
             lambda m: self._measure(m, [m[2], m[4]], m[5], MONEY[m[6]], m[7], minus=bool(m[1])),
         )
         yield (
@@ -1313,7 +1530,7 @@ class Rules(Steps):
             START + rf"(\d+)\s?:\s?({N})" + END,
             lambda m: (
                 f"{self._say(m[1])} pret {self._number(m[2], 'm', 'A' if parse(m[2])[0] in {1, 100, 1000} else 'N')}"
-                if RATIO.search(before(m))
+                if RATIO.search(before(m)) or re.match(r"\s(?:atšķaid|ar ūdeni)", after(m))
                 else None
             ),
         )
@@ -1433,7 +1650,10 @@ class Rules(Steps):
             ),
         )
         yield (
-            r"(?<![\w.,/])([^\W\d_]{1,14})(-?)(\d+)(?:-(\d+))?(?:\.(\d+))?([A-Z]{1,3}|[a-z])?(?!\w|-[a-zāčēģīķļņōŗšūž])(?!,\d)",
+            (
+                r"(?<![\w.,/])([^\W\d_]{1,14})(-?)(\d+)(?:-(\d+))?(?:\.(\d+))?([A-Z]{1,3}|[a-z])?(?!\w"
+                r"|-[a-zāčēģīķļņōŗšūž])(?!,\d)"
+            ),
             self._code,
         )
         yield (
@@ -1443,7 +1663,8 @@ class Rules(Steps):
         yield (
             (
                 r"(?:^|(?<=[\n|])|(?<=[.!?;:] ))"
-                r"(\d{1,3}\.\d{1,2})(?:\.(?=\s?(?!\w*(?:punkt|pant|daļ))[^\W\d_]|\s?\|)|(?<=\.\d)(?=\s[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ][a-zāčēģīķļņōŗšūž]{2}))"
+                r"(\d{1,3}\.\d{1,2})(?:\.(?=\s?(?!\w*(?:punkt|pant|daļ))[^\W\d_]|\s?\|)"
+                r"|(?<=\.\d)(?=\s[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ][a-zāčēģīķļņōŗšūž]{2}))"
             ),
             lambda m: self._points(m[1]) + ("." if m[0][-1] == "." else ""),
         )
@@ -1452,7 +1673,10 @@ class Rules(Steps):
             lambda m: f"{self._points(m[1])} " if m[1] else self._points(m[2]) if VERSION.search(before(m)) else None,
         )
         yield (
-            rf"(?<![\w.'’-])([IVX]+)\.?(?:{DASH}([IVX]+)\.?)?(?=(?:(?:,|\s(?:un|vai|līdz))\s[IVX]+(?!\w))*\s({WORD}(?:\s{WORD}){{0,3}}))",
+            (
+                rf"(?<![\w.'’-])([IVX]+)\.?(?:{DASH}([IVX]+)\.?)?(?=(?:(?:,|\s(?:un|vai"
+                rf"|līdz))\s[IVX]+(?!\w))*\s({WORD}(?:\s{WORD}){{0,3}}))"
+            ),
             self._roman_noun,
         )
         yield r"(?<![\w.'’&-])([IVX]+)(?![\w'’&]|-(?!\d)|\.\w)", self._roman
@@ -1520,7 +1744,13 @@ class Rules(Steps):
         # "5 kg – 10 kg", but "Latvijā – 20 %" is a pause.
         yield (
             rf"(?<=[\w%°€$.])(?:[-–—]|\s[-–—]\s)(?=\d+\s?(?:{UNIT}|{MONEYS}))",
-            lambda m: " līdz " if re.search(rf"\d\s?(?:{UNIT}|{MONEYS}|{BIGS})?\.?$", before(m)) else None,
+            # "Ņemot 5 kg - 3 €" has a price behind the dash.
+            lambda m: (
+                " līdz "
+                if re.search(rf"\d\s?(?:{UNIT}|{MONEYS}|{BIGS})?\.?$", before(m))
+                and not (re.search(rf"\d\s?{UNIT}$", before(m)) and re.match(rf"\d+(?:[.,]\d+)?\s?{MONEYS}", after(m)))
+                else None
+            ),
         )
         yield (
             r"(?<=\w )[-−–] (?=\d{1,2}\s?(?:°|grād))",
@@ -1563,8 +1793,9 @@ class Rules(Steps):
         yield (
             rf"(?i)(?<![\w.])({'|'.join(DATA['titles'])})\.\s?(?-i:(?=([A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ]\w*)(\s[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ]\w)?))",
             # A first name shows a woman, a surname alone does not.
-            lambda m: self._like(m[1], DATA["titles"][m[1].lower()][bool(m[3]) and m[2][-1] in "ae"]) + " ",
+            self._title,
         )
+        yield r"(?<=\bp\. )(\d+)\.\s?d\.", lambda m: f"{self._nth(m[1], 'ā')} daļa{self._ends(m)}"
         yield (
             r"(?i)(?<![\w.])pag\.\s?(?=(gad\w+|nedēļ\w+|mēnes\w+|vasar\w+|ziem\w+|rud\w+|pavasar\w+))",
             lambda m: self._like(m[0], f"pagājuš{ordinal_ending([m[1]]) or 'ais'} "),
@@ -1574,10 +1805,33 @@ class Rules(Steps):
             self._word,
         )
 
+    def _title(self, m: re.Match[str]) -> str:
+        """The reading: "pie dr. Ozoliņas" is "doktores", "dr. Kalniņa pieņem" is "doktore"."""
+        man, woman = DATA["titles"][m[1].lower()]
+        name = re.match(r"(?:[A-ZĀČĒĢĪĶĻŅŠŪŽ]\.\s?)*([\w-]+)", after(m))
+        last = name[1] if name else m[2]
+        single = self._single(before(m))
+        if last.endswith(("as", "es")):
+            return self._like(m[1], decline(woman, "G")) + " "
+        if last.endswith(("ai", "ei")):
+            return self._like(m[1], decline(woman, "D")) + " "
+        if last.endswith(("am", "im")):
+            return self._like(m[1], decline(man, "D")) + " "
+        if single == "A" and last[-1] == "a":
+            # "Saskaņā ar dr. Hirša teikto".
+            single = "G"
+        if single and not m[3] and last[-1] in "auimēā":
+            return self._like(m[1], decline(man, single)) + " "
+        acts = name and re.match(
+            r"\s(?:pieņem|strād|konsult|operē|ir|būs|teica|saka|vada|lasa|lasīs)\w*", after(m)[name.end() :]
+        )
+        return self._like(m[1], woman if (m[3] or acts) and (m[2] if m[3] else last)[-1] in "ae" else man) + " "
+
     @staticmethod
     def _dear(text: str) -> str | None:
         """The ending of "cienījamie vecāki", "cienījamais Ozola kungs"."""
         words = next_words(text)
+        words = [{"kgs": "kungs", "gs": "kungs", "kdze": "kundze", "dze": "kundze"}.get(word, word) for word in words]
         if any(word in {"kungs", "kungi", "kundze", "kundzes"} for word in words[:3]):
             title = next(word for word in words if word.startswith(("kung", "kundz")))
             return {"kungs": "ais", "kungi": "ie", "kundze": "ā", "kundzes": "ās"}[title]
@@ -1918,7 +2172,10 @@ class Rules(Steps):
         found = re.search(
             r"(?i)(?<!\w)(no|līdz|pēc|pirms|ap|kopš|uz|ar|par) (?:~|apmēram |aptuveni |jau |pat )?$", before(m)
         )
-        if found:
+        if found or re.search(
+            r"(?i)(?<!\w)(?<!as )(?<!\. )(?:līdz|pēc|pirms) (?:pirm|otr|treš|ceturt|piekt|sest|svēt)d\w*\.?,? $",
+            before(m),
+        ):
             return "D"
         return "N" if re.search(r"(?i)(?:(?<!\w)ir|laiks:|rāda) $", before(m)) else "L"
 
@@ -1937,6 +2194,9 @@ class Rules(Steps):
             return True
         if VERSION.search(text) or re.search(r"(?i)(?:pant\w*|punkt\w*|nr\.?|cena|maksā) $", text):
             return False
+        earlier = re.search(r"\d\d?[.:]\d\d(?:,| un| vai)? (?:nevis |bet |ne )?$", text)
+        if earlier and m[2][1] in "05" and TIME.search(text[: earlier.start()]):
+            return True
         if WEEKDAY.search(text) or OPENED.search(text) or re.match(r"\s?(?:no rīta|vakarā|naktī|pēcpusdienā)", follows):
             return True
         if TRAVEL.search(text) and not re.search(r"(?i)(?:cena|biļet|maks)[^!?\n]*$", text):
@@ -1995,12 +2255,12 @@ class Rules(Steps):
         words = next_words(follows)
         if short:
             case = self._short_case(short, text, words, follows)
-            ending = DEFINITE[gender_of(short), False][case]
+            ending = DEFINITE[gender_of(short.rpartition(" ")[2]), False][case]
             noun = f" {short}" if case == "N" and " " in short else f" {self._short_noun(short, case)}"
             if (m.lastindex or 0) > 2:
                 noun += f" {WORDS[re.sub(r'(?<=[.])(?=[^.])', ' ', m[3].replace(' ', ''))]}"
             if m[0].endswith(".") and re.match(r"\s*(?:$|\n)|\s[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ]", follows):
-                end = "."
+                end = "" if short == "gads" and case == "G" and not text.strip() else "."
         else:
             noun = " " if re.match(r"\S", follows) else ""
             if words and words[0][0].isupper():
@@ -2027,10 +2287,26 @@ class Rules(Steps):
         first, _, rest = short.rpartition(" ")
         return f"{first} {decline(rest, case)}".strip()
 
+    @staticmethod
+    def _class_owns(follows: str) -> bool:
+        """Whether a noun of the class comes next: "9.-12. kl. skolēniem"."""
+        noun = re.match(r"\s([a-zāčēģīķļņšūž]{4,})", follows)
+        return bool(noun) and noun[1] not in STOP and not re.search(r"(?:[āēīo]|brauc|dodas)$", noun[1])
+
+    def _class(self, m: re.Match[str]) -> str:
+        case = "G" if self._class_owns(after(m)) else self._single(before(m)) or "N"
+        return decline("klase", case)
+
     def _short_case(self, short: str, text: str, words: list[str], follows: str) -> str:
         if short in {"gads", "gadsimts", "mācību gads"}:
+            if not text.strip() and re.match(r"\s[A-Z]\w+\s", follows) and not re.match(r"\s\w+[āēīū]s?\s", follows):
+                # "2015. g. VW Passat".
+                return "G"
             if re.match(
-                rf"\s?\d\d?\.\s?(?:pus|gad|ceturks|desmit|{SHORT_MONTH})|\s?\d\d?\.\s?(?:-\s?\d\d?\.\s?)?(?:{MONTH_STEM}|gad)|\s?{MONTH_STEM}|\s?\d\d?\.\d\d?\.",
+                (
+                    rf"\s?\d\d?\.\s?(?:pus|gad|ceturks|desmit|{SHORT_MONTH})"
+                    rf"|\s?\d\d?\.\s?(?:-\s?\d\d?\.\s?)?(?:{MONTH_STEM}|gad)|\s?{MONTH_STEM}|\s?\d\d?\.\d\d?\."
+                ),
                 follows,
             ):
                 return "G"
@@ -2043,6 +2319,8 @@ class Rules(Steps):
                 return "G"
             is_listed = re.search(r"[,:(] $", text) and re.match(r"\s*(?:$|[,;)])", follows)
             return self._single(text) or ("N" if is_listed else "L")
+        if short == "klase" and self._class_owns(follows):
+            return "G"
         if re.search(r"(?i)(?<!\w)(?:sk\.|skat\.|skatīt|skaties|atver\w*|lasi\w*|ieguv\w*|izcīnīj\w*) $", text):
             return "A"
         return self._single(text) or "N"
@@ -2103,6 +2381,9 @@ class Rules(Steps):
             and cases not in {"GD", "AD", "DD"}
         ):
             cases = "LL"
+        elif re.search(r"\d\s?[xX×]\s?$", text):
+            # "3x8 m".
+            cases = "NN" if cases == "AA" else cases
         elif cases == "NN" and SURE.search(text) and re.match(r"\s[a-zāčēģīķļņōŗšūž]", after(m)) is None:
             cases = "NN"
         joint = " un " if re.search(r"(?i)(?<!\w)starp $", text) else " līdz "
@@ -2126,7 +2407,7 @@ class Rules(Steps):
         out += self._with_name(numbers[-1], big, name, gender, cases)
         if per:
             out += self._per(per, name)
-        ends = m[0].endswith(".") and re.match(r"\s*(?:$|\n)|\s[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ]", after(m))
+        ends = m[0].endswith(".") and re.match(r"\s*(?:$|\n)|\s\(?[A-ZĀČĒĢĪĶĻŅŌŖŠŪŽ]", after(m))
         return out + ("." if ends else "")
 
     @staticmethod
@@ -2306,9 +2587,37 @@ class Rules(Steps):
             return "GG"
         return cases
 
+    @staticmethod
+    def _is_price(written: str, text: str, follows: str) -> bool:
+        """After a word of prices, or in a list of them: "maize 1,80, piens 0,99"."""
+        if not re.search(r",\d\d$", written) or not re.match(
+            r"\s*(?:$|\n|[,;](?!\d)|\.(?:\s|$))|\s(?:un|par|uz|bet)\s", follows
+        ):
+            return False
+        if PRICED.search(text):
+            return True
+        # "Saldējums 1,20" and nothing else.
+        if (
+            written[-1] in "05"
+            and 0 < int(written[:-3]) < 40
+            and re.fullmatch(r"(?:.*\n)?[A-ZĀČĒĢĪĶĻŅŠŪŽ]?[a-zāčēģīķļņšūž]{3,}(?: [a-zāčēģīķļņšūž]{3,})? ", text)
+            and not follows.strip(" .\n")
+            and not MEASURES.search(text)
+        ):
+            return True
+        around = text + written + follows
+        rows = re.findall(r"[a-zāčēģīķļņšūž]{3} \d{1,3},\d\d(?=\s*(?:$|\n|[,;](?!\d)|\.(?:\s|$)))", around)
+        return len(rows) > 1 and not re.search("[%°]", around) and not MEASURES.search(around)
+
     def _plain(self, m: re.Match[str]) -> str:
         """A number and the noun after it: "2 sievietes", "21 diena", "trim bērniem"."""
         written, text, follows = m[1], before(m), after(m)
+        if self._is_price(written, text, follows):
+            whole, cents = written.split(",")
+            if not int(whole):
+                return self._some(cents, "cents", "N") if int(cents) else "nulle"
+            case = "D" if re.search(r"(?i)(?<!\w)(?:no|līdz) $", text) else "N"
+            return self._say(whole, "m", case) + (f" {self._say(cents)}" if int(cents) else "")
         if re.fullmatch(r"0\d+", written):
             return self._groups(written)
         words = next_words(follows) if re.match(r"\s?[^\W\d_]", follows) else []

@@ -173,3 +173,81 @@ def test_what_people_write(reader, text, part):
 )
 def test_kinds_of_short_text(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Ateik apie 5", "apie penktą"),
+        ("Būsiu namie nuo 4", "nuo ketvirtos"),
+        ("Aš grįšiu tik po 19", "po devynioliktos"),
+        ("Rytoj nuo 14 iki 16 nebus vandens", "nuo keturioliktos iki šešioliktos nebus"),
+        ("Nevalgyti 12 val.!", "dvylika valandų"),
+        ("2 val. laukiau eilėje", "Dvi valandas laukiau"),
+        ("Prašau iki penkt. 12 val.", "iki penktadienio dvyliktos valandos"),
+        ("Penktadienio 19 val. treniruotė", "devynioliktos valandos treniruotė"),
+        ("Paskyrė vizitą 01-14 9:40", "sausio keturioliktą dieną devintą valandą"),
+        ("Nedirbsim 12.23-01.06 d.", "nuo gruodžio dvidešimt trečios iki sausio šeštos dienos"),
+        ("Mokėti iki kiekvieno mėn. 10 d.", "kiekvieno mėnesio dešimtos dienos"),
+        ("Gruodžio 28 d. skrydžiu", "dvidešimt aštuntos dienos skrydžiu"),
+        ("Rasa Balsienė (g. 1974-04-28 Telšiuose)", "(gimusi tūkstantis"),
+        ("Poilsio dienos: VI, VII", "šeštadienis, sekmadienis"),
+        ("XIX a. pab. pastatas", "Devyniolikto amžiaus pabaigos pastatas"),
+        ("XX a. 9 deš. muzika", "devinto dešimtmečio muzika"),
+        ("Kviečiame 10-18 metų vaikus", "nuo dešimties iki aštuoniolikos metų"),
+    ],
+)
+def test_hours_and_dates(reader, text, part):
+    assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Teigė R. Petraitis", "Teigė R. Petraitis"),
+        ("Pas gyd. R. Petrauskaitę", "gydytoją R. Petrauskaitę"),
+        ("Dr. A. Petrauskaitė", "Daktarė A."),
+        ("Prof. R. Lazutka", "Profesorius R."),
+        ("Gerb. p. Kazlauskiene, siunčiu", "Gerbiama ponia Kazlauskiene"),
+        ("Butas 48 kv. m, 3 a. iš 5", "trečias aukštas iš penkių"),
+        ("Mokiniams 5-8 kl.", "nuo penktos iki aštuntos klasės"),
+        ("2b kl. mokiniai", "Antros b klasės mokiniai"),
+        ("Susitinkam prie 3 įėjimo", "prie trečio įėjimo"),
+        ("32 nėštumo savaitė", "Trisdešimt antra nėštumo"),
+        ("Matematika: 5 pratimas, 34 psl.", "trisdešimt ketvirtas puslapis"),
+        ("Dėmė 21 amžiaus istorijoje", "dvidešimt pirmo amžiaus"),
+        ("Gerti 3 kartus per dieną 7 d.", "septynias dienas."),
+    ],
+)
+def test_names_and_numbered_things(reader, text, part):
+    assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Duona 1,80, bandelė 0,45", "vienas aštuoniasdešimt, bandelė keturiasdešimt penki centai"),
+        ("Malkos 65 €/erdm.", "eurai už erdmetrį"),
+        ("Medus 7 €/0,5 l", "eurai už pusę litro"),
+        ("Pudra 33,71 € / 8 g", "už aštuonis gramus"),
+        ("Tel. 861286008", "aštuoni šeši vienas, du aštuoni šeši"),
+        ("Modeliai 2011 2012 2013 2014", "du tūkstančiai vienuolika du tūkstančiai dvylika"),
+        ("Kepti 40 min. 180 °C", "šimto aštuoniasdešimties laipsnių Celsijaus temperatūroje"),
+        ("1/2 a. š. aliejaus", "Pusė arbatinio šaukštelio"),
+        ("1 ir 1/2 stiklinės cukraus", "Pusantros stiklinės"),
+        ("Skiesti 1:10", "vienas su dešimčia"),
+        ("Nubėgau 10 km per 52:14", "per penkiasdešimt dvi minutes"),
+        ("Cukrus 5,6 mmol/l", "milimolio litre"),
+        ("Kamuolys (1.97 in)", "šimtosios colio"),
+        ("Darbinė temperatūra: -40-85 laipsnių", "nuo minus keturiasdešimties iki aštuoniasdešimt penkių"),
+        ("Lemputė E27, 3000K", "trys tūkstančiai kelvinų"),
+        ("Rasa, vid. tel. 215", "vidaus telefonas"),
+        ("Įm. kodas 304567891", "Įmonės kodas"),
+        ("Framework 4.5", "keturi taškas penki"),
+        ("2 suaug. ir 1 vaikas", "Du suaugusieji"),
+        ("Geriausia 1 minutės sistema", "vienos minutės"),
+        ("Tai yra 100-procentinis", "šimtaprocentinis"),
+    ],
+)
+def test_prices_sizes_and_short_forms(reader, text, part):
+    assert part in reader.read(text)
