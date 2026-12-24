@@ -513,6 +513,11 @@ FLAT = re.compile(
 )
 FLAT_AFTER = re.compile(r"(?<!\w)([Кк]вартир(а|у|и)) ([1-9])-?(?:к|k|кімн)(?:\.(?=[,;)]))?(?!\w)")
 FLATS = {"а": "а", "у": "у", "и": "ої", "і": "ій", "ою": "ою", "": "их"}
+# "Здам 2-к кв." is a flat in the accusative.
+SELLS = re.compile(
+    r"(?i)(?<!\w)(?:зда(?:м|ю|ємо|є)|прода(?:м|ю|ємо|є)|купл(?:ю|ять)|зніму|знімемо|шука(?:ю|ємо)|міняю|орендую)"
+    r"(?: [а-яіїєґ']{4,}[ую])? $"
+)
 HOUR_OF_DAY = re.compile(
     r"(?:(?<!\w)([^\W\d_]+) )?(?<![\w.,:–—-])(1[0-2]|[1-9]) ?год\.? (?=(?:ночі|ранку|дня|вечора)(?!\w))"
 )
@@ -562,6 +567,7 @@ class Rules(rules.Rules):
         super().__init__(language)
         self.chooser = rules.module(language, "choose").Chooser(language)
         self.weekdays = slavic.Weekdays(language, (), DAY_GOES_ON, by_hour=True)
+        self.notes = slavic.Notes(language, rules.module(language, "notes"))
         self.days = slavic.Days(language, DAY_BEFORE, DAY_NAMES, DAY_FOLLOWS, "і|й|та|чи|або", NO_DAYS)
         self.others = rules.module(language, "doubts").others
 
@@ -603,7 +609,7 @@ class Rules(rules.Rules):
         text = FLAT_AFTER.sub(lambda m: f"{m[1]} {self._stem(int(m[3]))}кімнатн{FLATS[m[2]]}", text)
         links = [0, *(at for m in LINK.finditer(text) for at in m.span()), len(text)]
         spans = itertools.pairwise(links)
-        text = "".join(text[a:b] if n % 2 else self._read(text[a:b]) for n, (a, b) in enumerate(spans))
+        text = "".join(text[a:b] if n % 2 else self._read(self.notes.read(text[a:b])) for n, (a, b) in enumerate(spans))
         text = self._slavic(text)
         text = re.sub(r"(?<!\w)([УуВв]) т\. ?ч\.", r"\1 тому числі", text)
         text = re.sub(r"(?<!\w)([Дд])ив\. ?(?=(?:с|стор|рис|мал|табл|п|ст|ч)\. ?\d)", r"\1ивись ", text)
@@ -660,7 +666,12 @@ class Rules(rules.Rules):
         return SHORT_SEASON.sub(self._short_season, text)
 
     def _flat(self, found: re.Match[str]) -> str:
-        said = f"{self._stem(int(found[1]))}кімнатн{FLATS[found[2][7:]] if found[2] else 'а'} {found[2] or 'квартира'}"
+        ending, noun = FLATS[found[2][7:]] if found[2] else "а", found[2] or "квартира"
+        if not found[2] and SELLS.search(ahead(found.string, found.start())):
+            ending, noun = "у", "квартиру"
+        elif not found[2] and re.search(r"(?<!\w)[УуВв] $", ahead(found.string, found.start())):
+            ending, noun = "ій", "квартирі"
+        said = f"{self._stem(int(found[1]))}кімнатн{ending} {noun}"
         return said if found.string[: found.start()].strip(" -–—•*") else self.language.capital(said)
 
     def _hour_of_day(self, found: re.Match[str]) -> str:

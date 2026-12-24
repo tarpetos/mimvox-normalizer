@@ -5,12 +5,16 @@ Days such as "27.12" where decimals have a comma, lists of weekdays ("Пн - б�
 """
 
 import re
+from functools import partial
 from typing import TYPE_CHECKING
 
+from .everyday import FORM
 from .rules import LETTER, SPACE, ahead, either
+from .written import from_roman
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    from types import ModuleType
 
     from .language import Language
 
@@ -324,3 +328,320 @@ def priced(
         return options
     best = next((option for option in options if option[0].startswith(plain)), None)
     return [best, *(option for option in options if option is not best)] if best else options
+
+
+def count(language: Language, number: int, gender: str, case: str) -> str:
+    """A number as it is counted in one gender and case: "dwiema"."""
+    tables = (name for name, about in language.tables.items() if about == (False, gender, case, False))
+    return next((said for table in tables if (said := language.say(table, number))), "")
+
+
+def _fill(language: Language, found: re.Match[str], by: str) -> str:
+    """`by` with its places filled in: "{1}", "{1:count feminine }" and "{2:ordinal neuter genitive}"."""
+    missing = False
+
+    def say(place: re.Match[str]) -> str:
+        nonlocal missing
+        written = found[int(place[1])] or ""
+        if not place[2] or not written:
+            return written
+        number = int(written) if written.isdigit() else from_roman(written)
+        way = language.ordinal if place[2] == "ordinal" else partial(count, language)
+        said = way(number, place[3] or "masculine", place[4] or "")
+        missing = missing or not said
+        return said
+
+    out = FORM.sub(say, by)
+    return found[0] if missing else begun(found, out)
+
+
+def begun(found: re.Match[str], said: str) -> str:
+    """Words that begin a sentence, or stand for a word with a capital, begin with a capital."""
+    first = found[0][:1]
+    if first.isdigit() or re.match(r"[IVX]+(?!\w)", found[0]):
+        capital = re.search(r"(?:^|\n|[.!?]\s)\s*$", ahead(found.string, found.start()))
+    else:
+        capital = first.isupper()
+    return f"{said[:1].upper()}{said[1:]}" if capital else said
+
+
+def spoken(
+    language: Language, table: Iterable[tuple[str, str | Callable[[re.Match[str]], str]]]
+) -> Callable[[str], str]:
+    """A function that writes everything in the table in words, from the first line to the last."""
+    lines = [(re.compile(what), partial(_fill, language, by=by) if isinstance(by, str) else by) for what, by in table]
+
+    def write(text: str) -> str:
+        for what, by in lines:
+            text = what.sub(by, text)
+        return text
+
+    return write
+
+
+class Counted:
+    """Short nouns after a number, both in the case that the word before them asks for: "po 2 kr.", "pro 4 os."."""
+
+    CASES = ("", "genitive", "dative", "accusative", "instrumental", "locative")
+
+    def __init__(
+        self,
+        language: Language,
+        nouns: Iterable[tuple[str, str, str]],
+        cases: dict[str, str],
+        halves: dict[str, str],
+        ranged: str,
+    ) -> None:
+        """`nouns` have their shorts, their gender and six forms for one, then six for many.
+
+        `cases` are the words that ask for a case, `halves` what 1,5 is called in each gender, and `ranged` is the case
+        of a noun after a range, where the number does not tell it.
+        """
+        self.language, self.cases, self.halves, self.ranged = language, cases, halves, ranged
+        self.nouns = {
+            short: (gender, forms.split("|")) for shorts, gender, forms in nouns for short in shorts.split("|")
+        }
+        self.half = {"1/2": halves["half"], "½": halves["half"]}
+        self.found = re.compile(
+            rf"(?<![\w.,/:-])(?:(?P<word>{LETTER}+\.?){SPACE})?(?P<minus>[-−–](?=\d))?"
+            rf"(?P<number>\d{{1,3}}(?:,\d)?(?:{SPACE}?[-–]{SPACE}?\d{{1,3}})?|[1-3]/[2-4]|½){SPACE}?"
+            rf"(?P<short>{either([*self.nouns])})(?!\w|\.\w|/)(?P<stop>\.?)"
+        )
+
+    def read(self, text: str) -> str:
+        return self.found.sub(self._said, text)
+
+    def _said(self, found: re.Match[str]) -> str:
+        gender, forms = self.nouns[found["short"]]
+        word, number = found["word"] or "", found["number"]
+        case = self.cases.get(word.lower().rstrip("."), "")
+        rest = found.string[found.end() :]
+        stop = "." if found["stop"] and re.match(rf"\s*$|\s+[^\W\d_](?<!{SMALL})", rest) else ""
+        said = ""
+        if number in self.half:
+            said, noun = self.half[number], forms[1]
+        elif number == "1,5":
+            said, noun = self.halves[gender], forms[1]
+        elif "," in number or "/" in number:
+            noun = forms[1]
+        elif last := re.search(r"[-–]\s?(\d+)$", number):
+            noun = self._noun(forms, int(last[1]), case or self.ranged)
+        else:
+            if number == "1" and case == "accusative" and word.lower() == "po":
+                case = "locative"
+            said, noun = count(self.language, int(number), gender, case), self._noun(forms, int(number), case)
+        if found["minus"]:
+            said = f"{self.language.minus} {said or number}"
+        if not word and number[0].isdigit() and not found.string[: found.start()].strip():
+            said = self.language.capital(said)
+        return f"{word}{' ' if word else ''}{said or number} {noun}{stop}"
+
+    def _noun(self, forms: list[str], number: int, case: str) -> str:
+        if number == 1:
+            return forms[self.CASES.index(case)]
+        few = 1 < number % 10 < 5 and number % 100 not in {12, 13, 14}
+        if self.language.code == "cs":
+            few = 1 < number < 5
+        if case in {"", "accusative"}:
+            return forms[6 + self.CASES.index(case)] if few else forms[7]
+        return forms[6 + self.CASES.index(case)]
+
+
+# Cases in the order of the forms in a table of words.
+NOMINATIVE, GENITIVE, DATIVE, ACCUSATIVE, INSTRUMENTAL, LOCATIVE = range(6)
+HOUR, MINUTE = r"(?:[01]?\d|2[0-4])", r"[0-5]\d"
+
+
+class Notes:
+    """Chats, adverts, timetables, school and doctor's notes in Ukrainian and Russian, brought to whole words.
+
+    A short word takes the case that the word before it asks for: "до конца мес." is "до конца месяца". The tables are
+    in notes.py of the language.
+    """
+
+    def __init__(self, language: Language, about: ModuleType) -> None:
+        self.language, self.about = language, about
+        self.opens = {**about.OPENS, **about.CLOSES}
+        self.closing = frozenset(about.CLOSES)
+        capital = {k[0].upper() + k[1:]: w[0].upper() + w[1:] for k, w in self.opens.items() if k.islower()}
+        self.opens = capital | self.opens
+        self.plain = re.compile(rf"(?<![\w.@#/&'’-])(?:{either([*self.opens])})(?!\w|[@_/]|[-.]\w|['’]\w)")
+        self.nouns = [
+            (re.compile(rf"(?<![\w./-])(?P<short>(?i:{short}))(?P<stop>\.?)(?![\w-]){after}"), forms.split(), timed)
+            for short, after, forms, timed in about.NOUNS
+        ]
+        self.numbered = [
+            (
+                re.compile(rf"(?<![\w./-])(?P<short>(?i:{short}))\. ?(?P<sign>№ ?)?(?=\d)(?!{HOUR}[:.]{MINUTE})"),
+                forms.split(),
+            )
+            for short, forms in about.NUMBERED
+        ]
+        month = {short: forms.split() for short, forms in about.MONTHS.items()}
+        self.months = month
+        self.month = re.compile(
+            rf"(?<!\w)(?P<before>(?i:{either([*about.TIMED])}) )(?P<short>{either([*month])})\.?(?!\w)"
+        )
+        self.of_year = re.compile(
+            r"(?<![\w.,/№-])(?<!№ )(?<!\d\. )(0[1-9]|1[0-2])\.(20[0-4]\d|19\d\d)(?![\d%]|[.,/-]\d)"
+        )
+        self.year = re.compile(rf"^ ?(?:{about.YEAR})(?!\w)\.?")
+        at, start = about.AT, about.SINCE
+        units = rf"(?! ?(?:{about.MEASURES})(?!\w)| ?[%°$€₴₽])"
+        ends = rf"(?![\w:]|[.,/]\d| ?[-–—] ?\d){units}"
+        self.ranges = re.compile(
+            rf"(?<![\w.,:/№–—-])(?:(?P<at>{at}|{start}) )?(?P<a>{HOUR})(?P<mark>[:.])(?P<am>{MINUTE}) ?[-–—] ?"
+            rf"(?P<b>{HOUR})[:.](?P<bm>{MINUTE}){ends}"
+        )
+        self.half_range = re.compile(
+            rf"(?<![\w.,:/№–—-])(?:(?P<at>{at}|{start}) )?(?P<a>{HOUR}) ?[-–—] ?(?P<b>{HOUR})[:.](?P<bm>[0-5]0){ends}"
+        )
+        self.labelled = re.compile(
+            rf"((?<!\w)(?i:{about.CLOCK_LABELS})\W{{1,3}}(?:{at} |{start} )?)({HOUR})\.({MINUTE}){ends}"
+        )
+        self.listed = re.compile(
+            rf"((?:(?<!\w)(?:{at}|{start}) {HOUR}[:.]{MINUTE}|(?<![\w.,:/-]){HOUR}:{MINUTE})"
+            rf"(?:,| (?:{about.AND})|;) (?:{at} |{start} )?)({HOUR})\.({MINUTE}){ends}"
+        )
+        self.days = re.compile(
+            r"(?<![\w.,:/№–—-])(?:(?P<at>(?i:с|з|із|від|от)) )?(?P<a>0[1-9]|[12]\d|3[01])(?:\.(?P<am>0[1-9]|1[0-2]))?"
+            rf" ?[-–—] ?(?P<b>0[1-9]|[12]\d|3[01])\.(?P<bm>0[1-9]|1[0-2]){ends}"
+        )
+        self.since = re.compile(
+            rf"(?m)(?:^|(?<=[.!?,;:–—-] ))((?i:с|з|із) )(0?[1-9]|[12]\d|3[01])\.(0[1-9]|1[0-2])(?= {SMALL}{{4}}){units}"
+        )
+        self.ordinal = re.compile(rf"(?<![\w.,/-])(\d{{1,3}})-({either([*about.ENDINGS])})(?= \d)")
+        week = language.everyday["week"]
+        token = rf"(?i:{either([s for short in week['short'] for s in short.split('|')])})"
+        self.order = {s: n for n, short in enumerate(week["short"]) for s in short.split("|")}
+        days = rf"(?P<days>{token}\.?(?:(?:,| (?:{about.AND})) {token}\.?)*)(?![\w'’-])"
+        self.each = re.compile(rf"(?<!\w)(?P<word>(?i:{about.EACH})) {days}")
+        self.on_days = re.compile(rf"(?<!\w)(?<!{token} )(?<!{token}\. )(?P<word>[Пп]о) {days}(?! {SMALL}{{4}}\w* \d)")
+        self.token = re.compile(token)
+        self.fixed = spoken(language, about.READ)
+
+    def read(self, text: str) -> str:
+        text = self.fixed(text)
+        text = self.each.sub(lambda m: self._days(m, self.language.everyday["week"]["in_names"]), text)
+        text = self.on_days.sub(lambda m: self._days(m, self.about.ON_DAYS), text)
+        text = self._clocks(text)
+        text = self.of_year.sub(self._of_year, text)
+        text = self.month.sub(self._month, text)
+        for what, forms in self.numbered:
+            text = what.sub(lambda m, forms=forms: self._numbered(m, forms), text)
+        for what, forms, timed in self.nouns:
+            text = what.sub(lambda m, forms=forms, timed=timed: self._noun(m, forms, timed=timed), text)
+        text = self.plain.sub(self._plain, text)
+        return self.ordinal.sub(self._ordinal, text)
+
+    def _clocks(self, text: str) -> str:
+        """Hours with a full stop: "10.00-14.30", "Начало 9.40" and "в 7.42, 8.15 и 9.03"."""
+        text = self.days.sub(self._day_range, text)
+        text = self.since.sub(lambda m: f"{m[1]}{int(m[2])} {self._month_of(int(m[3]), GENITIVE)}", text)
+        text = self.ranges.sub(self._range, text)
+        text = self.half_range.sub(self._range, text)
+        # "Начало 15.07" may be a day.
+        text = self.labelled.sub(lambda m: m[0] if 0 < int(m[3]) < NO_VERSION else f"{m[1]}{m[2]}:{m[3]}", text)
+        while (listed := self.listed.sub(self._listed, text)) != text:
+            text = listed
+        return text
+
+    @staticmethod
+    def _listed(found: re.Match[str]) -> str:
+        return re.sub(rf"({HOUR})\.({MINUTE})", r"\1:\2", found[1]) + f"{found[2]}:{found[3]}"
+
+    def _range(self, found: re.Match[str]) -> str:
+        about, whole = found.groupdict(), "am" in found.re.groupindex
+        first = (int(found["a"]), int(found["am"]) if whole else 0)
+        last = (int(found["b"]), int(found["bm"]))
+        dotted = "." in found[0]
+        # "01.07-15.07" are days and "10.50-20.55" may be prices.
+        sure = not dotted or (last[1] % 5 == 0 and first[1] % 5 == 0 and not (0 < first[1] < 13 and 0 < last[1] < 13))
+        if not sure or (first >= last and (first[1] or last[1] or first[0] < 12)):
+            return found[0]
+        at = about["at"] or ""
+        word = at if re.fullmatch(self.about.SINCE, at) else self.about.FROM
+        word = word[0].upper() + word[1:] if at[:1].isupper() or not (found.start() or at) else word
+        end = self.about.MIDNIGHT if last in {(0, 0), (24, 0)} else f"{last[0]}:{found['bm']}"
+        return f"{word} {first[0]}:{first[1]:02} {self.about.TILL} {end}"
+
+    def _day_range(self, found: re.Match[str]) -> str:
+        first, last = (int(found["am"] or found["bm"]), int(found["a"])), (int(found["bm"]), int(found["b"]))
+        # "10.05-12.05" may be a clock without its zeros, but nobody opens at five past ten.
+        if not found["at"] or (first >= last and first[0] != 12):
+            return found[0]
+        start = self.language.ordinal(first[1], "masculine", "genitive")
+        end = self.language.ordinal(last[1], "neuter", "") or self.language.ordinal(last[1], "masculine", "accusative")
+        month = f" {self._month_of(first[0], GENITIVE)}" if first[0] != last[0] else ""
+        return f"{found['at']} {start}{month} по {end} {self._month_of(last[0], GENITIVE)}"
+
+    def _month_of(self, number: int, case: int) -> str:
+        return self.about.MONTH_FORMS[number - 1].split()[case]
+
+    def _of_year(self, found: re.Match[str]) -> str:
+        """The month and the year in "до 03.2026"."""
+        case = self.case(ahead(found.string, found.start()), timed=True, within=LOCATIVE)
+        rest = self.year.match(found.string[found.end() :])
+        return f"{self._month_of(int(found[1]), case)} {found[2]}" + ("" if rest else f" {self.about.OF_YEAR}")
+
+    def _month(self, found: re.Match[str]) -> str:
+        case = self.case(found["before"], timed=True, within=LOCATIVE)
+        stop = "." * (found[0][-1] == "." and self._ends(found))
+        return f"{found['before']}{self.months[found['short']][case]}{stop}"
+
+    @staticmethod
+    def _ends(found: re.Match[str]) -> bool:
+        """Whether the full stop of a short form is the end of a sentence too."""
+        return bool(re.match(r"[ \t]*(?:\n|$)|\s+[A-ZА-ЯЁІЇЄҐ][^\W\d_A-ZА-ЯЁІЇЄҐ]", found.string[found.end() :]))
+
+    def case(self, before: str, *, timed: bool, within: int = ACCUSATIVE) -> int:
+        """The case after the last words of `before`: `within` is what "в" asks for."""
+        words = re.findall(r"[\w'’-]+|[^\w\s]", before)[-2:]
+        if not words or not before[-1:].isspace():
+            return NOMINATIVE
+        last, first = words[-1].lower(), words[0].lower() if len(words) > 1 else ""
+        table = self.about.TIMED if timed else self.about.PLACED
+        for ending, case in self.about.ADJECTIVES:
+            if re.search(ending, last):
+                if case >= 0:
+                    return case
+                asked = table.get(first, GENITIVE if case == -1 else NOMINATIVE)
+                return within if asked < 0 else asked
+        asked = table.get(last, GENITIVE if last in self.about.OF else NOMINATIVE)
+        return within if asked < 0 else asked
+
+    def _noun(self, found: re.Match[str], forms: list[str], *, timed: bool) -> str:
+        # "МІС" is the name of a house, but "ДР" is a birthday.
+        if found["short"].isupper() and "_" not in forms[0]:
+            return found[0]
+        case = self.case(ahead(found.string, found.start()), timed=timed, within=ACCUSATIVE if timed else LOCATIVE)
+        said = forms[case].replace("_", " ")
+        stop = "." * (bool(found["stop"]) and self._ends(found))
+        return (self.language.capital(said) if found["short"][0].isupper() else said) + stop
+
+    def _numbered(self, found: re.Match[str], forms: list[str]) -> str:
+        """The noun before a number, and for many before "1-4"."""
+        case = self.case(ahead(found.string, found.start()), timed=False, within=LOCATIVE)
+        several = re.match(r"\d+ ?[-–—] ?\d", found.string[found.end() :])
+        if several and re.search(r"(?i)(?<!\w)на $", ahead(found.string, found.start())):
+            case = ACCUSATIVE
+        said = forms[case + 6 * bool(several)]
+        return f"{self.language.capital(said) if found['short'][0].isupper() else said} {found['sign'] or ''}"
+
+    def _plain(self, found: re.Match[str]) -> str:
+        word, rest = self.opens[found[0]], found.string[found.end() :]
+        if not found[0].endswith("."):
+            return word
+        short = found[0].lower()
+        ended = self._ends(found) if short in self.closing else re.match(r"[ \t]*(?:\n|$)", rest)
+        return word + ("." if ended else " " if rest[:1].isalnum() else "")
+
+    def _ordinal(self, found: re.Match[str]) -> str:
+        """The number in "2-й 2:1", whose ending the common code reads only before a word."""
+        gender, case = self.about.ENDINGS[found[2]]
+        return self.language.ordinal(int(found[1]), gender, case) or found[0]
+
+    def _days(self, found: re.Match[str], names: list[str]) -> str:
+        stop = "." * (found[0][-1] == "." and self._ends(found))
+        said = self.token.sub(lambda m: names[self.order[m[0].lower()]], found["days"])
+        return f"{found['word']} {said.replace('.', '')}{stop}"

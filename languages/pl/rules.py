@@ -228,6 +228,7 @@ class Rules(rules.Rules):
         self.ruler_goes_on = re.compile(rf"\W*$|[^\w ]| (?:{SURNAME}|[^\W\dA-ZĄĆĘŁŃÓŚŹŻ_]|[^\w ])")
         self.next, self.last = re.compile(rf"{AND} ([XVI]+)(?![\w-])"), re.compile(rf"(?<![\w-])([XVI]+){AND} $")
         self.street = re.compile(rf"(?<!\w)(?:{language.streets})$")
+        self.messages = rules.module(language, "messages").Messages(language)
         self.weekdays = slavic.Weekdays(language, by_hour=True)
         self.days = slavic.Days(language, DAY_BEFORE, DAY_NAMES, DAY_FOLLOWS, "i|oraz|lub|albo|czy", NO_DAYS)
 
@@ -305,7 +306,7 @@ class Rules(rules.Rules):
         return f"{found[1]}{self.language.unbent(first)} – {self.language.unbent(second)}"
 
     def prepare(self, text: str) -> str:
-        text = self._slavic(text)
+        text = self._slavic(self.messages.read(text))
         text = CAPITAL_YEAR.sub(" roku", text)
         text = GLUED_WORD.sub(r"\1 ", text)
         text = GLUED_MONEY.sub(r"\1 ", text)

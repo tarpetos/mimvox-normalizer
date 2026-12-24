@@ -249,6 +249,7 @@ class Rules(rules.Rules):
     def __init__(self, language: Language) -> None:
         super().__init__(language)
         self.weekdays = slavic.Weekdays(language, (), DAY_GOES_ON)
+        self.notes = slavic.Notes(language, rules.module(language, "notes"))
         self.days = slavic.Days(language, DAY_BEFORE, DAY_NAMES, DAY_FOLLOWS, "и|или", NO_DAYS)
 
     def second(
@@ -346,7 +347,7 @@ class Rules(rules.Rules):
         return f"{first}–{found[1][:2]}{second}" if found[2] != "/" and second > 12 else found[0]
 
     def prepare(self, text: str) -> str:
-        text = self._slavic(text)
+        text = self._slavic(self.notes.read(text))
         text = GLUED_DATE.sub(" ", text)
         text = HOUR_STOP.sub(r"\1часов.", text)
         text = AT_TIME.sub(self._at_time, text)

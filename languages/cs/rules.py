@@ -371,6 +371,7 @@ class Rules(rules.Rules):
             rf"(?<![\w./,-])(?:(\d+){SPACE}?)?((?<!\d)[123]/[234]|"
             rf"[½⅓⅔¼¾]){SPACE}?(?P<unit>{shorts})(?![\w²³/])(?:\.(?={SPACE}[a-zá-ž]))?"
         )
+        self.messages = rules.module(language, "messages").Messages(language)
         self.weekdays = slavic.Weekdays(language, ("po", "ne"), DAY_GOES_ON)
         self.days = slavic.Days(language, DAY_BEFORE, "zápis|koncert|stav", DAY_FOLLOWS, "a|i|nebo|či", NO_DAYS)
         self.next_month = re.compile(rf"{SPACE}(?:{either(language.months)})(?!\w)")
@@ -441,7 +442,7 @@ class Rules(rules.Rules):
         return self._start(found, f"{self.language.unbent(int(whole))} a {said}" if whole else said)
 
     def prepare(self, text: str) -> str:
-        text = self._numbers(self._dates(self._slavic(text)))
+        text = self._numbers(self._dates(self._slavic(self.messages.read(text))))
         text = SECTION_CHAIN.sub(self._section_chain, text)
         text = SECTION_LETTER.sub(self._section_letter, text)
         text = OF_SECTION.sub(r"\1paragrafu ", text)
