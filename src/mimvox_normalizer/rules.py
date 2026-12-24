@@ -45,6 +45,30 @@ def either(texts: list[str]) -> str:
     return "|".join(re.escape(text).replace(r"\ ", SPACE + "?") for text in longest_first) or "(?!)"
 
 
+class Shorts:
+    """Short forms that mean one thing wherever they stand, each with its word: "inkl.", "pls", "nn".
+
+    They may begin with a capital, except those in `small`, which are a name or another short form then.
+    """
+
+    def __init__(self, words: dict[str, str], small: dict[str, str] | None = None) -> None:
+        self.words = {k[0].upper() + k[1:]: w[0].upper() + w[1:] for k, w in words.items() if k.islower()}
+        self.words |= words | (small or {})
+        forms = "|".join(re.escape(short) for short in sorted(self.words, key=len, reverse=True))
+        # Not in a link, a name or a longer word: "pls.com", "@nn", "x-pls".
+        self.found = re.compile(rf"(?<![\w.@#/&'’_-])(?:{forms})(?!(?<!\.)\w|[@_]|[-./]\w|['’]\w)")
+
+    def open(self, text: str) -> str:
+        return self.found.sub(self._word, text)
+
+    def _word(self, found: re.Match[str]) -> str:
+        """The full stop of "inkl." stays only where the line ends too."""
+        word, rest = self.words[found[0]], found.string[found.end() :]
+        if not found[0].endswith("."):
+            return word
+        return word + ("." if re.match(r"[ \t]*(?:\n|$)", rest) else " " if rest[0].isalnum() else "")
+
+
 class Rules:
     """Nothing to add. A language with rules of its own has a subclass with this name in its rules.py."""
 

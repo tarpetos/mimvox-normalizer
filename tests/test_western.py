@@ -121,3 +121,102 @@ def test_readings(code, text, part):
 @pytest.mark.parametrize("code", ["de", "en", "es", "pt", "it", "fr"])
 def test_colors_are_a_list(code):
     assert said(code, "RGB 12,140,200").count(",") == 2
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        # Short forms of everyday life and of chats.
+        ("de", "Bett inkl. Matratze zzgl. Versand", "Bett inklusive Matratze zuzüglich Versand"),
+        ("de", "neue nr ist da, bis morgen am hbf", "neue Nummer ist da, bis morgen am Hauptbahnhof"),
+        ("de", "Ziele (s. Analyse) von s. Oliver", "Ziele (siehe Analyse) von s. Oliver"),
+        ("de", "in St. Pölten, aber 5 St. Kuchen", "in Sankt Pölten, aber fünf St. Kuchen"),
+        ("de", "melde mich später lg", "später liebe Grüße"),
+        ("de", "ein lg fernseher", "ein lg fernseher"),
+        ("en", "see u tmrw, pls bring some", "see u tomorrow, please bring some"),
+        ("en", "on ur way, ur so nice", "on your way, you're so nice"),
+        ("en", "£650 pcm incl. bills", "per calendar month including bills"),
+        ("en", "Table, £120 ono.", "or nearest offer."),
+        ("fr", "j'arrive ds 15 min dsl", "j'arrive dans quinze minutes désolé"),
+        ("fr", "tkt pas, viens stp", "t'inquiète pas, viens s'il te plaît"),
+        ("fr", "Pr Dupont est là pr toi", "Professeur Dupont est là pour toi"),
+        ("it", "nn ci credo, cmq tvb", "non ci credo, comunque ti voglio bene"),
+        ("it", "il pane x favore, raggi x e gamma", "il pane per favore, raggi x e gamma"),
+        ("it", "ho mandato 3 msg", "tre messaggi"),
+        ("fr", "table de max 4, Nike Air Max 90", "maximum quatre, Nike Air Max quatre"),
+        (
+            "it",
+            "tavolo max 4 persone, Boeing 737 Max 8",
+            "massimo quattro persone, Boeing settecentotrentasette Max otto",
+        ),
+        # Days and months in a clear place only.
+        ("de", "Tonne kommt Do., Papier Mo.", "kommt Donnerstag, Papier Montag."),
+        ("de", "wir sind am sa zu 8., ja", "am Samstag zu acht, ja"),
+        ("de", "Do it yourself und so weiter", "Do it yourself und so weiter"),
+        ("de", "Jan. bis Okt., 3. Dez.", "Januar bis Oktober"),
+        ("en", "Yoga Tues & Thurs, bins go out Weds before 7", "Yoga Tuesday and Thursday, bins go out Wednesday"),
+        ("en", "Star Weds Actor", "Star Weds Actor"),
+        ("en", "coming sat so hurry, but on sat nav", "coming Saturday so hurry, but on sat nav"),
+        ("en", "led by Jan Miller, closed in Feb. too", "led by Jan Miller, closed in February too"),
+        ("de", "Mo. - Fr. 9 Uhr", "Montag bis Freitag neun Uhr"),
+        ("fr", "lun. - ven. 9h", "undi à vendredi neuf heures"),
+        ("fr", "ouvert lun. et mar. 13 mai", "ouvert lundi et mardi treize mai"),
+        ("fr", "Il est en mer.", "Il est en mer."),
+        ("it", "sab e dom chiuso, gen. 2023", "sabato e domenica chiuso, gennaio duemilaventitré"),
+        # Dates.
+        ("de", "Miete bis zum 3., danach", "bis zum dritten, danach"),
+        ("de", "Zahlen bis zum 15.", "bis zum fünfzehnten."),
+        ("de", "zu bis Freitag, 19.04.2024", "bis Freitag, neunzehnten April"),
+        ("de", "schön hier. 5.11.23", "November zweitausenddreiundzwanzig"),
+        ("de", "Version 5.11.23", "Version fünf Punkt elf"),
+        ("de", "bis 31.12: alles", " Dezember: alles"),
+        ("en", "expires 08/2027, Issue 5/2020", "expires August twenty twenty-seven, Issue five"),
+        ("en", "available from 1 Feb.", "from the first of February."),
+        ("fr", "du 1.7. au 27.12, version 3.11", "du premier juillet au vingt-sept décembre, version trois point onze"),
+        ("it", "dal 1.7. al 27.12", "dal primo luglio al ventisette dicembre"),
+        ("it", "fino al 1 ° Febbraio", "fino al primo Febbraio"),
+        ("it", "dalle 21:30 alle 01:30", "all'una e trenta"),
+        # Lengths of time, and times.
+        ("de", "gelaufen in 1:08 h", "in einer Stunde acht Minuten"),
+        ("de", "Treffen um 9:30 h", "um neun Uhr dreißig"),
+        ("it", "corso in 1:08 h", "in un'ora e otto minuti"),
+        # Units, sizes and signs.
+        ("de", "mit 1400 U/min läuft", "eintausendvierhundert Umdrehungen pro Minute läuft"),
+        ("de", "15 €/Std., Tel. 030 123456", "pro Stunde, Telefon null drei null"),
+        ("de", "2 € das kg, Preis pro kWh", "das Kilogramm, Preis pro Kilowattstunde"),
+        ("de", "eine 3-Zi.-Wohnung im 2. OG", "Obergeschoss"),
+        ("de", "Maßstab 1:100", "Maßstab eins zu einhundert"),
+        ("de", "Schrauben x4, Windows x64", "Schrauben mal vier, Windows x64"),
+        ("en", "an above ground 600kW power unit", "six hundred kilowatt power unit"),
+        ("en", "a walk of 2,5 hours", "two point five hours"),
+        ("en", "the 3'-Untranslated Region, 5' end", "three prime-Untranslated Region, five prime end"),
+        ("fr", "1,99 € le kg, 0,25 €/kWh", "le kilo, vingt-cinq centimes par kilowatt-heure"),
+        ("fr", "Table L 210 x l 90 cm", "longueur deux cent dix, largeur quatre-vingt-dix centimètres"),
+        ("fr", "3 * 2 places", "rois fois deux places"),
+        ("fr", "plus de 200K de fichiers, en 4K de base", "deux cent mille de fichiers, en quatre K"),
+        ("fr", "tu me dois 23,50 pour hier", "vingt-trois euros cinquante pour hier"),
+        ("it", "da 3kw, 4,5L, Fiat 500L", "tre kilowatt, quattro virgola cinque litri, Fiat cinquecento L"),
+        ("it", "gas: 02754 mc", "metri cubi"),
+        ("it", "2,5 kg di patate", "ue virgola cinque chili di patate"),
+        ("it", "vigneto: 0.50, versione 0.50", "zero virgola cinquanta, versione zero punto"),
+        # Numbers of rooms, houses, bills, telephones and games.
+        ("en", "in Room 304, at 418 Maple Ave", "Room three oh four, at four eighteen Maple Avenue"),
+        ("en", "The 304 rooms", "The three hundred four rooms"),
+        ("en", "invoice no. 20417 for 20417 people", "invoice number two zero four one seven for twenty thousand"),
+        ("en", "Pg 9 says", "Page nine says"),
+        (
+            "en",
+            "Lakers won 112-104 today, pages 100-120",
+            "one twelve to one oh four today, pages one hundred to one hundred",
+        ),
+        ("en", "Ran my 1st 10K, earned $10K", "first ten K, earned ten thousand dollars"),
+        (
+            "de",
+            "Rechnungsnr. 20417, rund 20417 Leute",
+            "Rechnungsnummer zwei null vier eins sieben, rund zwanzigtausend",
+        ),
+        ("it", "è 347 5550182, salvalo", "trecentoquarantasette, cinque cinque cinque zero uno otto due, salvalo"),
+    ],
+)
+def test_short_forms_dates_and_numbers_of_everyday(code, text, part):
+    assert part in said(code, text)

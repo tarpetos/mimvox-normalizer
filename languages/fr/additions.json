@@ -1571,9 +1571,12 @@
     "nuit": "par nuit",
     "semaine": "par semaine",
     "lb": "la livre",
-    "t": "la tonne"
+    "t": "la tonne",
+    "kWh": "par kilowatt-heure",
+    "m2": "par mètre carré"
   },
   "patterns": [
+    ["(?<=\\d) ?(?<!\\*)\\*(?!\\*) ?(?=\\d)", " fois "],
     [
       "(?<=[Ll]es |[Dd]es |[Aa]ux )1/16e?s?(?= de finale)",
       "seizièmes"
