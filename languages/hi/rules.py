@@ -1,10 +1,14 @@
 """Hindi: ordinals such as "5वीं", years in hundreds and the time with "बजे"."""
 
 import re
+from typing import TYPE_CHECKING
 
 from mimvox_normalizer import rules
 from mimvox_normalizer.rules import Found, ahead
 from mimvox_normalizer.written import chapter
+
+if TYPE_CHECKING:
+    from mimvox_normalizer.language import Language
 
 # The first ordinals have words of their own; the ending tells which form it is.
 FIRST = {
@@ -104,6 +108,108 @@ WRITTEN = (
     (r"(?<=\d)/ ?(?:kg|किलोग्राम|किलो|किग्रा)(?![\w\u0900-\u097f])", " प्रति किलो"),
     (r"(?<=\d) ?([KMGT]B)/(?=\d)", r" \1 / "),
 )
+# Letters of Hindi with their signs, which "\w" leaves out in part.
+WORD_START = r"(?<![\w\u0900-\u097f./-])"
+WORD_END = r"(?![\w\u0900-\u097f])"
+# Units that are counted with "डेढ़", "ढाई" and "साढ़े".
+COUNTED = (
+    r"(?:टन|लीटर|किलो|किलोग्राम|किग्रा|kg|किमी|कि\.मी\.?|किलोमीटर|km|लाख|करोड़|अरब|हज़ार|हजार|घंटा|घंटे"
+    r"|घंटों|घण्टे|साल|महीने|फीट|फुट|इंच"
+    r"|मीटर|एकड़|बीघा|बीघे|गुना|चम्मच|कप|hrs?|hours?)"
+)
+MONTHS_SHORT = {"जन": 1, "फर": 2, "फ़र": 2, "अप्रै": 4, "जुला": 7, "अग": 8, "सित": 9, "सितं": 9, "अक्टू": 10, "अक्तू": 10}
+MONTHS_SHORT |= {"नव": 11, "नवं": 11, "दिस": 12, "दिसं": 12}
+MONTH_NAMES = [*dict.fromkeys(MONTHS.values())]
+SHORT_MONTH = re.compile(
+    rf"{WORD_START}(?:(\d{{1,2}}) )?({rules.either([*MONTHS_SHORT])})\.(?: ?(?=[12]\d{{3}}(?!\d))|(?=\s|[,।]|$))"
+)
+# "27.12 को", "27/12 को" is a day, but "धारा 5/2 को" is none.
+DAY = re.compile(
+    r"(?<![\w.,/-])(0?[1-9]|[12]\d|3[01])[./](0[1-9]|1[0-2])(?= (?:को|तक|से पहले|की (?:रात|सुबह"
+    r"|शाम))(?![\w\u0900-\u097f]))"
+)
+NO_DAY = re.compile(r"(?:धारा|धाराओं|संख्या|नंबर|नं\.?|नम्बर|मकान|वाद|केस|अनुच्छेद|नियम|स्कोर|सूचकांक|दर|रुपये|₹|\$) $")
+# "187/5" of cricket: "पाँच विकेट पर एक सौ सत्तासी".
+SCORE = re.compile(r"(?<![\w.,/-])(\d{2,3})/(10|\d)(?![\w/%-]|[.,]\d)")
+CRICKET = re.compile(r"(?:रन|ओवर|ओवरों|स्कोर|विकेट|पारी|पारियों|बल्लेबाज़ी|बल्लेबाजी|टीम)(?![\u0900-\u097f])")
+VOLTS = r"(?:1\.5|3|3\.3|3\.7|5|6|9|12|19|24|36|48|110|220|230|240|380|400|440)"
+
+
+def parts(number: int, part: str) -> str:
+    """Say 2½ as "ढाई", 4½ as "साढ़े 4", 2¼ as "सवा 2" and 2¾ as "पौने 3"."""
+    if part == "½":
+        return {1: "डेढ़", 2: "ढाई"}.get(number, f"साढ़े {number}")
+    if part == "¼":
+        return "सवा" if number == 1 else f"सवा {number}"
+    return f"पौने {number + 1}"
+
+
+# "रु० 500", "उ०प्र०": the sign of a short form is written as a zero, and "॰" is that sign too.
+ZERO_STOP = re.compile(
+    rf"{WORD_START}((?:रु|दि|डॉ|डा|प्रो|नं|न|सं|पं|स्व|मो|क्र|पृ|कु|एड)|(?:उ|म|हि)[०॰]प्र|कि[०॰](?:मी|ग्रा))[०॰]"
+)
+
+# How people type short forms, units and signs.
+EVERYDAY = (
+    (rf"{WORD_START}दि\.? ?(?=\d)", "दिनांक "),
+    (rf"{WORD_START}(?:उ\.प्र\.|उप्र{WORD_END})", "उत्तर प्रदेश"),
+    (rf"{WORD_START}(?:म\.प्र\.|मप्र{WORD_END})", "मध्य प्रदेश"),
+    (rf"{WORD_START}(?:हि\.प्र\.|हिप्र{WORD_END})", "हिमाचल प्रदेश"),
+    (rf"{WORD_START}(?:डॉ|डा)\.? (?=[\u0904-\u0939\u0958-\u0961A-Z])", "डॉक्टर "),
+    (rf"{WORD_START}प्रो\. ?(?=[\u0904-\u0939\u0958-\u0961])", "प्रोफ़ेसर "),
+    (rf"{WORD_START}पं\. ?(?=[\u0904-\u0939])", "पंडित "),
+    (rf"{WORD_START}स्व\. ?(?=[\u0904-\u0939])", "स्वर्गीय "),
+    (rf"{WORD_START}कु\. ?(?=[\u0904-\u0939])", "कुमारी "),
+    (rf"{WORD_START}एड\. ?(?=[\u0904-\u0939])", "एडवोकेट "),
+    (rf"{WORD_START}उदा\.", "उदाहरण"),
+    (rf"{WORD_START}नं ?(?=\d)", "नंबर "),
+    (rf"{WORD_START}क्र\.? ?(?=\d)", "क्रमांक "),
+    (rf"{WORD_START}पृ ?(?=\d)", "पृष्ठ "),
+    (rf"{WORD_START}सं\. ?(?=\d)", "संख्या "),
+    (rf"{WORD_START}(?:मो|मोबा)\.?:? ?(?=\+?\d{{5}})", "मोबाइल "),
+    (rf"{WORD_START}रु\.? ?(\d[\d,]*(?:\.\d+)?)(?! ?(?:लाख|करोड़|हज|अरब|रु|[-–\d]|से )|[.,]?\d)", r"₹\1"),
+    (r"(?<=\d) ?मि\.(?! ?(?:ली|मी|ग्रा|मि))", " मिनट"),
+    (r"(?<=\d) ?सें?\.(?! ?मी)(?!\w)", " सेकंड"),
+    (rf"{WORD_START}सोम\.?(?: ?[-–] ?| से )(शुक्र|शनि|रवि){WORD_END}\.?", r"सोमवार से \1वार"),
+    # "2 hrs ago", "2FA", "3BHK"
+    (r"(?i)(?<=\d) ?(?:hrs?|hours?) ago(?!\w)", " घंटे पहले"),
+    (r"(?i)(?<=\d) ?(?:mins?|minutes?) ago(?!\w)", " मिनट पहले"),
+    (r"(?i)(?<=\d) ?(?:secs?|seconds?) ago(?!\w)", " सेकंड पहले"),
+    (r"(?i)(?<=\d) ?days? ago(?!\w)", " दिन पहले"),
+    (r"(?i)(?<=\d) ?weeks? ago(?!\w)", " हफ़्ते पहले"),
+    (r"(?i)(?<=\d) ?months? ago(?!\w)", " महीने पहले"),
+    (r"(?i)(?<=\d) ?years? ago(?!\w)", " साल पहले"),
+    (r"(?<![\w.,])2FA(?!\w)", "टू एफ़ए"),
+    (r"(?<![\w.,])([1-5]) ?(?:BHK|बीएचके)(?!\w)", lambda m: ("वन", "टू", "थ्री", "फ़ोर", "फ़ाइव")[int(m[1]) - 1] + " बीएचके"),
+    (rf"{rules.CHAT_START}(?i:plz|pls|plzz){rules.CHAT_END}", "प्लीज़"),
+    # Planes: "बोइंग 737".
+    (
+        r"(?i)(?<!\w)(बोइंग|बोईंग|boeing) ?(7)([0-8])(7)(?!\d)",
+        lambda m: f"{m[1]} {m[2]} {m[3]} {m[4]}",
+    ),
+    # Halves and quarters.
+    (r"(?<![\w.,/-])(\d{1,3}) ?([½¼¾])", lambda m: parts(int(m[1]), m[2])),
+    (rf"(?<![\w.,/₹$-])(?<!₹ )(\d{{1,2}})\.5(?= ?{COUNTED}{WORD_END})(?<!\b0\.5)", lambda m: parts(int(m[1]), "½")),
+    # Units after a word and those without a word of their own.
+    (rf"(?<![\w\u0900-\u097f])((?:आधा|आधे|प्रति|हर|पौन|पौना|डेढ़|ढाई|सवा|एक|पाव|साढ़े \d+) )[kK]g{WORD_END}", r"\1किलो"),
+    (rf"(?<![\w\u0900-\u097f])((?:आधा|आधे|प्रति|हर|पौन|पौना|डेढ़|ढाई|सवा|एक|साढ़े \d+) )[kK]m{WORD_END}", r"\1किलोमीटर"),
+    (rf"(?<![\w\u0900-\u097f])((?:डेढ़|ढाई|सवा) )किग्रा{WORD_END}", r"\1किलोग्राम"),
+    (rf"(?<![\w\u0900-\u097f])((?:डेढ़|ढाई|सवा) )(?:किमी{WORD_END}|कि\.मी\.?)", r"\1किलोमीटर"),
+    (r"(?<![\w\u0900-\u097f])((?:डेढ़|ढाई|सवा) )(?:hrs?|hours?)(?!\w)", r"\1घंटे"),
+    (r"(?<=\d) ?MM(?!\w)", " mm"),
+    (r"(?<=\d) ?CM(?!\w)", " cm"),
+    (r"(?<=\d) ?(?:rpm|RPM)(?!\w)", " आरपीएम"),
+    (r"(?<![\w.,])(0\d{2,}) ?[kK][wW]h(?![\w/])", r"\1 किलोवॉट घंटे"),
+    (rf"(?<![\w.,/-])({VOLTS}) ?[vV] ?[/,]? ?(\d{{1,2}}(?:\.\d)?) ?A(?!\w)", r"\1 वोल्ट \2 एम्पियर"),
+    (rf"(?<![\w.,/-])({VOLTS})v(?!\w)", r"\1 वोल्ट"),
+    (r"(?<![\w.,°′″'])([4-7]) ?['′] ?(\d|1[01]) ?[\"″](?!\w)", r"\1 फीट \2 इंच"),
+    # Signs.
+    (r"(?<![\w+#.-])(AB|[AB0O]|Rh)\+\+(?![\w+])", r"\1 प्लस प्लस"),
+    (r"(?<![\w+#.-])(AB|[ABO]|Rh)\+(?![\w+])", r"\1 प्लस"),
+    (rf"{WORD_START}(ए|बी|ओ|एबी)\+(?![\w+])", r"\1 प्लस"),
+    (rules.TIMES, "गुणा "),
+    (r"(?<![\w.,/-])(\d{1,3}(?:\.\d)?) ?[x×](?![\w²]| ?\d)", r"\1 गुना"),
+)
 # "373/22" of a case or a house, and a fraction such as "3/5".
 OVER = re.compile(r"(?<![\w/.,-])(\d{1,6}(?:\.\d{1,2})?) ?/ ?(\d{1,4})(?![A-Za-z\d_/]|[.,-]\d)")
 # Numbers of telephones and accounts, said digit by digit.
@@ -121,8 +227,13 @@ DIGITS = {0x966 + digit: str(digit) for digit in range(10)}
 
 
 class Rules(rules.Rules):
+    def __init__(self, language: Language) -> None:
+        super().__init__(language)
+        self.everyday = rules.written(EVERYDAY)
+
     def prepare(self, text: str) -> str:
-        text = text.translate(DIGITS)
+        text = ZERO_STOP.sub(lambda m: re.sub("[०॰]", ".", m[0]), text)
+        text = self._everyday(text.translate(DIGITS).replace("\u00a0", " ").replace("\u202f", " "))
         text = CHAPTER.sub(lambda m: re.sub(r"[IVX]+", lambda n: chapter(n[0]), m[0]), text)
         text = re.sub(
             rf"(?<!\w)({MONTH})[ ,.]{{1,2}}(\d\d?)(?:st|nd|rd|th)?,? ?([12]\d{{3}})(?!\d)",
@@ -138,6 +249,34 @@ class Rules(rules.Rules):
             text = re.sub(what, by, text)
         text = LONG.sub(lambda m: m[0] if m[0].endswith("000") else " ".join(m[0]), text)
         return OVER.sub(self._over, text)
+
+    def _everyday(self, text: str) -> str:
+        """Short forms, days, scores and units as people type them."""
+        text = rules.dialled(self.language, text, "स्टार", "हैश")
+        text = SHORT_MONTH.sub(self._short_month, text)
+        text = DAY.sub(self._day, text)
+        text = SCORE.sub(self._score, text)
+        return self.everyday(text)
+
+    @staticmethod
+    def _short_month(found: re.Match[str]) -> str:
+        """Say "5 दिस. 2024" and "जन. 2024"; "नव." alone is no month."""
+        year = found.string[found.end() : found.end() + 4].isdigit()
+        if not (found[1] or year):
+            return found[0]
+        month = MONTH_NAMES[MONTHS_SHORT[found[2]] - 1]
+        return f"{found[1] + ' ' if found[1] else ''}{month}{' ' if year else ''}"
+
+    @staticmethod
+    def _day(found: re.Match[str]) -> str:
+        if NO_DAY.search(ahead(found.string, found.start())):
+            return found[0]
+        return f"{int(found[1])} {MONTH_NAMES[int(found[2]) - 1]}"
+
+    @staticmethod
+    def _score(found: re.Match[str]) -> str:
+        near = found.string[max(0, found.start() - 25) : found.end() + 15]
+        return f"{found[2]} विकेट पर {found[1]}" if CRICKET.search(near) else found[0]
 
     @staticmethod
     def _over(found: re.Match[str]) -> str:

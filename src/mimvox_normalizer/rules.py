@@ -5,6 +5,7 @@ import re
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
     from types import ModuleType
 
     from .language import Key, Language
@@ -119,6 +120,90 @@ def quoted(line: str) -> bool:
     for sign in re.finditer(r'(\d ?)?"', line):
         is_open = not is_open and not sign[1]
     return is_open
+
+
+# Around a short form that people type in a chat: not in "?q=", "x.vc", "@gw" and "q.e.p.d.".
+CHAT_START, CHAT_END = r"(?<![\w./@#&=_'’-])", r"(?![\w@/=&_'’-]|\.\w)"
+# "x4", but not "x360", "x570" or "Xperia x8" of a device.
+TIMES = (
+    r"(?<!\S)(?<!peria )(?<!alaxy )(?<!edmi )(?<!oco )(?<!nor )"
+    r"[x×](?=\d{1,3}(?!\w|[.,]\d))(?!(?:32|64|86|26[45]|360|[3-8]70)(?!\d))"
+)
+# "*123#": what people dial. "ES91 2100 0418 4502 0005 1332": the number of an account.
+DIALLED = re.compile(r"(?<![\w*#])[*#][\d*#]*\d[\d*#]*#(?![\w*#])")
+IBAN = re.compile(r"(?<!\w)([A-Z]{2})(\d\d(?: ?\d{4}){3,7}(?: ?\d{1,4})?)(?![\w-]| \d)")
+# "01-11-14" is a day, "08-10-12" are sizes.
+DASHED_DATE = re.compile(
+    r"(?:(?<![\w./,-])|(?<=[^\W\d_]{3}(\.)))(0[1-9]|[12]\d|3[01])-(0[1-9]|1[0-2])-(\d\d)(?![\w/-]|[.,]\d)"
+)
+
+# "December 6, 2018", as other pages show the day of a message.
+ENGLISH_MONTHS = (
+    "January February March April May June July August September October November December".split()  # noqa: SIM905
+)
+ENGLISH_DATE = re.compile(
+    rf"(?<![\w-])({either(ENGLISH_MONTHS)}) (0?[1-9]|[12]\d|3[01]), ((?:19|20)\d\d)(?![\w-]|[.,:]\d)"
+)
+
+
+def written(table: Iterable[tuple[str, str | Callable[[re.Match[str]], str]]]) -> Callable[[str], str]:
+    """A function that writes everything in the table in its other way, from the first line to the last."""
+    lines = [(re.compile(what), by) for what, by in table]
+
+    def write(text: str) -> str:
+        for what, by in lines:
+            text = what.sub(by, text)
+        return text
+
+    return write
+
+
+def pairs(text: str) -> dict[str, str]:
+    """The short forms of a language, from "vc=você, hj=hoje"."""
+    return dict(pair.split("=") for pair in text.split(", "))
+
+
+def chat(words: dict[str, str]) -> tuple[str, Callable[[re.Match[str]], str]]:
+    """A line of such a table for short forms of a chat: "vc" is "você" and "Vc" is "Você", but "VC" stays."""
+    forms = [*words, *(f"{short[0].upper()}{short[1:]}" for short in words if len(short) > 1)]
+
+    def say(found: re.Match[str]) -> str:
+        said = words[found[0].lower()]
+        return said[0].upper() + said[1:] if found[0][0].isupper() else said
+
+    return f"{CHAT_START}(?:{either(forms)}){CHAT_END}", say
+
+
+def spelled(language: Language, text: str) -> str:
+    """All digits of a text one by one, with a comma between two groups: "11726-000"."""
+    groups = re.findall(r"\d+", text)
+    return ", ".join(" ".join(language.say(language.first, int(d)) or d for d in group) for group in groups)
+
+
+def dialled(language: Language, text: str, star: str, square: str) -> str:
+    """Say "*123#" and the number of an account sign by sign."""
+    names = {"*": star, "#": square}
+    text = DIALLED.sub(lambda m: " ".join(names.get(sign) or spelled(language, sign) for sign in m[0]), text)
+    return IBAN.sub(lambda m: f"{m[1]} {spelled(language, m[2])}", text)
+
+
+def dashed_dates(text: str) -> str:
+    """Write "01-11-14" as "01/11/14"."""
+
+    def day(found: re.Match[str]) -> str:
+        one, two, three = (int(part) for part in found.groups()[1:])
+        return found[0] if two - one == three - two else f"{' ' if found[1] else ''}{found[2]}/{found[3]}/{found[4]}"
+
+    return DASHED_DATE.sub(day, text)
+
+
+def english_dates(language: Language, text: str, of: str = " ") -> str:
+    """Write "December 6, 2018" as "6 Aralık 2018", or as "6 de diciembre de 2018" with " de "."""
+
+    def day(found: re.Match[str]) -> str:
+        return f"{int(found[2])}{of}{language.months[ENGLISH_MONTHS.index(found[1])]}{of}{found[3]}"
+
+    return ENGLISH_DATE.sub(day, text)
 
 
 def module(language: Language, name: str) -> ModuleType:
