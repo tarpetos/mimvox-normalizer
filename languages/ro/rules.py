@@ -1612,7 +1612,7 @@ class Rules(Steps):
             said = "mobilă"
         # The DNA is an office.
         if low == "dna" and not re.match(
-            r" (?:prof|dir|doct|[îi]nv|ing|avoc|primar|ministr|asist|președ|presed)", follows
+            r" (?:prof|dir|dr\b|doct|[îi]nv|ing|avoc|primar|ministr|asist|președ|presed)", follows
         ):
             return None
         if said.startswith("numărul") and ONE_OF.search(before(m)):

@@ -544,7 +544,7 @@ class Rules(Steps):
         # "So" is also "with" and "po" is "after": "po 8:00 servis, št 17:00 rodičovské, so 10:00 trh".
         yield (
             (
-                r"(?i)(?<![\w.-])(?<!\w [-–—−] )(?:(ut|št|štv|pi|st)|po|so|ne)"
+                r"(?i)(?<![\w.-])(?<!\w[–—−])(?<!\w [-–—−] )(?:(ut|št|štv|pi|st)|po|so|ne)"
                 r"(?=:?\s\d\d?(?:[:.]\d\d|\s?h|\s?[-–]\s?\d\d?(?:[:.]\d\d|\s?h))(?!\w))"
             ),
             lambda m: self._like(m[0], DAYS[m[0].lower()]) if m[1] or self._in_week(m) else None,

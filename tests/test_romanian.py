@@ -141,6 +141,7 @@ def test_faults_of_the_last_check(reader, text, part):
         ("kg la 3 lei", "Kilogramul la trei"),
         ("- 2 Soiuri de monarda", "două Soiuri"),
         ("bună ziua dna Popescu, dan dna", "doamnei Popescu, dan dna"),
+        ("programare la dna dr. Popa", "la doamna doctor Popa"),
         ("raport 2:1, meciul e la 21:00", "meciul e la douăzeci și unu"),
     ],
 )

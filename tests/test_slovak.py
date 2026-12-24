@@ -155,6 +155,7 @@ def test_last_round(reader, text, said):
         ("Mesto má 15 000 obyv.", "Mesto má pätnásťtisíc obyvateľov."),
         ("V sezóne 2018/2019 získal pohár.", "V sezóne dvetisíc osemnásť dvetisíc devätnásť získal pohár."),
         ("Skrutky x4 kusy.", "Skrutky krát štyri kusy."),
+        ("Strih po–pi 9.00–17.00.", "Strih pondelok až piatok deväť až sedemnásť."),
     ],
 )
 def test_notes_tables_and_adverts(reader, text, said):
