@@ -119,3 +119,31 @@ def test_words_that_only_look_like_short_forms_stay(reader, text):
 )
 def test_faults_of_the_last_check(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("noul meu nr e 0722 123 456", "noul meu număr e zero"),
+        ("Sezonul 22/23", "douăzeci și doi douăzeci și trei"),
+        ("în sala 2.04", "sala doi punct zero patru"),
+        ("S-031710-4", "S zero trei unu, șapte unu zero, patru"),
+        ("0766 182 328 0766 182 326", "trei doi opt, zero șapte"),
+        ("CP 030167", "Cod poștal zero trei zero"),
+        ("Deschis lu-vi", "luni până vineri"),
+        ("Jo 8, vi. 9", "Joi opt, vineri nouă"),
+        ("Oct 9, miercuri", "Nouă octombrie"),
+        ("pe 1.7 la 10", "pe întâi iulie"),
+        ("în 24.12 e liber", "douăzeci și patru decembrie"),
+        ("31.12: închis", "unu decembrie: închis"),
+        ("2 x 149 lei", "Două ori o sută"),
+        ("la min. 1 ora 31 min", "o oră treizeci și unu de minute"),
+        ("kg la 3 lei", "Kilogramul la trei"),
+        ("- 2 Soiuri de monarda", "două Soiuri"),
+        ("bună ziua dna Popescu, dan dna", "doamnei Popescu, dan dna"),
+        ("programare la dna dr. Popa", "la doamna doctor Popa"),
+        ("raport 2:1, meciul e la 21:00", "meciul e la douăzeci și unu"),
+    ],
+)
+def test_faults_of_real_texts(reader, text, part):
+    assert part in reader.read(text)

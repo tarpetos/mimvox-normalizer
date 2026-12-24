@@ -113,6 +113,10 @@ ROMAN_NOUN = re.compile(rf"(?i:(?:-?(?:р|дугаар|дүгээр))?[ -](?:{lo
 FILES, SITES = r"pdf|docx?|xlsx?|jpg|png|mp4|mp3|zip|apk", r"com|org|net|mn|ru|info|tv|edu|gov|biz|io|me|cn|kr|jp|uk"
 
 
+# A number of degrees, and not the start of a telephone number.
+SMALL = r"\d\d?(?![\w(-]| ?[\d(])"
+
+
 def before(m: re.Match[str]) -> str:
     return rules.ahead(m.string, m.start())
 
@@ -213,7 +217,12 @@ def with_case(words: str, case: str, letter: str = "") -> str:
     return head + said
 
 
-COLLECTIVE = {"хоёр": "хоёул", "гурав": "гурвуул", "дөрөв": "дөрвүүл", "тав": "тавуул", "зургаа": "зургуул"}
+COLLECTIVE = {"хоёр": "хоёул", "гурав": "гурвуул", "дөрөв": "дөрвүүл", "тав": "тавуул", "зургаа": "зургуул"} | {
+    "долоо": "долуул",
+    "найм": "наймуул",
+    "ес": "есүүл",
+    "арав": "арвуул",
+}
 
 
 def bent(words: str, m: re.Match[str]) -> str | None:
@@ -235,7 +244,11 @@ def bent(words: str, m: re.Match[str]) -> str | None:
     elif case == "all":
         if last not in COLLECTIVE:
             return None
-        said = head + COLLECTIVE[last] + (written[-3:] if written[-1] in "гд" else "ээ" if last == "дөрөв" else "аа")
+        said = (
+            head
+            + COLLECTIVE[last]
+            + (written[-3:] if written[-1] in "гд" else "ээ" if last in ("дөрөв", "ес") else "аа")
+        )
     else:
         said = with_case(words, case, written if case == "at" and written in "дт" else "")
         if case == "with" and (more := m["with"][3:].lower()):
@@ -502,6 +515,8 @@ class Rules(Steps):
             rf"{free}\d{{6}}(?=(?:,\s?| ба | болон | эсвэл )[5-9]\d{{7}}(?!\d)|{TO_CALL.pattern})",
             lambda m: spelled(m[0]),
         )
+        # The post code of an address: "14200, Улаанбаатар".
+        yield r"(?<![^\n])1\d{4}(?=, [А-ЯӨҮЁ])", lambda m: spelled(m[0])
         # "8294 ӨМА" is the plate of a car.
         yield (
             rf"{START}(\d{{4}})[ -]?({PLATE})(?!\w)(?! [А-ЯӨҮЁ]{{2}})",
@@ -684,6 +699,29 @@ class Rules(Steps):
             rf"{START}({YEAR})/({YEAR})(?![\w/-]|[.,]\d)",
             lambda m: closed(m.string, m.end(), f"{cardinal(int(m[1]))}, {cardinal(int(m[2]))}"),
         )
+        # "12.25-12.31 хооронд", and "12.31: баяр" at the start of a line.
+        yield (
+            (
+                rf"{START}(0[1-9]|1[0-2])\.(\d\d)\s?[-–—]\s?(0[1-9]|1[0-2])\.(\d\d)"
+                r"(?=\s?-?(?:ны |ний )?(?:өдрийн )?хооронд)"
+            ),
+            lambda m: (
+                f"{with_case(date('', m[1], m[2]), 'from_n')} {with_case(date('', m[3], m[4]), 'days')}"
+                if is_date(m[1], m[2])
+                and is_date(m[3], m[4])
+                and (m[1], m[2]) < (m[3], m[4])
+                and not CLOCK.search(before(m))
+                else None
+            ),
+        )
+        yield (
+            rf"{START}(0[1-9]|1[0-2])\.(\d\d)(?=\s?: ?[^\W\d])",
+            lambda m: (
+                f"{with_case(date('', m[1], m[2]), 'days')} өдөр"
+                if is_date(m[1], m[2]) and LINE_START.search(before(m))
+                else None
+            ),
+        )
         # "5/12-нд", "3.15-ны өдөр" and "12/25": the month comes first.
         yield (
             rf"{START}(\d{{1,2}})([/.])(\d{{1,2}})(?![\w/]|[.,:]\d)",
@@ -721,6 +759,14 @@ class Rules(Steps):
         is_time = CLOCK.search(before(m)) or CLOCK_AFTER.match(rest) or re.match(r"\s?[-–]\s?\d", rest)
         if is_led and not is_time and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS}|%|хувь)", rest):
             return self._dated(m, date("", month, day_of))
+        if (
+            sign == "."
+            and len(month) == len(day_of) == 2
+            and int(day_of) > 12
+            and re.match(" хүртэл(?!х)", rest)
+            and not is_time
+        ):
+            return date("", month, day_of)
         is_no_share = sign == "/" and int(day_of) > 12 and month != "1"
         if is_written or (
             is_no_share
@@ -772,7 +818,7 @@ class Rules(Steps):
             ),
         )
         yield (
-            rf"{LOOSE}{hour}:{minute}(?!\d|[:/]\d|[.,]\d)",
+            rf"{LOOSE}{hour}:{minute}(?!\d|[:/]\d|[.,]\d| 000)",
             lambda m: (
                 None
                 if VERSE.search(before(m))
@@ -833,7 +879,7 @@ class Rules(Steps):
 
         yield (
             (
-                rf"{START}(\d{{1,3}}) ?([:–-]) ?(\d{{1,3}})(?![\w:%₮°]|[.,/]\d|[-–]\d)"
+                rf"{START}(\d{{1,3}}) ?([:–-]) ?(\d{{1,3}})(?![\w:%₮°]|[.,/]\d|[-–]\d| 000)"
                 rf"(?!\s?=| ?(?:{UNIT}|{MONEYS}|{BIGS}))"
             ),
             say,
@@ -847,8 +893,27 @@ class Rules(Steps):
                 SUMS.get(part) or ("хэд" if part == "?" else value(part)) for part in re.findall(rf"{N}|[^\s\d]", m[0])
             ),
         )
+        # What a sum comes from: "баланс 500 = 700-200".
         yield (
-            rf"{START}{N}(?: ?[+÷] ?{N})+{END}",
+            rf"(?<=\d)\s?=\s?({N})\s?[-−–]\s?({N})(?![\w/-]|[.,:]\d)",
+            lambda m: f" тэнцүү {value(m[1])} хасах {value(m[2])}" if parse(m[1])[0] > parse(m[2])[0] else None,
+        )
+        # "3.2м х 2.6м"
+        yield (
+            rf"{LOOSE}({N})\s?([мсдк]?м|[cmk]?m)\s?[xXхХ×*]\s?(?={N}\s?\2(?!\w))",
+            lambda m: f"{ahead_of_noun(value(m[1]))} {UNITS[m[2]]} үржих ",
+        )
+        # "x4" and "2x", but not "x64" of a program.
+        yield (
+            r"(?<!\S)[xх×](?!64|86|32)(\d{1,3})(?![\w%/-]|[.,]\d)",
+            lambda m: f"үржих {cardinal(int(m[1]))}",
+        )
+        yield (
+            rf"{LOOSE}(\d{{1,3}}(?:[.,]\d)?)(?:[xх]| ?×)(?![\w/.-]| ?\d)",
+            lambda m: f"{ahead_of_noun(value(m[1]))} дахин",
+        )
+        yield (
+            rf"(?:(?<!\w)\+)?{START}{N}(?: ?[+÷] ?{N})+{END}",
             lambda m: " ".join(SUMS.get(part) or value(part) for part in re.findall(rf"{N}|[+÷]", m[0])),
         )
         yield (
@@ -887,6 +952,9 @@ class Rules(Steps):
                 or "хэм" in said
                 or COLD.search(before(m))
                 or before(m)[-1:] == "("
+                # "-3, өдөртөө +6"
+                or re.match(rf"[^.!?\n]{{0,20}}\s\+{SMALL}", after(m))
+                or re.search(rf"(?<!\w)\+{SMALL}[^.!?\n]{{0,20}}$", before(m))
                 or (re.search("аравны|зууны|хувь", said) and before(m).strip())
                 or re.match(r"(?:-?[аэоө]{2}с -?\d+)? ?(?:хэм|хувь|градус)", after(m).lstrip())
             )
@@ -953,6 +1021,13 @@ class Rules(Steps):
         said = value("42.195", measured=True) if is_marathon else value(written, measured=bool(percent))
         if big:
             said = f"{ahead_of_noun(said)} {BIG[big.lower()]}"
+            # "50к зээлүүлээч" is about money.
+            if (
+                not name
+                and big in "кКkK"
+                and re.match(r" ?\w+(?:[аэоө]{2}[чр]|[аэоө]{2}[рр][аэ]й|ч|ъя|ье|уу|үү)(?!\w)", after(m))
+            ):
+                return self._signed(m, sign, said), end
         if plus:
             said += " нэмэх"
         if name:
@@ -981,6 +1056,29 @@ class Rules(Steps):
             lambda m: self._amount(
                 m,
                 (f"{cardinal(int(m[1]))} " if m[1] else "") + self._share(*FRACTION_SIGNS[m[2]]),
+            ),
+        )
+        # "2-, 3-, 4-р ангиуд": only the last one has the ending.
+        yield rf"{START}(\d{{1,3}})-(?=(?:, ?| ба | болон )\d{{1,3}}-)", lambda m: cardinal(int(m[1]))
+        yield (
+            rf"{START}(\d{{1,3}}),(\d{{1,3}})(?!\w|[.,:]\d)",
+            lambda m: f"{cardinal(int(m[1]))} {cardinal(int(m[2]))}" if VERSE.search(before(m)) else None,
+        )
+        # "3-р хороо, 45 б, 12т"
+        yield (
+            rf"{START}(\d{{1,3}})([а-я]?)(?:-?р)? ?б(?:\.|(?!\w))(?=,? )",
+            lambda m: (
+                f"{ordinal(m[1])}{f' {m[2]}' if m[2] else ''} байр"
+                if re.search(r"(?:хороо|хор\.|\d-?р х\.?|хороолол),? $", before(m))
+                else None
+            ),
+        )
+        yield (
+            rf"{START}(\d{{1,3}}) ?т(?:\.|(?!\w))",
+            lambda m: (
+                f"{ahead_of_noun(cardinal(int(m[1])))} тоот"
+                if re.search(r"(?:байр|\d[а-я]? ?б\.?),? $", before(m))
+                else None
             ),
         )
         # "27.10 дугаар зүйлийн", "4.2 дахь заалт": "дөрвийн хоёр дахь".
@@ -1017,7 +1115,10 @@ class Rules(Steps):
         )
         yield rf"{START}\d{{1,2}},\d{{1,2}}(?=-?\s?(?:р(?!\w)|дугаар|дүгээр|сар(?!\w*нэ)))", self._listed
         yield rf"(?:(?<![^\s(])([-−–]))?{START}({N}){DASH}({N})(?![-–]?\d|[/:]\d)", self._range
-        yield rf"{START}(\d{{1,5}}):(\d{{1,5}})(?![\w:]|[.,]\d)", lambda m: f"{value(m[1])} {value(m[2])}"
+        yield (
+            rf"{START}(\d{{1,5}}):([1-9]\d{{0,2}}(?: \d{{3}})+|\d{{1,5}})(?![\w:]|[.,]\d)",
+            lambda m: f"{value(m[1])} {value(m[2].replace(' ', ''))}",
+        )
         # "1сая200мянга".
         yield r"(?<=\dсая)(\d{1,3})(?=\s?мянга)", lambda m: f" {ahead_of_noun(cardinal(int(m[1])))} "
         yield (

@@ -7,6 +7,9 @@
  "first_table": "%spellout-cardinal",
  "said": {
   "units": {
+   "GM": "gram",
+   "GR": "gram",
+   "gr": "gram",
    "km": "kilometer",
    "m": "meter",
    "cm": "sentimeter",
@@ -357,6 +360,7 @@
    "ogo": 8
   },
   "shorts": {
+   "pkt": "paket",
    "abg": "abang",
    "abis": "habis",
    "abng": "abang",

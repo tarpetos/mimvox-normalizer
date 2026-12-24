@@ -119,6 +119,7 @@ IN_MALAY = (
     - {*NEAR["either"]}
 )
 WEEKDAY = re.compile(r"(?<!\w)(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mon|Tue|Wed|Thu|Fri|Sat|Sun),? (?:the )?$")
+ENGLISH_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 # Towns after a postcode: "50480 Kuala Lumpur".
 TOWN = re.compile(rf",? (?:{longest_first(NEAR['towns'])})")
 # "Kata-2" is "kata-kata", and "fasa-2" has a number.
@@ -233,6 +234,11 @@ class Rules(Steps):
     def steps(self) -> Iterable[Step]:
         yield from self._names()
         yield from self._phones()
+        # "Thu Jul 07 2022", "Mon, 5 Aug 2019".
+        yield (
+            rf"(?<!\w)(Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun)\.?(?=,? (?:\d{{1,2}}(?:st|nd|rd|th)? )?{MONTH})",
+            lambda m: next(name for name in ENGLISH_DAYS if name.startswith(m[1])),
+        )
         yield r"(?<=\bDay )\d{1,3}(?!\w|[.,]\d)", lambda m: english(int(m[0]))
         for what, by in self._english():
             yield what, lambda m, by=by: by(m) if is_english(m) else None
@@ -301,6 +307,7 @@ class Rules(Steps):
             ),
         )
         yield r"(ISBN(?:-1[03])?\W{1,2})(\d[\d-]{8,}[\dX])", lambda m: m[1] + self._groups(m[2])
+        yield START + r"(?<!\d )\d{4}(?: \d{4}){3}(?! \d)" + END, lambda m: self._groups(m[0])
         yield START + r"\d{6}-\d{2}-\d{4}" + END, lambda m: self._groups(m[0])
         # The number of a company: "123456-X".
         yield START + r"(\d{5,8})-([A-Z])(?!\w)", lambda m: f"{self._groups(m[1])} {m[2]}"
@@ -346,6 +353,15 @@ class Rules(Steps):
         yield (
             rf"(?<!\w)({MONTH})\.? (\d{{1,2}})(?:st|nd|rd|th)?(?:{DASH}(\d{{1,2}}))?{year}",
             lambda m: date(m[2], str(MONTHS[m[1].lower()]), m[4], m[3]) if m[1][0].isupper() or m[4] else None,
+        )
+        yield (
+            START + rf"(\d{{1,2}})(?:st|nd|rd|th)? ({MONTH})\.?{year}",
+            lambda m: (
+                f"{english(int(m[1]), nth=True)} {ENGLISH['months'][MONTHS[m[2].lower()] - 1]}"
+                + (f" {english_year(m[3])}" if m[3] else "")
+                if is_date(m[1], "1") and (m[1][0] == "0" or WEEKDAY.search(before(m)))
+                else None
+            ),
         )
         yield (
             rf"(?:(?<=\d[ -])|(?<=\d(?:st|nd|rd|th) )|(?<!\w)(?=\w+\.? (?:19|20)\d\d(?!\w)))({MONTH})\.?(?!\w)",
@@ -430,6 +446,15 @@ class Rules(Steps):
             rf"(?<!\w)({days}){DASH}({days})",
             lambda m: " hingga ".join(DAYS.get(day.lower(), day) for day in m.groups()),
         )
+        # "Isn, Rab, Jum 8 mlm"
+        short = "|".join(name.capitalize() for name in DAYS)
+        yield (
+            rf"(?<!\w)(?:{short})(?:(?:, ?| dan | & ?|/)(?:{short}))+(?!\w)",
+            lambda m: (
+                re.sub(r"[A-Z]\w+", lambda day: DAYS[day[0].lower()], m[0]).replace("&", "dan").replace("/", ", ")
+            ),
+        )
+        yield rf"(?<!\w)({short})\.?(?=:? \d\d?(?:[:.]\d\d| ?{PART}))", lambda m: DAYS[m[1].lower()]
         yield rf"(?<=\()({days})(?=\))", lambda m: DAYS.get(m[1].lower())
         yield (
             rf"(?<!\w)(?<!\d )({MONTH}){DASH}({MONTH})",
@@ -443,6 +468,18 @@ class Rules(Steps):
         )
         yield START + rf"(\d{{1,2}})(?:/(\d{{1,2}}))?{DASH}(\d{{1,2}})/(\d{{1,2}})()" + END, self._date_range
         yield START + r"(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d\d)" + END, lambda m: self._date(m[1], m[3], m[4])
+        # "Tarikh: 27.12", "sebelum 27.12." and "31.12: cuti".
+        yield (
+            START
+            + r"(\d{1,2})\.(0[1-9]|1[0-2])(?=\s?: ?[^\W\d]|\s*(?:$|\n|[;)]|[.,](?!\d))|\s(?:hingga|nanti|ini)(?!\w))",
+            lambda m: (
+                self._date(m[1], m[2])
+                if re.search(r"(?i)(?:tarikh(?:nya)?(?: \w+)?|tkh|bertarikh|deadline)\s?:? ?$", before(m))
+                or (int(m[1]) > 24 and DAY_NEAR.search(before(m)))
+                or (re.search(r"(?:^|\n)\s*$", before(m)) and re.match(r"\s?: ?[^\W\d]", after(m)))
+                else None
+            ),
+        )
         yield START + r"(\d{1,2})( [/.-] )(\d{1,2})\2((?:19|20)\d\d)" + END, lambda m: self._date(m[1], m[3], m[4])
         yield START + r"(\d{4})( ?[/.-] ?)(\d{1,2})\2(\d{1,2})" + END, lambda m: self._date(m[4], m[3], m[1])
         # "40/50/60 tahun": one or the other.
@@ -553,6 +590,9 @@ class Rules(Steps):
         yield rf"(?<![\w.])({ROMAN})(?![\w'’&]|\.\w|-\w)", self._roman
 
     def _sums(self) -> Iterable[Step]:
+        # "Bateri x4" and "2× lebih laju", but not "x64" of a program.
+        yield r"(?<!\S)[x×](?!64|86|32)(\d{1,3})(?![\w%/-]|[.,]\d)", lambda m: f"kali {self._say(m[1])}"
+        yield rf"{START}({N}) ?×(?![\w/-]| ?[\d=])(?! {ANY_UNIT}(?!\w))", lambda m: f"{self._number(m[1])} kali"
         yield r"(?:\+/?-|±)\s?(?=\d)|(?<!\w)(?:\+/?-|±)(?!\w)|[~≈]\s?(?=\d|RM)", lambda _: "lebih kurang "
         yield (
             (
@@ -638,7 +678,10 @@ class Rules(Steps):
             ),
             self._code,
         )
-        yield START + r"(\d{1,2})(D|G|P|A|B|C|E|F|S|H|N|R|(?<=[248])K)(?![\w²])", lambda m: f"{self._say(m[1])} {m[2]}"
+        yield (
+            START + r"(\d{1,2})(D|G|P|A|B|C|E|F|S|H|N|R|(?<=(?<!\d)[248])K)(?![\w²])",
+            lambda m: f"{self._say(m[1])} {m[2]}",
+        )
 
     def _numbers(self) -> Iterable[Step]:
         # A house of 20'x70'.
@@ -682,6 +725,10 @@ class Rules(Steps):
             ),
             self._unit,
         )
+        yield (
+            rf"(?<!\S)[-−]({N})[-–]({N})(?=\s?(?:[°º˚]|darjah))",
+            lambda m: f"negatif {self._number(m[1])} hingga {self._number(m[2])}",
+        )
         yield rf"(?<![\w.,/:])(?<!\d )[-−](?=\d)({N})(?!\w)", lambda m: f"negatif {self._number(m[1])}"
         yield START + r"(\d{4})s(?!\w)", lambda m: f"{self._say(m[1])}an"
         yield (rf"(?<![\w.,])({N})(?:\s?((?i:ribu|juta|bilion|trilion)(?!\w))|(k|K|jt|rb|M)(?!\w))?", self._plain)
@@ -714,6 +761,8 @@ class Rules(Steps):
         yield r"[≥≤]\s?(?=\d)", lambda m: f"{SUMS[m[0][0]]} "
         yield r"(?<![\w.])s\. ?(?=\d)", lambda _: "seksyen "
         yield r"(?<=\s)\+(?=\s\w)", lambda _: "tambah"
+        yield r"(?<=[a-z])/min(?:it)?(?!\w)", lambda _: " seminit"
+        yield r"(?<=sudu )([bt])\.(?= ?[a-z])", lambda m: "besar" if m[1] == "b" else "teh"
         yield r"(?<=[a-z])/(?=(?:kg|bln|hr|org|pax|jam|bulan|hari|tahun)(?!\w))", lambda _: " per "
 
     def _words(self) -> Iterable[Step]:
@@ -906,7 +955,10 @@ class Rules(Steps):
                 r"\d\.\d\d? ?[-–]$", before(m)
             ):
                 return None
-        return self._once(m, hour, minutes, part)
+        said = self._once(m, hour, minutes, part)
+        # "Keluar sebelum 12:00" is "sebelum pukul dua belas".
+        bare = sign == ":" and not part and not re.match(rf"\s?(?:{TO}|{PART})", after(m))
+        return f"pukul {said}" if bare and re.search(r"(?i)(?<!\w)(?:sebelum|selepas|pada) $", before(m)) else said
 
     def _time_range(self, m: re.Match[str]) -> str | None:
         hour, minutes, part, last_hour, last_minutes, last_part = m.groups()
@@ -918,7 +970,8 @@ class Rules(Steps):
             quarters and (CLOCK_NEAR.search(ahead) or DAY_NEAR.search(ahead))
         ):
             return None
-        return f"{self._clock(hour, minutes, part)} hingga {self._clock(last_hour, last_minutes, last_part)}"
+        to = "sehingga" if " sehingga " in m[0] else "hingga"
+        return f"{self._clock(hour, minutes, part)} {to} {self._clock(last_hour, last_minutes, last_part)}"
 
     # ---- slashes, ratios and ranges ----
 
@@ -956,6 +1009,8 @@ class Rules(Steps):
             return f"{self._say(m[1])}{',' if ahead.endswith('ayat ') else ' ayat'} {self._say(m[2])}"
         if m[3]:
             return " ".join(self._say(number) for number in re.findall(r"\d+", m[0]))
+        if SCORE.search(ahead) and max(int(m[1]), int(m[2])) < 30:
+            return f"{self._say(m[1])} {self._say(m[2])}"
         named = re.search(r"(?i)(?:nisbah|ن(?:ي)?سبه)\W*$", ahead)
         return f"{self._say(m[1])} {'kepada' if named else 'nisbah'} {self._say(m[2])}"
 
@@ -1045,7 +1100,7 @@ class Rules(Steps):
         if word == "jam" and re.fullmatch(r"[012]\d{3}", digits):
             return f"{self._four(digits)} jam"
         said = ("negatif " if minus else "") + self._number(digits) + (f" {BIG[big]}" if big else "") + f" {word}"
-        if per in {"h", "j", "hr", "jam", "s"}:
+        if per in {"h", "j", "hr", "jam", "s", "H", "J"}:
             return f"{said} {'sesaat' if per == 's' else 'sejam'}"
         if per in {"dL", "L", "l", "ml", "100km", "m3", "m³", "V"}:
             return f"{said} per {UNITS.get(per, 'seratus kilometer')}"

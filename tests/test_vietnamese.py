@@ -123,3 +123,22 @@ def test_addresses_of_pages_and_mail_stay(reader):
 )
 def test_counts(reader, number, said):
     assert reader.read(f"Có {number} người") == f"Có {said} người"
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("nhà cái W88", "W tám tám"),
+        ("nhà cái Win123 Club", "một hai ba"),
+        ("chọn 5L/6L", "năm lít, sáu lít"),
+        ("từ 1.7 đến 15.8", "một tháng bảy"),
+        ("kích thước 800MM", "tám trăm mi"),
+        ("điện 50/60Hz", "năm mươi, sáu mươi"),
+        ("khách sạn 5*", "năm sao"),
+        ("P. 1203", "một hai không ba"),
+        ("Thg 9 24, 2021", "tháng chín"),
+        ("sơ đồ 1-0-2", "một không hai"),
+    ],
+)
+def test_units_dates_codes_and_scores(reader, text, part):
+    assert part in reader.read(text)

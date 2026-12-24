@@ -119,10 +119,17 @@ PHONE = near("phone", rf"{G}*\.?(?:[^\w\n]|\d){{0,40}}$")
 CODE = near("code", rf"{G}*[^\w\n]{{0,4}}$")
 PRICE, COLD = near("price", r"[^.!?\n]{0,30}$"), near("cold", r"[^.!?\n]*$")
 ADDRESS = near("address", r"(?!\w)[^!?\n]{0,25}$")
-MEASURED = re.compile(rf"[ ,]+(?:{longest_first(DATA['measured'])}){G}*")
+# "2,4 მ, სიმაღლე 270 სმ" is a list and has no genitive.
+MEASURED = re.compile(rf" +(?:{longest_first(DATA['measured'])}){G}*")
 MASSES = re.compile("(?:გრამი|ლიტრი|მეტრი|ტონა|ჰექტარი|კოვზი|ცალი)$")
 # Nouns with "ორნახევარი" in front of them for "2,5".
 HALVED = re.compile(r"[ -]?(?:ათას|მილი|საათ|წელ|წლ|თვ|კვირ|ლარ|ევრო|დოლარ|კილო|ლიტრ|მეტრ|გრამ|ტონ|ჯერ|დღ|ოთახ)")
+WEEKDAYS = longest_first({day.removesuffix("ი") for day in DATA["days"].values()})
+DATED = re.compile(rf"(?<!\w)(?:თარიღ{G}*|(?:{WEEKDAYS})(?:ი|ს)?)[:,]? ?\(?$")
+WEEKDAY = re.compile(rf",? \(?(?:{WEEKDAYS})(?:ი|ს)?(?!\w)")
+NUMBER_WORD = re.compile(r"(?<!\w)ნომ(?:ერი|რით|ერში|ერს):? ?$")
+CAR = re.compile("გარბენ|ძრავ|ავტომატიკა|მექანიკა|იყიდება")
+CONTRACT = re.compile(rf"(?<!\w)(?:კონტრაქტ|ხელშეკრულებ|ბარათ|დასკვნ|განაცხად|ქვითრ|ქვითარ){G}*[^\w\n]{{0,4}}$")
 HAPPENS = re.compile(
     r"(?<!\w)(?:(?:და)?სრულდება|(?:და)?იწყება|დაიწყო|დასრულდა|ჩატარდება"
     r"|ჩატარდა|გაიმართება|გაიმართა|გაიხსნება|გაიხსნა) $"
@@ -136,7 +143,7 @@ KING = re.compile(rf"(?<!\w)(?:{longest_first(KINGS)}){G}{{0,3}} $")
 # Without "მე-" these are ordinals too: "9 სართულზე", "5 კლასელი", "19 საუკუნეში".
 NTH = re.compile(
     r" ?(?:საუკუნ|კლასელ|კლასში|კლასის(?! ოთახ)|სართულზე|ადგილზე|კურსელ|კურსზე|კურსის(?= სტუდ)|მიკრორაიონ)"
-    r"|[ -]?ს\.(?! ?[ა-ჰ]\.)"
+    r"| ?ს\.(?! ?[ა-ჰ]\.)"
 )
 CENTURY = re.compile(
     rf"(?:(?<=[ეიც] )|(?<={R} )|(?<={R})|(?<=\d )(?=სს))(სს?)"
@@ -501,7 +508,13 @@ class Rules(Steps):
         yield r"(?<![\w.,-])\d\d\.\d\d\.\d\d\.\d{3}(?:\.\d+)*(?!\w)", lambda m: self._groups(m[0])
         yield (
             rf"(?<![\w.,/-])\d{{4,}}(?: \d{{4,}})*(?![\w-]|[.,]\d)(?! ?(?:{MONEYS}|{BIGS}|წ))",
-            lambda m: self._groups(m[0]) if CODE.search(before(m)) or (len(m[0]) > 9 and m[0][-3:] != "000") else None,
+            lambda m: (
+                self._groups(m[0])
+                if CODE.search(before(m))
+                or (len(m[0]) > 9 and m[0][-3:] != "000")
+                or (len(m[0]) > 6 and m[0][-3:] != "000" and CONTRACT.search(before(m)))
+                else None
+            ),
         )
 
     def _mobile(self, m: re.Match[str]) -> Said:
@@ -527,6 +540,20 @@ class Rules(Steps):
         yield (
             rf"(?<![\w.])(?!ტ\. ?\(?[05]\d\d)({longest_first(DATA['labels'])})\. ?(?=[№#N]?\d|{R}+(?!\w))",
             lambda m: None if m[1] in ("ბ", "კ") and not ADDRESS.search(before(m)) else DATA["labels"][m[1]] + " ",
+        )
+        yield (
+            r"(?<![\w.])(?<!\d )(გვ|სურ|ცხრ|მუხ|კორპ|სართ|აუდ) (?=\d)",
+            lambda m: DATA["labels"][m[1]] + " ",
+        )
+        georgian = longest_first(short for short in SHORT_MONTHS if short[0] > "z")
+        yield (
+            rf"(?<![\w.])(?<!\d )({georgian})\. (?=\d\d?(?![\w.:]))",
+            lambda m: MONTHS[SHORT_MONTHS[m[1]] - 1] + " ",
+        )
+        # "&" has become "და" by now.
+        yield (
+            r"(?<!\w)(?:S და P|H და M|AT და T|R და D|Q და A|P და G|B და B)(?!\w)",
+            lambda m: m[0].replace("და", "ენდ"),
         )
         languages = longest_first(DATA["languages"])
         yield (
@@ -564,7 +591,7 @@ class Rules(Steps):
             self._stopped,
         )
         yield (
-            rf"(?<![\w./-])(?<!\d )({longest_first(DATA['whole'])})(?![\w/])(?:-({ENDING}))?(?![\w/-]|\.{G})",
+            rf"(?<![\w./-])(?<!\d )({longest_first(DATA['whole'])})(?![\w/])(?: ?-({ENDING}))?(?![\w/-]|\.{G})",
             self._stopped,
         )
         yield r"(?<!\w)თბ\.(?=, ?(?:19|20)\d\d)", lambda _: "თბილისი"
@@ -580,10 +607,15 @@ class Rules(Steps):
             r"(?:№\s?|#\s?|(?<![\w.])N[°o]?[. ]?)(\d+)(?![\d/]|[.,]\d)",
             self._numbered,
         )
-        yield r"№\s?(?=\w)|#\s?(?=\d)|(?<![\w.])N[. ]?(?=\d)", lambda _: "ნომერი "
+        yield (
+            r"№\s?(?=\w)|#\s?(?=\d)|(?<![\w.])N[. ]?(?=\d)",
+            lambda m: "" if NUMBER_WORD.search(before(m)) else "ნომერი ",
+        )
 
     def _numbered(self, m: re.Match[str]) -> Said:
         said, end = self._end(m.string, m.end(), self._pair(m[1]) if len(m[1]) < 5 else self._groups(m[1]))
+        if NUMBER_WORD.search(before(m)):
+            return said, end
         return ("ნომერი " if said.endswith("ი") or said[-1] in "აე" else "ნომერ ") + said, end
 
     def _day(self, m: re.Match[str]) -> str | None:
@@ -666,6 +698,18 @@ class Rules(Steps):
             rf"{START}(\d\d?)\.(0[1-9]|1[0-2])(?=-(?:ს|ში|დან|მდე|ის)(?!\w))",
             lambda m: self._short_date(m) if is_date(m[1], m[2]) and not CLOCK.search(before(m)) else None,
         )
+        yield (
+            rf"{START}(\d\d?)\.(\d\d?)(?![\w%-]|[.,:/]\d)(?! ?(?:{UNIT}|{MONEYS}|{BIGS}))",
+            lambda m: (
+                self._day_of_month(m)
+                if is_date(m[1], m[2])
+                and (
+                    DATED.search(before(m))
+                    or (len(m[2]) == 2 and (WEEKDAY.match(after(m)) or re.match(r": [ა-ჰ]", after(m))))
+                )
+                else None
+            ),
+        )
         # "1 მაისს", "1-7 თებერვალს", "1 და 2 ივნისს".
         yield (
             rf"{LOOSE}1(?:-?(?:ელი?|ლი?))?(?=(?:(?:\s?[-–]\s?|, | და )\d{{1,2}})* ?(?:{MONTH}|{SHORT_MONTH}))",
@@ -692,6 +736,11 @@ class Rules(Steps):
         )
         yield r"(?<=\d) ?წწ(?:\.|(?!\w))", lambda m: self._stop(m, " წლები")
         yield rf"{LOOSE}(\d{{1,4}})[ -]?წ(?:\.|(?![\w/]))(?!\s?{G}\.)", self._year
+
+    def _day_of_month(self, m: re.Match[str]) -> str:
+        case = "dat" if re.search(r"ს,? ?\(?$", before(m)) or re.match(r",? \(?[ა-ჰ]+ს(?!\w)", after(m)) else "nom"
+        day = "პირველი" if int(m[1]) == 1 else self._whole(int(m[1]))
+        return f"{agree(day, shape(case))} {decline(MONTHS[int(m[2]) - 1], case)}"
 
     def _short_date(self, m: re.Match[str]) -> Said:
         said, end = self._end(m.string, m.end(), "", MONTHS[int(m[2]) - 1])
@@ -723,6 +772,8 @@ class Rules(Steps):
         if TAIL.match(m.string, m.end()) and rest[:1] == "-":
             return self._end(m.string, m.end(), number, "წელი")
         if re.match(" ?[,)]", rest) and re.search(r"(?:ავტომობილი|მანქანა|ავტომანქანა|ავტო),? $", before(m)):
+            return f"{number} წლის"
+        if re.match(" ?[,)]", rest) and CAR.search(before(m).split("\n")[-1] + rest.split("\n")[0]):
             return f"{number} წლის"
         if len(m[1]) < 3 or re.match(
             rf"\s?(?:\d{{1,2}}(?:-?ლი|-?ელი)?[- –]|{MONTH}|ბოლო|დასაწყის"
@@ -847,7 +898,8 @@ class Rules(Steps):
         if tail and (tail["gap"] or tail["apart"]):
             case = CASE_OF[tail["apart"] or tail[4]]
             return with_particle(self._clock(m[1], m[2], case), case, tail[5] or ""), tail.end()
-        return self._clock(m[1], m[2])
+        # "24:19" is no time of a day.
+        return self._clock(m[1], m[2]) if m[1] != "24" or m[2] == "00" or word else None
 
     def _is_score(self, m: re.Match[str]) -> bool:
         if re.match(r"\s?-?(?:ზე|დან|მდე|საათ|სთ|წუთ|წელ|წლ|დღ|კვირ|თვ)", after(m)) or re.match(
@@ -868,6 +920,16 @@ class Rules(Steps):
             rf"{START}({N}) ?[xXхХ×*] ?({N})(?: ?[xXхХ×*] ?({N}))?(?!\d)",
             self._sizes,
         )
+        # "2x სწრაფი" and "პაკეტი ×4".
+        times = r"(?:[2-9]|1\d|2[0-4])"
+        yield (
+            (
+                rf"{START}({times})[xX×](?![\w-]| ?\d)"
+                rf"|(?<!\w)(?<![\dA-Za-z] )(?<!=)[x×]({times})(?![\w.,/:-]| ?[A-Za-z\d])"
+            ),
+            lambda m: decline(self._whole(int(m[1] or m[2])), "times"),
+        )
+        yield r"(?<=\d) ?± ?(?=\d)", lambda _: " პლუს-მინუს "
         yield r"(?<=[\w)₾$€%]) ?= ?(?=[\w(₾$€-])", lambda _: " არის "
 
     def _sum(self, written: str) -> str:
@@ -970,6 +1032,20 @@ class Rules(Steps):
         pair = rf"({N})(?:\s?[-–]\s?({N}))?"
         # Lari without the word: "6.40 ღირს", "კაკლის 5 ლარი, თხილის 4.50".
         yield rf"{START}(\d{{1,3}}[.,]\d\d)(?![\w%-]|[.,:/]\d)", self._bare_price
+        # Inches: "57”-65”", "15.6″", "15" ეკრანი".
+        inches = "ეკრან|მონიტორ|დისპლ|ტელევიზორ|დიაგონალ|ლეპტოპ|ნოუთბუქ"
+        yield (
+            (
+                rf"{START}({N})(?:[”″\"]|'')\s?[-–]\s?({N})(?:[”″\"]|'')(?!\w)"
+                rf"|{START}(?<![′”“\"=])({N})(?:(?<!\d\d\d)″|(?:[”\"]|'')(?= ?-?(?:იან{G}* )?(?:{inches})))"
+            ),
+            lambda m: self._end(
+                m.string,
+                m.end(),
+                self._range(self._say(m[1]), self._say(m[2])) if m[1] else self._say(m[3]),
+                "დიუიმი",
+            ),
+        )
         # "3.2 პუნქტში" is a part of a text.
         yield (
             rf"{START}(\d{{1,2}})\.(\d{{1,2}})(?= (?:ქვე)?პუნქტში(?!\w))",
@@ -1103,6 +1179,8 @@ class Rules(Steps):
             return said
         mark, gap = sign[0], sign[1:]
         if mark in "-−–":
+            if (not gap and re.match(" ?-?ფასდაკლ", after(m))) or re.search(rf"(?<!\w)ფასდაკლებ{G}* $", before(m)):
+                return said
             is_minus = not gap and not re.search(r"[\d%]\s*$", before(m))
             is_minus = is_minus and (
                 bool(re.search("გრადუს|პროცენტ|მთელი", said))
@@ -1181,7 +1259,7 @@ class Rules(Steps):
             lambda m: f" {PER[m[1]]}",
         )
         yield (
-            r"(?<![\w./])(კგ|კმ|სმ|მმ|მლ|მგ|კვ\. ?(?:მ|კმ|სმ)|მ²|კმ²|მ³|გბ|მბ|კვტ|სთ|წთ|მლნ|მლრდ)(?![\w/²³]|\.\w)",
+            r"(?<![\w./])(კგ|კმ|სმ|მმ|მლ|მგ|kWh|კვ\. ?(?:მ|კმ|სმ)|მ²|კმ²|მ³|გბ|მბ|კვტ|სთ|წთ|მლნ|მლრდ)(?![\w/²³]|\.\w)",
             lambda m: self._end(m.string, m.end(), "", UNITS.get(m[1]) or BIG[m[1]]),
         )
 

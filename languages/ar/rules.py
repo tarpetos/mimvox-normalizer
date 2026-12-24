@@ -165,6 +165,7 @@ def object_form(word: str) -> str:
 
 
 STIFF = {"غيغابايت", "ميغابايت", "كيلوبايت", "تيرابايت", "غيغابت", "ميغابت", "بيتكوين", "مللي أمبير", "غيغاهرتز"}
+STIFF |= {"بار", "كيلو فولت أمبير"}
 STIFF |= {"ميغاهرتز", "كيلوهرتز", "هرتز", "واط", "كيلوواط", "ميغاواط", "فولت", "ميغابكسل", "ديسيبل", "تيثر", "ين", "سن"}
 
 
@@ -269,7 +270,7 @@ TO = rf"(?:{DASH}|\s(?:إلى|الى|حتى|لغاية)\s?)"
 PERIODS = dict(pair.split(":") for pair in DATA["per"]["period"])
 UNIT = (
     rf"(?:{either([*UNITS, *MONEY])})(?:(?<=[°º″²³$€£¥₪₺₽₹])(?![\d²³]|م{WORD_END})"
-    rf"|(?![\w²³°]|/(?!(?:ال)?(?:{either(PERIODS)})(?!\w))|\.[^\W\d_]))"
+    rf"|(?![\w²³°]|/(?!(?:ال)?(?:{either([*PERIODS, *UNITS])})(?!\w))|\.[^\W\d_]))"
 )
 SIGN = r"(?:US\$|[$€£¥₪₺]|(?:USD|EUR|SAR|AED|EGP|KWD|QAR|GBP|JOD)(?!\w))"
 DOTTED = either(name for name in MONEY if name[0] > "ء" and "." in name)
@@ -323,6 +324,7 @@ HOURS_WORD = near(
     r"[^\n!؟]{0,25}",
 )
 FILM = re.compile(r"(?:Duration|(?:مدة|طول) (?:ال)?(?:فيديو|مقطع|أغنية|حلقة|تسجيل|فيلم)|الفيديو|المقطع)[ :(]*$")
+OR_HOUR = re.compile(r"ساع[ةه] \d{1,2}(?::\d\d)? ?(?:إلى|الى|حتى|[-–]|أو|او|ولا) ?$")
 SECOND_HOUR = re.compile(r"(?:إلى|الى|حتى|لغاية|[-–—~]|و|أو)\s?$")
 DAY_WORD = rf"يوم|ليوم|بيوم|بتاريخ|تاريخ|الموافق|{DAY[3:-1]}"
 SURE_DAY = re.compile(rf"(?<!\w)(?:{DAY_WORD})[ :،(]*$")
@@ -333,6 +335,27 @@ SCORE = near(WORDS["score"], r"[^\n.!؟]{0,60}")
 CODE = near(WORDS["code"], r"(?: (?:هو|على|رقم|الرقم|البريدي|الخاص|بي|التحقق|الدخول|التفعيل|الخصم))*[ :#(.]*")
 NUMBERED = near("رقم", r"(?: \w+)?[ :#(]*")
 CALL = near(WORDS["call"], r"[^\n.!؟\d]{0,25}")
+# A number of seven digits or more behind these is a telephone number, also with some words between.
+CALL_FAR = near(
+    r"رقم (?:التالي|الموحد|المجاني|المختصر)|[أا]رقام التالية|اتصل\w*|اتصال|هاتف\w*|جوال|للاستفسار\w*|للحجز|للتواصل",
+    r"[^\n!؟]{0,70}",
+)
+COUNTED = re.compile(r"(?<!\w)(?:حوالي|حوالى|نحو|قرابة|زهاء|خلال|بعد|قبل|منذ|كل|في|من|إلى|الى) $")
+RATIO = near(r"بنسبة|نسبة|مقياس|بمقياس|معدل|تركيز|تخفيف", r"(?: \w+)?[ :(]*")
+# "شارع" after a number, a comma, or a word that asks for a place.
+STREET = re.compile(
+    r"(?:^|\n|[\d،,(] |-\s|(?<!\w)(?:و|[وف]?(?:من|في|مع|على|عند|أمام|امام|خلف|بين|ناصية|تقاطع|امتداد|أول|اول|آخر|اخر"
+    r"|(?:ال)?عنوان\w*:?|بجوار|قرب)) )$"
+)
+# The one who killed is named ahead: "أقدم رجل على مهاجمة حضانة، وقتل 24 طفلا".
+KILLER = re.compile(
+    r"(?:رجل|مسلح|مهاجم|انتحاري|[أا]طلق|هاجم|بمهاجمة|اقتحم|طعن|دهس)(?!\w)[^.\n!؟]{0,120}(?<!\w)[وف]قتل $"
+)
+# Verbs that make the noun after them the subject: "تأتي الذكرى الـ47".
+COMES = re.compile(
+    r"(?:(?:^|[.!؟\n]\s?)(?:هذه|هذا)|(?<!\w)[وف]?(?:[تي]أتي|[تي]حل|حلت|حل|[تي]نطلق|انطلقت?|[تي]قام|[أا]قيمت?|[تي]بد[أا]|بد[أا]ت?|انتهت?|[تي]نتهي|هي|هو))"
+    rf" ال{L}+ $"
+)
 LAW = near(r"رقم|قانون|قرار|مرسوم|قضية|دعوى|لائحة|مناقصة|كتاب|تعميم", r"[ :(]*")
 MODIFIER = (
     r"(?: (?:فقط|الآن|الان|حاليا|اليوم|(?:ال)?(?:شهري|سنوي|يومي|كلي|نهائي|حالي|جديد|إجمالي|تقريبي)[ةا]?"
@@ -397,7 +420,7 @@ NUMBER_WORD = (
     r"(?:(?:ثلاث|أربع|خمس|ست|سبع|ثمان|تسع)?(?:مئة|مائة|مية)|مئتي|مئتا|ألف|آلاف|مليون|نصف|ربع|عشرين|عشرون"
     r"|(?:ثلاث|أربع|خمس|ست|سبع|ثمان|تسع)[يو]ن|(?:ثلاث|أربع|خمس|ست|سبع|ثماني|تسع|عشر)ة)"
 )
-BARE = either(name for name in [*UNITS, *MONEY] if "." in name or name[-1] in "23²³$€£₪₺")
+BARE = either(name for name in [*UNITS, *MONEY] if re.search(r"\.|[23²³$€£₪₺]$|^(?:[kK][wW][hH]|mAh|GHz|MHz)$", name))
 
 
 def english(number: int) -> str:
@@ -435,6 +458,8 @@ def subject(m: re.Match[str]) -> str:
     ahead = before(m)
     if own := OWN.search(ahead):
         return "o" if VERB_NEXT.search(ahead[: own.start()]) else "n"
+    if KILLER.search(m.string[max(0, m.start() - 160) : m.start()]):
+        return "o"
     is_subject = SUBJECT.search(ahead) and not OBJECT.search(ahead) and not VERB.search(ahead)
     return "n" if is_subject or ITEM.search(ahead) else "o"
 
@@ -571,6 +596,10 @@ class Rules(Steps):
             lambda m: f"{valued(int(m[1]), m[2] or '')} إكس {count(int(m[3]))}",
         )
         yield r"(?<=أوبك)\s?\+", lambda _: " بلس"
+        yield (
+            r"(?<![\w.,/:-])([1-9]\d{0,3})\s?:\s?([1-9]\d{0,3})(?![\w%]|[.,:/-]\d)",
+            lambda m: f"{count(int(m[1]))} إلى {count(int(m[2]))}" if RATIO.search(before(m)) else None,
+        )
         yield r"(?<=دقة )(\d+)(?:\.(\d))?K(?!\w)", lambda m: f"{valued(int(m[1]), m[2] or '')} كي"
 
     def _phones(self) -> Iterable[Step]:
@@ -628,6 +657,14 @@ class Rules(Steps):
             ),
         )
         yield FREE + rf"{D}\s?[/-]?\s?(?:من\s)?(?:شهر\s)?(?={MONTH})", self._day
+        yield (
+            FREE + rf"{D}\.{MM}(?!\d|\.\d)(?!\s?(?:%|{UNIT}|{BIGS}))",
+            lambda m: (
+                f"{nth(int(m[1]), 'm')} من {WEST[int(m[2]) - 1]}"
+                if SURE_DAY.search(before(m)) and not self._noun(after(m))
+                else None
+            ),
+        )
         yield rf"(?<!\w)({MONTH})\)?\s?/\s?(?={MONTH})", lambda m: f"{m[0].split('/')[0].strip()} "
         yield (
             FREE + rf"{MM}/{YEAR}{END}",
@@ -717,10 +754,27 @@ class Rules(Steps):
             lambda m: f" {SUMS[m[1] or m[2]]} ",
         )
         yield r"(?<!\w)([≈~<>≥≤])\s?(?=\d)", lambda m: f"{SUMS.get(m[1], 'حوالي')} "
+        # "شاحن ×4", "2× شاشة" and "2x أسرع".
+        yield (
+            r"(?<!\S)[-–−](?=\d{1,3} ?[%٪] ?(?:خصم|تخفيض|عرض المزيد))|(?:(?<=خصم )|(?<=تخفيض ))[-–−](?=\d{1,3} ?[%٪])",
+            lambda _: "",
+        )
+        yield (
+            r"(?<!\w)(?<![\dA-Za-z] )(?<!=)[x×]([1-9]|1\d|2[0-4])(?![\w%]|[.,:/-]\d| ?[A-Za-z])",
+            lambda m: f"ضرب {count(int(m[1]))}",
+        )
+        yield (
+            FREE + r"([2-9]|10)\s?[xX×] (?=[أا]\w{3}(?!\w))",
+            lambda m: "مرتين " if m[1] == "2" else f"{count(int(m[1]), 'f', bound=True)} مرات ",
+        )
+        yield (
+            FREE + r"(\d{1,2})\s?[xX×](?= [\u0621-\u064a]{3})",
+            lambda m: self._number(m) if (noun := self._noun(after(m))) and noun.known else None,
+        )
 
     def _ranges(self) -> Iterable[Step]:
         yield (
-            r"(?<![\w.])(ص|صفحة)\s?[.:]?\s?(\d{1,4})(?:\s?[-–]\s?(\d{1,4}))?(?![\d:/]|[.,]\d)",
+            r"(?<![\w.])(صـ?|صفحة)\s?[.:]?\s?(\d{1,4})(?:\s?[-–]\s?(\d{1,4}))?(?![\d:/]|[.,]\d)",
             lambda m: f"صفحة {count(int(m[2]), 'f')}" + (f" إلى {count(int(m[3]), 'f')}" if m[3] else ""),
         )
         yield (
@@ -755,6 +809,8 @@ class Rules(Steps):
             FREE + rf"({N})\s?({UNIT})",
             lambda m: self._amount(m, m[1], None, self._unit(m[2])) if self._is_unit(m) else None,
         )
+        slashed = either(name for name in UNITS if "/" in name)
+        yield rf"(?<![\w/.])(ال)?({slashed})(?![\w/]|\.\w)", self._bare_unit
         each, periods = either(DATA["per"]["each"]), either(PERIODS)
         yield (
             rf"\s?/\s?(?:(?:ال)?({periods})|((?:{each})(?!\w)|{either(UNITS)}))(?!\w)",
@@ -833,7 +889,10 @@ class Rules(Steps):
                 else self._value(m, m[1]) + (" من " if self._is_mark(m[1], m[2]) else " على ") + self._best(m[2])
             ),
         )
-        yield r"(?<!\w)(?:#|№|No\.|no\.)\s?(?=\d)", lambda _: "رقم "
+        yield (
+            r"(?<!\w)(?:#|№|No\.|no\.)\s?(?=\d)",
+            lambda m: "" if re.search(r"(?<!\w)(?:ال)?رقم(?: \w+)?[ :]*$", before(m)) else "رقم ",
+        )
         yield FREE + rf"({N})(?!\d)", self._number
         yield rf"(?<=[A-Za-z])({N})(?!\d)", lambda m: self._value(m, m[1])
         yield r"\d+", lambda m: self._plain_digits(m[0])
@@ -850,9 +909,14 @@ class Rules(Steps):
             lambda m: (f"{m[1]} " if m[1] and not is_letter(shorts[m[2]][0]) else m[1]) + shorts[m[2]],
         )
         yield (
-            r"(?:(?<![\w.])ش\s?[./]\s?|(?:(?<=[\d،,] )|(?<=\n)|(?<!.))ش )(?=[\u0621-\u064a]{3})",
-            lambda _: "شارع ",
+            r"(?<![\w.])ش(?:\s?[./]\s?| )(?=[\u0621-\u064a]{3})",
+            lambda m: (
+                None
+                if re.search(r"شركة(?!\w)[^.\n]{0,50}$", before(m)) or (m[0] == "ش " and not STREET.search(before(m)))
+                else "شارع "
+            ),
         )
+        yield r"(?<![\w.])(?<!\d )ش\.? ?(?=\d{1,3}(?:,? [\u0621-\u064a]{3}| م \d))", lambda _: "شارع "
         yield rf"(?<!\w)([وبل]?(?:{either(DATA['titles'])}))\s?/\s?(?=[\u0621-\u064a]{{3}})", lambda m: f"{m[1]} "
         yield (
             rf"(?<!\w)([وبلف]?)({NUMBER_WORD}) ({either(SHORT_UNITS)})(?![\w/]|\.\w| (?:مرة|مره|من|شخص|واحد|يوم))",
@@ -954,7 +1018,9 @@ class Rules(Steps):
                 said = measured(whole, unit, case, half=True) if whole else f"نصف {found.one}"
                 return said, m.end() + word.end()
             return valued(whole, part, case)
-        if not found and len(m[1]) > 6 and m[1].isdigit() and not m[1].endswith("000"):
+        # "920001000" is a number of the Saudi companies.
+        saudi = re.fullmatch(r"9200\d{5}|800\d{7}", m[1]) or CALL_FAR.search(ahead)
+        if not found and len(m[1]) > 6 and m[1].isdigit() and (saudi or not m[1].endswith("000")):
             return groups(m[1])
         if LINE_START.search(ahead) and re.match(r"\s?[-.)]", follows):
             return count(whole, case="n")
@@ -983,6 +1049,9 @@ class Rules(Steps):
         # "2 أو 3 أيام"
         if found.known and whole in {1, 2} and re.match(r"\s[أا]و\s", follows):
             return found.one if whole == 1 else dual(found.one, case)
+        # "2 بيتزا": a noun that no list has keeps its form.
+        if whole == 2 and near_noun and not found.known and not re.search(r"(?:^|[.!؟\n-])\s*$", ahead):
+            case = "o"
         return count(whole, found.gender, case, bound=bool(near_noun))
 
     def _plural(self, noun: Noun) -> str:
@@ -1041,6 +1110,9 @@ class Rules(Steps):
             return False
         if name == "م" and re.match(r"\s?/\s?[\u0621-\u064a]{3}|\.\s?[\u0621-\u064a]{3}", follows):
             return False
+        # "قطعة 5 شارع 3 منزل 7" of an address in Kuwait.
+        if name == "م" and re.search(r"(?<!\w)(?:ش|شارع) ?$", ahead) and re.match(r" \d", follows):
+            return False
         # The closing quote of a name: "سو 35″".
         if name == "″" and re.search(r"(?:سو|ميغ|إف|اف|بي)[ -]?$", ahead):
             return False
@@ -1050,7 +1122,7 @@ class Rules(Steps):
         name = m[2] or ""
         whole, part = self._parse(m[1], name)
         unit = UNITS["°"] if name.startswith("درج") else self._unit(name) if name and name != "%" else None
-        if LINE_START.search(before(m)) and not unit:
+        if LINE_START.search(before(m)) and not unit and name != "%":
             return None
         if unit and unit.one == "درجة":
             return f"{measured(whole, unit, half=part == '5')} تحت الصفر"
@@ -1076,6 +1148,8 @@ class Rules(Steps):
     def _label(self, m: re.Match[str]) -> Said:
         """Reads "ف2" is a term, "ج 3" a part, "ط 5" a floor."""
         noun, number = self._noun(after(m)), int(m[2])
+        if PLAIN_AFTER_LABEL.search(before(m)):
+            return f"{m[1]} {count(number)}"
         counted = noun and noun.known and (noun.is_plural or number > 10)
         if not number or (m[1] not in "طد" and (counted or re.match(r"\s?من(?:هم|ها)?(?!\w)", after(m)))):
             return None
@@ -1126,7 +1200,9 @@ class Rules(Steps):
         ):
             return with_prefix(definite(count(whole)))
         gender, is_plural = self._ahead_noun(plain(word[1]))
-        said = definite(count(whole, gender)) if is_plural else nth(whole, gender)
+        said = (
+            definite(count(whole, gender)) if is_plural else nth(whole, gender, "n" if COMES.search(before(m)) else "o")
+        )
         return with_prefix(said)
 
     def _ahead_noun(self, word: str) -> tuple[str, bool]:
@@ -1333,7 +1409,7 @@ class Rules(Steps):
         if re.match(rf"\s{PART_WORD}", follows) and not re.search(r"(?:رقم|يوم) $", ahead):
             return self._hour(m, int(m[1]), 0, None)
         # "من الساعة 9 إلى 5".
-        if not noun and re.search(r"ساعة \d{1,2}(?::\d\d)? ?(?:إلى|الى|حتى|[-–]) ?$", ahead):
+        if not noun and OR_HOUR.search(ahead):
             return self._hour(m, int(m[1]), 0, None)
         return None
 
@@ -1362,6 +1438,8 @@ class Rules(Steps):
             return groups(m[0])
         if (NUMBERED.search(ahead) or re.search(r"رقم[ :(]*\d+-\d+ ?[و،]? ?$", ahead)) and len(digits) > 4:
             return groups(m[0])
+        if len(digits) < 5 and COUNTED.search(ahead):
+            return None
         if CALL.search(ahead) and 2 < len(digits) < 12 and re.search(r"(?:على|رقم|الرقم|عملاء|ب)[ :]*$|\w $", ahead):
             return groups(m[0])
         return None
@@ -1466,7 +1544,9 @@ class Rules(Steps):
         ahead, name = before(m), m[4]
         if name.startswith("ال") or re.search(r"\d\s?$", ahead):
             return None
-        if m[2] in {"أ", "ا"} and (LINE_START.search(ahead) and m[3] == "." and not m[1]):
+        # "أ. محمد" at the start of a line is a person, "أ. شروط" is the first of a list.
+        is_listed = m[2] in {"أ", "ا"} and LINE_START.search(ahead) and m[3] == "." and not m[1]
+        if is_listed and name not in WOMEN | MEN:
             return None
         woman = name in WOMEN or (name.endswith("ة") and name not in MEN)
         ending, article = "ة" if woman else "", "لل" if m[1] == "ل" else f"{m[1]}ال"

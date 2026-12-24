@@ -85,6 +85,14 @@ RINGING = re.compile(r"(?i)(?:truc\w*|telèfons?|tel\.?|emergènci\w*|número|av
 VERSION = re.compile(
     r"(?i)(?<![^\W_])(?:versi\w+|ver\.?|v|i?os|macos|android|firmware|build|windows|bluetooth|usb|php|punt)\.? ?$"
 )
+SEASON = re.compile(r"(?i)(?<!\w)(?:temporad(?:a|es)|curs(?:os)?|lliga|campany(?:a|es))(?: [a-zà-ÿ]+){0,2} $")
+ROOM = re.compile(r"(?i)(?<!\w)(?:sal(?:a|es)|aul(?:a|es)|despatx|habitació|hab\.|porta|mòdul|taller) $")
+# After these words "3.5" is a day and a month.
+UNTIL = re.compile(
+    rf"(?i)(?<!\w)(?:(?:fins|abans|després|a partir|des) (?:al |del |de |el |a )?(?:dia )?(?:l['’])?"
+    rf"|dia |{FULL_DAY},? |{DAY}\.? )$"
+)
+LASTED = re.compile(r"(?i)(?<!\w)(?:km|quilòmetres|marató|cursa|temps|marca)(?!\w)[^.!?\n]{0,15}$|(?<!\w)en $")
 BETWEEN = re.compile(r"(?i)(?<!\w)entre (?:el |els |les |els anys |l['’])?$")
 ON_DAY = re.compile(
     r"(?i)(?<!\w)(?:el|al|del|dia|dies|els|fins|des|data|data:|nascut|nascuda|divendres|dissabte|diumenge|dilluns|dimarts"
@@ -254,6 +262,11 @@ class Rules(Steps):
             r"(?<![\w'’-])([Dd])e (?=1 ([a-zà-ÿ]{3,})(?!\w))",
             lambda m: None if m[2] in STOP or is_foreign(m) else f"{m[1]}'",
         )
+        # The sizes of a shop: "800MM", "20M2".
+        yield (
+            START + r"(\d+)(MM|ML|M2)(?!\w)(?! ?(?:€|\$|d['’]|de ))",
+            lambda m: self._lasting(m[1], {"MM": "mm", "ML": "ml", "M2": "m2"}[m[2]]),
+        )
         yield r"(?i)(?<=l )min\.? (?=\d)", lambda _: "minut "
         yield r"(?i)(?<=ls )min\.? (?=\d)", lambda _: "minuts "
         names = longest_first(DATA["kings"] + DATA["queens"])
@@ -263,6 +276,12 @@ class Rules(Steps):
         yield (
             r"(?<=ISO )(\d{4,5})[-:]((?:19|20)\d\d)" + END,
             lambda m: f"{self._say(m[1])}, {self._say(m[2])}",
+        )
+        # A bank card, and the code of a product: "S-031710-4".
+        yield r"(?<![\w-])(?<!\d )\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w-]| \d)", lambda m: self._groups(m[0])
+        yield (
+            r"(?<![\w-])([A-Z]{1,4})-(\d{4,}(?:-\d+)+)(?![\d-])",
+            lambda m: f"{m[1]} " + ", ".join(self._groups(part) for part in m[2].split("-")),
         )
         yield (
             r"(?<![\w*#])[*#]\d+(?:\*\d+)*#?(?!\w)",
@@ -302,6 +321,8 @@ class Rules(Steps):
         )
         yield r"(?<![\w/-])(?<!\d[.,:])[6-9]\d{8}(?!\w|[.,-]\d| ?€)", lambda m: self._groups(m[0])
         yield r"(?i)(?<!\w)(t)(?:el|lf|el[eè]f)\.?(?=\d{2,3}[ .\d-])", lambda m: self._like(m[1], "telèfon ")
+        # Two telephones side by side.
+        yield r"(?<=\d[ .-]\d{3}) (?=[6-9]\d\d(?:[ .-]\d{3}[ .-]\d{3}|\d{6})(?!\d))", lambda _: ", "
         # The second number of "93 123 45 67/68".
         yield r"(?<=\d\d \d\d)/(?=\d\d(?!\w))", lambda _: " o "
         yield r"(?<=ISBN)(\W{0,2}(?:1[03]:? )?)(\d[\d-]{8,}[\dX])", lambda m: m[1] + self._groups(m[2])
@@ -332,10 +353,14 @@ class Rules(Steps):
         yield START + r"(\d{8})-?([A-Z])(?!\w)", lambda m: f"{self._groups(m[1])} {m[2]}"
 
     def _dates(self) -> Iterable[Step]:
-        year = r"(?:,? (del? |de l['’]any )?((?:1\d|20)\d\d)(?![\w%]|[.,/:-]\d))?"
+        year = r"(?:,? ((?i:del? |de l['’]any ))?((?:1\d|20)\d\d)(?![\w%]|[.,/:-]\d))?"
         yield (
             rf"(?<![\w'’.-])({DAY})\.?(?:{DASH}| a )({DAY})(?:\.{GOES_ON})?",
             lambda m: f"{self._day(m[1])} a {self._day(m[2])}",
+        )
+        yield (
+            r"(?<![\w'’.<-])(?<!\d )(?<!\da )(?:(div)\.?|([Dd]iv)|([Dd]m)\.) (?=\d\d?(?!\w|[.,/%]\d| ?%))",
+            lambda m: f"{'dimarts' if m[3] else self._like(m[1] or m[2], 'divendres')} ",
         )
         yield (
             rf"(?<![\w'’.-])(?<!g/)({DAY})(\.?)(?=[\s,;:!?)/–-]|$)",
@@ -368,7 +393,17 @@ class Rules(Steps):
             ),
         )
         yield START + r"(0?[1-9]|1[0-2])/((?:19|20)\d\d)" + END, self._month_of_year
+        # The years of "la temporada 22/23".
+        yield (
+            START + r"(\d\d)/(\d\d)" + END,
+            lambda m: (
+                f"{self._say(m[1])} {self._say(m[2])}"
+                if SEASON.search(before(m)) and int(m[2]) == (int(m[1]) + 1) % 100
+                else None
+            ),
+        )
         yield START + r"(\d\d?)/(\d\d?)" + END, self._slash_date
+        yield START + r"(\d\d?)\.(\d\d?)" + END, self._point_date
         yield (
             START + r"(\d\d?)[.-](\d\d?)" + END,
             lambda m: (
@@ -391,8 +426,15 @@ class Rules(Steps):
             lambda m: self._date(m[1], str(MONTHS[m[2].lower()]), m[3]),
         )
         yield (
-            START + rf"(\d\d?)(?: |-)?(de |d['’] ?|/)?({MONTH})(?:\.{GOES_ON})?(?:[-/](?=\d\d))?{year}(?!\w)",
+            START + rf"(\d\d?)(?: |-)?((?i:de )|d['’] ?|/)?({MONTH})(?:\.{GOES_ON})?(?:[-/](?=\d\d))?{year}(?!\w)",
             self._written_date,
+        )
+        yield (
+            (
+                r"(?<![\w-])(Gen|Febr?|Abr|Jul|Oct|Nov)\.? ([1-9]|[12]\d|3[01])"
+                r"(?:,? ((?:19|20)\d\d)(?!\w)|(?=[,;)]|\.?\s*$|\. [A-ZÀ-Ý]))"
+            ),
+            lambda m: f"{self._say(m[2])} {self._month(m[1])}" + (f" de {self._say(m[3])}" if m[3] else ""),
         )
         yield r"(?<=\d de )set\.(?=\s*$)", lambda _: "setembre."
         # "Set." of September stands by a day, "set" alone is seven.
@@ -450,6 +492,13 @@ class Rules(Steps):
                 f"{self._lasting(m[1], 'min')} i {self._lasting(m[2], 's')}"
                 if RACE.search(before(m)) and not HOURS_NEAR.search(before(m))
                 else None
+            ),
+        )
+        # No clock has 49 hours.
+        yield (
+            START + r"(2[5-9]|[3-5]\d):([0-5]\d)" + END,
+            lambda m: (
+                f"{self._lasting(m[1], 'min')} i {self._lasting(m[2], 's')}" if LASTED.search(before(m)) else None
             ),
         )
         # "1 h 5 min 30 s".
@@ -531,7 +580,10 @@ class Rules(Steps):
                 + self._per(m[4])
             ),
         )
-        yield rf"(?<!\w)(?:{glued})(?!\w)", lambda m: "milers d'euros" if GLUED[m[0]] == "mil" else "milions d'euros"
+        yield (
+            rf"(?<!\w)(?<!euros \()(?:{glued})(?!\w)",
+            lambda m: "milers d'euros" if GLUED[m[0]] == "mil" else "milions d'euros",
+        )
         yield (
             rf"(?<![^\W_])(-)?({SIGNS})\s?({N})(?:{DASH}(?:{SIGNS})?\s?({N}))?{big}{PERS}",
             self._sign_first,
@@ -631,6 +683,10 @@ class Rules(Steps):
         )
 
     def _sums(self) -> Iterable[Step]:
+        yield (
+            START + r"(\d{1,4})×(?= [a-zà-ÿ]{2})",
+            lambda m: f"{self._say(m[1], 'f')} {'vegada' if m[1] == '1' else 'vegades'}",
+        )
         yield r"(?m)^(\W{0,3})(\d\d?) = ?(?=[^\W\d_]{3})", lambda m: f"{m[1]}{self._say(m[2])}, "
         yield r"(?:\+/?-|±)\s?(?=\d)", lambda _: "més o menys "
         yield r"(?<=\d) ?[lL] ?/ ?100 ?[kK]m(?!\w)", lambda _: " litres per cent quilòmetres"
@@ -654,6 +710,7 @@ class Rules(Steps):
             ),
             self._size,
         )
+        yield rf"(?<=\d) ?[xX×] ?(?={N}\s?{MONEYS})", lambda _: " per "
         yield r"(?<![\w-])[x×](?=\d)", lambda _: "per "
         yield START + r"(\d+) ?[x×](?<!\dx)(?= [a-zà-ÿ]|\s?$|[).,])", lambda m: f"{self._say(m[1])} per"
 
@@ -756,6 +813,15 @@ class Rules(Steps):
         yield (
             START + r"(\d{1,4})x(?= [a-zà-ÿ])",
             lambda m: f"{self._say(m[1], 'f')} {'vegada' if m[1] == '1' else 'vegades'}",
+        )
+        # "La sala 2.04".
+        yield (
+            START + r"(\d{1,2})\.(\d{1,2})" + END,
+            lambda m: (
+                f"{self._say(m[1])} punt {self._number(m[2])}"
+                if ROOM.search(before(m)) and not self._is_counted(after(m))
+                else None
+            ),
         )
         # A heading: "3.1 Resultats".
         yield r"(?m)^(\W{0,3})(\d\d?\.\d\d?)(?=\.? [A-ZÀ-Ý])", lambda m: m[1] + self._points(m[2])
@@ -1040,6 +1106,16 @@ class Rules(Steps):
             return None
         return self._date(m[1], m[2])
 
+    def _point_date(self, m: re.Match[str]) -> str | None:
+        """The day of "fins al 3.5" and "el 27.12". Decimals have a comma, but some people write a point."""
+        ahead, follows = before(m), after(m)
+        if m[1][0] == "0" or self._is_counted(follows) or re.match(r" (?:de|per|sobre|a \d)(?!\w)|\s?[xX×%]", follows):
+            return None
+        whole = len(m[1] + m[2]) == 4 and (
+            re.search(r"(?i)(?<!\w)(?:el|al|del) $", ahead) or (int(m[1]) > 24 and re.match(r": ", follows))
+        )
+        return self._date(m[1], m[2]) if whole or UNTIL.search(ahead) else None
+
     def _written_date(self, m: re.Match[str]) -> str | None:
         day, _, name, of, year = m.groups()
         whole = len(name) > 4 or name.lower() in {"març", "maig", "juny"}
@@ -1100,7 +1176,8 @@ class Rules(Steps):
         return first + between + self._clock(last, last_minutes, hours=bool(h_two))
 
     def _time(self, m: re.Match[str]) -> str | None:
-        if RATIO.search(before(m)) or (SCORE.search(before(m)) and int(m[2]) < 10 and not BY_CLOCK.search(before(m))):
+        ahead = before(m)
+        if not BY_CLOCK.search(ahead) and (RATIO.search(ahead) or (SCORE.search(ahead) and int(m[2]) < 10)):
             return None
         return self._clock(m[1], m[2], hours=m[2] == "00" and not BY_CLOCK.search(before(m)))
 

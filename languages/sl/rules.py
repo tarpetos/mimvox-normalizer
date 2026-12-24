@@ -85,7 +85,7 @@ UNIT = (
     rf"(?:(?!s\s(?:\d|(?!(?:pri|po|do|so|ali|ni)\b)\w+[mio]\b))(?!h\s[kg]\w)(?!t\.\s?[lm]\.)(?:{longest_first(UNITS)}))"
     rf"(?:(?<=[%°‰º˚²³″′])|(?![\w²³]|['’]\w|-\w|\.(?:[a-z]|\d)|/(?!(?:cm|m)[23](?!\d))[^\W\d_]+\d))"
 )
-MONEYS = rf"(?:{longest_first(MONEY)})(?!\w|-[^\W\d_])"
+MONEYS = rf"(?:{longest_first(MONEY)})(?:(?<=[€$£])(?={UP}(?:{LOW}|\s))|(?!\w|-[^\W\d_]))"
 SIGNS = f"(?:{longest_first(name for name in MONEY if not name[0].isalpha() or name.isupper())})"
 BIGS = rf"(?:{longest_first(name for name in BIG if len(name) > 1)}|(?<=\d)[kKM])(?!\w)"
 PERS = rf"(?:\.?\s?/\s?({longest_first(PER)})(?!\w)(?:\.(?=\s*[a-zčšž+(,;]))?)?"
@@ -97,6 +97,7 @@ MONTH_FORMS = {word for name in FULL_MONTHS for word in NOUNS[name][1]["s"].valu
 MONTH = rf"(?i:{longest_first(MONTH_FORMS)})(?!\w)"
 SHORT_MONTH = rf"(?i:{longest_first(name for name in MONTHS if name != 'maj')})(?!\w)\.?"
 YEAR = r"(?:1\d|20)\d\d"
+WHOLE_DAYS = {forms[0]: forms for forms in DAYS.values()}
 FULL_DAY = r"(?:ponedelj\w+|tor(?:ek|k\w+)|sred[aeo]|četrt(?:ek|k\w+)|pet(?:ek|k\w+)|sobot[aeo]|nedelj[aeo])"
 DAY = rf"(?:{longest_first(DAYS)})"
 HOUR, MINUTES = r"([01]?\d|2[0-4])", r"([0-5]\d)"
@@ -190,6 +191,23 @@ SITES = r"si|com|net|org|info|eu|hr|rs|it|at|de|io|edu|gov|pdf|docx?|xlsx?|jpg|p
 ORDINAL_ENDING = r"(?:tj|[vgtmd])?(ega|emu|em|im|i|a|e|o)"
 TIME_UNITS = {"ura", "minuta", "sekunda", "dan", "teden", "mesec", "leto"}
 
+# What long numbers belong to, and where a day or a result stands: "tor 16h", "rok je do 15.", "poraz (0-2)".
+NUMBERED_LONG = re.compile(
+    r"(?i)(?<!\w)(?:pogodb|račun|naročil|kartic|polic|zadev|faktur|pošiljk)\w*:? (?:(?:št\.?|številk\w):? ?)?$"
+)
+OTHER_DAY = re.compile(r"(?i)(?<!\w)(?:pon|tor|sre|čet|pet|sob|ned)(?:\.|:)?\s(?=\d)")
+AFTER_DAY = re.compile(rf"(?i)(?<!\w)(?:{FULL_DAY}|{DAY}\.?):? $")
+DEADLINE = re.compile(
+    r"(?i)(?<!\w)(?:rok(?:a|u|i)?(?!\w)|plača|prijav|odda|vrni|najkasneje|pošlj|posla|javi)"
+    r"[^.!?\n]{0,40}(?<!\w)(?<!\d )do $"
+)
+MATCH = re.compile(
+    r"(?i)(?<!\w)(?:poraz|zmag|premag|tekm|lig[aeio]|nogomet|košark|rokomet|gol(?:a|ov)|remi|gost(?:je|uje)|prvenstv)"
+)
+AGED_ROW = re.compile(r"(?i)(?<!\w)(?:otro|dojenč|starost|let)\w*[^.!?\n]{0,15}$")
+TEAMS = re.compile(rf"(?:^|[\n:,;(] ?){UP}[\w.]+(?: {UP}\w+)? ?[-–] ?{UP}[\w.]+(?: {UP}\w+)? $")
+ENGLISH_UNITS = {"km": "kilometer", "m": "meter", "cm": "centimeter", "mm": "millimeter", "kg": "kilogram"}
+
 
 def before(m: re.Match[str]) -> str:
     return rules.ahead(m.string, m.start())
@@ -205,7 +223,7 @@ def governor(text: str) -> str:
     than = text.endswith(" kot ")
     for _ in range(7):
         if joined := AGO.search(text):
-            text = text[: joined.start()]
+            text = re.sub(r"(?<=\s)[-−–+]$", "", text[: joined.start()])
             continue
         word = re.search(r"(?<![\w-])([^\W\d_]+\.?)\s+$", text)
         if not word:
@@ -406,8 +424,14 @@ def like(written: str, said: str) -> str:
     return said[:1].upper() + said[1:] if written[:1].isupper() else said
 
 
+def is_moved(m: re.Match[str]) -> bool:
+    """Whether "from 13h to 14.30" is of the clock: "from 5.24 to 5.16" can be a price."""
+    return bool(re.search(r"\d\s?[:h]", m[0])) or (min(int(m[2]), int(m[4])) > 6 and m[0][-1] in "05")
+
+
 class Rules(Steps):
     def steps(self) -> Iterable[Step]:
+        yield from self._notes()
         yield from self._names()
         yield from self._phones()
         yield from self._dates()
@@ -434,6 +458,129 @@ class Rules(Steps):
         return out
 
     # ---- places ----
+
+    def _notes(self) -> Iterable[Step]:
+        """Signs and short forms of notes, tables and adverts that later steps would take for something else."""
+        yield r"(?<!\w)([xX])(86|64)(?![\w%]|[.,]\d)", lambda m: f"{m[1]} {self._say(m[2])}"
+        yield (
+            (
+                r"(?<![\w.,/-])(?<!\d )(?!(?:\d{4}[ -])?(?:19|20)\d\d[ -](?:19|20)\d\d)"
+                r"\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w/-]|[.,]\d)"
+            ),
+            lambda m: self._groups(m[0]),
+        )
+        # "Pogodba št. 20231145".
+        yield (
+            START + r"\d{6,}" + END,
+            lambda m: (
+                self._groups(m[0])
+                if NUMBERED_LONG.search(before(m)) and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                else None
+            ),
+        )
+        # "2,2,6,6-tetrametil".
+        yield (
+            START + rf"(\d\d?(?:,\d\d?){{2,}})-(?={LOW}{{4}})",
+            lambda m: ", ".join(map(self._say, m[1].split(","))) + "-",
+        )
+        # The dash of a list: "-20. aprila".
+        yield rf"(?m)^[-–—](?=\d\d?\.?\s?{MONTH})", lambda m: m[0]
+        yield (
+            r"(?<![\w.:/-])(\d{1,3}(?:,\d{3})+|\d{1,6})(?:\s?(km|m|cm|mm|kg))?(?![\w%]|[.,:/]\d|-\w)",
+            lambda m: self._english_amount(m[1], m[2]) if (m[2] or "," in m[1]) and is_english(m) else None,
+        )
+        yield r"(?<!\w)[xX](?=\d{1,2} (?:kos\w*|kom\w*)(?!\w))", lambda _: "krat "
+        yield START + r"1/2(?= (?:zvečer|zjutraj|opoldne|dnevno))", lambda _: "pol"
+        # "HP" is also a brand: "100 HP ProLiant strežnikih".
+        yield START + rf"(\d+)(?= HP {UP}{LOW})", lambda m: self._say(m[1])
+        yield r"(?<!\w)(?<!\d )(št)(?=\s(?:mi\s)?je(?!\w))", lambda _: "številka"
+        yield (
+            START + rf"({N})\s(preb|kos)\.(?!\w)",
+            lambda m: (
+                (
+                    f"{self._number(m[1])} prebivalcev"
+                    if m[2] == "preb"
+                    else self._measured(m[1], "kos", self._unit_case(before(m), "kos"))
+                )
+                + ("." if re.match(rf"\s*$|\s*\n|\s+{UP}", after(m)) else "")
+            ),
+        )
+        yield (
+            r"(?<![\w.])(I{1,3}|IV|VI{0,3}|IX)(?:\.\s?|\.?-)([a-f])(?=\srazred)",
+            lambda m: f"{self._nth(from_roman(m[1]), self._tag(1, noun(after(m)), before(m)))} {m[2]}",
+        )
+        # "Pet" is also five and "sob" is "of rooms": "tor 16h sestanek, pet 17h trening".
+        yield (
+            (
+                r"(?i)(?<![\w.-])(?<!\w [-–—−] )(?:(pon|tor|sre|čet|ned)|pet|sob)"
+                r"(?=:?\s\d\d?(?:[:.]\d\d|\s?h|\s?[-–]\s?\d\d?(?:[:.]\d\d|\s?h))(?!\w))"
+            ),
+            lambda m: (
+                self._day(m[0], governor(before(m)))
+                if m[1] or OTHER_DAY.search(before(m) + "|" + after(m)) or re.search(r"(?:^|[,;(\n]\s?)$", before(m))
+                else None
+            ),
+        )
+        yield (
+            r"(?<=, )(pon|tor|sre|čet)(?=\s[a-zčšž]{3})",
+            lambda m: self._day(m[1], "") if OTHER_DAY.search(before(m) + "|" + after(m)) else None,
+        )
+        # "Pon. 8.15 servis", "tor. 16h".
+        yield (
+            START + rf"{HOUR}(?:[.:]([0-5][05])|(?=\s?[hH](?!\w)))(?:\s?[hH](?!\w))?"
+            rf"(?![\w%]|[.,:/-]\d|\.\s?\d|\s?[-–—−]\s?\d|\s(?:do|in)\s\d|\s?(?:{UNIT}|{MONEYS}|{BIGS}))",
+            lambda m: f"ob {self._clock(m[1], m[2], 'ob ')}" if AFTER_DAY.search(before(m)) else None,
+        )
+        # "Prestavljam s 13h na 14.30".
+        yield (
+            (
+                rf"(?<!\w)([SsZz]) {HOUR}(?:[.:]{MINUTES}|\s?h) na {HOUR}(?:[.:]{MINUTES}|\s?h)"
+                rf"(?![\w%]|[.,:/-]\d|\s?(?:{UNIT}|{MONEYS}|{BIGS}))"
+            ),
+            lambda m: (
+                f"{m[1]} {self._clock(m[2], m[3], 'ob ')} na {self._say(m[4])}{self._minutes(m[5])}"
+                if is_moved(m)
+                else None
+            ),
+        )
+        yield (
+            r"(?<=\b[Vv] )(\d\d?)\s?h\s?([0-5]?\d)\s?min(?!\w)",
+            lambda m: f"{self._measured(m[1], 'ura', 'l')} in {self._measured(m[2], 'minuta', 'l')}",
+        )
+        # "Akcija do 31.12: meso", "do 27.12, potem", "31.12: zaprto".
+        yield (
+            START + r"([12]?\d|3[01])\.(1[0-2])(?=(:)\s|,?\s*$|,\s|\s[a-zčšž])",
+            lambda m: (
+                self._date(m[1], m[2])
+                if (m[3] and OPENING.search(before(m)))
+                or (
+                    re.search(r"(?i)(?<!\w)(?:do|dne) $", before(m))
+                    and (m[3] or int(m[1]) > 24)
+                    and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                    and (not noun(after(m)) or (int(m[1]) > 24 and "pg" not in {tag[1:] for tag in noun(after(m))}))
+                )
+                else None
+            ),
+        )
+        # "Plačati do 25.", "rok je do 15. Hvala".
+        yield (
+            START + rf"(\d\d?)\.(?=\s*$|\s*\n|\s+(?!{MONTH}){UP})",
+            lambda m: f"{self._nth(m[1], 'msg')}." if DEADLINE.search(before(m)) and is_date(m[1], "1") else None,
+        )
+        # Results: "poraz proti Brightonu (0-2)", "Olimpija - Maribor 0-2".
+        yield (
+            r"(?:(?<=\()|(?<=[^\W\d_] ))(\d\d?)[-–](\d\d?)(?=(\))|\s*$|\s*\n|[,;.!](?!\d))",
+            lambda m: (
+                f"{self._say(m[1])} {self._say(m[2])}"
+                if (
+                    m[3]
+                    and (m[1] == "0" or MATCH.search(before(m) + "|" + after(m)))
+                    and not AGED_ROW.search(before(m))
+                )
+                or (not m[3] and TEAMS.search(before(m)))
+                else None
+            ),
+        )
 
     def _names(self) -> Iterable[Step]:
         yield (
@@ -674,7 +821,7 @@ class Rules(Steps):
                 or (TIME_BEFORE.search(before(m)) and governor(before(m)) == "ob")
                 or CLOCK_WORD.search(before(m))
                 or (
-                    governor(before(m)) in {"okoli", "okrog", "od", "do", "po", "pred"}
+                    governor(before(m)) in {"okol", "okoli", "okrog", "od", "do", "po", "pred"}
                     and m[3] in QUARTERS
                     and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
                     and not noun(after(m))
@@ -688,7 +835,7 @@ class Rules(Steps):
                 self._clock(m[1], "00", before(m))
                 if governor(before(m)) in {"ob", "do", "od", "po"}
                 or before(m).endswith(" do ")
-                or (governor(before(m)) in {"pred", "okoli", "okrog"} and int(m[1]) > 5)
+                or (governor(before(m)) in {"pred", "okol", "okoli", "okrog"} and int(m[1]) > 5)
                 or ARRANGED.search(before(m))
                 else None
             ),
@@ -1126,6 +1273,12 @@ class Rules(Steps):
     # ---- numbers in words ----
 
     @staticmethod
+    def _english_amount(written: str, unit: str | None) -> str:
+        """A number in an English text, with its unit: "7 km from the airport"."""
+        said = english(int(written.replace(",", "")))
+        return f"{said} {ENGLISH_UNITS[unit]}{'' if said == 'one' else 's'}" if unit else said
+
+    @staticmethod
     def _say(digits: str | int) -> str:
         return cardinal(int(digits))
 
@@ -1217,7 +1370,7 @@ class Rules(Steps):
     @staticmethod
     def _day(name: str, ahead: str) -> str:
         case = 1 if ahead in {"od", "do"} else 2 if ahead in {"med", "pred", "s", "z"} else 0
-        said = DAYS.get(name.lower().rstrip("."))
+        said = DAYS.get(name.lower().rstrip(".")) or WHOLE_DAYS.get(name.lower())
         if said and ahead in {"v", "na", "za"}:
             return like(name, said[2] if said[0].endswith("a") else said[0])
         return like(name, said[case]) if said else name
@@ -1226,7 +1379,7 @@ class Rules(Steps):
         ahead = governor(before(m))
         if ahead in {"od", "med"}:
             return f"{self._day(m[1], ahead)} {'do' if ahead == 'od' else 'in'} {self._day(m[2], ahead)}"
-        return f"{self._day(m[1], '')} do {self._day(m[2], 'do')}"
+        return f"{like(m[1], 'od')} {self._day(m[1].lower(), 'od')} do {self._day(m[2], 'do')}"
 
     @staticmethod
     def _date_case(text: str) -> str:
@@ -1302,7 +1455,7 @@ class Rules(Steps):
         rest = self._minutes(minutes)
         if ahead == "ob" and not rest and int(hour) in {0, 24}:
             return "polnoči"
-        if ahead in {"ob", "od", "do", "okoli", "okrog", "po", "iz", "že"}:
+        if ahead in {"ob", "od", "do", "okol", "okoli", "okrog", "po", "iz", "že"}:
             return self._hour(hour) + rest
         if ahead in PREPOSITIONS and ahead != "v":
             return f"{self._nth(hour, 'fsa')}{rest or ' uro'}"
@@ -1785,7 +1938,7 @@ class Rules(Steps):
             return self._number(m[1])
         if text.lower().endswith("vsi ") and m[1] in {"3", "4"}:
             return cardinal(int(m[1]), "m")
-        if re.search(r"[+=×*]\s?$", text):
+        if re.search(r"(?:[=×*]|\d\s?\+)\s?$", text):
             return self._number(m[1])
         if (word := re.match(r"\sod\s\d", follows)) and m[1] == "1":
             return "eden"

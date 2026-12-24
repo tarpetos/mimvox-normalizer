@@ -1,7 +1,10 @@
 """Ukrainian, Russian, Polish and Czech: places where the right reading was not offered at all."""
 
+import re
+
 import pytest
 
+from mimvox_normalizer import slavic
 from mimvox_normalizer.language import Language
 from mimvox_normalizer.text import Finder, Reader
 
@@ -28,7 +31,7 @@ class FirstOption(Reader):
         ("ru", "Вчера 08 06 2015 было", "Вчера 8 июня 2015 г. было"),
         # The short name of a month after the day.
         ("ru", "МОСКВА, 3 дек — РИА", "МОСКВА, 3 декабря — РИА"),
-        ("pl", "Mamy 25 lis. w kalendarzu", "Mamy 25 listopada. w kalendarzu"),
+        ("pl", "Mamy 25 lis. w kalendarzu", "Mamy 25 listopada w kalendarzu"),
         ("pl", "Mamy 25 lis w kalendarzu", "Mamy 25 lis w kalendarzu"),
         ("uk", "посадили 5 лип", "посадили 5 лип"),
         ("uk", "посадили 5 лип 2020 року", "посадили 5 липня 2020 року"),
@@ -361,3 +364,253 @@ def test_russian_prepositional_of_the_twenties_and_thirties():
     language = Language("ru")
     table = "%spellout-cardinal-masculine-prepositional"
     assert [language.say(table, n) for n in (20, 25, 33)] == ["двадцати", "двадцати пяти", "тридцати трёх"]
+
+
+FINDERS = {}
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "part"),
+    [
+        # A day and a month where decimals have a comma, and the decimals beside them.
+        ("uk", "Квитки на 27.12 чи на 28.12?", "на 27 грудня чи на 28 грудня?"),
+        ("uk", "Курс зріс на 5.12 пункта", "5.12 пункта"),
+        ("ru", "Показания за 31.12: 4567", "за 31 декабря: "),
+        ("pl", "Stan licznika 30.11: prąd", "licznika trzydziestego listopada: "),
+        ("pl", "Python 3.10 lub 3.12", "3.12"),
+        ("cs", "Stav k 31. 12.: VT", "k třicátému prvnímu prosinci: VT"),
+        ("cs", "Přijdu před 24. 12. večer", "před dvacátým čtvrtým prosincem večer"),
+        ("cs", "Koncert 27.12. v 18:00", "dvacátého sedmého prosince v"),
+        ("ru", "запись на 24, 25 и 26 декабря", "двадцать четвёртое, двадцать пятое и двадцать шестое декабря"),
+        ("uk", "Прийду 12 січ. о 15:00", "12 січня о"),
+        # The short names of days, and words that look like them.
+        ("uk", "Пн - басейн о 17:00, ср - англійська", "Понеділок - басейн"),
+        ("uk", "ср. також розділ 3", "ср. також"),
+        ("ru", "в ср в 15:00 совещание", "в среду в"),
+        ("ru", "с пн по пт", "с понедельника по пятницу"),
+        (
+            "pl",
+            "Wt. basen 18:00, czw. angielski 17:15",
+            "Wtorek basen osiemnasta, czwartek angielski siedemnasta piętnaście",
+        ),
+        ("cs", "Sejdeme se v so v 9", "v sobotu v"),
+        ("cs", "Ne, to není pravda", "Ne, to"),
+        ("cs", "v ne příliš velké", "v ne příliš"),
+        ("uk", "Прийом: вт. і чт. з 9 до 12", "вівторок і четвер з"),
+        ("cs", "Ordinace: út a čt 9-12", "úterý a čtvrtek"),
+        ("pl", "kapitan z SB w Sosnowcu", "z SB w"),
+        ("ru", "лампы (мощность в Вт): 5", "в Вт):"),
+        ("pl", "Doszło do tego po godzinie 21.10: auto", "dwudziestej pierwszej dziesięć: auto"),
+        ("pl", "Przyjazd 15.07, wyjazd 20.07", "Przyjazd piętnastego lipca, wyjazd dwudziestego lipca"),
+        ("pl", "Buty roz. 42, 3 p.", "rozmiar 42, trzecie piętro"),
+        # How many times.
+        ("uk", "Молоко 2,5% x4, сир", "на чотири, сир"),
+        ("pl", "Na bazie 14cm x 14 cm z papieru", "czternaście na 14 cm"),
+        ("cs", "převýšila nabídku 5,75x a", "5,75 krát a"),
+        ("cs", "Bílé-100x200 cm", "Bílé - sto krát 200"),
+        # Deadlines, contracts and accounts.
+        ("uk", "Сплатити до 15.", "до п'ятнадцятого."),
+        ("ru", "Подготовить до 15 тестов", "до 15 тестов"),
+        ("pl", "Zapłacić czynsz do 15., potem", "do piętnastego, potem"),
+        ("cs", "číslo smlouvy 20250318", "dva nula dva pět nula tři jedna osm"),
+        ("pl", "Konto 61 1090 1014 0000 0712 1981 2874", "sześć jeden, jeden zero dziewięć zero"),
+        # The price of a unit.
+        ("uk", "Ціна 45 грн/кВт·год", "за кіловат-годину"),
+        ("ru", "45 000 ₽/мес., залог", "в месяц, залог"),
+        ("pl", "Drewno 350 zł/mp, dowóz", "za metr przestrzenny, dowóz"),
+        ("cs", "Látka 45 Kč/bm", "za běžný metr"),
+        # Two numbers below zero, two hours, midnight.
+        ("uk", "від -4 до -6 градусів", "від мінус чотирьох до мінус шести градусів"),
+        ("pl", "zadzwoń między 7 a 8", "między siódmą a ósmą"),
+        ("ru", "вс-чт 12:00-00:00", "до полуночи"),
+        # Per cents and a noun are one adjective, a part of something is not.
+        ("pl", "z 50% rabatem", "z pięćdziesięcioprocentowym rabatem"),
+        ("pl", "dają 50% rabatu", "50% rabatu"),
+        # Classes, flats, spoons, engines.
+        ("uk", "а ти в якій квартирі живеш, у 47 чи 74?", "у сорок сьомій чи сімдесят четвертій?"),
+        ("uk", "Продаж 2к квартира", "двокімнатна квартира"),
+        ("uk", "ну ти даєш, 3 год ночі", "третя година ночі"),
+        ("uk", "датовані 8 липня 2017 року", "датовані восьмим липня"),
+        ("ru", "Контрольная в 8 «А» переносится", "в восьмом «А»"),
+        ("ru", "берём 2 яйца, 1/2 ч. л. соли", "половину чайной ложки соли"),
+        ("ru", "диски для Киа Рио 1.6?", "Рио один и шесть?"),
+        ("ru", "900 тыс. б/с", "баррелей в сутки"),
+        ("pl", "Korepetycje, kl. 4-8, 70 zł", "klasy od czwartej do ósmej"),
+        ("pl", "dom o pow 168m2 na 660m działce", "na sześćsetsześćdziesięciometrowej działce"),
+        ("pl", "VII Bieg Uliczny", "Siódmy Bieg"),
+        ("pl", "w tie-breaku było 15:13", "piętnaście do trzynastu"),
+        ("cs", "kurz 7. A a 7. B se koná", "sedmé A a sedmé B"),
+        ("cs", "přilba zn. Gabel", "přilba značky Gabel"),
+        ("cs", "koupíš 2 mlíka a chleba", "dvě mlíka"),
+        ("cs", "asi 1,0 m (39 3/8 palců)", "třicet devět a tři osminy palce"),
+        # Polish messages: persons, days, hours, short nouns and classes in the case of the word before them.
+        ("pl", "Spotkanie z p. Kowalską o 9", "z panią Kowalską"),
+        ("pl", "Zgłoś się do p. Wiśniewskiego", "do pana Wiśniewskiego"),
+        ("pl", "Kto ma nr do p. Ewy?", "numer do pani Ewy"),
+        ("pl", "Rozmowa z kpt. Nowakiem", "z kapitanem Nowakiem"),
+        ("pl", "Basen: pn, śr, pt 17:30", "poniedziałek, środa, piątek"),
+        ("pl", "W I poł. XIX w.", "W pierwszej połowie"),
+        ("pl", "Wyniki w II kw. 2023", "w drugim kwartale"),
+        ("pl", "Mieszkam na 4 p., klatka 2", "na czwartym piętrze"),
+        ("pl", "Dzieci w wieku 3-6 l. mile widziane", "6 lat mile"),
+        ("pl", "W 7a nie ma dziś lekcji", "W siódmej a"),
+        ("pl", "zad. 3 i 4 na jutro", "zadania trzy i cztery"),
+        ("pl", "Zebranie 14.11, godz. 17", "Zebranie czternastego listopada"),
+        ("pl", "Sklep zamknięty 1 i 3 maja", "pierwszego i trzeciego maja"),
+        ("pl", "Nocna zmiana 22-6", "od dwudziestej drugiej do szóstej"),
+        ("pl", "Paczka będzie między 10 a 14", "między dziesiątą a czternastą"),
+        ("pl", "Odpisz do 12", "do dwunastej"),
+        ("pl", "Zatrudnię 1 kucharza", "jednego kucharza"),
+        ("pl", "1 min. od hotelu", "1 min"),
+        ("pl", "Order for 21st Century", "21st Century"),
+        ("pl", "wynosiło do 2006 r. 100 % kosztów", "roku"),
+        ("pl", "Aemca Sp. z o.o. Oddział", "odpowiedzialnością"),
+        # Czech ones.
+        ("cs", "Setkání s Ing. Procházkou", "s inženýrem Procházkou"),
+        ("cs", "u MUDr. Dvořákové", "u doktorky Dvořákové"),
+        ("cs", "Přihlášky u p. učitelky", "u paní učitelky"),
+        ("cs", "Kdo má číslo na p. Evu?", "na paní Evu"),
+        ("cs", "kostel sv. Anny", "kostel svaté Anny"),
+        ("cs", "Bydlím ve 4. p., zvonek 18", "ve čtvrtém patře"),
+        ("cs", "Maminka Kuby z 1.C", "z první C"),
+        ("cs", "Žáci 4. A 5. ročníku", "4. A 5. ročníku"),
+        ("cs", "Bazén: po, st, pá 17:30", "pondělí, středa, pátek"),
+        ("cs", "Zavřeno 1. a 8. května", "prvního a osmého května"),
+        ("cs", "Dnes mám noční, 22-6", "22 až 6"),
+        ("cs", "Vlak jede v 17.08", "v 17:08"),
+        ("cs", "Užívejte 1x denně", "jednou denně"),
+        ("cs", "K 40. nar. dostal hodinky", "K čtyřicátým narozeninám"),
+        ("cs", "Hledáme 1 kuchaře", "jednoho kuchaře"),
+        ("cs", "str. 5, kap. III", "kapitola"),
+    ],
+)
+def test_messages_and_small_ads(code, text, part):
+    finder = FINDERS.get(code) or FINDERS.setdefault(code, Finder(Language(code)))
+    assert part in finder.prepare(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "written"),
+    [
+        # Short forms of notes and adverts: people, months, days, floors, prices, how often, hours without a colon.
+        (
+            "ru",
+            "Запишите к д-ру Фёдоровой, письмо для г-на Котова",
+            "Запишите к доктору Фёдоровой, письмо для господина Котова",
+        ),
+        (
+            "ru",
+            "До конца мес. осталось мало, в конце нед. зайду",
+            "До конца месяца осталось мало, в конце недели зайду",
+        ),
+        ("ru", "Каждую ср. и пт. занятия", "Каждую среду и пятницу занятия"),
+        ("ru", "По вт и чт тренировка", "По вторникам и четвергам тренировка"),
+        ("ru", "Перерыв с 13.00-14.00", "Перерыв с 13:00 до 14:00"),
+        ("ru", "Электричка в 7.42, 8.15 и 9.03", "Электричка в 7:42, 8:15 и 9:03"),
+        ("ru", "Каникулы с 26.10-03.11", "Каникулы с двадцать шестого октября по третье ноября"),
+        ("ru", "С 1.02 новые цены", "С 1 февраля новые цены"),
+        ("ru", "Годен до 03.2026", "Годен до марта 2026 года"),
+        ("ru", "Сдам на 3 эт.", "Сдам на третьем этаже."),
+        ("ru", "Продаю 2-к. кв. срочно", "Продаю двухкомнатную квартиру срочно"),
+        ("ru", "Билеты: 300 р./взр., 150 р./дет.", "Билеты: 300 руб со взрослого, 150 руб с ребёнка"),
+        ("ru", "Стрижка муж. 700, жен. от 900", "Стрижка мужская 700, женская от 900"),
+        ("ru", "По 1 таб. 3 р. в день", "По 1 табл 3 раза в день"),
+        ("ru", "Поздравляю с 8 Марта", "Поздравляю с восьмым Марта"),
+        ("ru", "Пропорция 1:2:4", "Пропорция один к двум к четырём"),
+        ("ru", "Коту 3 г.", "Коту 3 года"),
+        ("ru", "Лист для 5 кл.", "Лист для пятого класса"),
+        ("ru", "Запишите на чт, 16.30", "Запишите на четверг, 16:30"),
+        ("ru", "14.02 с 9 до 13 нет воды", "14 февраля с 9 до 13 нет воды"),
+        ("ru", "Темп 5:40 мин/км", "Темп 5 минут 40 секунд на километр"),
+        ("ru", "Ветер с-з", "Ветер северо-западный"),
+        ("ru", "Куртка дет., р. 128", "Куртка детская, размер 128"),
+        ("ru", "Столик на 4-х", "Столик на четверых"),
+        ("ru", "2-й 2:1", "второй 2:1"),
+        (
+            "uk",
+            "Запишіть до д-ра Мельника, лист від п. Лисенка, Шановний п. Коваль",
+            "Запишіть до доктора Мельника, лист від пана Лисенка, Шановний пане Коваль",
+        ),
+        ("uk", "До кінця міс. лишилося мало", "До кінця місяця лишилося мало"),
+        ("uk", "Кожну ср. і пт. заняття", "Кожну середу і п'ятницю заняття"),
+        ("uk", "По вт і чт тренування", "По вівторках і четвергах тренування"),
+        ("uk", "Перерва з 13.00-14.00", "Перерва з 13:00 до 14:00"),
+        ("uk", "З 13 до 14 обід", "З тринадцятої до чотирнадцятої обід"),
+        ("uk", "Електричка о 7.42, 8.15 і 9.03", "Електричка о 7:42, 8:15 і 9:03"),
+        ("uk", "Канікули з 26.10-03.11", "Канікули з двадцять шостого жовтня по третє листопада"),
+        ("uk", "З 1.02 нові ціни", "З 1 лютого нові ціни"),
+        ("uk", "Придатний до 03.2026", "Придатний до березня 2026 року"),
+        ("uk", "Здам на 3 пов.", "Здам на третьому поверсі."),
+        ("uk", "Здаю 1-кімн. кв. терміново", "Здаю однокімнатну квартиру терміново"),
+        ("uk", "Квитки: 300 грн/дор., 150 грн/дит.", "Квитки: 300 грн з дорослого, 150 грн з дитини"),
+        ("uk", "Стрижка чол. 300, жін. від 400", "Стрижка чоловіча 300, жіноча від 400"),
+        ("uk", "По 1 таб. 3 р/день", "По 1 табл 3 рази на день"),
+        ("uk", "Вітаю з 8 Березня", "Вітаю з восьмим Березня"),
+        ("uk", "Коту 3 р.", "Коту 3 роки"),
+        ("uk", "Для 5 кл. і у 7 кл.", "Для п'ятого класу і у сьомому класі"),
+        ("uk", "Збори 5-Б у четвер", "Збори п'ятого Б у четвер"),
+        ("uk", "ЄДРПОУ 32855961", "ЄДРПОУ три два вісім п'ять п'ять дев'ять шість один"),
+        ("uk", "Запишіть на чт, 16.30", "Запишіть на четвер, 16:30"),
+        ("uk", "14.02 з 9 до 13 немає води", "14 лютого з 9 до 13 немає води"),
+        ("uk", "Темп 5:40 хв/км", "Темп 5 хвилин 40 секунд на кілометр"),
+        ("uk", "Вітер пн-зх", "Вітер північно-західний"),
+        ("uk", "Черевики чол., 43 р., нові", "Черевики чоловічі, сорок третій розмір, нові"),
+        # Words and numbers that only look like these.
+        ("ru", "штрафам, налогам и др.", "и другие"),
+        ("ru", "Отпуск 14 к.д.", "14 к.д."),
+        ("ru", "ширина 2 м. Кольца стальные", "2 м. Кольца"),
+        ("ru", "Подал голос. Все ушли", "голос. Все"),
+        ("ru", "за 2021 год", "за 2021 год"),
+        ("ru", "место отбора проб. Далее", "отбора проб. Далее"),
+        ("ru", "наращивайте темп. Тогда", "темп. Тогда"),
+        ("ru", "в положение «Вкл.»", "«Вкл.»"),
+        ("uk", "вчителем, кухарем і т.п. Багаторазові вправи", "і тому подібне. Багаторазові"),
+        ("uk", "позолота 18 к", "18 к"),
+        ("uk", "отець Андрій МІС, який", "МІС, який"),
+        ("uk", "ознайомити з ос-новами", "з ос-новами"),
+        ("ru", "приготовить р-р Протаргола", "р-р Протаргола"),
+        ("ru", "/ сост. Е.С. Рапацевич", "/ сост. Е.С."),
+        ("ru", "приказ от 23.03. 2016 г.", "от 23 марта 2016 г."),
+        ("ru", "До ст.м.Беляево", "ст. м. Беляево"),
+        ("uk", "схожий на гру. З тебе", "на гру. З"),
+        ("uk", "візу від 3-х міс. Також", "від 3-х міс. Також"),
+        ("uk", "від 24. 12.2010", "від 24 грудня 2010"),
+        ("uk", "Подав голос. Усі пішли", "голос. Усі"),
+        ("ru", "уроки во 2 «Б» закончатся", "во втором «Б»"),
+        ("ru", "Репетитор, 5–9 кл., 900 р.", "Репетитор, с пятого по девятый класс,"),
+        ("uk", "Гурток (7-11 кл.)", "(з сьомого по одинадцятий клас)"),
+    ],
+)
+def test_ukrainian_and_russian_notes(code, text, written):
+    finder = FINDERS.get(code) or FINDERS.setdefault(code, Finder(Language(code)))
+    assert written in finder.prepare(text)
+
+
+@pytest.mark.parametrize(
+    ("code", "text", "said"),
+    [
+        ("ru", "Около 3 бут.", "трёх бутылок"),
+        ("ru", "На складе 5 бан.", "пять банок"),
+        ("ru", "С 1 рул.", "одним рулоном"),
+        ("uk", "Близько 3 бан.", "трьох банок"),
+        ("uk", "Нас 4 дор.", "чотири дорослих"),
+        ("uk", "Разом з 3 діт.", "трьома дітьми"),
+    ],
+)
+def test_a_short_noun_after_a_number_offers_its_cases(code, text, said):
+    language = Language(code)
+    finder = Finder(language)
+    options = language.options(*finder.find(finder.prepare(text))[0].key)
+    assert said in options
+
+
+def test_the_accusative_after_a_verb_that_takes():
+    verbs, people = re.compile("скинь $"), re.compile(" осіб")
+    options = [("одна тисяча", 0.6), ("одну тисячу", 0.4)]
+    for text, first in (
+        ("скинь 1000 грн", "одну тисячу"),
+        ("скинь 1000 осіб", "одна тисяча"),
+        ("є 1000 грн", "одна тисяча"),
+    ):
+        start = text.index("1000")
+        assert slavic.taken(text, start, start + 4, options, verbs, people)[0][0] == first

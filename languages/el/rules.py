@@ -107,6 +107,10 @@ RATED = near("rated", r"[^.!?\n]{0,20}")
 RATIO = near("ratio", r"[^.!?\n]{0,20}")
 RACE = near("race", r"[^.!?\n]{0,30}")
 VERSION = near("version", r"[ :]{0,2}")
+# "Καμιά 300 γραμμάρια" is about so many.
+ABOUT = {"10": "δεκ", "15": "δεκαπεντ", "20": "εικοσ", "30": "τριαντ", "40": "σαραντ", "50": "πενηντ", "60": "εξηντ"}
+ABOUT |= {"70": "εβδομηντ", "80": "ογδοντ", "90": "ενενηντ", "200": "διακοσ", "300": "τριακοσ", "400": "τετρακοσ"}
+ABOUT["500"] = "πεντακοσ"
 CLOTHES = re.compile(r"(?i)(?<!\w)(?:μ[εέ]γ[εέ]θ\w+|νούμερο|νούμερα|size|sizes)[^.!?\n]{0,30}$")
 WINDS = {"ΝΔ": "νοτιοδυτικά", "ΝΑ": "νοτιοανατολικά", "ΒΔ": "βορειοδυτικά", "ΒΑ": "βορειοανατολικά"}
 # "Του υπουργού Υγείας, κ. Θάνου Πλεύρη".
@@ -399,6 +403,16 @@ class Rules(Steps):
             ),
         )
         yield r"(?<!\w)(?:911|999)(?!\w|[.,]\d)", lambda m: self._spell(m[0]) if CALL.search(before(m)) else None
+        # A bank card, an account and two telephones side by side.
+        yield r"(?<![\w-])(?<!\d )\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w-]| \d)", lambda m: self._groups(m[0])
+        yield (
+            r"(?<!\w)([A-Z]{2})(\d\d(?: ?\d{4}){5}(?: ?\d{1,4})?)(?!\w)",
+            lambda m: f"{m[1]} " + ", ".join(map(self._spell, re.findall(r"^\d\d|\d{1,4}", m[2].replace(" ", "")))),
+        )
+        yield (
+            r"(?<=\d{10}) (?=(?:2[1-8]|69)\d{8}(?!\d))|(?<=\d{3} \d{4}) (?=(?:2[1-8]\d|69\d) \d{3} \d{4}(?!\d))",
+            lambda _: ", ",
+        )
         # A postal code: "104 34 Αθήνα".
         yield START + r"\d{3} \d\d(?=,? [Α-ΩΆ-Ώ]|\s*$)" + END, lambda m: self._groups(m[0])
         yield START + r"\d{3}[- ]\d{3}[- ]\d{4}" + END, lambda m: self._groups(m[0])
@@ -423,6 +437,14 @@ class Rules(Steps):
         yield (
             rf"(?<![\w-])({DAY})(?!\w)(?:\.(?=\s*(?:[,(;:]|$)|\s?[α-ωά-ώ])|[.,:]?(?=\s?\d\d?(?:[/:.]\d|\s?[-–]\s?\d\d?(?!\d)|\s{MONTH})))",
             lambda m: self._day(m[1]),
+        )
+        # "Τετ. 6 οδοντίατρος", "Πεμ 8, Σαβ 9". "Παρ. 6" may be a paragraph.
+        yield (
+            (
+                r"(?<![\w-])(?:(Δευτ?|Τρι?|Τετ|Π[εέ]μπ?|Σ[αά]β|Κυρ)\.(?=\s\d\d?(?![\d%]|[.,]\d))"
+                rf"|(Δευ|Τρι|Τετ|Π[εέ]μ|Παρ|Σ[αά]β|Κυρ)(?=\s\d\d?(?:[,;)]|\s*$|{HALF_DAY}|\s(?:στις|και|το)(?!\w))))"
+            ),
+            lambda m: self._day(m[1] or m[2]),
         )
         # "Στις 1/2" is the first: one day.
         yield (
@@ -459,10 +481,29 @@ class Rules(Steps):
                     or (m[1][0] == "0" and not (m[2] == "10" and CLOCK.search(before(m))))
                     or re.search(r"(?i)(?<!\w)σ?την $", before(m))
                     or (int(m[1]) > 24 and (ON_DAY.search(before(m)) or PART_OF_DAY.match(after(m))))
+                    or (int(m[1]) > 24 and re.match(r":\s", after(m)))
                 )
                 and not VERSION.search(before(m))
                 else None
             ),
+        )
+        # "Την 1.9", "μέχρι τις 6.7", "στις 15.3".
+        yield (
+            START + rf"(\d\d?)\.([1-9])(?![^\W_]|[.,:/-]?\d|\s?(?:{UNIT}|{MONEYS}|{BIGS}|[xX×%]))",
+            lambda m: (
+                self._date(m[1], m[2], None, m)
+                if (
+                    re.search(rf"(?i)(?<!\w)(?:(?:μέχρι|έως|πριν) (?:την|τις)|{FULL_DAY},?|σ?την) $", before(m))
+                    or (int(m[1]) > 12 and re.search(r"(?i)(?<!\w)στις $", before(m)))
+                )
+                and not self._is_counted(m)
+                and not re.match(r"\s(?:στ|τοις)", after(m))
+                else None
+            ),
+        )
+        yield (
+            r"(?<![\w-])(Ιαν|Φεβ|Απρ|Ιουν|Ιουλ|Αυγ|Σεπτ?|Οκτ|Νοε|Δεκ)\.?\s([1-9]|[12]\d|3[01])(?=[,;)]|\.?\s*$|\.\s)",
+            lambda m: f"{self._say(m[2], 'f')} {self._month(m[1])}" if m[2] != "1" else f"πρώτη {self._month(m[1])}",
         )
         yield (
             START + rf"(0[1-9]|1[0-2])/({YEAR})" + END,
@@ -572,6 +613,15 @@ class Rules(Steps):
                 else None
             ),
         )
+        # No clock has 49 hours.
+        yield (
+            START + r"(2[5-9]|[3-5]\d):([0-5]\d)" + END,
+            lambda m: (
+                f"{self._some(m[1], 'min')} και {self._some(m[2], 'sec')}"
+                if RACE.search(before(m)) or re.search(r"(?i)(?:χλμ\.?|km|χιλιόμετρα) σε $", before(m))
+                else None
+            ),
+        )
         yield (
             START + r"(\d\d?):([0-5]\d):([0-5]\d)" + END,
             lambda m: (
@@ -599,7 +649,8 @@ class Rules(Steps):
             rf"(?:{START}|(?<=\| )|(?<=[α-ωά-ώ])(?=\d\d:)){HOUR}:{MINUTES}" + END,
             lambda m: (
                 self._clock(m[1], m[2], m)
-                if not RATIO.search(before(m)) and not re.search(rf"(?i)(?<!\w)(?:{loose(NEAR['score'])}) $", before(m))
+                if re.search(r"(?i)(?<!\w)(?:στις|στην|ώρα) $", before(m))
+                or not (RATIO.search(before(m)) or re.search(rf"(?i)(?<!\w)(?:{loose(NEAR['score'])}) $", before(m)))
                 else None
             ),
         )
@@ -845,7 +896,7 @@ class Rules(Steps):
             START + r"(\d+) ?[xX×](?=\s[α-ωά-ώa-z(]|[^\w\s]|\s?$)",
             lambda m: "μία φορά" if m[1] == "1" else f"{self._say(m[1], 'f')} φορές",
         )
-        yield r"(?:(?<=[^\W\d_] )|(?<=['’″] ))[xχ×] ?(?=\d)", lambda _: "επί "
+        yield r"(?:(?<=[^\W\d_] )|(?<=['’″] )|(?m:^))[xχ×] ?(?=\d)", lambda _: "επί "
         yield r"(?<![\w=<>-])>\s?(?=\d)", lambda _: "πάνω από "
         yield r"(?<![\w=<>-])<\s?(?=\d)", lambda _: "κάτω από "
         yield r"(?<=\s)\+(?=\s\w)", lambda _: "συν"
@@ -886,6 +937,10 @@ class Rules(Steps):
         yield r"(?<![\w.'’&-])([IVXΙΧ]+)(?![\w'’΄&]|-(?!\d)|\.\w)", self._roman
 
     def _numbers(self) -> Iterable[Step]:
+        yield (
+            rf"(?i)(?<=καμιά |αμμιά )({longest_first(ABOUT)})(?=\s?[α-ωά-ώ€])(?!\s?αρ)",
+            lambda m: f"{ABOUT[m[1]]}αριά",
+        )
         yield (
             START + r"(\d+(?:[.,]\d+)?)\s?(?:[\"”″]|''|’’|΄΄)(?=\s?-?(\w*))",
             lambda m: (
@@ -966,6 +1021,10 @@ class Rules(Steps):
         )
         # "Ο κ. Παππάς", "της κ. Παππά".
         yield r"(?<![\w.])κ\.\s?(?=([Α-ΩΆ-Ώ][^\W\d_]*))", self._mister
+        yield (
+            r"(?<!\w)συμπ(?:\.|/νου|εριλ\.)(?=\s(?:του\s)?(?:\d\d?\s?%\s)?(?:ΦΠΑ|Φ\.Π\.Α|φπα))",
+            lambda _: "συμπεριλαμβανομένου",
+        )
         yield r"(?<=ου )Γυμν\.", lambda _: "Γυμνασίου"
         yield r"(?<=[οόυύ] )αι\.", lambda _: "αιώνα"
         yield r"(?<=[οό]ς )αι\.", lambda _: "αιώνας"
@@ -1281,6 +1340,9 @@ class Rules(Steps):
         case = "g" if re.search(r"(?i)(?<!\w)των $", before(m)) else "a"
         number, rest = int(hour), int(minutes or 0)
         midnight = number in {0, 24}
+        # "Στην 13:00" has the article of one o'clock.
+        if number == 13 and re.search(r"(?i)(?<!\w)σ?την? $", before(m)):
+            number = 1
         said = self._say(12 if midnight else number, "f", case)
         if rest == 30 and number < 13:
             said += " και μισή"
@@ -1493,6 +1555,17 @@ class Rules(Steps):
             return None
         schools = word and word[1] in DATA["fem_after_letter"]
         ending = self._agreed(m, "ο" if word and written.islower() and not schools else "η", follows)
+        # "Μαθητές Γ' Λυκείου" are pupils of the third class.
+        noun_ahead = re.search(r"(?<!\w)([^\W\d_]{4,}) $", ahead)
+        if (
+            schools
+            and key(word[1])[:4] in {"λυκε", "λυκ.", "γυμν", "δημο"}
+            and ending == "η"
+            and noun_ahead
+            and key(noun_ahead[1]) not in ARTICLE_ENDS
+            and re.fullmatch(r"\w+(?:ες|ων|ης|ους|ου|οι|τρια|ος|ικα|εια|ση)", key(noun_ahead[1]))
+        ):
+            ending = "ης"
         old = bool(schools) or (ending == "ου" and word is not None and key(word[1]).startswith("παγκοσμι"))
         said = self._nth(number, ending, old=old)
         return said if written.islower() or not word or word[1][0].islower() else said.capitalize()
@@ -1601,6 +1674,11 @@ class Rules(Steps):
             said = "σελίδες"
         if ahead := re.search(r"(?<!\w)([^\W\d_]+) $", before(m)):
             said = DATA["numbered_cases"].get(said, {}).get(key(ahead[1]).removeprefix("σ"), said)
+        # "Περ. 20 άτομα" is about twenty.
+        if said.lower() == "περίπτωση" and re.match(
+            rf"\s?\d+(?:\s?(?:{UNIT}|{MONEYS})|\s[α-ωά-ώ]+(?:α|ες|οι|ους)(?!\w))", after(m)
+        ):
+            said = self._like(written, "περίπου")
         if written in {"μ.ο.", "σ.", "επ.", "τ.", "ώρ."} and re.search(r"\d $", before(m)):
             return None
         return said + gap

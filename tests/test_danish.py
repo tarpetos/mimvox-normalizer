@@ -84,3 +84,28 @@ def reader():
 )
 def test_what_people_write(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Pris: 219.00", "Pris: tohundrede og nitten"),
+        ("5.2. Naftifin", "Fem punkt to. Naftifin"),
+        ("WhitepaperPrinter19. januar", "Printer nittende januar"),
+        ("SKATM-2010-21-14", "SKATM to tusind og ti, enogtyve, fjorten"),
+        ("Formation 3-2-5", "tre to fem"),
+        ('Drengecykel 24", 7 gear', "fireogtyve tommer, syv gear"),
+        ("En pk smør", "En pakke smør"),
+        ("LxBxH i cm", "Længde gange bredde gange højde"),
+        ("Vi ses ma 8. marts", "mandag ottende marts"),
+        ("Kommer du på lø?", "på lørdag?"),
+        ("31.12: lukket", "Enogtredivte december: lukket"),
+        ("Fra 1.7. gælder det", "Fra første juli gælder"),
+        ("Synet til 06/2027", "til juni to tusind og syvogtyve"),
+        ("22. februar - 15.00 - 17.00", "Toogtyvende februar, femten til sytten"),
+        ("33,3 pg", "tre pikogram"),
+        ("Himla :0)", "Himla :0)"),
+    ],
+)
+def test_faults_of_the_blind_test(reader, text, part):
+    assert part in reader.read(text)

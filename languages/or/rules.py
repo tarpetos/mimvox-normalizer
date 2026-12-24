@@ -178,6 +178,22 @@ def value(digits: str) -> float:
     return float(digits.replace(",", ""))
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:ସକାଳ|ଦ୍ୱିପ୍ରହର|ଅପରାହ୍ନ|ସନ୍ଧ୍ୟା|ରାତି)[^\\s\\d]*"
+TO_WORD, HOURLY = "ରୁ|ଠାରୁ", "ବସ୍?|ଟ୍ରେନ୍?|ବିମାନ"
+WEEKDAYS = "ସୋମ|ମଙ୍ଗଳ|ବୁଧ|ଗୁରୁ|ଶୁକ୍ର|ଶନି|ରବି"
+MONTH_SHORTS = {
+    "ଜାନୁ": "ଜାନୁଆରୀ",
+    "ଫେବୃ": "ଫେବୃଆରୀ",
+    "ଏପ୍ରି": "ଏପ୍ରିଲ",
+    "ଅଗ": "ଅଗଷ୍ଟ",
+    "ସେପ୍ଟେ": "ସେପ୍ଟେମ୍ବର",
+    "ଅକ୍ଟୋ": "ଅକ୍ଟୋବର",
+    "ନଭେ": "ନଭେମ୍ବର",
+    "ଡିସେ": "ଡିସେମ୍ବର",
+}
+
+
 class Rules(Steps):
     signs: ClassVar[dict[int, str]] = {0x0B66 + n: str(n) for n in range(10)}
 
@@ -193,7 +209,111 @@ class Rules(Steps):
         # "ଡ଼" and "ଢ଼" are typed as one sign or as two.
         text = text.replace("\u0b5c", "\u0b21\u0b3c").replace("\u0b5d", "\u0b22\u0b3c")
         text = re.sub("(?<! ) +(ଓ|ଆଣ୍ଡ) +", r" \1 ", super().prepare(text))
-        return re.sub(r"(?<=\d)[\u200b-\u200d\ufeff]+", "", text)
+        return self.known_forms(re.sub(r"(?<=\d)[\u200b-\u200d\ufeff]+", "", text))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            # A quarter to one at night
+            (r"(?<![\d:.,/-])00:([0-5]\d)(?![\d:])", r"12:\1"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"(?<![\w.,])(\d[\d.]* ?(?:(?:ଫୁଟ|ମି|ସେ|ଇଞ୍ଚ)[^\s\dxX×*]*|ft|feet|inch|cm|mm|m))"
+                    r" ?[xX×*] ?(?=\d[\d.]* ?(?:ଫୁଟ|ମି|ସେ|ଇଞ୍ଚ|ft|feet|inch|cm|mm|m\b))"
+                ),
+                r"\1 ବାଇ ",
+            ),
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!ଫୁଟ|ମି|ସେ|ଇଞ୍ଚ|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0b00-\u0b7f]{2,}\.?(?: [\u0b00-\u0b7f]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:ଟ)\.?)? ?\d)"
+                ),
+                r"\1 ଗୁଣନ ",
+            ),
+            (r"(?<=[\d-]) ?= ?(?=₹|(?:ଟ)\.? ?\d)|(?<=[\u0b00-\u0b7f]) ?= ?(?=(?:₹|(?:ଟ)\.?)? ?\d)", " ସମାନ "),
+            (r"(?<=[xX×] )(\d{2,4}) ?m(?![\w²³/'])", r"\1 ମିଟର"),
+            (r"(?i)(?<=news) ?18(?![\w%]|[.,:/]\d)", " ଏଇଟିନ"),
+            (r"(?<![\w.,])(\d{1,3})['’′] ?([xX×]) ?(\d{1,3})['’′](?![\w'’′])", r"\1 \2 \3 ଫୁଟ"),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{ENGLISH[int(m[1])]} ଏକ୍ସ"),
+            (r"(?<![\w.,])(\d[\d.]*) ?[\x22”″] ?[xX×] ?(\d[\d.]*) ?[\x22”″]", r"\1x\2 ଇଞ୍ଚ"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"ଏକ୍ସ {ENGLISH[int(m[1])]}"),
+            # A postcode at the end of a place
+            (
+                (
+                    r"(?<=[\u0b00-\u0b7f]{3})(,? ?(?:[-–] ?)?)(?<![\u0b00-\u0b7f])(7[5-7]\d) ?(\d{3})(?<!000)"
+                    r"(?=\s*(?:[,.;)।|\n]|$))(?![,.]\d)"
+                ),
+                lambda m: f"{',' * (',' in m[1])} {self.digits(m[2] + m[3])}",
+            ),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {ENGLISH[int(m[2])]}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {ENGLISH[int(m[1])]} N {ENGLISH[int(m[2])]}"),
+            # "2.45" before hours is two and three quarters
+            (
+                r"(?<![\w.,:/-])(\d{1,2})\.(15|30|45)(?= ?(?:ଘଣ୍ଟା))",
+                lambda m: f"{int(m[1]) or ''}{'¼½¾'[int(m[2]) // 15 - 1]}",
+            ),
+            (rf"(?<![\w.,:/-])(\d{{1,2}}\.[1-9])0(?= ?(?:{TO_WORD}) [\d.]+ ?(?:ଲକ୍ଷ|କୋଟି))", r"\1"),
+            # Days without a year
+            (r"((?:ତାରିଖ)[ :-]{0,3}(?:[012]?[1-9]|[123]0|31))\.(0?[1-9]|1[0-2])(?![\d%]|[.,/-]\d)", r"\1/\2"),
+            (r"(?<![\w.,/:₹$-])(?<![₹$] )(1[3-9]|2\d|3[01]|0[1-9])\.(0[1-9]|1[0-2])(?= ?ତାରିଖ)", r"\1/\2"),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:ଟା))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|ପ୍ରତିଶତ|କି|ଲକ୍ଷ|କୋଟି|ଟଙ୍କା|ଡିଗ୍ରୀ|ମି[.ଟଲ]|ସେ))"
+                ),
+                r"\1:\2",
+            ),
+            (rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?=(?: ?(?:ର))? (?:{HOURLY}))", r"\1:\2"),
+            (
+                r"(ପ୍ରାୟ|ଠିକ୍?|ସମୟ) (1[0-2]|[1-9])\.([0-5]\d) ?(?=ରେ(?![\u0b00-\u0b7f]))",
+                r"\1 \2:\3",
+            ),
+            # Short names of months and weekdays
+            (
+                rf"(?<![\u0b00-\u0b7f.])({'|'.join(MONTH_SHORTS)})\.(?= ?\d)|(?<=\d )({'|'.join(MONTH_SHORTS)})\.",
+                lambda m: MONTH_SHORTS[m[1] or m[2]],
+            ),
+            (
+                (
+                    rf"(?<![\u0b00-\u0b7f])(?:{WEEKDAYS})\.(?:(?= ?\d{{1,2}}[:.][0-5]\d)"
+                    rf"|(?:(?: ?[-–/,&] ?| ?(?:{TO_WORD}) )(?:{WEEKDAYS})(?:\.|(?![\u0b00-\u0b7f])))+)"
+                ),
+                lambda m: (
+                    re.sub(rf"({WEEKDAYS})\.?", r"\1ବାର", m[0]) + "." * (m[0][-1] == "." and m.end() == len(m.string))
+                ),
+            ),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.digits(m[2])}"),
+            (r"(?<=\d) ?(?:KMPH|[Kk]mph)(?!\w)", " km/h"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def is_ending(self, text: str, at: int, _said: str) -> bool:
         ending = ENDING.match(text, at)

@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from mimvox_normalizer.rules import ahead
+from mimvox_normalizer.rules import ahead, quoted
 from mimvox_normalizer.steps import Steps, is_letter
 from mimvox_normalizer.written import from_roman
 
@@ -119,7 +119,7 @@ NO_TIME = context(
 # Behind a time these need no other word about time, and those of UNTIL only when nothing is measured.
 WHEN = context(
     r" ?(?:ആകുമ്പ|ആവുമ്പ|ആയപ്പ|ആകാറാ|കഴിഞ്ഞപ്പ|കഴിഞ്ഞാ|മണി(?!ക്കൂ))|(?:ന്|നു|നാണ|നായിരു|നേ|നും)(?![\u0d3e-\u0d4d]|റെ| ?(?:മുകളി|താഴെ|മേൽ))"
-    r"|ന്റെ (?:ട്രെയി|ട്രയി|ബസ|വണ്ടി|ഷോ|ഫ്ലൈ)| ?[ഓോ]ടെ"
+    r"|ന്റെ (?:ട്രെയി|ട്രയി|ബസ|കെഎസ്ആർടിസി|KSRTC|വണ്ടി|ഷോ|ഫ്ലൈ)| ?[ഓോ]ടെ"
 )
 UNTIL = context(
     r" ?(?:വരെ|മുതൽ|തൊട്ട്|ആയി|ആയാ|ആകും|ആവും|ആയേ|കഴിഞ്ഞ|കഴിയ|മുമ്പ|മുൻപ|മുന്നേ|ശേഷം|വെച്ച്|എത്ത|ഇറങ്ങ|പുറപ്പെ|തുടങ്ങ|സ്റ്റാർട്ട|യ?്?ക്ക)"
@@ -140,7 +140,8 @@ SECTIONS = context(
 # Behind these any number of five digits and more is said digit by digit.
 NUMBERED = context(r"(?:നമ്പർ|നം|നമ്പ|ഐഡി|(?i:\b(?:no|number|id)))[ .:#–-]*(?:ആണ് |is )?$")
 CODES = context(
-    r"(?i)(?:otp|ഒടിപി|ഒ\.ടി\.പി\.?|pin|പിൻ ?കോഡ്|പിൻ|പാസ്\u200c?വേഡ്|password|passcode|a/c(?: no\.?)?|account(?: no\.?)?"
+    r"(?i)(?:otp|ഒടിപി|ഒ\.ടി\.പി\.?|pin|പിൻ ?കോഡ്|പി(?:ൻ|ന്\u200d?)(?: (?:നമ്പർ|നമ്പര്\u200d?))?"
+    r"|പാസ്\u200c?വേഡ്|password|passcode|a/c(?: no\.?)?|account(?: no\.?)?"
     r"|അക്കൗണ്ട് (?:നമ്പർ|നമ്പര്\u200d?|നം\.)|ആധാർ(?: നമ്പർ)?|pnr|കോഡ്|code|ഐഡി|\bid|utr|hotline"
     r"|(?:order|ticket|tracking|ref|invoice)(?: no\.?| number| id)?|ട്രെയിൻ (?:നമ്പർ|നം\.)|ട്രെയിന്\u200d? നമ്പര്\u200d?"
     r"|ഹെൽപ്പ്? ?ലൈൻ(?: നമ്പർ)?|ടോൾ ?ഫ്രീ(?: നമ്പർ)?|(?:ഹോട്ട്|ഹെൽപ്പ്?)\u200c? ?ലൈനിലോ?"
@@ -318,6 +319,11 @@ def always(said: str) -> Callable[[Match], Said]:
 EYES = context("കണ്ണ|കണ്ണട|ലെൻസ|പവർ|പവര്|കാഴ്ച")
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:രാവിലെ|ഉച്ചയ്ക്ക്|ഉച്ചക്ക്|വൈകിട്ട്|വൈകീട്ട്|രാത്രി)[^\\s\\d]*"
+TO_WORD, HOURLY = "മുതൽ|മുതല്\u200d", "ബസ്|ട്രെയിൻ|വിമാനം|കെഎസ്ആർടിസി"
+
+
 class Rules(Steps):
     signs = {0xD66 + digit: str(digit) for digit in range(10)} | {0x2009: " ", 0x200B: ""}
 
@@ -397,7 +403,7 @@ class Rules(Steps):
         )
         yield (
             (
-                rf"(?<![A-Za-z])(?P<mon>{MONTH}) ?(?P<d>\d\d?)(?:st|nd|rd|th)?(?![\d:.]\d|\d|[A-Za-z])"
+                rf"(?<![A-Za-z])(?P<mon>{MONTH}) ?(?P<d>\d\d?)(?:st|nd|rd|th)?(?![\d:.]\d|\d|,\d{{3}}(?!\d)|[A-Za-z])"
                 rf"(?:,? (?P<y>(?:19|20)\d\d)(?!\d))?{SUF}"
             ),
             self._named_date,
@@ -410,7 +416,8 @@ class Rules(Steps):
         # "ജനുവരി 5-10": the first number is a day as well.
         yield (
             (
-                rf"(?P<mon>{MONTH_NAMES})(?P<gap3> )(?P<a>\d\d?)(?:st|nd|rd|th)?(?![\d:.]\d|\d)(?= ?[{D},.)]|$)"
+                rf"(?P<mon>{MONTH_NAMES})(?P<gap3> )(?P<a>\d\d?)(?:st|nd|rd|th)?(?![\d:.]\d|\d|,\d{{3}}(?!\d))"
+                rf"(?= ?[{D},.)]|$)"
                 rf"(?! ?മണി){SUF}"
             ),
             lambda m: f"{m['mon']}{m['gap3']}{tail(self.count(int(m['a'])), m)}" if 0 < int(m["a"]) < 32 else None,
@@ -662,7 +669,88 @@ class Rules(Steps):
     def prepare(self, text: str) -> str:
         """Also mends letters typed by their looks: the digits "൪" and "൯" for "ർ" and "ൻ", and "ഒാ" for "ഓ"."""
         text = re.sub(r"(?<=[\u0d05-\u0d4d])([൪൯])(?!\d|[.,]\d)", lambda m: {"൪": "ർ", "൯": "ൻ"}[m[1]], text)
-        return re.sub(r"(?<=\d)([ -]?)ഒാ", r"\1ഓ", super().prepare(text))
+        return self.known_forms(re.sub(r"(?<=\d)([ -]?)ഒാ", r"\1ഓ", super().prepare(text)))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            (r"(?<![\w#])# (?=\d+(?!\w))", "#"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!അടി|മീ|സെ|ഇഞ്ച|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0d00-\u0d7f]{2,}\.?(?: [\u0d00-\u0d7f]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:രൂ)\.?)? ?\d)"
+                ),
+                r"\1 ഗുണം ",
+            ),
+            (r"(?<=[xX×] )(\d{2,4}) ?m(?![\w²³/'])", r"\1 മീറ്റർ"),
+            # A short name of a month before an amount
+            (
+                rf"(?:{either(m for m in SHORT_MONTHS if m[0] > 'z')})\.(?= ?\d{{1,3}},\d{{3}})",
+                lambda m: MONTHS[month(m[0][:-1]) - 1],
+            ),
+            (r"(?<![\w.,])(\d{1,3})['’′] ?([xX×]) ?(\d{1,3})['’′](?![\w'’′])", r"\1 \2 \3 അടി"),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{self.english(int(m[1]))} എക്സ്"),
+            (r"(?<![\w.,])(\d[\d.]*) ?[\x22”″] ?[xX×] ?(\d[\d.]*) ?[\x22”″]", r"\1x\2 ഇഞ്ച്"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"എക്സ് {self.english(int(m[1]))}"),
+            # The two years after the tenth class, and what one gets for nothing
+            (r"(?<=പ്ലസ് )([12])(?![\d.,:/%])", lambda m: self.english(int(m[1]))),
+            (r"(?<![\w.,:/-])1(?= ?(?:സൗജന്യം|ഫ്രീ)(?![\u0d00-\u0d7f]))", "ഒന്ന്"),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {self.english(int(m[2]))}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {self.english(int(m[1]))} N {self.english(int(m[2]))}"),
+            # "2.45" before hours is two and three quarters
+            (
+                r"(?<![\w.,:/-])(\d{1,2})\.(15|30|45)(?= ?(?:മണിക്കൂ))",
+                lambda m: f"{int(m[1]) or ''}{'¼½¾'[int(m[2]) // 15 - 1]}",
+            ),
+            (rf"(?<![\w.,:/-])(\d{{1,2}}\.[1-9])0(?= ?(?:{TO_WORD}) [\d.]+ ?(?:ലക്ഷ|കോടി))", r"\1"),
+            # Days without a year
+            (
+                r"((?:തീയതി|തിയതി|തീയ്യതി)[ :-]{0,3}(?:[012]?[1-9]|[123]0|31))\.(0?[1-9]|1[0-2])(?![\d%]|[.,/-]\d)",
+                r"\1/\2",
+            ),
+            (
+                r"(?<![\w.,/:₹$-])(?<![₹$] )(1[3-9]|2\d|3[01]|0[1-9])\.(0[1-9]|1[0-2])(?= ?ന്(?![\u0d00-\u0d7f]))",
+                r"\1/\2",
+            ),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:മണി))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|ശത|കി|ലക്ഷ|കോടി|രൂ|ഡിഗ്രി))"
+                ),
+                r"\1:\2",
+            ),
+            (rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?= (?:{HOURLY}))", r"\1:\2"),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.digits(m[2])}"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def _touch(self, first: str, second: str) -> bool:
         return super()._touch(first, second) or (first in set(".,:;)%+=") and is_letter(second))
@@ -948,7 +1036,9 @@ class Rules(Steps):
         first, last = m["a"], m["b"]
         if short in {"L", "V", "W", "g", "m", "l"} and re.match(r"[-.&]\w", rest(m)):
             return None
-        if short in '"”″' and before(m).count('"') + before(m).count("“") * 2 & 1:
+        # A quotation mark that closes one before it is no inch.
+        line = m.string[max(0, m.start() - 300) : m.start()].rpartition("\n")[2]
+        if m["u"] in {'"', "”"} and ("“" in line or quoted(line)):
             return None
         if short == "സെ." and first.isdigit() and re.match(rf" ?[{D}]{{1,3}}\.", rest(m)):
             return None

@@ -72,7 +72,7 @@
    "näd.": ["nädal", "nädala", "nädalat"], "ööp": ["ööpäev", "ööpäeva", "ööpäeva"], "ööp.": ["ööpäev", "ööpäeva", "ööpäeva"],
    "lööki/min": ["löök minutis", "löögi minutis", "lööki minutis"], "õpil.": ["õpilane", "õpilase", "õpilast"], "õpil": ["õpilane", "õpilase", "õpilast"],
    "küs.": ["küsimus", "küsimuse", "küsimust"], "küs": ["küsimus", "küsimuse", "küsimust"], "tp": ["tööpäev", "tööpäeva", "tööpäeva"],
-   "tp.": ["tööpäev", "tööpäeva", "tööpäeva"], "in.": ["inimene", "inimese", "inimest"], "bpm": ["löök minutis", "löögi minutis", "lööki minutis"],
+   "tp.": ["tööpäev", "tööpäeva", "tööpäeva"], "in.": ["inimene", "inimese", "inimest"], "inim.": ["inimene", "inimese", "inimest"], "inim": ["inimene", "inimese", "inimest"], "bpm": ["löök minutis", "löögi minutis", "lööki minutis"],
    "fps": ["kaader sekundis", "kaadri sekundis", "kaadrit sekundis"], "kbit/s": ["kilobitt sekundis", "kilobiti sekundis", "kilobitti sekundis"],
    "kbps": ["kilobitt sekundis", "kilobiti sekundis", "kilobitti sekundis"], "µmol": ["mikromool", "mikromooli", "mikromooli"],
    "μmol": ["mikromool", "mikromooli", "mikromooli"], "bar": ["baar", "baari", "baari"], "tl": ["teelusikatäis", "teelusikatäie", "teelusikatäit"],
@@ -106,6 +106,10 @@
    "mil": "miljon", "mld": "miljard", "mld.": "miljard", "mlrd": "miljard", "mrd": "miljard", "mrd.": "miljard"
   },
   "per": {
+   "k": "kuus",
+   "rm": "ruumimeetri kohta", "võrk": "võrgu kohta", "kott": "koti kohta", "purk": "purgi kohta", "karp": "karbi kohta",
+   "kimp": "kimbu kohta", "paar": "paari kohta", "pudel": "pudeli kohta", "portsjon": "portsjoni kohta", "kast": "kasti kohta",
+   "ämber": "ämbri kohta", "kuupäev": "päevas", "tüki": "tüki kohta",
    "kg": "kilogrammi kohta", "g": "grammi kohta", "100g": "saja grammi kohta", "100 g": "saja grammi kohta", "mg": "milligrammi kohta", "l": "liitri kohta",
    "L": "liitri kohta", "liiter": "liitri kohta", "dl": "detsiliitri kohta", "dL": "detsiliitri kohta", "ml": "milliliitri kohta", "m2": "ruutmeetri kohta",
    "m²": "ruutmeetri kohta", "m3": "kuupmeetri kohta", "m³": "kuupmeetri kohta", "tm": "kuupmeetri kohta", "cm2": "ruutsentimeetri kohta",
@@ -114,9 +118,11 @@
    "kwh": "kilovatt-tunni kohta", "MWh": "megavatt-tunni kohta", "tk": "tükk", "tükk": "tükk", "h": "tunnis", "t": "tunnis", "tund": "tunnis",
    "min": "minutis", "s": "sekundis", "sek": "sekundis", "päev": "päevas", "päevas": "päevas", "p": "päevas", "ööpäev": "ööpäevas", "ööp": "ööpäevas",
    "nädal": "nädalas", "näd": "nädalas", "kuu": "kuus", "kuus": "kuus", "aasta": "aastas", "a": "aastas", "öö": "öö kohta", "in": "inimese kohta",
-   "inimene": "inimese kohta", "pakk": "pakk", "kord": "kord", "tuba": "toa kohta"
+   "inimene": "inimese kohta", "pakk": "pakk", "kord": "kord", "tuba": "toa kohta", "klient": "kliendi kohta", "ostja": "ostja kohta",
+   "pere": "pere kohta", "majapidamine": "majapidamise kohta", "osaleja": "osaleja kohta", "laps": "lapse kohta"
   },
   "nouns": [
+   "jõulupüha jõulupüha jõulupüha", "riigipüha riigipüha riigipüha", "lihavõttepüha lihavõttepüha lihavõttepüha",
    "aasta aasta aastat", "kuu kuu kuud", "nädal nädala nädalat", "päev päeva päeva", "tund tunni tundi", "minut minuti minutit", "sekund sekundi sekundit",
    "sajand sajandi sajandit", "aastatuhat aastatuhande aastatuhandet", "kümnend kümnendi kümnendit", "kvartal kvartali kvartalit",
    "poolaasta poolaasta poolaastat", "öö öö ööd", "hommik hommiku hommikut", "õhtu õhtu õhtut", "hetk hetke hetke", "kord korra korda",
@@ -214,6 +220,12 @@
    "jaan": 1, "veebr": 2, "veeb": 2, "apr": 4, "aug": 8, "sept": 9, "okt": 10, "nov": 11, "dets": 12, "mär": 3
   },
   "stops": {
+   "surn": "surnud", "aud": "auditoorium", "matem": "matemaatika", "temp": "temperatuur", "täiskasv": "täiskasvanud",
+   "pens": "pensionärid", "õpil": "õpilased", "komm": "kommunaalkulud", "kval": "kvaliteet", "keskm": "keskmiselt", "ins": "insener",
+   "harj": "harjutus", "Surn": "Surnud", "Aud": "Auditoorium", "Matem": "Matemaatika", "Temp": "Temperatuur", "Täiskasv": "Täiskasvanud",
+   "Pens": "Pensionärid", "Õpil": "Õpilased", "Komm": "Kommunaalkulud", "Kval": "Kvaliteet", "Keskm": "Keskmiselt", "Ins": "Insener",
+   "Harj": "Harjutus", "Sünd": "Sündinud", "Al": "Alates", "St": "See tähendab", "n-ö": "nii-öelda", "N-ö": "Nii-öelda",
+   "nö": "nii-öelda", "Nö": "Nii-öelda", "S.t": "See tähendab", "S.o": "See on",
    "jne": "ja nii edasi", "jm": "ja muud", "jms": "ja muud sellist", "jmt": "ja mitmed teised", "jpm": "ja palju muud", "jpms": "ja palju muud sellist",
    "jpt": "ja paljud teised", "jt": "ja teised", "vm": "või muu", "vms": "või muu selline", "vmt": "või muu taoline", "nt": "näiteks", "näit": "näiteks",
    "nn": "niinimetatud", "st": "see tähendab", "s.t": "see tähendab", "s. t": "see tähendab", "s.o": "see on", "s. o": "see on", "sh": "sealhulgas",
@@ -254,6 +266,7 @@
    "Esmasp": "Esmaspäev", "Teisip": "Teisipäev", "Kolmap": "Kolmapäev", "Neljap": "Neljapäev", "Laup": "Laupäev", "Pühap": "Pühapäev"
   },
   "dotted": {
+   "mag": "magister", "dots": "dotsent",
    "õp": "õpetaja", "dir": "direktor", "juh": "juhataja", "muus": "muusika", "adr": "aadress", "maks": "maksimaalselt", "p": "punkt"
   },
   "chat": {
@@ -346,6 +359,7 @@
    "avame", "avaneb", "lahkub", "maandub"
   ],
   "meet_words": [
+   "kokku",
    "saame", "kohtume", "kohtun", "kohtuda", "näeme", "jõuan", "jõuame", "jõuab", "tulen", "tule", "tuleme", "tulla", "täna", "homme", "ülehomme", "eile",
    "hommikul", "õhtul", "lõunal", "esmaspäeval", "teisipäeval", "kolmapäeval", "neljapäeval", "reedel", "laupäeval", "pühapäeval", "trenn", "koosolek",
    "loeng", "tund", "aeg", "ajaks", "koguneb", "koguneme", "välja", "tagasi", "esmasp", "teisip", "kolmap", "neljap", "laup", "pühap", "pärast", "enne",
@@ -383,6 +397,7 @@
    "estonian": ["ja", "on", "ei", "et", "see", "oli", "kui", "mis", "ka", "või", "aga", "siis", "ning", "kes", "oma", "üle", "kell", "aasta", "aastal", "eurot", "korda", "kuni", "alates", "eest", "ma", "sa", "ta", "me", "te", "nad", "mul", "sul", "tal", "eesti"]
   },
   "partitives": [
+   "leibkonda", "perekonda", "maakonda",
    "aastakümmet", "aastat", "ainet", "ajakirjanikku", "ajavahemikku", "alamliiki", "ametit", "annust", "armastust", "artiklit", "aruannet", "asendit",
    "auhinda", "autorit", "autot", "avaldust", "delegatsiooni", "ebameeldivat", "edukat", "eelist", "eelmist", "eesmärki", "eestlast", "ekseemi", "elavat",
    "erinevat", "eset", "esimest", "esindajat", "etapivõitu", "etappi", "ettepanekut", "ettevõtet", "ettevõtmist", "firmat", "fraasi", "füüsilist", "grammi",

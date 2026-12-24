@@ -118,7 +118,6 @@ LABEL = re.compile(f"(?:ទី|លេខ|ថ្នាក់|អគារ|បន�
 # Nobody has two and a half of these: "2,3 នាក់" is two or three people.
 COUNTED_THINGS = "នាក់|សន្លឹក|ដង|ថ្ងៃ|ខែ|ឆ្នាំ|លើក|គ្រឿង|កន្លែង|ក្បាល|ខ្នង"
 LOAD = re.compile(r"(?:ទម្ងន់|ទំងន់|ផ្ទុក|ដឹក|ចំណុះ|ស្រូវ|អង្ករ|ទំនិញ|ស៊ីម៉ង់ត៍|ដែក|នាំចេញ|នាំចូល)[^។\n]{0,40}$")
-SCREEN = re.compile(r"(?:វីដេអូ|ទូរទស្សន៍|អេក្រង់|កាមេរ៉ា|គុណភាព|TV)[^។\n]{0,8}$")
 FRACTIONS = {"½": "កន្លះ", "⅓": "មួយភាគបី", "⅔": "ពីរភាគបី", "¼": "មួយភាគបួន", "¾": "បីភាគបួន"}
 # What people take a part of: "1/2គ្រាប់" is half a pill, "1/2 ម៉ោង 8" a date.
 PART_OF = re.compile(
@@ -184,6 +183,11 @@ class Rules(Steps):
                 NAME,
                 lambda m: m[0],
             ),
+            # A sum of a file or a key: "a1131ef3cd33e2f01fc6".
+            (
+                r"(?<![A-Za-z\d])(?=[a-f]*\d)(?=\d*[a-f])[\da-f]{12,}(?![A-Za-z\d])",
+                lambda m: re.sub(r"\d+", lambda run: f" {self.spell(run[0])} ", m[0]).strip(),
+            ),
             (r"។ល\.?។(?:និង។ល។)?|៘|។\.?ល\.?។", const("និងផ្សេងៗទៀត")),
             *self.dates(),
             *self.phones_and_times(),
@@ -210,6 +214,27 @@ class Rules(Steps):
                 self.full_date,
             ),
             (rf"(?<=\d){S}[-–]{S}(?=\d\d?/\d\d?/\d)", const(" ដល់")),
+            (
+                r"(?<=\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?",
+                lambda m: f" ម៉ោង {self.clock(m[1], m[2], None, None)}",
+            ),
+            (
+                rf"(?<![A-Za-z])({either(ENGLISH_MONTHS)})\.? (\d{{1,2}})(?:st|nd|rd|th)?,? ((?:19|20)\d\d)(?!\d)",
+                lambda m: (
+                    f"{self.day(before(m), int(m[2]))} ខែ{ENGLISH_MONTHS[m[1]]} {self.year(m[3])}"
+                    if 0 < int(m[2]) < 32
+                    else None
+                ),
+            ),
+            # "ថ្ងៃទី 5-7" are three days, "ថ្ងៃទី 27-12" is one.
+            (
+                rf"(?<=ថ្ងៃទី)({SS})(\d{{1,2}})([.-])(0?[1-9]|1[0-2])(?![\d/%]|[.,-]\d)(?!{SS}{MONTH})",
+                lambda m: (
+                    f"{m[1]}{self.count(int(m[2]))} ខែ{MONTHS[int(m[4]) - 1]}"
+                    if (12 if m[3] == "-" else 0) < int(m[2]) < 32
+                    else None
+                ),
+            ),
             (rf"{FREE}((?:19|20)\d\d)[-/.](\d{{1,2}})[-/.](\d{{1,2}})(?![-/.]?\d)", self.iso_date),
             (
                 rf"{FREE}(\d{{1,2}}){S}[-/]{S}(?:ខែ)?({MONTH}){S}[-/]{S}(?:ឆ្នាំ)?{YEAR}",
@@ -246,6 +271,31 @@ class Rules(Steps):
                     + (f"ដល់{self.count(int(m[4]))}" if m[4] else "")
                 ),
             ),
+            # A ratio and a scale, no clock: "អត្រា 1:50", "1:1.5".
+            (
+                rf"{FREE}(\d+){SS}:{SS}(\d+)(?![\d:]|[.,]\d)",
+                lambda m: (
+                    f"{self.count(int(m[1]))}ធៀបនឹង{self.count(int(m[2]))}"
+                    if re.search(f"(?:អត្រា|សមាមាត្រ|មាត្រដ្ឋាន|ផលធៀប){SS}$", before(m))
+                    else None
+                ),
+            ),
+            (rf"{FREE}(\d+) ?: ?(\d+\.\d+)(?![\d:])", lambda m: f"{self.value(m[1])}ធៀបនឹង{self.value(m[2])}"),
+            (
+                rf"{FREE}(\d{{1,2}}) ?(?:h|hr|hrs) ?([0-5]?\d) ?(?:min|mins|mn)(?![A-Za-z])",
+                lambda m: (
+                    f"{self.count(int(m[1]))}ម៉ោង {self.count(int(m[2]))}នាទី"
+                    if not CLOCK.search(before(m)) and not DAYTIME.match(after(m))
+                    else None
+                ),
+            ),
+            (
+                rf"{FREE}(\d{{1,2}}) ?([ap]m) ?[-–] ?(\d{{1,2}}) ?([ap]m)(?![A-Za-z])",
+                lambda m: (
+                    f"{'' if CLOCK.search(before(m)) else 'ម៉ោង '}{self.clock(m[1], None, None, m[2])}"
+                    f" ដល់ម៉ោង {self.clock(m[3], None, None, m[4])}"
+                ),
+            ),
             (rf"{FREE}{TIME}{SS}(?:[-–—~]|ដល់(?:ម៉ោង)?){SS}{TIME}", self.time_range),
             (rf"{FREE}(\d{{1,2}})()(){S}({HALF_DAY})?{SS}[-–]{SS}{TIME}", self.open_range),
             (rf"{FREE}{TIME}{SS}[-–]{SS}(\d{{1,2}})()()()(?![\d:.,])", self.time_range),
@@ -269,6 +319,17 @@ class Rules(Steps):
                 r"(?<![\d.,])\d{1,2}(?:,\d{1,2}){2,}(?![.,]?\d)",
                 lambda m: ", ".join(self.count(int(n)) for n in m[0].split(",")),
             ),
+            # The number of a card: "4111 1111 1111 1111".
+            (r"(?<![\d.,])(?!(?:19|20)\d\d )\d{4}(?: \d{4}){3}(?![.,]?\d)", lambda m: self.groups(m[0])),
+            (
+                rf"{FREE}(\d+[.,]\d+|(?<=\dV )\d+|(?<=\dV / )\d+|(?<=\dV/)\d+) ?A(?![A-Za-z\d-])",
+                lambda m: f"{self.value(m[1])}អំពែ",
+            ),
+            (r"(?<=\dV/)(\d+(?:\.\d+)?)A(?![A-Za-z\d-])", lambda m: f" {self.value(m[1])}អំពែ"),
+            (rf"{FREE}(\d)['’](\d\d?)(?:[\"”″]|'')", lambda m: f"{self.count(int(m[1]))}ហ្វីត {self.count(int(m[2]))}អ៊ីញ"),
+            (rf"{FREE}(?!(?:19|20)\d\d)(\d{{1,3}}(?:\.\d+)?)[\"″](?=[\s,)]|$)", self.inches),
+            (rf"{FREE}((?:19|20)?[1-9]0)['’]?s(?![A-Za-z\d])", self.decade),
+            (rf"{FREE}(\d+[.,]\d+)/(5|10)(?![/\d]|[.,]\d)", lambda m: f"{self.value(m[1])}លើ{self.count(int(m[2]))}"),
             (r"[½⅓¼¾⅔]", lambda m: FRACTIONS[m[0]]),
             (rf"{FREE}([1-9])[xX](?={S}(?:%|ភាគរយ))", lambda m: f"{self.count(int(m[1]) * 10)}ជាង"),
             (rf"{FREE}([12])m(\d\d)(?![A-Za-z\d])", lambda m: f"{self.count(int(m[1]))}ម៉ែត្រ{self.count(int(m[2]))}"),
@@ -285,6 +346,10 @@ class Rules(Steps):
 
     def codes(self) -> Iterable[Step]:
         return [
+            (
+                r"(?<![A-Za-z\d])Q([1-4])[/ -]((?:19|20)\d\d)(?!\d)",
+                lambda m: f"ត្រីមាសទី{self.count(int(m[1]))} {self.year(m[2])}",
+            ),
             (r"(?<![A-Za-z\d])Q([1-4])(?![A-Za-z\d])", lambda m: f"ត្រីមាសទី{self.count(int(m[1]))}"),
             (rf"(?i:(?<![A-Za-z])(?:st|street)\.?){S}(?=\d)", const("ផ្លូវ ")),
             (r"(?i:(?<![A-Za-z])(?:no|n°|№)\.?) ?(?=\d)", const("លេខ")),
@@ -292,8 +357,28 @@ class Rules(Steps):
                 r"(?<![A-Za-z\d])([A-Za-z]+)(\d{1,2})-(\d{3,5})([A-Z]{0,2})(?![A-Za-z\d])",
                 lambda m: f"{m[1]} {self.count(int(m[2]))} {self.groups(m[3])} {m[4]}".rstrip(),
             ),
+            (r"(?<![A-Za-z\d])x(?!86|64)(\d+)(?![A-Za-z\d])", lambda m: f"គុណ{self.count(int(m[1]))}"),
+            # Betting sites: "Fun88".
+            (
+                r"(?<![A-Za-z\d])([A-Za-z]{2,}|W)(88|77|99|66|888|777|999)(?![\d.])",
+                lambda m: f"{m[1]} {self.spell(m[2])}",
+            ),
             (r"(?<![A-Za-z\d])([A-Za-z]+)-?(\d+)([A-Za-z]*)(?![A-Za-z\d.]\d?)", self.code),
-            (r"(?<![A-Za-z\d])(\d+)([A-Za-z]+)\d*(?![A-Za-z\d])", self.mixed),
+            (r"(?<![A-Za-z\d])(?<!\d[.,])(\d+)([A-Za-z]+)\d*(?![A-Za-z\d])", self.mixed),
+            (r"(?<![A-Za-z\d])(\d+\.\d+)([A-Z])(?![A-Za-z\d])", lambda m: f"{self.value(m[1])} {m[2]}"),
+            (
+                rf"{FREE}(?<![A-Za-z] )(?!0x|1x [A-Z])(\d+(?:[.,]\d+)?)[xX×](?![A-Za-z\d+=^²]|{S}\d)",
+                lambda m: f"{self.value(m[1])}ដង",
+            ),
+            (r"(?:(?<=កូវីដ)|(?<=កូវីត)) ?- ?(?=19(?!\d))", const(" ")),
+            (rf"(?<=បន្ទប់)({SS}(?:លេខ{SS})?)(\d{{3,4}})(?![\d/-]|[.,]\d)", self.room),
+            (
+                (
+                    rf"(?i:((?:ភ្នំពេញ|Phnom Penh|កម្ពុជា|Cambodia)(?:[, ]+(?:Cambodia))?,?{SS}))"
+                    r"(1[2-9]\d{3,4})(?![\d.,]\d|\d)"
+                ),
+                lambda m: None if COUNTED_AFTER.match(after(m)) else m[1] + self.groups(m[2]),
+            ),
             (r"(?<![A-Za-z])([IVXL]+)(?![A-Za-z\d.&-])", self.roman),
             (
                 r"(?<![\d.,])(?!\d{1,3}(?:\.\d{3})+(?![.\d]))\d+(?:\.\d+){2,}(?!\d)",
@@ -323,7 +408,7 @@ class Rules(Steps):
             (rf"(?m)^(\d{{1,2}}){S}[/)-](?={SS}[^\d\s])", lambda m: f"{self.count(int(m[1]))}. "),
             (rf"(?<=[ (])[-−]({NUM})", lambda m: f"ដក{self.value(m[1])}"),
             (r"(?<![\d.,])(\d)\*(?!\d)", lambda m: f"{self.count(int(m[1]))}ផ្កាយ"),
-            (r"(?<![A-Za-z])x(\d+)(?!\d)", lambda m: f"គុណ{self.count(int(m[1]))}"),
+            (r"(?<![A-Za-z])x(?!86|64)(\d+)(?!\d)", lambda m: f"គុណ{self.count(int(m[1]))}"),
         ]
 
     def shorts(self) -> Iterable[Step]:
@@ -336,7 +421,7 @@ class Rules(Steps):
                 const("ទូរស័ព្ទ"),
             ),
             (
-                r"(?<![A-Za-z.&/-])(?:km/h|km|kg|Kg|KG|cm|mm|m2|m²|km2|ml|GB|MB|kWh)(?![A-Za-z\d.&/-])",
+                r"(?<![A-Za-z.&/-])(?:km/h|km|kg|Kg|KG|cm|mm|[μµ]m|[μµ]in|m2|m²|km2|ml|GB|MB|kWh)(?![A-Za-z\d.&/-])",
                 lambda m: UNITS[m[0]],
             ),
             (r"(?<![A-Za-z])(?:USD|KHR|US\$)(?![A-Za-z])|(?<![A-Za-z$])\$(?![A-Za-z$\d])|៛", lambda m: MONEY[m[0]]),
@@ -357,6 +442,7 @@ class Rules(Steps):
             (r"#(?=\d)", const("លេខ")),
             (rf"#(?=[{LETTERS}])", const("ហាស់ថេក ")),
             (f"[~≈]{number}", const("ប្រហែល ")),
+            (f"±{number}", const("បូកដក ")),
             (f">{number}", const("ច្រើនជាង ")),
             (rf"<{number}(?!3(?!\d))", const("តិចជាង ")),
             (f"≥{number}", const("ចាប់ពី ")),
@@ -609,7 +695,7 @@ class Rules(Steps):
             big == "K"
             and not currency
             and first in {"4", "8"}
-            and (SCREEN.search(before(m)) or re.match(" ?[A-Z]", after(m)))
+            and not re.search("(?:តម្លៃ|ថ្លៃ|លក់)[^។\n]{0,8}$", before(m))
         ):
             return None
         # A marathon is no forty-two thousand kilometres.
@@ -663,10 +749,29 @@ class Rules(Steps):
         number = self.groups(digits) if spelled else self.count(int(digits))
         return f"{letters} {number} {tail}".rstrip()
 
+    def room(self, m: re.Match[str]) -> Said:
+        if COUNTED_AFTER.match(after(m)) or re.search(
+            rf"\d{SS}$|(?:មាន|ចំនួន|ជាង){SS}$", ahead(m.string, m.start(1) - 6)
+        ):
+            return None
+        return m[1] + (self.spell(m[2]) if int(m[2]) % 100 else self.count(int(m[2])))
+
+    def inches(self, m: re.Match[str]) -> Said:
+        """The sign after "32" stands for inches unless it closes a quotation."""
+        return None if re.search('["“”]', before(m)) or LABEL.search(before(m)) else f"{self.value(m[1])}អ៊ីញ"
+
+    def decade(self, m: re.Match[str]) -> Said:
+        """The years in "80s" and "1990s"."""
+        if re.search(f"(?:ទសវត្សរ៍|ទសវត្ស|ឆ្នាំ)(?:ទី)?{SS}$", before(m)):
+            return self.count(int(m[1]))
+        if len(m[1]) == 2 and (int(m[1]) < 50 or LASTS.search(before(m))):
+            return None
+        return ("ទសវត្សរ៍ឆ្នាំ" if len(m[1]) == 4 else "ទសវត្សរ៍ទី") + self.count(int(m[1]))
+
     def mixed(self, m: re.Match[str]) -> Said:
-        if m[2] in {"st", "nd", "rd", "th"}:
+        if m[2].lower() in {"st", "nd", "rd", "th"}:
             return ("" if before(m).endswith("ទី") else "ទី") + self.count(int(m[1]))
-        if m[2] in {"x", "X"}:
+        if m[2] in {"x", "X"} and not re.search("[A-Za-z] $", before(m)):
             return self.count(int(m[1])) + "ដង"
         return " ".join(self.count(int(p)) if p.isdigit() else p for p in re.findall(r"\d+|[A-Za-z]+", m[0]))
 

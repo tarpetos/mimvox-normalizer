@@ -90,13 +90,15 @@ SCORE = re.compile(
 )
 VERSUS = re.compile(r"[聯隊城賽球盃波][^。\n\d]{0,20}(?:對|vs\.?) ?[^\d\s，。、]{2,8} ?$")
 SCORE_AFTER = re.compile(r" ?(?:贏|擊敗|勝|負|輸|不敵|領先|落後|大勝|險勝|打和|反勝|挫|力克|小勝|絕殺|淘汰)")
-RATED = re.compile(r"(?:評分|得分|rating|打分)[^\d]{0,4}$")
+RATED = re.compile(r"(?:評分|得分|(?i:rating|rate)|評價|打分|畀|俾)[^\d]{0,4}$")
+# Lists of messages write the day like this: "18-12-20 15:46".
+CLOCK_NEXT = r"(?= [0-2]?\d:[0-5]\d)"
 PART = re.compile(
     r" ?(?:[個杯匙磅斤碗條隻份茶湯人時塊包樽罐薪半呎吋成]|小匙|大匙|量匙|[嘅的]|以上|以下|左右|價|cup|tsp|tbsp|kg|lb"
     r"|反對|贊成|同意|支持|時間|票|議員|多數|業主|居民|市民|受訪|員工|學生|公司|香港|收入|人口|面積|未|已)(?!號)"
 )
 PART_BEFORE = re.compile(
-    r"(?:得返|得|剩返|剩|剩低|只有|佔|近|約|超過|少過|多過|食咗|用咗|減|減少|減少了|增加|增加了|飲咗|切|不足|不到|逾"
+    r"(?:得返|得|食少|少|剩返|剩|剩低|只有|佔|近|約|超過|少過|多過|食咗|用咗|減|減少|減少了|增加|增加了|飲咗|切|不足|不到|逾"
     r"|大約|大概|分之|即|每人|過咗|少咗|多咗|差唔多) ?$"
 )
 # "仲有1/3" is a third; "有12/25" is not.
@@ -104,6 +106,7 @@ SMALL_PART_BEFORE = re.compile(r"(?:有|完成|完成咗|做咗|做好|讀咗|�
 DATE_NEAR = re.compile(
     r"(?:日期|日子|截止|生日|由|於|date|Date|星期.|禮拜.|限期|今日|聽日|出發|入伙|開售)[ :：係是(（]*$"
 )
+DAY_NAMED = re.compile(r"(?:日期|日子|截止|生日|限期|出發|入伙|開售|星期.|禮拜.)[ :：係是(（]*$")
 DAY_PART = re.compile(
     r"(?:上午|下午|晚上|夜晚|今晚|今朝|朝早|朝|早上|下晝|凌晨|中午|晏晝|傍晚|晚|早|夜|晏|正午|半夜) ?$"
 )
@@ -214,7 +217,7 @@ def half_day(hour: int, sign: str | None, m: Place) -> str:
 
 class Rules(Steps):
     spaced = False
-    signs = str.maketrans("０１２３４５６７８９％＄＋", "0123456789%$+")
+    signs = str.maketrans("０１２３４５６７８９％＄＋￥", "0123456789%$+¥")
 
     def prepare(self, text: str) -> str:
         """An address of mail gets spaces, or the characters beside it count as a part of it."""
@@ -344,6 +347,19 @@ class Rules(Steps):
 
     def dialled(self, m: Place) -> str:
         return "".join({"*": "星號", "#": "井號"}.get(sign) or digits(sign) for sign in m[0])
+
+    def rated(self, m: Place) -> str | tuple[str, int] | None:
+        """The words "五分之四點七" for a mark: "評分：4.7/5"."""
+        if m[2] not in {"5", "10", "100"} or Decimal(m[1]) > int(m[2]):
+            return None
+        if not RATED.search(before(m)) and not re.match(r" ?(?:分(?!鐘)|星|stars?)", after(m)):
+            return None
+        points = re.match(r" ?分(?!鐘)", after(m))
+        return f"{self.number(m[2])}分之{self.number(m[1])}", m.end() + (points.end() if points else 0)
+
+    def decade(self, m: Place) -> str | None:
+        """The words "九十年代" for "90s", which may be seconds after "約" or "限時"."""
+        return None if re.search(r"[約時需內用錄每] ?$", before(m)) else f"{self.number(m[1])}年代"
 
     def lawsuit(self, m: Place) -> str:
         """The number of a case at court: "FACV 1/2020" is the first one of 2020."""
@@ -519,10 +535,13 @@ class Rules(Steps):
             score = f"{self.number(one)}比{self.number(two)}"
             if SCORE.search(front) or VERSUS.search(front) or SCORE_AFTER.match(behind):
                 return score
-            if DATE_NEAR.search(front) and is_day(one, two):
-                return self.day((int(one), int(two)), m)
             if re.search(r"(?:町|丁目)$", front):
                 return f"{self.number(one)}之{self.number(two)}"
+            office = int(one) > 7 and two in {"5", "6"} and (one, two) != ("8", "5") and not front.endswith("以")
+            if office and (re.match(r" ?(?:返|更|放|工)", behind) or not DATE_NEAR.search(front)):
+                return f"{self.number(one)}至{self.number(two)}"
+            if DATE_NEAR.search(front) and is_day(one, two):
+                return self.day((int(one), int(two)), m)
             if int(one) >= int(two) and not re.search(r"返|工|更|時間", front[-6:]):
                 return score
         if re.fullmatch(r"\d{3,4}", one) and re.fullmatch(r"\d{2,4}", two) and re.match(r"室|號室|號?[房舖鋪]", behind):
@@ -684,6 +703,20 @@ class Rules(Steps):
             (SITE, lambda m: m[0]),
             (r"(?<![A-Za-z\d.])[oO](?=[既地黎野係的者徂個依甘岩])" + HAN, lambda m: MOUTH[m[0][1]]),
             (r"(?<![A-Za-z\d.])0[既野黎者向徂]", lambda m: MOUTH[m[0][1]]),
+            # A sum of a file or a key: "a1131ef3cd33e2f01fc6".
+            (r"(?<![A-Za-z\d])(?=[a-f]*\d)(?=\d*[a-f])[\da-f]{12,}(?![A-Za-z\d])",
+             lambda m: re.sub(r"\d+", lambda run: f" {digits(run[0])} ", m[0]).strip()),
+            (r"(?<![A-Za-z\d])(i[3579])-(\d{4,5})(?=[A-Z]{0,2}(?![A-Za-z\d]))",
+             lambda m: f"i{digits(m[1][1])}，{digits(m[2])}"),
+            (r"(?<![\d.,/-])(\d+(?:\.\d+)?)/(\d{1,3})(?![\d/.-])", self.rated),
+            (r"(?<=[A-Za-z])()([2-9]0)s(?![A-Za-z\d])", lambda m: f" {n(m[2])}年代"),
+            (r"(?<![\w.])([789]0)'?s(?![A-Za-z\d])", self.decade),
+            (r"(?<![\w.])((?:19|20)\d0)'?s(?![A-Za-z\d])", lambda m: f"{digits(m[1])}年代"),
+            (r"(?<![\w.])((?:19|20)\d)[xX](?= ?年)", lambda m: f"{digits(m[1])}幾"),
+            (r"(?<![\w.])(\d{3,4})[pP](?![A-Za-z\d])",
+             lambda m: f"{digits(m[1])}p" if m[1] in {"360", "480", "540", "720", "1080", "1440", "2160"} else None),
+            # "404 Plant" is a name, "120 Members" a count.
+            (r"(?:(?<=[）)、，])|(?m:^))[1-9]0[1-9](?= [A-Z][a-z]{2})", lambda m: digits(m[0])),
             # A wide comma between the thousands of one number.
             ((r"(?<![\d,，.])(?!(?:19|20)\d\d，)\d{1,4}(?:，000)+(?![\d，.]\d|\d)"
               r"|(?<![\d,，.])(?!(?:19|20)\d\d，)\d{1,4}(?:，\d{3})+"
@@ -714,7 +747,7 @@ class Rules(Steps):
             (r"(?<![\d.*])([1-7])(\*{1,2})(?![\d*])", lambda m: n(m[1]) + "星" * len(m[2])),
             (r"(?<![\w.])(\d) ?in ?(\d)(?!\w)", lambda m: f"{n(m[1])}合{n(m[2])}"),
             (r"(?<![A-Za-z\d])(\d{1,2})W-(\d{2})(?!\d)", lambda m: f"{n(m[1])}W{n(m[2])}"),
-            (r"(?m)^(\d{1,2})/(?= |[^\W\d])", lambda m: f"{n(m[1])}、"),
+            (r"(?m)^(\d{1,2})/(?!F(?![A-Za-z]))(?= |[^\W\d])", lambda m: f"{n(m[1])}、"),
             ((r"(?<![\d.])(\d{1,2})[.·](\d{1,2})(?=大?遊行|事件|集會|晚會|地震|慘案|恐襲|元朗|太子|襲擊|國慶|婦女節|假期"
               r"|黃金[周週]|勞動節)"),
              lambda m: (digits(m[1]) if len(m[1]) == 1 else n(m[1])) + (digits(m[2]) if m[1] != "10" else n(m[2]))),
@@ -755,6 +788,15 @@ class Rules(Steps):
             (r"(?<![\d/.-])(?P<y>(?:19|20)\d\d)([-/.])(?P<m>\d{1,2})\2(?P<d>\d{1,2})(?![\d/-])", self.date),
             (r"(?<![\d/.-])(?P<d>\d{1,2})([-/.])(?P<m>\d{1,2})\2(?P<y>(?:19|20)\d\d)(?![\d/-])", self.date),
             (r"(?<![\d/.-])(?P<d>\d{1,2})/(?P<m>\d{1,2})/(?P<y>\d\d)(?![\d/-])", self.date),
+            (rf"(?<![\d/.-])(?P<y>[0-3]\d)-(?P<m>\d{{1,2}})-(?P<d>\d{{1,2}}){CLOCK_NEXT}", self.date),
+            (r"(?<![\d/.-])(?P<d>[0-3]?\d)([-.])(?P<m>[01]?\d)\2(?P<y>[0-3]\d)(?![\d/-]|\.\d)",
+             lambda m: self.date(m) if DATE_NEAR.search(before(m)) else None),
+            (r"(?<![\d/.-])([6-9]\d)[-–~～至]([6-9]\d)(?=年(?![級代]))",
+             lambda m: f"{digits(m[1])}至{digits(m[2])}" if m[1] < m[2] else None),
+            (r"(?<![\d.,])(\d{1,2})\.(\d{1,2})(?![\d.%])",
+             lambda m: self.day((int(m[1]), int(m[2])), m)
+             if DAY_NAMED.search(before(m)) and is_day(m[1], m[2]) and not COUNTED.match(after(m)) else None),
+            (r"(?<![\d.])12\.2([456])(?= ?(?:聖誕|平安夜|節禮日|拆禮物))", lambda m: self.day((20 + int(m[1]), 12), m)),
             (rf"(?<![\d/.-])(?P<d>\d{{1,2}}) / (?P<m>\d{{1,2}}) / (?P<y>{YEAR})(?!\d| ?/)", self.date),
             (rf"(?<![\d/.-])(?P<y>{YEAR}) / (?P<m>\d{{1,2}}) / (?P<d>\d{{1,2}})(?!\d| ?/)", self.date),
             (r"(?<![\d/.-])(?<!/ )(\d{1,2}) / (\d{1,2})(?!\d| ?/)",
@@ -795,7 +837,8 @@ class Rules(Steps):
             (r"(?<![\d+.,$/-])\d{4}(?:[ -]\d{4}){2,3}(?![\d-])", self.phone),
             (r"(?<![\d+.,$/-])(?!85[23])[1-9]\d{2}[ -]\d{4}[ -]\d{4}(?![ -]?\d)", self.phone),
             (r"(?<![\d+.,$/-])\d{2,6}(?:-\d{1,9}){2,}(?![\d-])",
-             lambda m: "，".join(map(digits, m[0].split("-"))) if len(m[0]) > 9 and CODE.search(before(m)) else None),
+             lambda m: "，".join(map(digits, m[0].split("-")))
+             if len(m[0]) > 9 and (CODE.search(before(m)) or re.search(r"\d{5}", m[0])) else None),
             (r"(?<![\d+])\+\d{1,3}[ -]?\(?\d{2,4}\)?(?:[ -]?\d{2,4}){1,3}(?!\d)", self.phone),
             ((r"(?<![\d+.,$-])(?:(?<!/)|(?<=\d{4}/))(?:\(?852\)?[ -]?)?[2-9]\d{3}[ -]\d{4}"
               r"(?![\d-]|[.,]\d|/\d(?!\d{3}))(?!年|元|蚊)"),
@@ -814,7 +857,8 @@ class Rules(Steps):
             (
                 r"(?<!\d)(?<!\d:)(\d{1,2}):([0-5]\d):([0-5]\d)(?![\d:])",
                 lambda m: "".join(
-                    self.whole(int(part)) + word for part, word in zip(m.groups(), ("小時", "分", "秒"), strict=True)
+                    self.whole(int(part)) + word
+                    for part, word in zip(m.groups(), ("點" if len(m[1]) > 1 else "小時", "分", "秒"), strict=True)
                 ),
             ),
             ((rf"(?<![\d$-])(?<!\d[:./])(\d{{1,2}})(?:[:.]([0-5]\d))?{HALF_DAY}?{TO}"
@@ -837,6 +881,8 @@ class Rules(Steps):
                 ),
             ),
             (r"(?<![\d:.第A-Za-z])2(?=點(?!\d))", lambda _m: "兩"),
+            (r"(?<![\d:.])(\d{1,3}(?:\.\d+)?):(\d{1,3}(?:\.\d+)?)(?![\d:]|\.\d)",
+             lambda m: f"{self.number(m[1])}比{self.number(m[2])}" if "." in m[0] else None),
             (r"(?<!\d)(?<!\d[:.])(\d{1,3}):(\d{1,3})(?![\d:])",
              lambda m: self.verse(m) if BOOK.search(before(m)) else f"{self.number(m[1])}比{self.number(m[2])}"),
         ]
@@ -863,6 +909,10 @@ class Rules(Steps):
             (r"(?<![\d.])(\d)['’′呎](\d{1,2})(?:[\"”″吋]|'')?(?![\d.])",
              lambda m: f"{'兩' if m[1] == '2' else self.number(m[1])}呎{self.number(m[2])}吋"),
             (rf"(?<![A-Za-z\d])(?<!\d[.,/])((?:{N} ?[xX×*] ?)+{N})(?: ?(?P<unit>{UNIT}))?(?![A-Za-z\d])", self.size),
+            (r"(?<![A-Za-z\d.,-])(\d+)[-–~](\d+)\.5 ?([年歲天日])",
+             lambda m: "至".join("兩" if one == "2" else self.number(one) for one in m.group(1, 2)) + m[3] + "半"),
+            (r"(?<![A-Za-z\d.])(\d{1,2}) ?hrs? ?(\d{1,2}) ?mins?(?![A-Za-z])",
+             lambda m: f"{'兩' if m[1] == '2' else self.number(m[1])}小時{self.number(m[2])}分鐘"),
             (rf"{A}(\d+)\.5 ?([年歲天日])", lambda m: f"{'兩' if m[1] == '2' else self.number(m[1])}{m[2]}半"),
             (rf"{A}(\d+)\.5 ?個(?=鐘|小時|月|星期|禮拜)", self.halves),
             (rf"{A}(\d+)\.5 ?(?:小時|hrs?(?![A-Za-z]))", lambda m: f"{self.halves(m)}小時"),
@@ -898,7 +948,6 @@ class Rules(Steps):
             (r"(?<![A-Za-z\d])(COVID|Covid|covid)[- ]?19(?!\d)", lambda m: f"{m[1]}十九"),
             (r"(?<![\d.])(\d)([xX]{1,3})(?= ?(?:歲|蚊|元|人|個|分|度|萬|年|號|日|呎|間))",
              lambda m: f"{self.whole(int(m[1]) * 10 ** len(m[2]))}幾"),
-            (r"(?<![\w.])([789]0)'?s(?![A-Za-z\d])", lambda m: f"{n(m[1])}年代"),
             (r"(?<![A-Za-z\d.,/-])(\d{1,3})([A-Za-z])(?= ?(?:巴士|小巴|線|號|座|室|專線))",
              lambda m: self.code_or_number(m[1]) + m[2].upper()),
             (r"(?<![A-Za-z\d.,/-])(\d{3})([A-Z])(?![A-Za-z\d])", lambda m: digits(m[1]) + m[2]),
@@ -906,7 +955,8 @@ class Rules(Steps):
             (r"(?<![\d.])(\d+(?:\.\d+){2,})(?!\d)", lambda m: self.listed(m[1], r"\.", "點")),
             (r"(?<=[A-Za-z]\d)\+(?![\w+])|(?<=[A-Za-z]\d\d)\+(?![\w+])|(?<=[A-Za-z]{3})\+(?![\w+])",
              lambda _m: " plus"),
-            (r"(?<![A-Za-z\d])([A-Za-z]+)-?(\d+(?:\.\d+)?)(?:-(\d{2,6})(?![\d-]))?(?!\d|,\d{3})", self.letters),
+            (r"(?<![A-Za-z\d])(?!x\d{1,2}(?![\d.]))([A-Za-z]+)-?(\d+(?:\.\d+)?)(?:-(\d{2,6})(?![\d-]))?(?!\d|,\d{3})",
+             self.letters),
             (r"(?<![A-Za-z\d-])([A-Z]{2,5}) (\d{3,4})(?![\d.,:/%-])(?!個|蚊|人|元|年)",
              lambda m: f"{m[1]} {digits(m[2])}" if m[2][-2:] != "00" and not re.match("19|20", m[2]) else None),
         ]
@@ -924,7 +974,7 @@ class Rules(Steps):
               r"|(?<=[\u4e00-\u9fff）)]) ?[+=] ?(?=[\w$(（])|(?<![\w+])\+(?=[\d$])|(?<=[A-Za-z]) \+ (?=\w)"
               r"|(?<=[A-Za-z])\+(?=[\u4e00-\u9fff\d])|(?<=[A-Za-z]{2})\+(?=[A-Za-z])"),
              lambda m: SIGNS[m[0].strip()]),
-            (r"(?<![A-Za-z])[xX×](?=\d{1,2}(?!\d))|(?<=\w) [xX×] (?=\d)", lambda _m: "乘"),
+            (r"(?<![A-Za-z])(?!x(?:86|64))[xX×](?=\d{1,2}(?!\d))|(?<=\w) [xX×] (?=\d)", lambda _m: "乘"),
             (N, self.bare),
             (r"(?<=[站區月日號])[~～](?=[\u4e00-\u9fff]{2})(?=[^\n]{0,6}(?:站|區|月|日|號))", lambda _m: "至"),
             ((rf"(?:(?<={measure})|(?<=/F)|(?<=\d{HAN})|(?<=\d[個星]{HAN})|(?<=\d[A-Za-z])|(?<=\d[A-Za-z]{{2}}))"

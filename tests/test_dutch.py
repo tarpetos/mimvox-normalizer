@@ -105,3 +105,29 @@ def test_words_that_only_look_like_short_forms_stay(reader, text):
 def test_addresses_of_pages_and_mail_stay(reader):
     text = "Zie https://voorbeeld.nl/2024/12 of mail naar info24@voorbeeld.nl"
     assert reader.read(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Prijs: 219.00 (klik)", "Prijs: tweehonderdnegentien (klik)"),
+        ("Nu 12.50 of 89,90", "twaalf vijftig of negenentachtig negentig"),
+        ("Nu slechts 0,05", "nul komma nul vijf"),
+        ("5.2. Naftifine", "Vijf punt twee. Naftifine"),
+        ("9.53 minuut verlies", "Negen minuten drieënvijftig"),
+        ("Max. gewicht 100 kg", "Maximaal gewicht honderd kilo"),
+        ("Evt. lokale taxen", "Eventuele lokale taxen"),
+        ("Dorpsstraat 16 ,5571LSBergeijk", "vijfenvijftig eenenzeventig LS Bergeijk"),
+        ("Wilson, WY 83014, website", "WY acht drie nul één vier"),
+        ("Sept 4, 2019", "Vier september tweeduizend negentien"),
+        ("We komen op 27.12", "op zevenentwintig december"),
+        ("31.12: gesloten", "Eenendertig december: gesloten"),
+        ("Vanaf 1.7. open", "Vanaf één juli open"),
+        ("Draait op 1500 t/min", "vijftienhonderd toeren per minuut"),
+        ("We wonnen 3:1", "drie één"),
+        ("Pincode van het kastje is 3906", "drie negen nul zes"),
+        ("Mooi :0) ja", "Mooi :0) ja"),
+    ],
+)
+def test_faults_of_the_blind_test(reader, text, part):
+    assert part in reader.read(text)

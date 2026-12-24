@@ -115,6 +115,13 @@ DEVICE = re.compile(
     r"|رینو|وائی|وی|ایف|اے|ایم|ایکس)) $"
 )
 PICTURE = re.compile(r"ویڈیو|ٹی وی|TV|LED|UHD|HDR|ایل ای ڈی|ریزولوشن|کیمر|ڈسپلے|سکرین|مانیٹر|\d{3,4}p")
+DATED = re.compile(r"(?<!\w)(?:تاریخ|مورخہ|بتاریخ|پیر|منگل|بدھ|جمعرات|جمعہ|جمعے|ہفتہ|اتوار)[ :،(]*$")
+WON = re.compile(r"\s?(?:سے|کی)\s(?:\w+\s){0,3}?(?:جیت|ہرا|ہار|شکست|فتح|برتری|کامیابی)")
+RESULT = re.compile(r"(?<!\w)(?:ا?سکور|نتیجہ)[^.۔\d]{0,12}$")
+RATIO = re.compile(r"(?<!\w)(?:ا?سکیل|تناسب|نسبت)[^.۔\d]{0,12}$")
+# A short number for messages: "8171 پر میسج کریں". "1000 ایس ایم ایس" are counted.
+MESSAGE = r"(?:میسج|میسیج|ایس ایم ایس|SMS|sms|پیغام)"
+TEXTED = rf"\s?(?:{MESSAGE}\s(?:سروس|پر)|پر\s(?:\w+\s){{0,4}}?(?:{MESSAGE}|بھیج\w*))(?!\w)"
 COLD = re.compile(r"درجہ حرارت|ٹمپریچر|پارہ|سردی|سینٹی گریڈ|منفی")
 LAW = re.compile(r"(?:آرٹیکلز?|دفعات)\s?$")
 PRICE = re.compile(
@@ -189,6 +196,7 @@ class Rules(Steps):
             (B + r"\d{7}-\d(?![\w-])", lambda m: groups(m[0])),
             (B + r"(?!(?:(?:19|20)\d\d[ -]){2})\d{3,4}(?:[ -]\d{4}){2,3}(?![\w/-]|[.,]\d)", lambda m: groups(m[0])),
             (B + r"111[\s-]\d{3}[\s-]\d{3}(?!\d)", lambda m: groups(m[0])),
+            (B + rf"(?!20[0-4]\d|\d\d00)\d{{4}}(?={TEXTED})", lambda m: self.spell(m[0])),
             (B + r"1\d\d\d(?!\d)", self.helpline),
             (B + r"911(?= (?:پر )?(?:کال|ڈائل|فون))", lambda _: "نائن ون ون"),
             (
@@ -216,6 +224,13 @@ class Rules(Steps):
                 lambda m: self.date(m[1], m[3], m[4]),
             ),
             (B + r"\d{1,3}(?:\.\d{1,3}){2,}(?![A-Za-z\d])", lambda m: " ڈاٹ ".join(map(self.whole, m[0].split(".")))),
+            (
+                rf"{B}(\d\d?)\.(\d\d?)(?![\w/]|[.,:-]\d|\s?(?:{UNIT}|{BIG}|فیصد|فی صد|روپ|ڈالر|کلو|ڈگری|پوائنٹ))",
+                lambda m: self.day_of_month(m[1], m[2]) if DATED.search(ahead(m.string, m.start())) else None,
+            ),
+            (r"(?<!\S)(\d\d)\.(0\d|1[0-2])(?=\sکو(?!\w)|:\s)", lambda m: self.day_of_month(m[1], m[2])),
+            (r"(?m)(?:^|(?<=[(!:] )|(?<=\())[-–−]\s?(?=\d+\s?[%٪]\s(?:رعایت|ڈسکاؤنٹ|چھوٹ))", lambda _: ""),
+            (rf"{B}(\d\d?)/(\d\d?)\s?(سے|تا|-)\s?(\d\d?)/(\d\d?)(?=\s?(?:تک|کو|کے درمیان)(?!\w))", self.days),
             (
                 rf"(?i)(?<!\w)({ENGLISH_MONTH})\s?(\d\d?)(?:st|nd|rd|th)?(?:[,\s-]{{0,2}}((?:19|20)\d\d))?(?![\w:/]|[.,]\d)",
                 lambda m: self.english_date(m[2], m[1], m[3]),
@@ -321,7 +336,13 @@ class Rules(Steps):
             (r"(?<!\w)(ٹوئ?نٹی)[ -]?20(?!\w)", lambda m: f"{m[1]} {m[1]}"),
             (B + r"(\d{3,4})p(?!\w)", lambda m: f"{english(int(m[1][:-2]))} {english(int(m[1][-2:]))} پی"),
             (r"(?<!\w)i([3579])(?!\w)", lambda m: f"آئی {english(int(m[1]))}"),
-            (B + r"(\d{1,3})[xX](?!\w|\s?\d)", lambda m: f"{self.whole(m[1])} گنا"),
+            (B + r"(\d{1,3})[xX×](?!\w|\s?\d)", lambda m: f"{self.whole(m[1])} گنا"),
+            (
+                r"(?<!\w)(?<![\dA-Za-z] )(?<!=)[x×]([1-9]|1\d|2[0-4])(?![\w.,/:-]|\s?[A-Za-z\d])",
+                lambda m: f"ضرب {self.whole(m[1])}",
+            ),
+            (r"(?<=[^\W\da-zA-Z])\s?×\s?(?=\d)|(?<=[^\W\da-zA-Z])\sx\s(?=\d)", lambda _: " ضرب "),
+            (r"(?<!\w)([A-Z]{1,2}) اینڈ ([A-Z])(?!\w)", lambda m: f"{letters(m[1])} اینڈ {letters(m[2])}"),
             (r"(?<!\w)(کے|ای|جی|ایچ|آئی)-(\d\d?)(?![\w/]|[.,:-]\d)", self.sector),
             (rf"(?<!\w)(?<!آئی )ٹی[\s-]?(10|20){PLAYED}", lambda m: f"ٹی {english(int(m[1]))}"),
             (rf"(?<!\w)(?<!پی )(?<!جے )(?:G|جی)[\s۔-]?(7|20){COUNTS}", lambda m: f"جی {english(int(m[1]))}"),
@@ -338,7 +359,7 @@ class Rules(Steps):
             ),
             (B + r"(18|24|92)(?=\s?نیوز(?!\w)(?!\s(?:چینلز|چینلوں|ایجنس)))", lambda m: english(int(m[1]))),
             (r"(?<!\w)(ایم)[\s-]?(\d\d?)(?![\w/]|[.,:-]\d)", self.motorway),
-            (B + r"([2-6])\s?(?:G|جی)(?!\w)", lambda m: f"{english(int(m[1]))} جی"),
+            (B + r"([2-6])\s?(?:G|جی)(?!\w|\s?بی(?!\w))", lambda m: f"{english(int(m[1]))} جی"),
             (B + r"([234])\s?-?(?:D|ڈی)(?!\w)", lambda m: f"{english(int(m[1]))} ڈی"),
             (B + r"([248])K(?!\w|\s?روپ|/)", self.sharp),
             (r"(?<!\w)PM\s?2\.5(?!\w)", lambda _: "پی ایم ٹو پوائنٹ فائیو"),
@@ -453,7 +474,18 @@ class Rules(Steps):
                 ),
                 lambda m: f"{m[1]} {PERSIAN[ROMAN.index(m[2])]}",
             ),
-            (r"(?<!\w)ص\s?[:۔.]?\s?(?=\d)", lambda _: "صفحہ "),
+            # A page may touch the volume: "ج۱ص۹۲۴".
+            (r"(?<![^\W\d])ص\s?[:۔.]?\s?(?=\d)", lambda _: "صفحہ "),
+            (
+                rf"(?<={LETTER}{LETTER} )رض(?!\w)",
+                lambda m: (
+                    "رضی اللہ عنہا"
+                    if re.search(r"(?:فاطمہ|عائشہ|خدیجہ|حفصہ|زینب|سلمہ|اسماء) $", ahead(m.string, m.start()))
+                    else "رضی اللہ عنہ"
+                ),
+            ),
+            (r"(?<=(?:محمد|کریم|اکرم|اللہ) )ص(?=\s?(?:نے|کی|کے|کا|کو|سے|پر|[،۔.)]|$))", lambda _: "صلی اللہ علیہ وسلم"),
+            (r"(?<=\d )(ک|م)[ ۔.]م(?!\w)", lambda m: "کلومیٹر" if m[1] == "ک" else "ملی میٹر"),
             (
                 # "ج: 10 روپے" is an answer.
                 r"(?<!\w)ج(?:(?=\d)|\s?[:۔.]?\s?(?=\d+(?:\)|[\s،,/؛:-]{0,3}(?:ص|رقم|حدیث|باب|کتاب))))",
@@ -501,7 +533,8 @@ class Rules(Steps):
         return {0: "آدھا", 1: "ڈیڑھ", 2: "ڈھائی"}.get(whole) or f"ساڑھے {self.count(whole)}"
 
     def value(self, number: str, after: str = "") -> str:
-        """A number as it is written. What follows tells whether "2.5" is "ڈھائی"."""
+        """A number as it is written. What follows tells whether "2.5" is "ڈھائی", also in "2.5 سے 3 گھنٹے"."""
+        after = re.sub(r"^\s(?:سے|تا|یا)\s\d{1,3}(?:\.\d+)?(?!\d)", "", after)
         whole, _, decimals = number.replace(",", "").replace(" ", "").partition(".")
         if len(whole) > 1000:
             return number
@@ -587,6 +620,14 @@ class Rules(Steps):
             return None
         return f"{self.day(day)} {MONTHS[month - 1]}" + (f" {self.year(year)}" if year else "")
 
+    def day_of_month(self, day: str, month: str) -> str | None:
+        return self.date(day, month) if int(month) < 13 else None
+
+    def days(self, m: re.Match[str]) -> str | None:
+        """For example "1/7 سے 15/7 تک"."""
+        first, last = self.day_of_month(m[1], m[2]), self.day_of_month(m[4], m[5])
+        return f"{first} {'سے' if m[3] == '-' else m[3]} {last}" if first and last else None
+
     def neighbours(self, m: re.Match[str]) -> str | None:
         """For example "25/26 دسمبر" and "5/6 لوگ", but "1/2 دن" is half a day."""
         a, b = int(m[1]), int(m[2])
@@ -627,6 +668,11 @@ class Rules(Steps):
         bare = not found.get("b") and not found.get("ap")
         if bare and VERSE.search(before):
             return f"{self.count(hour)} آیت {self.count(minute)}"
+        if bare and RATIO.search(before):
+            return f"{self.count(hour)} نسبت {self.count(minute)}"
+        won = minute % 5 and WON.match(m.string, m.end()) and not PART_OF_DAY.search(before)
+        if bare and minute and (won or RESULT.search(before)):
+            return f"{self.count(hour)} {self.count(minute)}"
         said, full = self.clock(hour, minute)
         if bare and re.match(r"\s?گھنٹ", after):
             return said if full else f"{self.count(hour)} گھنٹے {self.count(minute)} منٹ"

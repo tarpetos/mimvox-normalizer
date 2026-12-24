@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from mimvox_normalizer.rules import ahead
+from mimvox_normalizer.rules import ahead, quoted
 from mimvox_normalizer.steps import Steps, is_letter
 from mimvox_normalizer.written import from_roman
 
@@ -204,6 +204,12 @@ def always(said: str) -> Callable[[Match], Said]:
 EYES = re.compile("चष्म|डोळ|लेन्स")
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:सकाळी|दुपारी|संध्याकाळी|सायंकाळी|रात्री|पहाटे)[^\\s\\d]*"
+TO_WORD, HOURLY = "ते", "बस|ट्रेन|लोकल|विमान|फ्लाइट|शो"
+WEEKDAYS = "सोम|मंगळ|बुध|गुरु|शुक्र|शनि|रवि"
+
+
 class Rules(Steps):
     next_short = re.compile(rf" ?(?:{either(set(SHORTS) - {'वा.'})})")
     signs = {0x966 + digit: str(digit) for digit in range(10)} | {0x2009: " "}
@@ -276,7 +282,10 @@ class Rules(Steps):
             self._named_date,
         )
         yield (
-            rf"{START}(?P<mon>{MONTH}) (?P<d>\d\d?)(?:st|nd|rd|th)?(?![\d:.])(?:,? (?P<y>(?:19|20)\d\d)(?!\d))?{SUF}",
+            (
+                rf"{START}(?P<mon>{MONTH}) (?P<d>\d\d?)(?:st|nd|rd|th)?(?![\d:.]|,\d{{3}}(?!\d))"
+                rf"(?:,? (?P<y>(?:19|20)\d\d)(?!\d))?{SUF}"
+            ),
             self._named_date,
         )
 
@@ -480,7 +489,116 @@ class Rules(Steps):
         if "  " in text:
             text = re.sub(r"(?<=\S) +(आणि|अँड)  +|(?<! ) {2,}(आणि|अँड) +(?=\S)", lambda m: f" {m[1] or m[2]} ", text)
         # "५ः३०" has a sign of the script for the colon.
-        return re.sub(r"(?<=\d)ः(?=\d)", ":", super().prepare(text))
+        return self.known_forms(re.sub(r"(?<=\d)ः(?=\d)", ":", super().prepare(text)))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            (r"(?<![\w#])# (?=\d+(?!\w))", "#"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"(?<![\w.,])(\d[\d.]* ?(?:(?:फूट|फुट|मी|से|इंच)[^\s\dxX×*]*|ft|feet|inch|cm|mm|m))"
+                    r" ?[xX×*] ?(?=\d[\d.]* ?(?:फूट|फुट|मी|से|इंच|ft|feet|inch|cm|mm|m\b))"
+                ),
+                r"\1 बाय ",
+            ),
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!फूट|फुट|मी|से|इंच|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0900-\u097f]{2,}\.?(?: [\u0900-\u097f]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:रु|रू)\.?)? ?\d)"
+                ),
+                r"\1 गुणिले ",
+            ),
+            (r"(?<=[xX×] )(\d{2,4}) ?m(?![\w²³/'])", r"\1 मीटर"),
+            # A short name of a month before an amount
+            (
+                rf"(?:{either(m for m in SHORT_MONTHS if m[0] > 'z')})\.(?= ?\d{{1,3}},\d{{3}})",
+                lambda m: MONTHS[month(m[0][:-1]) - 1],
+            ),
+            (r"(?<![\w.,:])(1[3-9]|2[0-3]):(0[1-9]|[1-5]\d)(?= IST)", r"\1 वाजून \2 मिनिटे"),
+            (
+                r"(?<![\w.,])\d[\d.]*(?: ?× ?\d[\d.]*)+(?= ?(?:cm|mm|m|ft|inch|सेमी|मीटर|फूट|फुट|इंच))",
+                lambda m: m[0].replace("×", "x"),
+            ),
+            (r"(?<![\w.,])(\d{1,3})['’′] ?([xX×]) ?(\d{1,3})['’′](?![\w'’′])", r"\1 \2 \3 फूट"),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{self.english(int(m[1]))} एक्स"),
+            (r"(?<![\w.,])(\d[\d.]*) ?[\x22”″] ?[xX×] ?(\d[\d.]*) ?[\x22”″]", r"\1x\2 इंच"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"एक्स {self.english(int(m[1]))}"),
+            (r"(?<![\u0900-\u097f])(संध्या|सका)\.(?= ?\d)", lambda m: {"सका": "सकाळी"}.get(m[1], "संध्याकाळी")),
+            (
+                (
+                    rf"(?<![\u0900-\u097f])(?:{either(m for m in SHORT_MONTHS if m[0] > 'z' and m != 'जाने')})"
+                    r"\.(?= [\u0900-\u097f])"
+                ),
+                lambda m: MONTHS[month(m[0]) - 1],
+            ),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {self.english(int(m[2]))}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {self.english(int(m[1]))} N {self.english(int(m[2]))}"),
+            # "2.45" before hours is two and three quarters
+            (
+                r"(?<![\w.,:/-])(\d{1,2})\.(15|30|45)(?= ?(?:तास))",
+                lambda m: f"{int(m[1]) or ''}{'¼½¾'[int(m[2]) // 15 - 1]}",
+            ),
+            (rf"(?<![\w.,:/-])(\d{{1,2}}\.[1-9])0(?= ?(?:{TO_WORD}) [\d.]+ ?(?:लाख|कोटी))", r"\1"),
+            # Days without a year
+            (
+                r"((?:दिनांक|दि\.|तारीख)[ :-]{0,3}(?:[012]?[1-9]|[123]0|31))\.(0?[1-9]|1[0-2])(?![\d%]|[.,/-]\d)",
+                r"\1/\2",
+            ),
+            (r"(?<![\w.,/:₹$-])(?<![₹$] )(1[3-9]|2\d|3[01]|0[1-9])\.(0[1-9]|1[0-2])(?= ?रोजी)", r"\1/\2"),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:वाजता|वाजे))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|टक्|कि|लाख|कोटी|रु|अंश|मी|से))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?=(?: ?(?:ला|ची|च्या|चा|चे))? (?:{HOURLY}))",
+                r"\1:\2",
+            ),
+            # Short names of weekdays
+            (
+                (
+                    rf"(?<![\u0900-\u097f])(?:{WEEKDAYS})\.(?:(?= ?\d{{1,2}}[:.][0-5]\d)"
+                    rf"|(?:(?: ?[-–/,&] ?| ?(?:{TO_WORD}) )(?:{WEEKDAYS})(?:\.|(?![\u0900-\u097f])))+)"
+                ),
+                lambda m: (
+                    re.sub(rf"({WEEKDAYS})\.?", r"\1वार", m[0]) + "." * (m[0][-1] == "." and m.end() == len(m.string))
+                ),
+            ),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.digits(m[2])}"),
+            (rf"(?<![\u0900-\u097f])({WEEKDAYS})\.(?= (?:बंद|चालू|सुट्टी)| \d\d? ?वा)", r"\1वार"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def _touch(self, first: str, second: str) -> bool:
         return super()._touch(first, second) or (first in set(".,:)%+=") and is_letter(second))
@@ -762,7 +880,11 @@ class Rules(Steps):
             return tail(f"{one} {MONTHS[last - 1]}", m)
         return tail(f"{one} बाय {self.year(last)}", m)
 
-    def _unit(self, m: Match) -> str:
+    def _unit(self, m: Match) -> Said:
+        # A quotation mark that closes one before it is no inch.
+        line = m.string[max(0, m.start() - 300) : m.start()].rpartition("\n")[2]
+        if m["u"] in {'"', "”"} and ("“" in line or quoted(line)):
+            return None
         first, last, unit, suf = m["a"], m["b"], m["u"], m["suf"]
         name, one = UNITS[unit], not last and is_one(first)
         said = self._numbers(first, last, halves=unit not in {"MP", "V", "GHz"}, quarters=bool(QUARTERS.match(name)))

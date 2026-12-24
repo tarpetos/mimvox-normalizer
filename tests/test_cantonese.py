@@ -102,3 +102,19 @@ def test_addresses_of_pages_and_mail_stay(reader):
 )
 def test_counts(reader, number, said):
     assert reader.read(f"共{number}人") == f"共{said}人"
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("評分：4.7/5", "五分之四點七"),
+        ("80s音樂", "八十年代"),
+        ("404 Plant", "四零四 Plant"),
+        ("比例 1:1.5", "一比一點五"),
+        ("x4", "乘四"),
+        ("2hr30min", "三十分鐘"),
+        ("￥500", "五百"),
+    ],
+)
+def test_units_dates_codes_and_scores(reader, text, part):
+    assert part in reader.read(text)

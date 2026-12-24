@@ -7,7 +7,7 @@ import itertools
 import re
 from typing import TYPE_CHECKING
 
-from mimvox_normalizer import rules
+from mimvox_normalizer import rules, slavic
 from mimvox_normalizer.rules import Found, ahead
 from mimvox_normalizer.written import from_roman, roman
 
@@ -119,7 +119,7 @@ AGREES = (
 HOUSE = re.compile(r"(?i)(?<!\w)(?:адрес|вул|просп|бульв|пров|площ)[^\n;]*, ?$")
 HOUSE_NUMBER = re.compile(r"(?<![\w.,/-])\d{1,3}(?=[АБВГ](?!\w))")
 # "2 поверх", "8 дан", "81 окрема бригада": a noun in the singular after such a number makes it an ordinal.
-SINGULAR = re.compile(r" (?:поверх|дан|клас|курс|тур|раунд)(?!\w)")
+SINGULAR = re.compile(r" (?:поверх|під'їзд|корпус|ряд|дан|клас|курс|тур|раунд)(?!\w)")
 SEPARATE = re.compile(
     r" окрем(?:а|ої|у|ою|ій|ий|ого|ому|им) (?:[а-яіїєґ'’-]+ ){0,3}"
     r"(?:бригад|батальйон|полк|рот[аиоу]|дивізі|центр|загін|загон)"
@@ -204,6 +204,8 @@ MEASURES = {
     "хв": "хвилин",
     "м²": "квадратних метрів",
     "м³": "кубічних метрів",
+    "м2": "квадратних метрів",
+    "м3": "кубічних метрів",
     "год": "годин",
     "тис. грн": "тисяч гривень",
     "млн грн": "мільйонів гривень",
@@ -410,6 +412,17 @@ READ = [
         (r"(?<!\w)([Рр])-н(?= (?:метро|ст\.|вул\.|[А-ЯІЇЄҐ]))", r"\1айон"),
         (r"(?<!\w)([Чч])ерез 1[.,]5 інтервал[иу]?(?!\w)", r"\1ерез півтора інтервалу"),
         (r"= ?0(?![\w.,]*\d)", "дорівнює нулю"),
+        (r"(?<!\w)([Пп])ід\. ?(?=№? ?\d)", r"\1ід'їзд "),
+        (r"(?<=\d-й )під\.(?=[ ,;)]|$)", "під'їзд"),
+        (r"(?<!\w)([Пп])ов\. ?(?=\d)", r"\1оверх "),
+        (r"(?<=\d )пов\.?(?=[ ,;)]|$)", "поверх"),
+        (r"(?<!\w)([Кк])орп\. ?(?=\d)", r"\1орпус "),
+        (r"(?<!\w)([Кк])л\. ?(?=\d{1,2} ?[-–] ?\d)", r"\1ласи "),
+        (r"(?<=\d[-–]\d )кл\.?(?=[,;)]|$)", "класів"),
+        (r"(?<=\d )кл\.?(?=[,;)]|$)", "клас"),
+        (r"((?:\d|тис\.?|млн\.?) )б/д(?:обу)?(?!\w)", r"\1барелів на добу"),
+        (r"(діаметр\w*:?(?: [а-яіїєґ]+)?) [Ø∅⌀] ?(?=\d)", r"\1 "),
+        (r"(?<![\w.,:/–—-])(\d{1,2}) (чи|або) (?=\1:[0-5]\d(?!\d))", r"\1:00 \2 "),
     )
 ]
 # "HDMI 2.0b" and "802.11b".
@@ -454,6 +467,93 @@ DAY = re.compile(r"(?:(?<=\()|(?<=, ))(0[1-9]|[12]\d|3[01])\.(0[1-9]|1[0-2])(?=\
 LISTED_PART = re.compile(r"((?:^[-–—•* ]*|\((?:[^()\n]*[,;] )?))([чп])\. ?(\d{1,3})(?= ст\. ?\d)", re.MULTILINE)
 UNITS_OF_MONEY = re.compile(r"(?<=\d) ?у\. ?[ое]\.?(?!\w)")
 
+# "27.12" after these words is a day.
+DAY_BEFORE = (
+    "на|за|по|про|перед|до|від|з|із|після|через|сьогодні|завтра|післязавтра|вчора|учора|дата|понеділок|вівторок|середу"
+)
+DAY_BEFORE += "|середа|четвер|п'ятницю|п'ятниця|суботу|субота|неділю|неділя"
+DAY_NAMES = "запис|зустріч|концерт|іспит|заїзд|виїзд|приїзд|від'їзд"
+DAY_NAMES += "|понеділок|вівторок|середа|середу|четвер|п'ятниця|п'ятницю|субота|суботу|неділя|неділю"
+DAY_FOLLOWS = (
+    "і|й|та|чи|або|о|об|в|у|на|з|із|до|після|для|ще|вже|уже|є|немає|нема|не|бо|а|але|буде|був|було|вільно|вихідний"
+)
+NO_DAYS = (
+    r"(?:зріс|зрос|вирос|виріс|впа|знизи|зниже|підвищ|збільш|зменш|помнож|множ|поділ|діли|скоро[тч]|онов|"
+    r"верс|курс|більш|менш|рахун)\w*"
+)
+CONTRACT = (
+    r"(?:номер\w*|код\w*|рахун(?:ок|ку)|особов\w+ рахун\w+|договор\w*|договір|замовлення|накладн\w+|паспорт\w*|"
+    r"лічильник\w*)"
+    r"(?: (?:договору|замовлення|рахунку|накладної|паспорта|лічильника|картки|полісу?|телефону))?(?: ?№)?"
+)
+PAY = r"(?:сплат|оплат|заплат|здат|здай|пода[тй]|внес|повернут|поверн|надісла|надішл|прийм)\w*"
+RECORDED = (
+    ("знижка|гарантія|ставка|передоплата|оплата|комісія|націнка|надбавка|бавовна|вовна", "а"),
+    ("знижку|гарантію|ставку|передоплату|оплату|комісію|націнку|надбавку", "у"),
+    ("знижкою|гарантією|ставкою|передоплатою|оплатою|комісією|націнкою|надбавкою|ймовірністю|точністю|явкою", "ою"),
+    ("результат|кешбек|розчин|кредит|податок|внесок|приріст", "ий"),
+    ("результатом|кешбеком|розчином|податком|внеском|приростом", "им"),
+)
+TAKES = re.compile(
+    r"(?i)(?<!\w)(?:(?:с?кинь|пере(?:каж|дай|ве[дс])|відправ|поверн|пози[чк]|пришл|надішл|сплат|заплат|оплат|"
+    r"вн[іе]с|отрима|вигра"
+    r"|зароб|витра[тч]|поглину|переказа|залучи|вклал|виділи|зібра|переда|купи|куплю|додай|візьм|взя)\w*(?<!но|"
+    r"ся|ка|на|ий)(?<!ого)|с?кинь)"
+    r"(?: (?:торік|вчора|учора|сьогодні|завтра|ще|вже|лише|тільки|мені|нам|йому|їй|їм|їх|цьогоріч|майже|загалом|"
+    r"понад|разом)){0,2}"
+    r"(?:,? будь ласка,?)? $"
+)
+PRICED = re.compile(r"(?<!\w)\w{3,}(?:ння|ття|ка|ція) $")
+SUBJECTS = re.compile(
+    r" ?(?:тис|млн|млрд)?\.? ?(?:осіб|людей|люд|чоловік|українц|жител|учасник|переможц|родин|сім|компан)"
+)
+# "2-к. квартира", "2к кв.", "3-х кімн. квартиру"
+FLAT = re.compile(
+    r"(?<![\w.,/-])([1-9])(?:-?х)?[- ]?(?:к|k|кімн)(?:\. ?| |-)(?:(квартир(?:а|у|и|і|ою)?)|(кв)\.?)(?!\w)"
+)
+FLAT_AFTER = re.compile(r"(?<!\w)([Кк]вартир(а|у|и)) ([1-9])-?(?:к|k|кімн)(?:\.(?=[,;)]))?(?!\w)")
+FLATS = {"а": "а", "у": "у", "и": "ої", "і": "ій", "ою": "ою", "": "их"}
+# "Здам 2-к кв." is a flat in the accusative.
+SELLS = re.compile(
+    r"(?i)(?<!\w)(?:зда(?:м|ю|ємо|є)|прода(?:м|ю|ємо|є)|купл(?:ю|ять)|зніму|знімемо|шука(?:ю|ємо)|міняю|орендую)"
+    r"(?: [а-яіїєґ']{4,}[ую])? $"
+)
+HOUR_OF_DAY = re.compile(
+    r"(?:(?<!\w)([^\W\d_]+) )?(?<![\w.,:–—-])(1[0-2]|[1-9]) ?год\.? (?=(?:ночі|ранку|дня|вечора)(?!\w))"
+)
+DOOR = re.compile(r"(?<![\w-])(\d{1,3})([КKВB])(\d{3,4})(?!\w)")
+DATED = re.compile(rf"((?<!\w)датован\w+ )(\d{{1,2}}) (?={MONTHS})")
+PROVIDED = re.compile(
+    r"((?<!\w)передбачен\w+,? )(ч|ст)\. ?(\d{1,3})(?=(?P<of> ?ст\. ?\d)|(?! ?[-–,/]| (?:і|та|або) \d)(?!\w))"
+)
+CLASS = re.compile(
+    r"(?:(?<!\w)([УуВв]|[Зз]|[Іі]з|[Дд]о|[Дд]ля|[Вв]ід|та|і|й) )?(?<![\w.,/-])([1-9]|1[01])( ?[«\"„]|"
+    r"-)?([А-Д])(?![\w'’-])(?!\d)"
+)
+CLASS_CASES = {**dict.fromkeys(("з", "із", "до", "для", "від"), "genitive"), "у": "locative", "в": "locative"}
+CLASSES = re.compile(r"(?i)клас|учн|учен|урок|школ|вчител|контрольн|[1-9] ?[«\"„][а-д][»\"“]")
+WHICH = re.compile(
+    r"((?:[уУвВ] якій (?P<woman>квартирі|школі|палаті|групі|аудиторії)|[уУвВ] яко?му (?:будинку|кабінеті|"
+    r"під'їзді|класі|вагоні|номері))"
+    r"[^.!?\n\d]{0,30}[ ,](?:у|в) )(\d{1,3})( (?:чи|або) (?:у |в )?)(\d{1,3})(?!\w|[.,:]\d)"
+)
+SHORT_SEASON = re.compile(r"(?<![\w.,/-])((?:19|20)\d\d)[-–](\d\d)(?![\w/-]|[.,]\d)")
+DAY_GOES_ON = (
+    r"\.?(?:\s*$|[,;)!?]| (?:о|об|в|у|з|до|після|зранку|вранці|ввечері|ранок|і|та|й|або|чи|\d{1,2}[:.]\d\d)(?!\w))"
+)
+SHORT_MONTHS = {"січ": 1, "лют": 2, "бер": 3, "кві": 4, "квіт": 4, "трав": 5, "тра": 5, "чер": 6, "черв": 6, "лип": 7}
+SHORT_MONTHS |= {
+    "сер": 8,
+    "серп": 8,
+    "вер": 9,
+    "верес": 9,
+    "жов": 10,
+    "жовт": 10,
+    "лис": 11,
+    "лист": 11,
+    "гру": 12,
+    "груд": 12,
+}
 
 # Where the rules of choose.py differ from the model, both answers are offered. Measured on 251 web texts: under 0.8 of
 # the model the rules were right in 43 places and the model in 20, over it the model in 62 and the rules in 24; from
@@ -466,6 +566,9 @@ class Rules(rules.Rules):
     def __init__(self, language: Language) -> None:
         super().__init__(language)
         self.chooser = rules.module(language, "choose").Chooser(language)
+        self.weekdays = slavic.Weekdays(language, (), DAY_GOES_ON, by_hour=True)
+        self.notes = slavic.Notes(language, rules.module(language, "notes"))
+        self.days = slavic.Days(language, DAY_BEFORE, DAY_NAMES, DAY_FOLLOWS, "і|й|та|чи|або", NO_DAYS)
         self.others = rules.module(language, "doubts").others
 
     def second(
@@ -473,11 +576,15 @@ class Rules(rules.Rules):
     ) -> list[list[tuple[str, float]]]:
         own = self.chooser.pick(text, places)
         # "Близько 1900 р." is a year, whatever the rules count.
-        return [
+        both = [
             options
             if key[0] != "w" and key[2] == "duration-year" and 1000 <= key[0] <= 2100
             else self._both(options, one)
             for (_, _, key), options, one in zip(places, picked, own, strict=True)
+        ]
+        return [
+            slavic.taken(text, start, end, self._priced(text, start, key, options), TAKES, SUBJECTS)
+            for (start, end, key), options in zip(places, both, strict=True)
         ]
 
     @staticmethod
@@ -497,9 +604,13 @@ class Rules(rules.Rules):
         text = re.sub("[\u00a0\u202f]", " ", text)
         # The modifier letter apostrophe counts as a letter, so "56 обʼєктів" had the unit "об".
         text = re.sub(r"(?<=[^\W\d_])[ʼ’‘`´](?=[^\W\d_])", "'", text)
+        # Before "2к" is two thousand.
+        text = FLAT.sub(self._flat, text)
+        text = FLAT_AFTER.sub(lambda m: f"{m[1]} {self._stem(int(m[3]))}кімнатн{FLATS[m[2]]}", text)
         links = [0, *(at for m in LINK.finditer(text) for at in m.span()), len(text)]
         spans = itertools.pairwise(links)
-        text = "".join(text[a:b] if n % 2 else self._read(text[a:b]) for n, (a, b) in enumerate(spans))
+        text = "".join(text[a:b] if n % 2 else self._read(self.notes.read(text[a:b])) for n, (a, b) in enumerate(spans))
+        text = self._slavic(text)
         text = re.sub(r"(?<!\w)([УуВв]) т\. ?ч\.", r"\1 тому числі", text)
         text = re.sub(r"(?<!\w)([Дд])ив\. ?(?=(?:с|стор|рис|мал|табл|п|ст|ч)\. ?\d)", r"\1ивись ", text)
         # "Матв.1:6" has no space after the book.
@@ -522,6 +633,89 @@ class Rules(rules.Rules):
         text = ADDED.sub(lambda m: f"{m[1]}{m[2]} дефіс {m[3]}" if int(m[3]) < int(m[2]) else m[0], text)
         text = SEASON.sub(self._season, text)
         return PARTS.sub(self._parts, text)
+
+    def _priced(self, text: str, start: int, key: Key, options: list[tuple[str, float]]) -> list[tuple[str, float]]:
+        if key[0] == "w" or key[1] or not str(key[2]).startswith("x-"):
+            return options
+        return slavic.priced(text, start, options, PRICED, self.language.unbent(key[0]))
+
+    def _slavic(self, text: str) -> str:
+        """Days, hours, classes and flats as people write them in messages and small ads."""
+        language, genitive = self.language, lambda number: self.language.ordinal(number, "masculine", "genitive")
+        text = self.days.read(self.weekdays.read(text))
+        text = slavic.short_months(language, text, SHORT_MONTHS)
+        text = slavic.below_zero(language, text, "від")
+        text = slavic.prices(language, text, "грн", "гривень")
+        text = slavic.between(
+            text, "між", "дзвон|прийд|приход|зустрі", lambda n: language.ordinal(n, "feminine", "instrumental")
+        )
+        text = slavic.midnight(text, "з", "до півночі")
+        text = slavic.times(language, text, "на", "раза")
+        text = slavic.numbers(language, text, f"(?i:{CONTRACT})")
+        text = slavic.deadlines(text, PAY, genitive)
+        text = slavic.per_cents(
+            text, RECORDED, lambda number: f"{stem}відсотков" if (stem := self._stem(number)) else ""
+        )
+        text = DOOR.sub(lambda m: f"{language.unbent(int(m[1]))} {m[2]} {slavic.digits(language, m[3])}", text)
+        text = HOUR_OF_DAY.sub(self._hour_of_day, text)
+        text = DATED.sub(lambda m: f"{m[1]}{language.ordinal(int(m[2]), 'masculine', 'instrumental')} ", text)
+        text = PROVIDED.sub(self._provided, text)
+        if CLASSES.search(text):
+            text = CLASS.sub(self._class, text)
+        text = WHICH.sub(self._which, text)
+        return SHORT_SEASON.sub(self._short_season, text)
+
+    def _flat(self, found: re.Match[str]) -> str:
+        ending, noun = FLATS[found[2][7:]] if found[2] else "а", found[2] or "квартира"
+        if not found[2] and SELLS.search(ahead(found.string, found.start())):
+            ending, noun = "у", "квартиру"
+        elif not found[2] and re.search(r"(?<!\w)[УуВв] $", ahead(found.string, found.start())):
+            ending, noun = "ій", "квартирі"
+        said = f"{self._stem(int(found[1]))}кімнатн{ending} {noun}"
+        return said if found.string[: found.start()].strip(" -–—•*") else self.language.capital(said)
+
+    def _hour_of_day(self, found: re.Match[str]) -> str:
+        """The hour in "3 год ночі", where no word before it asks for a case."""
+        word = (found[1] or "").lower()
+        if word in {"до", "після", "з", "від"}:
+            return f"{found[1]} {self.language.ordinal(int(found[2]), 'feminine', 'genitive')} години "
+        if word not in {"", "вже", "уже", "ще", "це", "а", "бо", "зараз"}:
+            return found[0]
+        said = f"{self.language.ordinal(int(found[2]), 'feminine', '')} година "
+        return f"{found[1]} {said}" if found[1] else said if found.start() else self.language.capital(said)
+
+    def _provided(self, found: re.Match[str]) -> str:
+        if found[2] == "ч" and not found["of"]:
+            return found[0]
+        noun = "частиною" if found[2] == "ч" else "статтею"
+        return f"{found[1]}{noun} {self.language.ordinal(int(found[3]), 'feminine', 'instrumental')}"
+
+    def _class(self, found: re.Match[str]) -> str:
+        """The number of a class with its letter: "в 8 «А» та 9Б"."""
+        word, before = (found[1] or "").lower(), found.string[: found.start()]
+        if word in {"та", "і", "й"} and (first := re.search(rf"{CLASS.pattern}[»\"“]? $", before)):
+            word = (first[1] or "").lower()
+        if re.match(r"[»\"“]? ?клас", found.string[found.end() :]) or not (word in CLASS_CASES or found[3]):
+            return found[0]
+        said = self.language.ordinal(int(found[2]), "masculine", CLASS_CASES.get(word, ""))
+        return f"{found[1] + ' ' if found[1] else ''}{said}{(found[3] or ' ').replace('-', ' ')}{found[4]}"
+
+    def _which(self, found: re.Match[str]) -> str:
+        one, two = (
+            self.language.ordinal(int(found[n]), "feminine" if found["woman"] else "masculine", "locative")
+            for n in (3, 5)
+        )
+        return f"{found[1]}{one}{found[4]}{two}"
+
+    def _short_season(self, found: re.Match[str]) -> str:
+        first, second, before = int(found[1]), int(found[2]), ahead(found.string, found.start())
+        if second != first % 100 + 1:
+            return found[0]
+        if re.search(r"(?i)(?<!\w)сезон\w* $", before):
+            one, two = (self.language.ordinal(year, "masculine", "genitive") for year in (first, second))
+            return f"{one} – {two}"
+        # "2011-12" may be a month.
+        return f"{first}–{found[1][:2]}{found[2]}" if second > 12 else found[0]
 
     def _read(self, text: str) -> str:
         """Signs, Roman numbers and short forms that have one reading here."""

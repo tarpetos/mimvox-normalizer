@@ -94,7 +94,8 @@ NO_TIME = re.compile(
     r" ?(?:శాతం|%|రూ|₹|డాలర|కిలో|కోట|కోట్|లక్ష|వేల|పాయింట|మిలియ|బిలియ|ఇంచ|అంగుళ|అడుగ|మీటర|కి\.|సెం|లీటర|గ్రా|రేటింగ్|తీవ్రత|ఎకర|డిగ్రీ|°)"
 )
 CODES = re.compile(
-    r"(?i)(?:\botp|ఓటీపీ|\bpin(?: ?code)?|పిన్ ?కోడ్|పిన్|పాస్ ?వర్డ్|password|passcode|పాస్‌?కోడ్|అకౌంట్ (?:నంబర్|నెంబర్|నెం\.?)"
+    r"(?i)(?:\botp|ఓటీపీ|\bpin(?: ?code)?|పిన్ ?కోడ్|పిన్(?: (?:నంబర్|నెంబర్|నెం\.?))?"
+    r"|పాస్ ?వర్డ్|password|passcode|పాస్‌?కోడ్|అకౌంట్ (?:నంబర్|నెంబర్|నెం\.?)"
     r"|ఖాతా (?:నంబర్|నెంబర్|సంఖ్య|నెం\.?)|a/c(?: no\.?)?|ఆధార్(?: కార్డు?)?(?: (?:నంబర్|నెంబర్|సంఖ్య|నెం\.?))|pnr|పీఎన్‌?ఆర్|కోడ్|\bcode"
     r"|(?:రైలు|ట్రైన్) (?:నంబర్|నెంబర్|నెం\.?)|హెల్ప్ ?‌?లైన్(?: (?:నంబర్|నెంబర్|నెం\.?))?|టోల్ ?‌?ఫ్రీ(?: (?:నంబర్|నెంబర్|నెం\.?))?"
     r"|(?:meeting |మీటింగ్ )?(?:\bid|ఐడీ|ఐడి)|\butr|(?:order|ticket|tracking|ref)(?: no\.?| number| id)?"
@@ -168,7 +169,7 @@ LETTERS = "ఏ|బీ|బి|సీ|సి|డీ|డి|ఎఫ్|జీ|జి
 LATIN_BEFORE, LATIN_AFTER = re.compile(r"[A-Za-z][.)'’]?[ -]$"), re.compile(r"[ -][A-Za-z]")
 POST = re.compile(rf" ?(?:{either(DATA['postpositions'])}|{NAMED}){END}")
 VERB = re.compile(
-    rf" ?(?:(?:{'|'.join(DATA['verbs'])})|(?:{'|'.join(DATA['adverbs'])}){END}"
+    rf" ?(?:(?:{'|'.join(DATA['verbs'])})|(?:{'|'.join(DATA['adverbs'])}|ఇంటూ|(?:ఫోన్|గూగుల్) ?\u200c?పే|యూపీఐ|పేటీఎం){END}"
     # The endings of verbs, on words that are long enough: "చెప్పాడు", "వచ్చాయి", "సంపాదించవచ్చు".
     rf"|(?!రూపాయి|అమ్మాయి|అబ్బాయి|వెండి|తిండి|[{D}]*గ్రాము|కుర్రాడు|[{D}]+గారు)[{D}]{{2,}}"
     rf"(?:ాడు|ాను|ాము|ింది|ిందా|ాయి|ారు|ారా|ాలి|ుంది|ుందా|తాం|చ్చాం|న్నాం|శాం|ండి|కుండా|లేదు|చ్చు|స్తే|ితే){END}"
@@ -258,6 +259,24 @@ def month(name: str) -> str:
 def about_time(m: Match) -> bool:
     """Whether "7.05" is a time by the words around it."""
     return ABOUT_TIME.search(before(m)[-40:] + rest(m)[:15]) is not None and not NO_TIME.match(rest(m))
+
+
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:ఉదయం|మధ్యాహ్నం|సాయంత్రం|రాత్రి)[^\\s\\d]*"
+TO_WORD, HOURLY = "నుంచి|నుండి", "బస్సు|రైలు|ట్రైన్|ఫ్లైట్|విమానం"
+WEEKDAYS = "సోమ|మంగళ|బుధ|గురు|శుక్ర|శని|ఆది"
+MONTH_SHORTS = {
+    "జన": "జనవరి",
+    "ఫిబ్ర": "ఫిబ్రవరి",
+    "మార్": "మార్చి",
+    "ఏప్రి": "ఏప్రిల్",
+    "ఆగ": "ఆగస్టు",
+    "సెప్టెం": "సెప్టెంబర్",
+    "సెప్టె": "సెప్టెంబర్",
+    "అక్టో": "అక్టోబర్",
+    "నవం": "నవంబర్",
+    "డిసెం": "డిసెంబర్",
+}
 
 
 class Rules(Steps):
@@ -694,7 +713,95 @@ class Rules(Steps):
         text = re.sub(r"(?<![^\s\d(])(గం|సం|రూ|డా|మొ|ని|నెం|తా|శ్రీ) ?(?:\|\||॥|။)", r"\1.", text)
         endings = {"రం": "రం", "నికి": "రానికి", "న": "రాన"}
         text = re.sub(rf"(?<=\d) ?సం\.(రం|నికి|న){END}", lambda m: f" సంవత్స{endings[m[1]]}", text)
-        return re.sub(r"(?<=\d)ః(?=\d)", ":", super().prepare(text))
+        return self.known_forms(re.sub(r"(?<=\d)ః(?=\d)", ":", super().prepare(text)))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            (r"(?<![\w#])# (?=\d+(?!\w))", "#"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"(?<![\w.,])(\d[\d.]* ?(?:(?:అడుగు|మీ|సెం|అంగుళ)[^\s\dxX×*]*|ft|feet|inch|cm|mm|m))"
+                    r" ?[xX×*] ?(?=\d[\d.]* ?(?:అడుగు|మీ|సెం|అంగుళ|ft|feet|inch|cm|mm|m\b))"
+                ),
+                r"\1 బై ",
+            ),
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!అడుగు|మీ|సెం|అంగుళ|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0c00-\u0c7f]{2,}\.?(?: [\u0c00-\u0c7f]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:రూ|రు)\.?)? ?\d)"
+                ),
+                r"\1 ఇంటూ ",
+            ),
+            (r"(?<=[\d-]) ?= ?(?=₹)", " అంటే "),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{self.english(int(m[1]))} ఎక్స్"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"ఎక్స్ {self.english(int(m[1]))}"),
+            (r"(?<![\w.,])(\d{1,3})K(?= ?బస్)", lambda m: f"{self.english(int(m[1]))} కే"),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {self.english(int(m[2]))}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {self.english(int(m[1]))} N {self.english(int(m[2]))}"),
+            (
+                rf"(?<![\w.,:/-])([1-9]\d?)\.(25|50?|75)(?= ?(?:{TO_WORD}) [\d.]+ ?(?:లక్ష|కోటి|కోట్ల))",
+                lambda m: m[1] + {"2": "¼", "5": "½", "7": "¾"}[m[2][0]],
+            ),
+            # Days without a year
+            (
+                r"(?<![\w.,/:₹$-])(?<![₹$] )(1[3-9]|2\d|3[01]|0[1-9])\.(0[1-9]|1[0-2])(?= ?న(?![\u0c00-\u0c7f]))",
+                r"\1/\2",
+            ),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:గంటల))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|శాత|కి|లక్ష|కోట|రూ|డిగ్రీ))"
+                ),
+                r"\1:\2",
+            ),
+            (rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?= (?:{HOURLY}))", r"\1:\2"),
+            (r"(?<![\w.,:/-])(\d\d?)\.30(?= ?గంటలు)", r"\1½"),
+            # Short names of months and weekdays
+            (
+                rf"(?<![\u0c00-\u0c7f.])({'|'.join(MONTH_SHORTS)})\.(?= ?\d)|(?<=\d )({'|'.join(MONTH_SHORTS)})\.",
+                lambda m: MONTH_SHORTS[m[1] or m[2]],
+            ),
+            (
+                (
+                    rf"(?<![\u0c00-\u0c7f])(?!ఆది\. ?\d+:)(?:{WEEKDAYS})\.(?:(?= ?\d{{1,2}}[:.][0-5]\d)"
+                    rf"|(?:(?: ?[-–/,&] ?| ?(?:{TO_WORD}) )(?:{WEEKDAYS})(?:\.|(?![\u0c00-\u0c7f])))+)"
+                ),
+                lambda m: (
+                    re.sub(rf"({WEEKDAYS})\.?", r"\1వారం", m[0]) + "." * (m[0][-1] == "." and m.end() == len(m.string))
+                ),
+            ),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.digits(m[2])}"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def _touch(self, first: str, second: str) -> bool:
         return super()._touch(first, second) or (first in set(".,:)%+=") and is_letter(second))

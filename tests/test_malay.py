@@ -149,3 +149,31 @@ def test_codes_scores_and_choices(reader, text, part):
 
 def test_a_long_line_is_read_in_a_moment(reader):
     assert "satu" in reader.read("1 kg-a.b " * 5000)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("54K tanda suka", "Lima puluh empat ribu tanda suka"),
+        ("dari 10 pagi sehingga 10 malam", "dari sepuluh pagi sehingga sepuluh malam"),
+        ("Daftar keluar sebelum 12:00", "Daftar keluar sebelum pukul dua belas"),
+        ("Thu Jul 07 2022", "Thursday July seventh, twenty twenty-two"),
+        ("Posted on Monday, 19 August 2019", "Posted on Monday, nineteenth August twenty nineteen"),
+        ("Bateri x4", "Bateri kali empat"),
+        ("2× lebih laju", "Dua kali lebih laju"),
+        ("3000 pusingan/min", "Tiga ribu pusingan seminit"),
+        ("100 KM/J, 100GM", "Seratus kilometer sejam, seratus gram"),
+        (
+            "Kad 4400 1234 5678 9012",
+            "Kad empat empat kosong kosong, satu dua tiga empat, lima enam tujuh lapan, sembilan kosong satu dua",
+        ),
+        ("Tarikh 27.12", "Tarikh dua puluh tujuh Disember"),
+        ("31.12: cuti", "Tiga puluh satu Disember: cuti"),
+        ("Malaysia menang 3:2", "Malaysia menang tiga dua"),
+        ("Isn, Rab, Jum 8 mlm", "Isnin, Rabu, Jumaat lapan malam"),
+        ("-5-10 darjah", "Negatif lima hingga sepuluh darjah"),
+        ("1 sudu b. gula, 2 sudu t. garam", "Satu sudu besar gula, dua sudu teh garam"),
+    ],
+)
+def test_faults_of_the_test_of_all_languages(reader, text, part):
+    assert part in reader.read(text)

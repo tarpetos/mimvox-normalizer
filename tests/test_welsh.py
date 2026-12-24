@@ -116,3 +116,31 @@ def test_what_people_write(reader, text, part):
 )
 def test_what_stays(reader, text):
     assert reader.read(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("CHWEFROR 22 - 3.00PM - 5.00PM", "CHWEFROR yr ail ar hugain - tri o'r gloch y prynhawn tan bump"),
+        ("Cyhoeddwyd: 17 Jul 2018", "yr ail ar bymtheg o Orffennaf dwy fil un deg wyth"),
+        ("Jul 17, 2018", "Yr ail ar bymtheg o Orffennaf"),
+        ("Y Gwir Anrh Alun Michael", "Y Gwir Anrhydeddus Alun Michael"),
+        ("2 x 2.5l gwyn", "Dwywaith dau pwynt pump litr"),
+        ("2 x 3 m", "Dau wrth dri metr"),
+        ("Tud. 12", "Tudalen un deg dau"),
+        ("Graddfa 1:50", "un i bum deg"),
+        ("Am 1:50", "munud i ddau"),
+        ("Pris £/kWh", "punnoedd y cilowat awr"),
+        ("1500 rpm", "cylchdro y funud"),
+        ("5 ng/ml", "nanogram y mililitr"),
+        ("Cod y blwch allweddi 3906", "tri naw sero chwech"),
+        ("O 1.7. ymlaen", "O'r cyntaf o Orffennaf ymlaen"),
+        ("31.12: ar gau", "ar hugain o Ragfyr: ar gau"),
+        ("LxBxH", "Hyd wrth led wrth uchder"),
+        ("06/2027", "Mehefin dwy fil"),
+        ("Wilson, WY 83014", "WY wyth tri sero un pedwar"),
+        ("Finland8 Hydref, 2019", "Finland yr wythfed o Hydref"),
+    ],
+)
+def test_faults_of_the_blind_test(reader, text, part):
+    assert part in reader.read(text)

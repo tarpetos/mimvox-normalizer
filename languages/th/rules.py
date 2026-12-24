@@ -176,12 +176,20 @@ def spell(letters: str) -> str:
     return "".join(SPELLED.get(letter, f"{letter}อ") for letter in letters if letter != ".")
 
 
+LAUGHED = "ได้|เลย|ว่ะ|วะ|จัง|นะ|มาก|ตลก|ขำ|ครับ|คับ|ครัช|ค่ะ|คะ|ค่า|ค้าบ|อ่ะ|อะ|จ้า|จ้ะ|แล้ว|แหละ|ล่ะ|เนอะ|ครับ |ค่ะ |มาก |เลย "
+
+
 class Rules(Steps):
     spaced = False
     signs: ClassVar[dict[int, str]] = {0x0E50 + n: str(n) for n in range(10)} | {ord("％"): "%"}
 
     def steps(self) -> Iterable[Step]:
         yield KEPT, lambda m: m[0]
+        # A sum of a file or a key: "a1131ef3cd33e2f01fc6".
+        yield (
+            r"(?<![A-Za-z\d])(?=[a-f]*\d)(?=\d*[a-f])[\da-f]{12,}(?![A-Za-z\d])",
+            lambda m: re.sub(r"\d+", lambda run: f" {self.digits(run[0])} ", m[0]).strip(),
+        )
         yield from self.dates()
         yield from self.codes()
         yield from self.times()
@@ -273,6 +281,8 @@ class Rules(Steps):
     def _is_quote(found: Match) -> bool:
         """Whether the sign after a number closes a quote opened before, or opens one, and is no inch."""
         text = found.string[max(0, found.start() - 300) : found.start()].rpartition("\n")[2]
+        if is_year(found.groupdict().get("n") or ""):
+            return True
         if found["unit"] == "”":
             return text.rfind("“") > text.rfind("”")
         opens = re.compile(rf'[{T}A-Za-z][^"\n]{{0,300}}(?<!\d)"').match(found.string, found.end("unit"))
@@ -320,7 +330,12 @@ class Rules(Steps):
         yield rf"(?<![\d{T}/-])([12]\d{{3}})([/-])(\d\d)\2(\d\d)(?!\d)", lambda m: self.date(m[4], m[3], m[1])
         yield START + r"(\d{1,2}) ?(/) ?(\d{1,2}) ?/ ?(\d{4})(?=\d\d/\d\d/)", self.full_date
         yield r"(?<=\d/\d{4})(\d{1,2})(/)(\d{1,2})/(\d{4})(?!\d)", self.full_date
-        yield rf"(?<![\d.,/:-])(\d{{1,2}}) ?([/.-]) ?(\d{{1,2}}) ?\2 ?{YEAR}{end}", self.full_date
+        yield rf"(?<![\d.,/-])(?<!\d:)(\d{{1,2}}) ?([/.-]) ?(\d{{1,2}}) ?\2 ?{YEAR}{end}", self.full_date
+        # "วันที่ 5-7" are three days, "วันที่ 27-12" is one.
+        yield (
+            rf"(?<=วันที่ )(\d{{1,2}})([.-])(\d{{1,2}})(?![\d/]|[.-]\d| ?{MONTH})(?!{S}(?:{AMOUNT}|น\.))",
+            lambda m: self.date(m[1], m[3]) if m[2] == "." or int(m[1]) > int(m[3]) else None,
+        )
         yield r"(?<=วันที่ )(\d\d?) ?/ ?(\d\d?)(?! ?[\d/])", lambda m: self.date(m[1], m[2])
         yield START + rf"(\d{{1,2}})/(\d{{1,2}}) ?[-–] ?(\d{{1,2}})/(\d{{1,2}})(?:/{YEAR})?(?![\d/])", self.two_dates
         yield START + rf"(\d{{1,2}})[-–](\d{{1,2}})/(\d{{1,2}})(?:/{YEAR})?(?![\d/])", self.days_of_month
@@ -358,6 +373,10 @@ class Rules(Steps):
         return " ".join(self.num(part) if len(part) < 3 else self.digits(part) for part in parts)
 
     def postcode(self, found: Match) -> Said:
+        english = r"(?i:(?:bangkok|province|district|changwat|chang ?wat|amphoe|buri|nonthaburi|chiang (?:mai|rai)"
+        english += r"|phuket|thani|nakhon|samut|thailand|khet)(?: [A-Za-z]+){0,2}[, .]*)$"
+        if re.search(english, ahead(found.string, found.start())) and not after(found, UNIT):
+            return self.digits(found[0])
         place = rf"(?:(?:จ\.|จังหวัด|เขต|อ\.)[ {T}]{{0,25}}|{PLACE_NAMES}[ ,]*) ?$"
         is_place = re.search(place, ahead(found.string, found.start()))
         return self.digits(found[0]) if is_place and not after(found, AMOUNT) else None
@@ -384,7 +403,7 @@ class Rules(Steps):
         )
         yield (
             (
-                r"(?<![\d,/-])(?<!\d\.)\(?(?P<main>0\d{0,2}\)?[ .-]{0,3}\d{3,4}[ .-]{0,3}\d{3,4})"
+                r"(?<![\d/-])(?<!(?<!\d{4}),)(?<!\d\.)\(?(?P<main>0\d{0,2}\)?[ .-]{0,3}\d{3,4}[ .-]{0,3}\d{3,4})"
                 r"(?:(?:-| ?ถึง ?)(?P<last>\d{1,2}))?(?![\d/]|-\d)"
             ),
             self.phone,
@@ -406,11 +425,15 @@ class Rules(Steps):
             r"(?<![\d.,/-])\d{3}(?![\d,/+-]|\.\d)",
             lambda m: self.digits(m[0]) if close(m, THREE_DIGITS) and not after(m, AMOUNT) else None,
         )
+        yield (
+            r"(?:(?<=ห้อง)|(?<=ห้องเลขที่)|(?<=ห้องพัก)|(?<=ห้อง )|(?<=ห้องเลขที่ )|(?<=ห้องพัก ))\d{3,4}(?![\d,/-]|\.\d)",
+            lambda m: None if after(m, AMOUNT) or m[0].endswith("00") else self.digits(m[0]),
+        )
         yield r"(?<=มาตรา) ?112(?![\d/])", lambda m: self.digits(m[0])
         yield r"(?<![\d.,/-])[1-9]\d{4}(?![\d,./])", self.postcode
         yield r"(?<![\d.,/A-Za-z-])555+(?:\++|(?![\d,.%/-]))", self.laugh
         yield (
-            rf"{behind('ได้|เลย|ว่ะ|วะ|จัง|นะ|มาก|ตลก|ขำ', '55')}55(?=[\s”\"')]|$)",
+            rf"{behind(LAUGHED, '55')}55(?=[\s”\"')]|$)",
             lambda m: None if after(m, f'(?![”"])(?:{AMOUNT}|{MORE_COUNTED})') else "ฮ่าฮ่า",
         )
         yield r"(?<!\d)7[- ]?(?i:eleven)", lambda _: "เซเว่นอีเลฟเว่น"
@@ -456,6 +479,13 @@ class Rules(Steps):
         said += f"{self.card(minute)}นาที" if int(minute) else ""
         return said + (f"{self.card(second)}วินาที" if int(second) else "")
 
+    def half_day(self, found: Match) -> Said:
+        """The time in "9:00am-3:35pm", by the clock of 24 hours."""
+        hour = int(found[1])
+        if hour > 12:
+            return self.hour(found[1], found[2] or "0") if found[2] else None
+        return self.hour(str(hour % 12 + 12 * (found[3] in "pP")), found[2] or "0")
+
     def clock(self, found: Match) -> Said:
         hour, minute = re.split("[.:]", found["t"])
         if not found["n"]:
@@ -487,6 +517,11 @@ class Rules(Steps):
         return f"{self.hour(*re.split('[.:]', found['a']))}ถึง{self.hour(*re.split('[.:]', found['t']))}"
 
     def times(self) -> Iterable[Step]:
+        yield (
+            r"(?<![\d.,/:])(?<!\d[ -])(\d{1,2})(?:[.:]([0-5]\d))? ?([aApP])(?:[mM]\b\.?|\.[mM]\.)(?![A-Za-z\d])",
+            self.half_day,
+        )
+        yield r"(?<=[mM.]) ?[-–] ?(?=\d{1,2}(?:[.:][0-5]\d)? ?[aApP]\.?[mM])", lambda _: "ถึง"
         yield (
             START + r"(\d{1,2})[.:]([0-5]\d) ?(โมง(?:เช้า|เย็น)?|ทุ่ม)",
             lambda m: self.card(m[1]) + m[3] + (f"{self.card(m[2])}นาที" if int(m[2]) else ""),
@@ -535,6 +570,7 @@ class Rules(Steps):
             lambda m: f"{DAYS[m[1]]}ถึง{DAYS[m[2]]}",
         )
         yield rf"(?<![{T}.]){short}\. ?(?=\d{{1,2}} ?(?:{MONTH}|/))", lambda m: f"{DAYS[m[1]]} "
+        yield rf"(?<=วัน){short}\.(?![ก-ฮ]\.)", lambda m: DAYS[m[1]]
         yield (
             rf"{behind('เสาร์|อาทิตย์|จันทร์|อังคาร|พุธ|พฤหัส|บดี|ศุกร์', '[ –—-]')} ?[-–—] ?(?=(วัน)?{WEEKDAY})",
             lambda m: "ถึง" if m[1] or not close(m, "เสาร์") else "",
@@ -628,6 +664,8 @@ class Rules(Steps):
     def short_big(self, number: str, sign: str) -> str:
         if sign in "mM":
             return f"{self.num(number)}ล้าน"
+        if sign == "bn":
+            return f"{self.num(number)}พันล้าน"
         return self.card(round(float(number.replace(",", "")) * 1000))
 
     def thousands(self, found: Match) -> Said:
@@ -642,12 +680,18 @@ class Rules(Steps):
             return self.num(number), found.end("n")
         return self.short_big(number, sign)
 
+    def _times(self, found: Match) -> Said:
+        """The words "สองเท่า" for "2x", and "ยี่สิบกว่า" after a word for an age."""
+        if before(found, "อายุ|วัย", 8):
+            return f"{self.card(int(found[1]) * 10)}กว่า" if len(found[1]) == 1 else None
+        return f"{self.num(found[1])}เท่า"
+
     def price(self, found: Match) -> Said:
         said = self.num(found["n"])
         if found["to"]:
             said += f"ถึง{self.num(found['to'])}"
         elif found["k"]:
-            said = self.short_big(found["n"], found["k"]) if found["k"] in "kKmM" else said + found["k"]
+            said = self.short_big(found["n"], found["k"]) if found["k"] in {*"kKmM", "bn"} else said + found["k"]
         return said + CURRENCY[found["sign"].strip()] + self.per(found)
 
     def money(self) -> Iterable[Step]:
@@ -661,7 +705,7 @@ class Rules(Steps):
         yield (
             (
                 rf"(?<![A-Za-z\d])(?P<sign>{sign}) ?(?P<n>{NUM})"
-                rf"(?: ?[-–] ?(?P=sign)?(?P<to>{NUM})| ?(?P<k>[kKMm](?![A-Za-z])|{BIG}))?{SLASH}?"
+                rf"(?: ?[-–] ?(?P=sign)?(?P<to>{NUM})| ?(?P<k>(?:[kKMm]|bn)(?![A-Za-z])|{BIG}))?{SLASH}?"
             ),
             self.price,
         )
@@ -672,8 +716,15 @@ class Rules(Steps):
         yield rf"(?<![\d.,A-Za-z])(?P<n>{NUM})(?P<k>[kKM])(?![A-Za-z\d])", self.thousands
         # "1xx บาท", "3,xxx" and "15xxx" hide the last digits of a price.
         yield (
-            r"(?<![\d.,])(\d)([xX]{1,3})(?![A-Za-z\d])(?= ?(?:บาท|บ\.|฿|\.-|$))",
+            r"(?<![\d.,])(\d)([xX]{1,3})(?![A-Za-z\d])(?= ?(?:บาท|บ\.|฿|\.-)|(?<=[xX]{2})$)",
             lambda m: f"{self.card(int(m[1]) * 10 ** len(m[2]))}กว่า",
+        )
+        yield (
+            (
+                r"(?<![\d.,A-Za-z/-])(?<![A-Za-z] )(?!0x|1x [A-Z])(\d[\d,]*(?:\.\d+)?)[xX×]"
+                r"(?![A-Za-z\d%+=^²]| ?\d| ?(?:บาท|ปี|ขวบ))"
+            ),
+            self._times,
         )
         yield r"(?<![\d.,])([1-9])[xX] ?%", lambda m: f"{self.card(int(m[1]) * 10)}กว่าเปอร์เซ็นต์"
         yield r"(?<![\d.,])(\d{1,3}),?[xX]{3}(?![A-Za-z\d])", lambda m: f"{self.card(int(m[1]) * 1000)}กว่า"
@@ -698,6 +749,14 @@ class Rules(Steps):
         is_test = y > 9 and before(found, rf"(?:{TESTED})[^\d\n]{{0,25}}ได้", 8)
         if x <= y and (is_praise or is_test or after(found, "คะแนน", "b") or before(found, "คะแนน|สอบได้")):
             return most
+        if x <= y in {5, 10} and "." in a and "." not in b and not found["unit"]:
+            return most
+        if found["unit"] in {"GB", "TB"} and len(b) == 3:
+            return f"{self.num(a)}ทับ{self.num(b)}{tail}"
+        if re.fullmatch(r"(?:19|20|24|25)\d\d", a) and len(b) == 2 and (x + 1) % 100 == y and not found["unit"]:
+            return (
+                f"{self.num(a)}{'ทับ' if close(found, NUMBERED) or before(found, 'เลขที่|ที่อยู่', 12) else 'ถึง'}{self.num(b)}"
+            )
         if "." in a + b:
             return f"{self.num(a)}ทับ{self.num(b)}{tail}"
         if (a, b) == ("24", "7"):
@@ -724,6 +783,14 @@ class Rules(Steps):
         """The sign between two sizes that both have a unit: "4 ซม. X 9 ซม."."""
         size = re.search(rf"\d ?{UNIT}( ?)$", ahead(found.string, found.start()))
         return f"คูณ{size[1]}" if size else None
+
+    @staticmethod
+    def choice(found: Match) -> Said:
+        one = re.search(rf"(\d+) ?({UNIT})$", ahead(found.string, found.start()))
+        two = re.compile(rf"(\d+) ?({UNIT})").match(found.string, found.end())
+        if not one or not two or not (one[2] == two[2] or {one[2], two[2]} <= {"MB", "GB", "TB"}):
+            return None
+        return None if re.fullmatch("100+", two[1]) and int(two[1]) >= 10 * int(one[1]) else " "
 
     def mixed(self, found: Match) -> Said:
         whole, top, bottom = found["whole"], int(found["top"]), int(found["bottom"])
@@ -782,16 +849,27 @@ class Rules(Steps):
         )
         yield rf"[xX×] ?(?=\d+(?:\.\d+)? ?{UNIT})", self.times_size
         yield r"(?<= )[xX×](?= ?(?:กว้าง|ยาว|สูง|ลึก|หนา))", lambda _: "คูณ"
-        yield r"(?<![A-Za-z])[x×] ?(?=\d)", lambda _: "คูณ"
+        yield r"(?<![A-Za-z])(?!x(?:86|64))[x×] ?(?=\d)", lambda _: "คูณ"
         yield rf"(?<=วันนี้|บัดนี้)\s?[-–—]\s?(?=\d{{1,2}}(?: ?{MONTH}|/))", lambda _: "ถึง"
         yield (
             rf"(?<![\d/:-])(?<!\d[.,])(?P<a>{NUM}) ?[-–—~] ?(?P<b>{NUM})(?![-/]\d){TAIL}",
             self.dash,
         )
         yield (
-            r"(\d+) : (\d+)",
-            lambda m: f"{self.num(m[1])}ต่อ{self.num(m[2])}" if close(m, "อัตรา|อัตราส่วน|สัดส่วน|สเกล") else None,
+            r"(\d+) : (\d+(?:\.\d+)?)",
+            lambda m: (
+                f"{self.num(m[1])}ต่อ{self.num(m[2])}"
+                if close(m, "อัตรา|อัตราส่วน|สัดส่วน|สเกล|(?:จ่าย|แทน)(?:อยู่)?(?:ที่)?")
+                else None
+            ),
         )
+        yield (
+            r"(?<![\d.,/])(\d+(?:\.\d+)?) / (5|10|100)(?![\d/]|[.,]\d| /)",
+            lambda m: f"{self.num(m[1])}เต็ม{self.num(m[2])}" if before(m, "คะแนน|[Rr]ating|เรตติ้ง|รีวิว") else None,
+        )
+        # The sizes to choose from: "5L/6L", "8GB/256GB", "8GB+256GB".
+        yield rf"(?<=[A-Za-z]) ?/ ?(?={NUM} ?{UNIT})", self.choice
+        yield r"(?<=\d[GMT]B) ?\+ ?(?=\d)", lambda _: "บวก"
         yield r"(?<![\d.,/])\d+(?:-\d+){2,}(?!\d)", lambda m: self.groups(m[0])
         # A range with a unit on both sides: "10 บาท - 20 บาท".
         yield (
@@ -809,6 +887,11 @@ class Rules(Steps):
     def named(self, found: Match) -> Said:
         """The number of a name: "UFA365", "COVID-19", "PM2.5", "SSD 256GB"."""
         number, unit = found["n"], found["unit"]
+        name = re.search("[A-Za-z]+$", ahead(found.string, found.start()))
+        if name and name[0] in {"x", "X"}:
+            return self.num(number) + self.tail(found)
+        if name and not unit and (number == "88" or (number in {"66", "77", "99"} and len(name[0]) > 1)):
+            return self.digits(number)
         # "CRF300L" is a model and no litres.
         is_model = unit and unit in "LlVgm" and not found["gap"]
         by_digit = (
@@ -904,6 +987,9 @@ class Rules(Steps):
     @staticmethod
     def spelled(found: Match) -> Said:
         letters = found[0]
+        # A text that lost its vowels: "ส อ ก ม ... ต อเน อง."
+        if letters.count(".") == 1 and re.search(rf"(?:(?<![{T}])[ก-ฮ] ){{3}}", found.string):
+            return None
         is_word = re.fullmatch(f"(?:{'|'.join(DATA['plain_words'])})+", letters[:-1])
         return None if letters.count(".") == 1 and is_word else spell(letters)
 
@@ -914,6 +1000,11 @@ class Rules(Steps):
         return self.per(found) if counted or re.search(measured, text) else None
 
     def shorts(self) -> Iterable[Step]:
+        yield (
+            rf"(?<![{T}.])([พค])ศ\.? ?(?=[12]\d{{3}}(?!\d))",
+            lambda m: {"พ": "พุทธศักราช ", "ค": "คริสต์ศักราช "}[m[1]],
+        )
+        yield r"(?:(?<=\()|(?<=, )|(?<=ดู ))น\. ?(?=\d{1,3}(?![\d.:]))", lambda _: "หน้า "
         yield rf"(?<=[{T}.]){SLASH}", self.slash_of_units
         yield "฿", lambda _: "บาท"
         yield rf"(?:(?<=\s)|(?<=[{T}]))%", lambda _: "เปอร์เซ็นต์"

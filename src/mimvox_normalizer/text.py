@@ -62,6 +62,10 @@ QUOTE_OPENED = re.compile(r"(?:^|[^\w\"“«„])[\"“«„]$")
 LINK = re.compile(
     r"(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 )
+# A page keeps its digits, but "http://192.168.1.254" alone is read. HELD stands for a page while the text around it is
+# prepared.
+PAGE = re.compile(r"(?!https?://\d+(?:\.\d+){3}(?!\S))(?:https?://|www\.)[^\s\u3000-\u9fff\uac00-\ud7a3\uff00-\uffef]+")
+HELD = "\ue010"
 # Links keep theirs, and so do "&nbsp;", "&#8230;" and "a=1&b=2", and what is left of such codes in broken web pages.
 # "&amp;" is a plain "&".
 AMPERSAND = re.compile(
@@ -249,7 +253,13 @@ class Finder:
             )
 
     def prepare(self, text: str) -> str:
-        return self.everyday.stops(text, self._prepare(text))
+        """The text with its numbers written in one way. Links stay as they are: "/1356x668/image-20150910.jpg"."""
+        links = PAGE.findall(text)
+        out = self._prepare(PAGE.sub(HELD, text)) if links else ""
+        if out.count(HELD) != len(links) or not links:
+            return self.everyday.stops(text, self._prepare(text))
+        first, *rest = out.split(HELD)
+        return self.everyday.stops(text, first + "".join(map("".join, zip(links, rest, strict=True))))
 
     def _prepare(self, text: str) -> str:
         if "&" in text or "＆" in text:

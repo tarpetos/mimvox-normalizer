@@ -159,6 +159,12 @@ def value(number: str) -> float:
     return float(number.replace(",", ""))
 
 
+# Parts of the day, what stands between two ends, and what leaves at an hour.
+PARTS_OF_DAY = "(?:સવારે|બપોરે|સાંજે|રાત્રે)[^\\s\\d]*"
+TO_WORD, HOURLY = "થી", "બસ|ટ્રેન|લોકલ|ફ્લાઇટ"
+WEEKDAYS = "સોમ|મંગળ|બુધ|ગુરુ|ગુરૂ|શુક્ર|શનિ|રવિ"
+
+
 class Rules(Steps):
     signs = {0xAE6 + i: str(i) for i in range(10)} | {0x966 + i: str(i) for i in range(10)} | {ord("％"): "%"}
 
@@ -167,7 +173,103 @@ class Rules(Steps):
         for worn in (WORN, WORN_ALONE):
             text = worn.sub(lambda m: m[0].translate(WORN_SIGNS), text)
         # The sign of breath is typed for a colon.
-        return re.sub(r"(?<=\d)ઃ", ":", text)
+        return self.known_forms(re.sub(r"(?<=\d)ઃ", ":", text))
+
+    def known_forms(self, text: str) -> str:
+        """Forms that the steps do not know, written as others that they know."""
+        forms = [
+            # A day that starts with its year, as in "2013.7.11" and in time stamps
+            (
+                (
+                    r"(?<![\w.,/=-])(?<![A-Za-z] )((?:19|20)\d\d)\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])"
+                    r"(?![\d/]|[.-]\d)"
+                ),
+                lambda m: f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}",
+            ),
+            (r"(?<=:\d\d\.\d{3})Z(?=\d)", " "),
+            (r"(?<=[+-]\d:\d\d)(?=\d{4}-\d\d-\d\dT)", " "),
+            (r"(?<=\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d?:?\d\d)?(?![\d:])", r" \1"),
+            # "$ 49,99" and "2,85, 416"
+            (r"(?<=[$€£])( ?\d{1,3}),(\d\d)(?![\d,]|\.\d)", r"\1.\2"),
+            (r"(?<![\d,.])(\d{1,2}(?:,\d\d)+), (\d{3})(?![\d,]|\.\d)", r"\1,\2"),
+            (r"(?<![\w#])# (?=\d+(?!\w))", "#"),
+            # Sums with a word in them: "3 days x 2"
+            (
+                (
+                    r"((?:₹|\$|Rs\.?) ?\d[\d,.]*"
+                    r"|(?<![\w.,])\d[\d,.]*(?:/-)? ?(?!ફૂટ|ફુટ|મી|સે|ઇંચ|ft|feet|in|cm|mm|m\b)"
+                    r"[A-Za-z\u0a80-\u0aff]{2,}\.?(?: [\u0a80-\u0aff]+)?)"
+                    r"(?: |(?<![A-Za-z]))(?:[xX×] ?|\* |(?<! )\*)(?=(?:₹|\$|Rs\.?|(?:રૂ|રુ)\.?)? ?\d)"
+                ),
+                r"\1 ગુણ્યા ",
+            ),
+            (r"(?<![\w.,])([2-8])[xX×](?!\w| ?[\d(])", lambda m: f"{self.english(m[1])} એક્સ"),
+            (r"(?<![\w.,])(\d[\d.]*) ?[\x22”″] ?[xX×] ?(\d[\d.]*) ?[\x22”″]", r"\1x\2 ઇંચ"),
+            (r"(?<![\w.,])(\d[\d.]*)['’′][xX×](\d[\d.]*)['’′]", r"\1' x \2'"),
+            (r"(?<![\w.,'’′″”\x22])(?<!\d )[x×]([2-8])(?![\w%]|[.,/:]\d)", lambda m: f"એક્સ {self.english(m[1])}"),
+            # A postcode at the end of a place
+            (
+                (
+                    r"(?<=[\u0a80-\u0aff]{3})(,? ?(?:[-–] ?)?)(?<![\u0a80-\u0aff])(3[6-9]\d) ?(\d{3})(?<!000)"
+                    r"(?=\s*(?:[,.;)।|\n]|$))(?![,.]\d)"
+                ),
+                lambda m: f"{',' * (',' in m[1])} {self.digits(m[2] + m[3])}",
+            ),
+            # English names
+            (r"(?<![\w-])([Mm][Pp])([34])(?!\w)", lambda m: f"MP {self.english(m[2])}"),
+            (r"(?<![\w-])H([1-7])N([1-8])(?!\w)", lambda m: f"H {self.english(m[1])} N {self.english(m[2])}"),
+            # "2.45" before hours is two and three quarters
+            (
+                r"(?<![\w.,:/-])(\d{1,2})\.(15|30|45)(?= ?(?:કલાક))",
+                lambda m: f"{int(m[1]) or ''}{'¼½¾'[int(m[2]) // 15 - 1]}",
+            ),
+            (
+                rf"(?<![\w.,:/-])([1-9]\d?)\.(25|50?|75)(?= ?(?:{TO_WORD}) [\d.]+ ?(?:લાખ|કરોડ))",
+                lambda m: m[1] + {"2": "¼", "5": "½", "7": "¾"}[m[2][0]],
+            ),
+            # Days without a year
+            (r"((?:તારીખ|તા\.)[ :-]{0,3}(?:[012]?[1-9]|[123]0|31))\.(0?[1-9]|1[0-2])(?![\d%]|[.,/-]\d)", r"\1/\2"),
+            (r"(?<![\w.,/:₹$-])(?<![₹$] )(1[3-9]|2\d|3[01]|0[1-9])\.(0[1-9]|1[0-2])(?= ?ના રોજ)", r"\1/\2"),
+            # Hours with a dot
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}})\.([0-5]\d)"
+                    rf"(?= ?(?:{TO_WORD}|[-–]) ?\d{{1,2}}[.:][0-5]\d(?![\d%]))"
+                ),
+                r"\1:\2",
+            ),
+            (
+                (
+                    rf"({PARTS_OF_DAY} \d{{1,2}}(?::\d\d)?(?: ?(?:વાગ્યા|વાગ્યે))?(?: ?[-–] ?| ?(?:{TO_WORD}) )\d{{1,2}})"
+                    r"\.([0-5]\d)(?![\d%]|\.\d| ?(?:[%A-Za-z]|ટકા|કિ|લાખ|કરોડ|રૂ|ડિગ્રી|મી|ઇંચ))"
+                ),
+                r"\1:\2",
+            ),
+            (rf"(?<![\w.,:/₹$-])(?<![₹$] )(1?\d|2[0-3])\.([0-5][05])(?=(?: ?(?:ની|વાળી))? (?:{HOURLY}))", r"\1:\2"),
+            (r"(?<![\u0a80-\u0aff.])નવે\.(?= ?\d)", "નવેમ્બર"),
+            # Short names of weekdays
+            (
+                (
+                    rf"(?<![\u0a80-\u0aff])(?:{WEEKDAYS})\.(?:(?= ?\d{{1,2}}[:.][0-5]\d)"
+                    rf"|(?:(?: ?[-–/,&] ?| ?(?:{TO_WORD}) )(?:{WEEKDAYS})(?:\.|(?![\u0a80-\u0aff])))+)"
+                ),
+                lambda m: (
+                    re.sub(rf"({WEEKDAYS})\.?", r"\1વાર", m[0]) + "." * (m[0][-1] == "." and m.end() == len(m.string))
+                ),
+            ),
+            # Cards and vehicles
+            (
+                (
+                    r"(?<![\w.,/₹$-])(?!(?:(?:19|20)\d\d ?){3})(?:\d{4}(?: \d{4}){2,3}|1800 \d{3} \d{4})"
+                    r"(?![\w%]| \d|[.,/:-]\d)"
+                ),
+                lambda m: ", ".join(self.digits(p) for p in m[0].split(" ")),
+            ),
+            (r"(?<=[a-z], )([A-Z]{2}) (\d{5})(?![\w]|[.,]\d)", lambda m: f"{m[1]} {self.digits(m[2])}"),
+        ]
+        for what, by in forms:
+            text = re.sub(what, by, text)
+        return text
 
     def is_ending(self, text: str, at: int, _said: str) -> bool:
         return bool(ENDING.match(text, at))

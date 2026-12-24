@@ -242,6 +242,7 @@ STAMP_MONTHS = {fold(way): number for way, number in SHORT_MONTHS.items()} | {
 }
 DAYS = {way: noun_forms(lemma, "f" if lemma.endswith("а") else "m") for lemma, ways in DATA["days"].items()
         for short in ways.split() for way in (short, latin(short), fold(short))}  # fmt: skip
+WHOLE_DAYS = {way(forms["n"]): forms for forms in DAYS.values() for way in (str, latin, fold)}
 
 UNDER_TWENTY = [
     *("нула", "један", "два", "три", "четири", "пет", "шест", "седам", "осам", "девет", "десет", "једанаест"),
@@ -286,7 +287,7 @@ DASH = r"\s?[-–—−]\s?"
 STOP_SIGN = rf"(?:\.(?=\s*[{LOW}\d(,;:/)+]))?"
 UNIT = rf"(?:{longest_first(UNITS)})(?:(?<=[%°‰º˚²³℃Ω])|(?![\w²³]|-\w|\.\w))"
 SIGNS = rf"(?:{longest_first(name for name in MONEY if not name[0].isalpha() or (name.isupper() and len(name) == 3))})"
-MONEYS = rf"(?:{longest_first(MONEY)}|КМ)(?!\w|-[^\W\d_])"
+MONEYS = rf"(?:{longest_first(MONEY)}|КМ)(?:(?<=[€$£])(?=[{UP}][{LOW}\s])|(?!\w|-[^\W\d_]))"
 # "1 к. соли" is no thousand.
 BIGS = rf"(?:{longest_first(BIG)})(?!\w|(?<=\s[кkКK])\.)"
 PERS = rf"(?:\.?\s?/\s?({longest_first(PER)})(?!\w))?"
@@ -380,6 +381,28 @@ GLUED = {
     }.items() for way in ways.split()
 }  # fmt: skip
 MARK_NAMES = DATA["mark_names"].split(" ")
+
+
+# What long numbers belong to, and where a time or a day stands: "уто 8.15", "са 13h на 14.30", "рок је до 15.".
+NUMBERED_LONG = ends(r"(?:уговор|рачун|наруџб|картиц|полис|предмет|фактур|пошиљк)\w*:? (?:(?:бр\.?|број):? ?)?")
+OTHER_DAY = re.compile(wide(r"(?i)(?<!\w)(?:пон|уто?|сре|чет|суб|нед)(?!\w)"))
+AFTER_DAY = ends(rf"(?:{FULL_DAY}|{DAY}\.?):? ")
+MOVED = ends(r"(?:са?|од) (?:(?:[7-9]|1\d|2[0-4])\.\d\d|\d\d?:\d\d|\d\d?(?:[:.]\d\d)?\s?[hч]) (?:на|до) ")
+DEADLINE = ends(
+    r"(?:рок(?:а|у|ови)?(?!\w)|плати|уплат|"
+    r"пријав|преда|врати|достав|најкасније|јави|поша?љ|посла)[^.!?\n]{0,40}(?<!\w)(?<!\d )до "
+)
+MATCH = re.compile(
+    wide(
+        r"(?i)(?<!\w)(?:пораз|поб?ј?ед|утакмиц|лиг[аеиоу]|фудбал|кошарк|рукомет|гол(?:а|ов)|реми|гост(?:и|уј)|првенств)"
+    )
+)
+AGED_ROW = ends(r"(?:дј?е[цт]|беб|доб|узраст|годин)\w*[^.!?\n]{0,15}")
+TEAMS = re.compile(rf"(?:^|[\n:,;(] ?)[{UP}][\w.]+(?: [{UP}]\w+)? ?[-–] ?[{UP}][\w.]+(?: [{UP}]\w+)? $")
+COMING = ends(
+    r"(?:сре(?:ћ|т)н|нов|прошл|протекл|цел|цијел|надолазећ|предстојећ"
+    r"|наредн|следећ|сљедећ|идућ|минул)(а|е|у|ој) "
+)
 
 
 def before(m: re.Match[str]) -> str:
@@ -539,11 +562,19 @@ def ending_of_two(text: str) -> str:
     return "f" if words[0].endswith(("e", "i")) and words[0] not in MASCULINE_MANY else "m"
 
 
+def is_counted(text: str) -> bool:
+    """Whether a number has things to count after it: "од 7.30 бодова", but not "од 11.30 играти"."""
+    if re.match(wide(r"\s(?:посто|одсто|пута|више|мање|до\s\d|на\s\d)"), text):
+        return True
+    words = follows(text)
+    return bool(words) and (words[0] in COUNTED or bool(re.search("(?:a|[^t]i)$", words[0])))
+
+
 class Rules(Steps):
     def steps(self) -> Iterable[Step]:
         """The Cyrillic letters of a pattern stand for both alphabets, see `wide`."""
         for part in (
-            *(self._names, self._phones, self._dates, self._sums, self._times, self._endings),
+            *(self._notes, self._names, self._phones, self._dates, self._sums, self._times, self._endings),
             *(self._money, self._shares, self._codes, self._numbers, self._words),
         ):
             for what, by in part():
@@ -595,6 +626,132 @@ class Rules(Steps):
         return not CYRILLIC.search(text) and any(letter.isalpha() for letter in text)
 
     # ---- places ----
+
+    def _notes(self) -> Iterable[Step]:
+        """Signs and short forms of notes, tables and adverts that later steps would take for something else."""
+        yield (
+            (
+                r"(?<![\w.,/-])(?<!\d )(?!(?:\d{4}[ -])?(?:19|20)\d\d[ -](?:19|20)\d\d)"
+                r"\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w/-]|[.,]\d)"
+            ),
+            lambda m: self._groups(m[0]),
+        )
+        # "Уговор бр. 20231145".
+        yield (
+            START + r"\d{6,}" + END,
+            lambda m: (
+                self._groups(m[0])
+                if NUMBERED_LONG.search(before(m)) and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                else None
+            ),
+        )
+        # "2,2,6,6-тетраметил".
+        yield (
+            START + rf"(\d\d?(?:,\d\d?){{2,}})-(?=[{LOW}]{{4}})",
+            lambda m: ", ".join(map(self._say, m[1].split(","))) + "-",
+        )
+        # The dash of a list: "-20. априла".
+        yield rf"(?m)^[-–—](?=\d\d?\.?\s?{MONTH})", lambda m: m[0]
+        # "2 к 1,25 инча".
+        yield START + r"(\d+) [кk] (?=\d+[.,]\d)", lambda m: f"{self._say(m[1])} пута "
+        yield START + r"(\d+)in(?!\w)", lambda m: self._some(m[1], "инч")
+        yield r"(?m)(?:(?<=[,;(] )|(?<=\()|^)[xXхХ×](?=\d)(?!86|64)", lambda _: "пута "
+        yield (
+            r"(?<!\w)бр(?![\w.])",
+            lambda m: "број" if ends("(?:нови|стари|мој|твој|његов|њен|криви) ").search(before(m)) else None,
+        )
+        # "Град има 15.000 ст.", "250 ст. на квадратни километар".
+        yield (
+            START + rf"({N})\s?ст\.(?!\w)(?=(\s?(?:на|по|/)\s?(?:квадратн|km|км))?)",
+            lambda m: f"{self._number(m[1])} становника{self._stop(m, '.')}" if m[2] or parse(m[1])[0] > 2100 else None,
+        )
+        yield (
+            r"(?<![\w.])(I{1,3}|IV|VI{0,3})(?:\.?-|\.\s?)([a-hабвгдђежз])(?=\s(?:разред|одељењ|одјељењ))",
+            lambda m: f"{self._nth(from_roman(m[1]), *(agrees(after(m), before(m)) or ('m', 'n')))} {m[2]}",
+        )
+        yield (
+            (
+                r"(?<![\w./])(?i:(мин|макс|max))\.?\s(?=(?:ширин|висин|дужин|дубин|дебљин|тежин|брзин|носивост|снаг"
+                r"|температур|цен[аеу]|плат[аеу]|количин|потрошњ|казн|оцен))"
+            ),
+            lambda m: self._described(m, "минималн" if fold(m[1]) == "min" else "максималн"),
+        )
+        # "Пет" is also five: "пет 17h тренинг", "пон 8:30 школа, пет до 12 h посао".
+        yield (
+            r"(?i)(?<![\w.-])(?<!\w [-–—−] )(пет)(?=:?\s(од\s|до\s)?\d\d?(?:[:.]\d\d|\s?[hч])(?!\w))",
+            lambda m: (
+                self._day(m[1], "n")
+                if OTHER_DAY.search(before(m) + "|" + after(m))
+                or (not m[2] and re.search(r"(?:^|[,;(\n]\s?)$", before(m)))
+                else None
+            ),
+        )
+        # "Уто 8.15 сервис", "са 13h на 14.30".
+        yield (
+            START + rf"{HOUR}\.([0-5][05])(?![\w%]|[.,:/-]\d|\.\s?\d|\s?(?:{UNIT}|{MONEYS}|{BIGS})|{O_CLOCK}"
+            r"|\s?[-–—]\s?\d|\s(?:до|и)\s\d)",
+            lambda m: (
+                self._clock(m[1], m[2])
+                if (AFTER_DAY.search(before(m)) and m[2] not in {"05", "10"})
+                or MOVED.search(before(m))
+                or (
+                    ends("(?:од|до|са?) ").search(before(m))
+                    and int(m[1]) > 6
+                    and m[2] in {"00", "15", "30", "45"}
+                    and not is_counted(after(m))
+                )
+                else None
+            ),
+        )
+        # "Видимо се 27.12 у 18h", "Акција до 31.12:", "31.12: затворено".
+        yield (
+            START + r"(\d\d?)\.(0?[1-9]|1[0-2])(?=(,?\sу\s\d\d?(?:\s?[hч]|[:.]\d\d|\s(?:сат|час))(?!\w))|:\s)",
+            lambda m: (
+                self._date(m[1], m[2])
+                if m[3]
+                or not before(m).rpartition("\n")[2].strip()
+                or (ends("(?:до|од|за) ").search(before(m)) and int(m[1]) > 9)
+                else None
+            ),
+        )
+        # "До 27.12, важи": an hour with "12" minutes is rare.
+        yield (
+            START + r"(2[5-9]|3[01])\.(0[1-9]|1[0-2])(?=,?\s*$|,\s)",
+            lambda m: self._date(m[1], m[2]) if ends("до ").search(before(m)) else None,
+        )
+        # "Платити до 25.", "рок је до 15. Хвала".
+        yield (
+            START + rf"(\d\d?)\.(?=\s*$|\s*\n|\s+(?!{MONTH})[{UP}])",
+            lambda m: f"{self._nth(m[1], 'm', 'g')}." if DEADLINE.search(before(m)) and is_date(m[1], "1") else None,
+        )
+        # Results: "пораз у 3. колу (0-2)", "Партизан - Звезда 0-2".
+        yield (
+            r"(?:(?<=\()|(?<=[^\W\d_] ))(\d\d?)[-–](\d\d?)(?=(\))|\s*$|\s*\n|[,;.!](?!\d))",
+            lambda m: (
+                f"{self._say(m[1])} {self._say(m[2])}"
+                if (
+                    m[3]
+                    and (m[1] == "0" or MATCH.search(before(m) + "|" + after(m)))
+                    and not AGED_ROW.search(before(m))
+                )
+                or (not m[3] and TEAMS.search(before(m)))
+                else None
+            ),
+        )
+        # Classes of a school: "ученице 4/2 Лана".
+        yield (
+            START + r"([1-8])/(\d\d?)(?!\w|[.,/-]\d)",
+            lambda m: (
+                f"{self._nth(m[1], 'n', 'n')} {self._say(m[2])}"
+                if ends(r"(?:учени[цк]|одељењ|одјељењ|разредн)\w* (?:\d/\d\d?(?:, | и ))*").search(before(m))
+                else None
+            ),
+        )
+        # "2x2 карте": the noun bends the last number.
+        yield (
+            rf"(?<=\d[xXхХ×])(\d+)(?=\s[{LOW}]{{4}})",
+            lambda m: self._counted(m[1], after(m), "") if follows(after(m)) else None,
+        )
 
     def _names(self) -> Iterable[Step]:
         yield (
@@ -662,7 +819,10 @@ class Rules(Steps):
         no_more = r"(?![^\W_]|[.,:/-]\d)"
         yield (
             rf"(?i)(?<![\w-])({DAY}|{FULL_DAY})\.?{DASH}({DAY}|{FULL_DAY})(?!\w)" + STOP_SIGN,
-            lambda m: " до ".join(self._day(name, "g" if governs(before(m)) == "g" else "n") for name in m.groups()),
+            lambda m: (
+                ("" if ends("(?:од|до) ").search(before(m)) else self._like(m[1], "од "))
+                + f"{self._day(m[1], 'g').lower()} до {self._day(m[2], 'g').lower()}"
+            ),
         )
         yield (
             rf"(?i)(?<![\w/-])(?:{DAY}|{FULL_DAY})(?:/(?:{DAY}|{FULL_DAY}))+(?![\w/])",
@@ -958,7 +1118,13 @@ class Rules(Steps):
             START + rf"(\d+)(?:st|nd|rd|th|ст|нд|рд|тх)(?![{LOW}\d])",
             lambda m: self._nth(m[1], *(agrees(" " + after(m).lstrip(), before(m)) or ("m", "n"))),
         )
-        yield START + rf"(\d+)(?:\s?[-–]\s?|(?<=\d))({ENDING})(?!\w)", self._ending
+        yield (
+            START + rf"(\d+)(?:\s?[-–]\s?|(?<=\d))({ENDING})(?!\w)",
+            # "Узети 11 - то је доста".
+            lambda m: (
+                None if len(m[2]) == 2 and re.search(r"\s[-–]\s", m[0]) and fold(m[2])[0] == "t" else self._ending(m)
+            ),
+        )
         # "2.-8. разреда", "7-8. године", "у 5. раз.".
         yield (
             START + rf"(\d{{1,3}})\.?{DASH}(\d{{1,3}})\.(?=\s?([{LOW}][^\W\d_]+))",
@@ -1336,7 +1502,7 @@ class Rules(Steps):
         )
         yield r"(?<!\w)(т(?:зв|\.\s?зв)\.)(?=\s?[„“\"]?([^\W\d_]+))", self._called
         yield (
-            rf"(?<![\w.])(?i:({longest_first(TITLES)}))\s?(?=[{UP}][{LOW}]|(?:{longest_first(TITLES)}|спец|сци|sci)(?!\w)|(?<=(?i:ул\.))\w|(?<=(?i:ул\.\s))\w)",
+            rf"(?<![\w.])(?i:({longest_first(TITLES)}))\s?(?=(?:[{UP}]\.\s?){{0,2}}[{UP}][{LOW}]|(?:{longest_first(TITLES)}|спец|сци|sci)(?!\w)|(?<=(?i:ул\.))\w|(?<=(?i:ул\.\s))\w)",
             lambda m: self._like(m[1], said) + " " if (said := self._title(m)) else None,
         )
         yield (
@@ -1503,7 +1669,7 @@ class Rules(Steps):
 
     @staticmethod
     def _day(name: str, case: str) -> str:
-        forms = DAYS.get(name.lower())
+        forms = DAYS.get(name.lower()) or WHOLE_DAYS.get(name.lower())
         return name if forms is None else Rules._like(name, forms[case])
 
     @staticmethod
@@ -1616,10 +1782,12 @@ class Rules(Steps):
             return None
         cases = governs(before(m))
         season = int(last) % 100 == (int(first) + 1) % 100 and (sign == "/" or SEASON.search(before(m)))
+        # "На крају сезоне 2018/2019".
+        noun = ends(r"(?:сезон|годин)([аеиоу])м? ").search(before(m))
+        case = {"e": "g", "u": "a", "i": "l"}.get(fold(noun[1]), "n") if noun else "n"
         if season and not word and (not dot or SEASON.search(before(m))) and not sign.isalpha():
-            return (
-                f"{self._nth(first, 'f', 'n')}, {self._nth(last[2 * (len(last) == 4) :], 'f', 'n')}{self._stop(m, dot)}"
-            )
+            last = last[2 * (len(last) == 4) :]
+            return f"{self._nth(first, 'f', case)}, {self._nth(last, 'f', case)}{self._stop(m, dot)}"
         case = self._year_case(word[-1]) if word and word[-1] in "аеиуaeiu" else self._year_only(before(m), cases)
         if sign in {"/", "и", "i", "или", "ili"}:
             last = last[2:] if sign == "/" and last[2:] > "00" else last
@@ -1678,6 +1846,9 @@ class Rules(Steps):
         ahead = before(m)
         if not "1000" < m[1] < "2100" or COUNT_BEFORE.search(ahead):
             return None
+        # "Срећну 2023, и", "предстојећу 2023, али".
+        if m[1] > "1900" and (coming := COMING.search(ahead)) and not re.match(r" \w", after(m)):
+            return self._nth(m[1], "f", {"a": "n", "e": "g", "u": "a"}.get(fold(coming[1]), "l"))
         if ahead.endswith("(") and re.match(r"\)|,", after(m)) and m[1] > "1500":
             return self._nth(m[1], "f", "n")
         if "1900" < m[1] < "2036" and (verb := YEAR_VERB.match(after(m))):
@@ -1769,7 +1940,15 @@ class Rules(Steps):
         if m[1] == "Mr" or (m[1].endswith(".") and fold(m[1]) == "dr." and re.search(r"(?<!\w)[иi] $", before(m))):
             return None
         lemma = TITLES[m[1].lower()]
+        # "Г. К. Петровић" may have three names.
+        if lemma == "господин" and re.match(rf"[{UP}]\.", after(m)):
+            return None
         cases = governs(before(m))
+        # "У Улици др Ф. Туђмана", "говор др М. Петровића".
+        if lemma in {"доктор", "професор"} and re.match(
+            wide(rf"(?:[{UP}]\.\s?)+[{UP}][{LOW}]+(?:ић|ов|ев|ан)а(?!\w)"), after(m)
+        ):
+            cases = "g"
         return TITLE_FORMS[lemma]["l" if cases == "la" else cases[:1] or "n"]
 
     def _ending(self, m: re.Match[str]) -> str:
@@ -1916,7 +2095,7 @@ class Rules(Steps):
                 return f"{self._say(whole, gender)} и по" + (
                     f" {forms['p' if is_few(int(whole)) else 'G']}" if forms else ""
                 )
-            return f"пола{thing}" if unit or words else "једна половина"
+            return f"пола{thing}"
         part = PARTS.get(last) or f"{self._say(last)}ина"
         said = f"једна {part}" if first == 1 else f"{self._say(first, 'f')} {part[:-1]}{'е' if first < 5 else 'а'}"
         return f"{self._say(whole)} и {said}{thing}" if whole else said + thing

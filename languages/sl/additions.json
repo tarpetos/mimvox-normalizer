@@ -277,7 +277,7 @@
    "V": "volt",
    "kV": "kilovolt",
    "mA": "miliamper",
-   "Hz": "herc",
+   "Hz": "herc", "HZ": "herc",
    "kHz": "kiloherc",
    "MHz": "megaherc",
    "Mhz": "megaherc",
@@ -531,7 +531,7 @@
    "iznad": "g",
    "izza": "g",
    "okrog": "g",
-   "okoli": "g",
+   "okol": "g", "okoli": "g",
    "prek": "g",
    "preko": "g",
    "dne": "g",
@@ -622,7 +622,7 @@
    "aug": 8
   },
   "words": {
-   "npr.": "na primer",
+   "reg. do": "registriran do", "npr.": "na primer",
    "npr": "na primer",
    "itd.": "in tako dalje",
    "itd": "in tako dalje",

@@ -31,7 +31,7 @@ from mimvox_normalizer.text import Finder, Reader
         # Times.
         ("uk", "Початок о 08.00", "Початок о 8:00"),
         ("de", "Von 9.00 bis 18.00 Uhr", "Von 9:00 bis 18:00 Uhr"),
-        ("pl", "Otwarte 8.30 - 10.30", "Otwarte 8:30 - 10:30"),
+        ("pl", "Otwarte 8.30 - 10.30", "Otwarte od ósmej trzydzieści do dziesiątej trzydzieści"),
         ("cs", "Od 12.00 do 18.00", "Od 12:00 do 18:00"),
         ("cs", "Cena 12.00 Kč", "Cena 12.00 Kč"),
         # Big numbers and money.

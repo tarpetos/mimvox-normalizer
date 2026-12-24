@@ -95,6 +95,12 @@ LONG_DAY = re.compile(
     r"(?i)(?<!\w)(?:maanan|tiis|torst|perjan|lauan|sunnun|keskivii)(?:tai|kko|ko)"
     r"(?:(?P<gen>n)|(?P<ela>sta)|(?P<ill>hin|in|on)),? $"
 )
+# "klo 18" needs no such word: "juoksi ajan 27.12" is no date.
+DATE_NEAR = re.compile(
+    r"(?i)(?<!\w)(?:nähdään|nähää|nähään|tavataan|tule|tulkaa|tullaan|voimassa|viimeistään|ennen|eräpäivä|pvm|bileet"
+    r"|juhlat|synttärit|juhlitaan|synttäreitä|kokous|loma|suljettu|avoinna|auki|alkaa|päättyy|palaan"
+    r"|toimitus)[: ]{1,2}$"
+)
 # What stands after a date or a time of the day and the case it asks for.
 AFTER_CASES = {
     "ill": r"(?:asti|saakka|mennessä)",
@@ -642,7 +648,9 @@ class Rules(Steps):
         )
         # Codes of firms, accounts and books, and post codes ahead of a town.
         yield r"(?<![\w-])\d{7}-\d(?![\w-])", lambda m: f"{digits(m[0][:7])} viiva {digits(m[0][8:])}"
-        yield r"(?<=ISBN)(?:[- ]1[03])? ?:? ?[\d-]{10,17}(?!\w)", lambda m: f" {groups(m[0])}"
+        yield r"(?<=ISBN)(?:[- ]1[03])? ?:? ?[\d-]{10,17}(?![\d-])", lambda m: f" {groups(m[0])}"
+        # A bank card.
+        yield r"(?<![\w.,/-])(?<!\d )\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w-]| \d)", lambda m: groups(m[0])
         yield (
             rf"(?<![\w.,/-])(?:FI-)?\d{{5}}(?= (?!Euro)[{HIGH}][{LOW}{HIGH}]{{2,}})",
             lambda m: digits(m[0]) if m[0][-3:] != "000" else None,
@@ -692,12 +700,21 @@ class Rules(Steps):
                 else None
             ),
         )
+        # "ma, ke ja pe", "ti tai to".
+        yield (
+            rf"(?<![\w.'’-]){WEEKDAY}(?:, ?{WEEKDAY})*,? (?:ja|tai|sekä) {WEEKDAY}(?![\w'’:-]|\.\w)",
+            lambda m: re.sub(rf"(?<!\w){WEEKDAY}(?!\w)", lambda day: noun_day(DAYS[day[0]], "ess"), m[0]),
+        )
         yield (
             (
                 rf"(?<![\w.-])({WEEKDAY})\.?(?=,? (?:{DAY}\.|klo|kello|\d\d?[.:-]\d\d|\d\d?[-–]\d\d?(?!\d)"
                 r"|sulj|kiinni|vapaa|aamulla|illalla))"
             ),
             lambda m: noun_day(DAYS[m[1]], "ess"),
+        )
+        yield (
+            rf"(?<![\w.'’-])({WEEKDAY})\.?(?= {AFTER_CASES['ill']}(?!\w)| (?:alkaen|lähtien)(?!\w))",
+            lambda m: noun_day(DAYS[m[1]], after_case(m.string, m.end())),
         )
         yield (
             rf"(?<![\w.-])({WEEKDAY})(?=: )",
@@ -735,6 +752,15 @@ class Rules(Steps):
         yield (
             rf"{LOOSE}({DAY})\.([1-9])(?= (?:asti|saakka|mennessä|alkaen|lähtien)(?!\w))",
             lambda m: self._date(int(m[1]), int(m[2]), None, after_case(m.string, m.end())),
+        )
+        # "31.12 asti" and "nähdään 27.12": no hour is that late.
+        yield (
+            rf"{LOOSE}(2[5-9]|3[01])\.({MONTH_NUMBER})(?![\w%€/-]|[.,:]\d| ?(?:{UNIT}|{MONEYS}|{BIGS}|[-–]))",
+            lambda m: (
+                self._date(int(m[1]), int(m[2]), None, self._date_case(m))
+                if after_case(m.string, m.end()) or DATE_NEAR.search(before(m))
+                else None
+            ),
         )
         # "1.4.-15.8" and "loma 23.12 - 6.1", without all their stops.
         yield (
@@ -785,6 +811,15 @@ class Rules(Steps):
             rf"{LOOSE}({DAY})/({'|'.join(DATA['english_months'])})/({YEAR})(?![\w/-])",
             lambda m: self._date(int(m[1]), DATA["english_months"][m[2]], m[3], "nom"),
         )
+        # "lokakuun 15 p:n jälkeen", "15 p:nä lokakuuta".
+        yield (
+            rf"{LOOSE}({DAY})\.? ?p:(nä|n|ään|ää|stä)(?!\w)",
+            lambda m: (
+                f"{ordinal(int(m[1]), case)} {inflect(('päivä', 'päivä', 'päivää', 'päivä'), case)}"
+                if (case := {"nä": "ess", "n": "gen", "ään": "ill", "ää": "par", "stä": "ela"}[m[2]])
+                else None
+            ),
+        )
         # "5. toukokuuta", "5. toukokuuta mennessä", "7. elokuu".
         yield (
             rf"{LOOSE}({DAY})\. ?({MONTH})(ta)?(?: ({YEAR}))?(?!\w)",
@@ -798,8 +833,11 @@ class Rules(Steps):
             lambda m: ordinal(int(m[1]), "ess" if after(m)[:3] == "pnä" else nth_case(m.string, m.end() - 1)) + " ",
         )
         yield (
-            rf"{LOOSE}({DAY})\.? (maalis|huhti|touko|syys|loka|marras)(?!\w|[-–])",
-            lambda m: f"{ordinal(int(m[1]))} {m[2]}kuuta",
+            (
+                rf"{LOOSE}({DAY})\.? (?:(maalis|huhti|touko|syys|loka|marras)(?!\w|[-–])"
+                r"|(tammi|helmi|maalis|huhti|touko|kesä|heinä|elo|syys|loka|marras|joulu)k\.(?!\w))"
+            ),
+            lambda m: self._stopped(m, f"{ordinal(int(m[1]), self._date_case(m))} {m[2] or m[3]}kuuta"),
         )
         yield (
             rf"{LOOSE}({MONTH_NUMBER})/({YEAR}){DASH}({MONTH_NUMBER})/({YEAR})(?![\w/]|[.,]\d)",
@@ -1020,7 +1058,10 @@ class Rules(Steps):
             r"(?<!\w)([Ss])\. ?(?=\d)",
             lambda m: f"{m[1]}ivu" + ("t " if re.match(rf"\d+{DASH}\d", after(m)) else " "),
         )
-        yield r"(?<!\w)([Nn])\. ?(?=\d|klo)", lambda m: f"{m[1]}oin "
+        yield (
+            r"(?<![\w'’-])([Nn])(?:\. ?(?=\d|klo)| (?=\d[\d ,.–-]* ?(?:€|(?:e|h|min|km|kg|kpl|vko|kk|cm)(?!\w))))",
+            lambda m: f"{m[1]}oin ",
+        )
         yield r"(?<!\w)([Pp])\. ?(?=\+?0?\d{2,3}[\s-]?\d)", lambda m: f"{m[1]}uhelin "
         yield (
             r"(?<!\w)(?:([Nn])(?:ro|:o|o)(t)?\.? ?(?=\d)|(?<!\w)#(?=\d{1,5}(?!\w)))",
@@ -1032,12 +1073,21 @@ class Rules(Steps):
             lambda m: f"{m[1]}iiko{m[2]} ",
         )
         yield (
-            rf"(?<![\w.])({longest_first(AGREEING)})(?= [\w\"”])",
+            rf"(?<![\w.'’-])({longest_first(AGREEING)})(?= [\w\"”])",
             self._agreeing,
         )
         yield r"(?<=\d\. )(min|kk|vko|vk|pv|krt)(?![\w.:/])", lambda m: UNITS[m[1]]
         yield r"(?<=\dv )ilm\.|(?<=v\. )ilm\.", lambda _: "ilmaiseksi"
         yield r"(?<=[a-zäö]{4})/(vrk|pv|vko|vk|kk)(?![\w/])", lambda m: f" {PER[m[1]]}"
+        # "2 kalaa/talous"
+        yield (
+            r"(?<=[a-zäö]{3})/(talous|asiakas|henkilö|hlö|perhe|osallistuja|ruokakunta|päivä|viikko|kuukausi)(?!\w)",
+            lambda m: (
+                f" per {SHORT.get(m[1], m[1])}"
+                if (found := re.search(r"(?<!\w)\d[\d ,.]* ([^\W\d]+)$", before(m))) and found[1] not in UNITS
+                else None
+            ),
+        )
         yield r"(?<!\w)([Mm])h\.?:? ?(?=\d[\d .]{3,}(?:€|e(?!\w)|eur))", lambda m: f"{m[1]}yyntihinta "
         yield (
             rf"{FREE}([1-9]\d?)/([1-9]\d?)\.? ?krs(?![\w.:])",
@@ -1087,7 +1137,7 @@ class Rules(Steps):
         )
         yield r"(?<!\w)os\. (?=[A-ZÅÄÖ]\w+(?:[,.)]|$| (?!\d)))", lambda _: "omaa sukua "
         yield (
-            rf"(?<![\w.@/:-])({longest_first(SHORT)})(?![\w@/]|:\w|\.\w|-[^\W\d])",
+            rf"(?<![\w.@/:-])(?<!\w['’´`])({longest_first(SHORT)})(?![\w@/]|['’´`]\w|:\w|\.\w|-[^\W\d])",
             lambda m: (
                 None
                 if m[1].split(":")[0].rstrip(".") in UNITS and before(m)[-2:-1].isdigit()
@@ -1144,12 +1194,25 @@ class Rules(Steps):
         yield r"(?<=[\w)] )=(?= )|(?<=\w)=(?=\d)", lambda m: "on" if re.match(r" ?[\w\d]", after(m)) else None
         yield r"(?<=\d) ?\+ ?(?=\d)|(?<=[\w€%).]) \+ (?=\w)", lambda _: " plus "
         yield (
-            rf"{FREE}({N}) ?[x×*] ?({N})(?: ?[x×*] ?({N}))?(?:\s?({UNIT})|(?=[\s,.;)]|$))",
+            rf"{FREE}({N}) ?[xX×*] ?({N})(?: ?[xX×*] ?({N}))?(?:\s?({UNIT})|(?=[\s,.;)]|$))",
             self._size,
         )
         yield rf"{FREE}({N}) ?[x×] ?(?=[^\W\d]|\()", lambda m: f"{say(m[1])} kertaa "
+        # "ota 2x, sitten"
         yield (
-            r"(?<!\w)[x×] ?(\d+)(?: ?/ ?(vrk|pv|vko))?(?!\w)",
+            (
+                rf"{FREE}(\d{{1,3}}(?:[.,]\d)?) ?[x×](?:(?=[.,;!?)]?(?:\s|$))| ?/ ?(vrk|pv|pvä|päivä|vko|vk|viikko"
+                rf"|kk)(?!\w))"
+            ),
+            lambda m: (
+                None
+                if LABEL.search(before(m)) or re.search(rf"\w [{HIGH}]\w* $", before(m))
+                else ("kerran" if m[1] == "1" else f"{say(m[1], point='pilkku')} kertaa")
+                + (f" {PER.get(m[2]) or PER['pv']}" if m[2] else "")
+            ),
+        )
+        yield (
+            r"(?<!\w)[x×] ?(?!(?:86|64|32)(?!\d))(\d+)(?: ?/ ?(vrk|pv|vko))?(?!\w)",
             lambda m: f"kertaa {cardinal(int(m[1]))}" + (f" {PER[m[2]]}" if m[2] else ""),
         )
         yield (
@@ -1315,6 +1378,7 @@ class Rules(Steps):
             lambda m: (
                 f"{say(m[1], 'gen' if m[2] else 'nom', 'pilkku')} {'tuuman' if m[2] else 'tuumaa'}"
                 if m[2]
+                or not re.search(r"[\"”″“„]|''", m.string[: m.start()] + m.string[m.end() :])
                 or re.search(
                     r"(?i)(?<!\w)(?:tv|televisio|näyttö|monitori|kannettava|pyörä|polkupyörä|renkaat|vanteet) $",
                     before(m),
@@ -1433,6 +1497,9 @@ class Rules(Steps):
         # "5A-luokka" is a class.
         if unit in ("A", "E", "V", "L") and re.match("-[a-zäö]", after(m)):
             return True
+        # "2019 MM" is a championship.
+        if unit == "MM" and not glued:
+            return True
         # "4K" is a kind of picture.
         if big == "K" and not unit and len(m["n"]) == 1:
             return True
@@ -1455,6 +1522,8 @@ class Rules(Steps):
         if low:
             if re.match(r" väli", after(m)):
                 return f"{say(low, 'gen', 'pilkku')} ja {say(written, 'gen', 'pilkku')}"
+            if case != "nom":
+                return f"{say(low, case, 'pilkku')}–{say(written, case, 'pilkku')}"
             return f"{say(low, 'ela', 'pilkku')} {say(written, 'ill', 'pilkku')}"
         if written in ("1,5", "1.5") and unit in ("h", "v", "v.", "kk", "vko", "vk", "vrk", "pv"):
             return inflect(HALF, case) + "toista"
@@ -1498,6 +1567,26 @@ class Rules(Steps):
             lambda m: (f"{self._joining(int(m[1]))}–" if m[1] else "") + self._joining(int(m[2])) + m[3],
         )
         yield rf"{LOOSE}([1-9]\d{{0,3}})\. ?(?=[{LOW}]{{2}})", self._nth
+        # "500. NHL-maalinsa": a new sentence seldom starts with such a form.
+        yield (
+            rf"{LOOSE}([1-9]\d{{0,3}})\. (?=[{HIGH}]{{2,}}-[{LOW}]+(?:ns[aä]|nn[ei]|ss[aä]|ll[aä]|st[aä]|lle)(?!\w))",
+            lambda m: (
+                None
+                if re.fullmatch(YEAR, m[1]) or LABEL.search(before(m))
+                else ordinal(
+                    int(m[1]), "gen" if re.match(r"\S+ns[aä](?!\w)", after(m)) else noun_case(m.string, m.end() - 1)
+                )
+                + " "
+            ),
+        )
+        yield (
+            rf"(?<=[{LOW}] )([1-9]\d{{0,3}})\.(?=\s*$|\s+[{HIGH}])",
+            lambda m: (
+                ordinal(int(m[1]), "nom" if found[1] else "tra") + "."
+                if (found := re.search(r"(?i)(?<!\w)(?:(sijoitu\w+ (?:oli|on))|sijoittu[ia]\w*) $", before(m)))
+                else None
+            ),
+        )
         yield (
             (
                 rf"{FREE}([1-9]\d{{0,3}}):?(nnen|sen|s|nten[aä]|nneksi|nness[aä]|nnest[aä]|nteen|nnell[aä]"
@@ -1513,6 +1602,8 @@ class Rules(Steps):
         return {1: "ensimmäis", 2: "tois"}.get(number) or ordinal(number)
 
     def _nth(self, m: re.Match[str]) -> Said:
+        if case := after_case(m.string, m.end() - 1):
+            return f"{ordinal(int(m[1]), case)} "
         word = next_word(m.string, m.end() - 1) or re.match(r"\w+", after(m))[0]
         # The stop ends a short sentence of a list: "vaihe 5. ja sitten".
         if LABEL.search(before(m)) and case_of(word) is None:
@@ -1604,7 +1695,7 @@ class Rules(Steps):
             rf"(?<![\w.,:/)])(?<!\d )(?P<sign>[-−–+±])(?P<n>{N})(?![\w/]|[.,:]\d)",
             lambda m: SIGNS.get(m["sign"], "miinus ") + say(m["n"], noun_case(m.string, m.end())),
         )
-        yield rf"(?<![\w.,/])(?<!\d:)(?P<n>{N})(?!\d){COLON}?", self._plain
+        yield rf"(?:(?<![\w.,/])|(?<=\.\.))(?<!\d:)(?P<n>{N})(?!\d){COLON}?", self._plain
 
     def _range(self, m: re.Match[str]) -> Said:
         low, high = m["low"], m["n"]
@@ -1622,6 +1713,8 @@ class Rules(Steps):
             or word in ADVERBS
         ):
             return f"{say(low)} viiva {say(high, ending_case(m['ending']) or 'nom')}"
+        if (case := case_of(word)) == "gen":
+            return f"{say(low, case)}–{say(high, case)}"
         return f"{say(low, 'ela')} {say(high, 'ill')}"
 
     def _plain(self, m: re.Match[str]) -> Said:

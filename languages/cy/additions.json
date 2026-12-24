@@ -9,6 +9,7 @@
    "MM": "milimetr|milimetrau|m", "µm": "micrometr|micrometrau|m", "μm": "micrometr|micrometrau|m", "um": "micrometr|micrometrau|m",
    "nm": "nanometr|nanometrau|m", "kg": "cilogram|cilogramau|m", "Kg": "cilogram|cilogramau|m", "KG": "cilogram|cilogramau|m",
    "kgs": "cilogram|cilogramau|m", "kilo": "cilogram|cilogramau|m", "g": "=gram|=gramau|m", "gm": "=gram|=gramau|m",
+   "ng": "nanogram|nanogramau|m", "pg": "picogram|picogramau|m", "rpm": "cylchdro y funud|cylchdroeon y funud|m",
    "mg": "miligram|miligramau|m", "mcg": "microgram|microgramau|m", "µg": "microgram|microgramau|m", "μg": "microgram|microgramau|m",
    "l": "litr|litrau|m", "L": "litr|litrau|m", "ml": "mililitr|mililitrau|m", "mL": "mililitr|mililitrau|m",
    "ML": "mililitr|mililitrau|m", "cl": "centilitr|centilitrau|m", "dl": "decilitr|decilitrau|m", "ha": "hectar|hectarau|m",
@@ -56,7 +57,7 @@
    "h": "yr awr", "hr": "yr awr", "awr": "yr awr", "dydd": "y dydd", "d": "y dydd", "diwrnod": "y diwrnod", "wythnos": "yr wythnos",
    "wyth": "yr wythnos", "wk": "yr wythnos", "mis": "y mis", "blwyddyn": "y flwyddyn", "flwyddyn": "y flwyddyn", "bl": "y flwyddyn",
    "noson": "y noson", "nos": "y noson", "person": "y person", "pen": "y pen", "pp": "y pen", "kWh": "y cilowat awr",
-   "munud": "y munud", "min": "y munud", "eiliad": "yr eiliad", "s": "yr eiliad", "100g": "y can gram", "plentyn": "y plentyn",
+   "ml": "y mililitr", "munud": "y munud", "min": "y munud", "eiliad": "yr eiliad", "s": "yr eiliad", "100g": "y can gram", "plentyn": "y plentyn",
    "tocyn": "y tocyn", "uned": "yr uned"
   },
   "money": {
@@ -89,11 +90,11 @@
    "arg.": "argraffiad", "lluos.": "lluosog", "wsos": "wythnos", "msg": "neges", "e.e": "er enghraifft", "h.y": "hynny yw",
    "a.y.b": "ac yn y blaen", "incl.": "gan gynnwys", "approx.": "tua", "approx": "tua", "Ysg.": "Ysgrifennydd", "Cad.": "Cadeirydd",
    "Trys.": "Trysorydd", "St.": "Sant", "amc.": "amcangyfrif", "p/w": "yr wythnos", "p/m": "y mis", "c/o": "dan ofal",
-   "w/c": "wythnos yn cychwyn", "Athr.": "Athro", "apt.": "fflat", "btw": "gyda llaw"
+   "w/c": "wythnos yn cychwyn", "Athr.": "Athro", "apt.": "fflat", "btw": "gyda llaw", "Anrh": "Anrhydeddus", "Anrh.": "Anrhydeddus"
   },
   "before_number": {
    "temp.": "tymheredd", "Temp.": "Tymheredd", "max.": "uchafswm", "Max.": "Uchafswm", "est.": "estyniad", "Est.": "Estyniad",
-   "ext.": "estyniad", "t.": "tudalen", "tt.": "tudalennau", "tud": "tudalen", "tud.": "tudalen", "td.": "tudalen", "Bl": "Blwyddyn",
+   "ext.": "estyniad", "t.": "tudalen", "tt.": "tudalennau", "Tud": "Tudalen", "Tud.": "Tudalen", "tud": "tudalen", "tud.": "tudalen", "td.": "tudalen", "Bl": "Blwyddyn",
    "Bl.": "Blwyddyn", "bl": "blwyddyn", "bl.": "blwyddyn", "rh.": "rhif", "Rh.": "Rhif", "rh": "rhif", "rhif.": "rhif",
    "Rhif.": "Rhif", "no.": "rhif", "No.": "Rhif", "Nr.": "Rhif", "nr.": "rhif", "§": "adran", "adr.": "adran", "Adr.": "Adran",
    "pen.": "pennod", "Pen.": "Pennod", "ff.": "ffôn", "Ff.": "Ffôn", "ff": "ffôn", "p.": "tudalen", "pp.": "tudalennau", "Ff": "Ffôn",

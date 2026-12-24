@@ -4,6 +4,7 @@
  "ampersand": {"": " ja "},
  "said": {
   "units": {
+   "MM": "millimetri", "ML": "millilitra", "KW": "kilowatti", "KWH": "kilowattitunti", "r/min": "kierros minuutissa",
    "km": "kilometri", "Km": "kilometri", "KM": "kilometri", "m": "metri", "dm": "desimetri", "cm": "senttimetri", "CM": "senttimetri", "mm": "millimetri", "μm": "mikrometri",
    "µm": "mikrometri", "nm": "nanometri", "kg": "kilogramma", "Kg": "kilogramma", "KG": "kilogramma", "g": "gramma", "gr": "gramma", "mg": "milligramma", "μg": "mikrogramma",
    "µg": "mikrogramma", "mcg": "mikrogramma", "t": "tonni", "tn": "tonni", "l": "litra", "L": "litra", "dl": "desilitra", "cl": "senttilitra", "ml": "millilitra",
@@ -79,7 +80,7 @@
    "PE": "Perjantai", "LA": "Lauantai", "SU": "Sunnuntai"
   },
   "short": {
-   "esim.": "esimerkiksi", "mm.": "muun muassa", "ym.": "ynnä muuta", "yms.": "ynnä muuta sellaista", "ynm.": "ynnä muuta", "jne.": "ja niin edelleen",
+   "hlö": "henkilö", "esim.": "esimerkiksi", "mm.": "muun muassa", "ym.": "ynnä muuta", "yms.": "ynnä muuta sellaista", "ynm.": "ynnä muuta", "jne.": "ja niin edelleen",
    "jne": "ja niin edelleen", "tms.": "tai muuta sellaista", "tms": "tai muuta sellaista", "yms": "ynnä muuta sellaista", "ym": "ynnä muuta", "ks.": "katso", "kts.": "katso",
    "kts": "katso", "vrt.": "vertaa", "vrt": "vertaa", "ts.": "toisin sanoen", "t.s.": "toisin sanoen", "huom.": "huomaa", "Huom!": "Huomaa!", "puh.": "puhelin",
    "puh": "puhelin", "gsm": "matkapuhelin", "toim.": "toimittanut", "suom.": "suomentanut", "os.": "osoite", "prof.": "professori", "dos.": "dosentti", "tri": "tohtori",

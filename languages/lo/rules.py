@@ -59,7 +59,7 @@ def any_of(table: Iterable[str]) -> str:
         elif re.match(f"[{LAO}]", name):
             after = "" if len(name) > 2 else END
         else:
-            after = r"(?![A-Za-z0-9²³])" if re.match("[A-Za-zµ]", name) else ""
+            after = r"(?![A-Za-z0-9²³])" if re.match("[A-Za-zµμ]", name) else ""
         out.append(re.escape(name) + after)
     return "|".join(out)
 
@@ -74,7 +74,7 @@ CURRENCY = r"(?:(?:US\$|\$|₭|€|¥|£|฿|₫|USD|LAK|THB|EUR|CNY) ?)"
 BIG = r"(?:(?:ພັນ|ໝື່ນ|ຫມື່ນ|ແສນ|ຮ້ອຍ)?(?:ລ້ານ|ຕື້)|ພັນ|ໝື່ນ|ຫມື່ນ|ແສນ|ຮ້ອຍ)"
 SITE = r"(?<![\w.-])(?:[A-Za-z0-9-]+\.)+(?:com|la|net|org|io|gov|edu|th|info)(?:/\S*)?(?![A-Za-z])"
 COUNTED_BY_ROMAN = "ທີ|ທີ່|ພາກ|ໝວດ|ບົດ|ສະໄໝ|ຊຸດ|ລະດັບ|ລຸ້ນ|ໄຕມາດ|ໂລກຄັ້ງ|ຂັ້ນ|ປະເພດ"
-SHORT_BIG = {"k": 1000, "K": 1000, "M": 10**6}
+SHORT_BIG = {"k": 1000, "K": 1000, "M": 10**6, "bn": 10**9}
 TO = r" ?[-–—~] ?"
 CLOCK = (
     r"(?P<h{0}>[01]?\d|2[0-4])(?:(?:[:.]|: (?=\d\d ?(?:ໂມງ|ນ(?![\u0e80-\u0eff]))))(?P<m{0}>[0-5]\d)(?![.,]?\d)"
@@ -120,7 +120,6 @@ NUMBERED = near("ເລກ|ເລກທີ|ລຸ້ນ|ສາຍ|ຫ້ອງ",
 ADDED = "ແຖມ|ຄ່າ|ພາສີ|ຟຣີ|ຂອງ|ສົ່ງ|ອາຫານ"
 PLUS_KEPT = re.compile(r"(?:ອາຍຸ|[A-Za-z]) ?\d+$")
 TITLES = "ສຈ|ຮສ|ຜສ|ດຣ|ປອ|ອຈ"
-SCREEN = re.compile(spelled("ນິ້ວ|ວິດີໂອ|ວີດີໂອ|ຈໍ|ໂທລະທັດ|ຄວາມລະອຽດ|TV"))
 # "12 ມ. ໄຊທານີ" and "7 ບ. ດອນໜູນ" are a number and a place, "12 ມ. ກວ້າງ" is a length.
 PLACE_AFTER = re.compile(rf"\. ?(?!ກວ້າງ|ຍາວ|ສູງ|ເລິກ|ໜາ)[{LAO}]{{2}}")
 
@@ -145,6 +144,14 @@ class Rules(Steps):
             (rf"(?<!\w)[@#][A-Za-z_{LAO}][\w{LAO}]*", lambda m: m[0]),
             (rf"((?:ທະບຽນ|ປ້າຍ)[^\d\n]{{0,15}}?)(?<![{LAO}])([ກ-ຮ]{{2}}) ?(\d{{3,4}})(?!\d)", self.plate),
             (rf"(?<![{LAO}])({BOOKS})(\.? ?)(\d{{1,3}}):(\d{{1,3}})(?:([-–,]) ?(\d{{1,3}}))?(?![\d:])", self.verse),
+            # A sum of a file or a key: "a1131ef3cd33e2f01fc6".
+            (
+                r"(?<![A-Za-z\d])(?=[a-f]*\d)(?=\d*[a-f])[\da-f]{12,}(?![A-Za-z\d])",
+                lambda m: re.sub(r"\d+", lambda run: f" {self.digits(run)} ", m[0]).strip(),
+            ),
+            # Names of accounts, "Mike1234", and of betting sites, "Fun88".
+            (r"(?<=[a-z]{2})(?!(?:19|20)\d\d(?!\d)|\d+00(?!\d))\d{4,}(?![\w.,/-])", self.digits),
+            (r"(?:(?<=[A-Za-z]{2})|(?<=\bW))(?:88|77|99|66|888|777|999)(?!\d|[.,]\d)", lambda m: " " + self.digits(m)),
             # Laughter: the word for five is "ha".
             (rf"(?<![\w.,-])(?<!\d )5{{3,}}(?=\+*(?:\s*$|[ !?\n]))(?! ?\d)(?! ?(?:{UNIT}|{BIG}|ຄົນ|ໜ່ວຍ))", self.digits),
             (
@@ -153,6 +160,10 @@ class Rules(Steps):
                 self.dates,
             ),
             (START + r"(?P<y>(?:19|20|25)\d\d)([/-])(?P<mo>\d\d?)\2(?P<d>\d\d?)(?![\d/-])", self.date),
+            (
+                r"(?<=\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?",
+                lambda m: " " + self.clock(m[1], m[2], None),
+            ),
             (START + r"(?P<d>\d\d?)([/.-])(?P<mo>\d\d?)\2(?P<y>(?:19|20|25)\d\d)(?![\d/]|[.-]\d)", self.date),
             (r"(?<![\d.,/-])\d+(?:-\d+){2,}(?![\d/-])", self.long_code),
             (r"(?<![\d.,/])\+?\(?\d[\d ().-]{6,18}\d(?![\d/]|[.,]\d)", self.phone),
@@ -162,13 +173,27 @@ class Rules(Steps):
             (r"(?<![\w.,/-])\d{3,}(?:-\d+)*(?![\d.,/:]\d|\d| \d{3}(?!\d))" + unit_or_big, self.code),
             (START + r"(\d\d?):([0-5]\d):([0-5]\d)(?![\d:])( ?ຊົ່ວໂມງ)?", self.long_time),
             (START + r"(2[5-9]|[3-5]\d|\d{1,2}):([0-5]\d)(?![\d:]|[.,]\d)", self.minutes),
+            # A ratio and a scale, no clock: "ອັດຕາສ່ວນ 1:50".
+            (
+                r"(?<![\d.,:])(\d+) ?: ?(\d+)(?![\d:]|[.,]\d)",
+                lambda m: (
+                    f"{self.value(m[1])} ຕໍ່ {self.value(m[2])}"
+                    if re.search("(?:ອັດຕາ|ອັດຕາສ່ວນ|ມາດຕາສ່ວນ|ສັດສ່ວນ) ?$", ahead(m.string, m.start()))
+                    else None
+                ),
+            ),
+            (
+                START + r"(\d{1,2}) ?(?:h|hr|hrs) ?([0-5]?\d) ?(?:min|mins|mn)(?![A-Za-z])",
+                lambda m: self.lasting(m[1], m[2]),
+            ),
             (START + CLOCK.format(1) + r" ?(?:-|–|ຫາ|~) ?" + CLOCK.format(2), self.time),
             (START + rf"(?P<h>1?\d|2[0-4]){TO}(?=\d\d?:)" + CLOCK.format(1), self.from_hour),
             (START + rf"(1?\d|2[0-4]):([0-5]\d){TO}(1?\d|2[0-4])(?= ?ໂມງ)", self.to_hour),
             (START + r"(\d\d?)" + TO + r"(\d\d?)(?= ?ໂມງ)", lambda m: f"{self.say(m[1])} ຫາ {self.say(m[2])}"),
             (START + CLOCK.format(1), self.time),
+            (r"(?i)(?<=\d[ap]m) ?[-–] ?(?=\d\d?(?::\d\d)? ?[ap]m)", lambda _: " ຫາ "),
             (
-                START + r"(1[0-2]|0?[1-9]) ?([AaPp])\.?[Mm](?![A-Za-z])",
+                r"(?i)(?<![A-Za-z\d.,:/])(1[0-2]|0?[1-9]) ?([AaPp])\.?[Mm](?![A-Za-z])",
                 lambda m: self.clock(m[1], "", m[2]),
             ),
             (
@@ -187,6 +212,8 @@ class Rules(Steps):
             (START + r"(?P<d>\d\d?) ?([/.-]) ?(?P<mo>\d\d?) ?\2 ?(?P<y>\d{4}|\d\d)(?![\d/]|[.-]\d)", self.date),
             (START + r"(\d\d?)/((?:19|20|25)\d\d)(?![\d/])", self.month),
             (START + r"(?P<d>\d\d?)/(?P<mo>\d\d?)(?![\d/%]|[.,]\d)(?! ?(?:GB|TB|=))", self.date),
+            # "ວັນທີ 5-7" are three days, "ວັນທີ 27-12" is one.
+            (r"(?<=ວັນທີ )(?P<d>1[3-9]|2\d|3[01])-(?P<mo>0?[1-9]|1[0-2])(?![\d/%-]|[.,]\d)", self.date),
             (r"(?<=ວັນທີ )(?P<d>\d\d?)(?: ?/ ?|\.)(?P<mo>\d\d?)(?![\d/%]|[.,]\d)", self.date),
             # Versions, parts of a law and addresses in a network: "1.2.3".
             (r"(?<![\d.,/:])\d+(?:\.\d+){2,}(?!\d|[.,]\d)", self.version),
@@ -195,12 +222,30 @@ class Rules(Steps):
                 r"(?<![A-Za-z\d])Q([1-4])(?: ?[/-] ?|  ?)((?:19|20)\d\d)(?!\d)",
                 lambda m: f"ໄຕມາດ {self.say(m[1])} {self.year(m[2])}",
             ),
+            # The sizes to choose from: "5L/6L", "8GB/256GB".
+            (r"(?:(?<=\d[LlVW])|(?<=\d[GMTm][BLl])) ?/ ?(?=\d+ ?(?:[LlVW]|[GMTm][BLl])\b)", lambda _: " "),
+            (
+                START + r"(\d+)/(\d+) ?(Hz|V|W)(?![A-Za-z\d])",
+                lambda m: f"{self.say(m[1])}, {self.say(m[2])} {UNITS[m[3]]}",
+            ),
+            (START + r"([1-9]\d?)\*(?![\w*])", lambda m: f"{self.say(m[1])} ດາວ"),
+            (
+                START + r"(?<![A-Za-z] )(?!0x|1x [A-Z])(\d+(?:[.,]\d+)?)[xX×](?![\w+=^²-]| ?\d)",
+                lambda m: f"{self.value(m[1])} ເທົ່າ",
+            ),
+            (r"(?<![\w.,/-])x(?!86|64)(\d+(?:[.,]\d+)?)(?![\w-]|[.,]\d)", lambda m: f"ຄູນ {self.value(m[1])}"),
+            (rf"{START}(\d+[.,]\d+|(?<=\dV )\d+|(?<=\dV / )\d+) ?A(?![\w-])", lambda m: f"{self.value(m[1])} ແອມ"),
+            (START + r"(\d)['’] ?(\d\d?)(?:[\"”″]|'')", lambda m: f"{self.say(m[1])} ຟຸດ {self.say(m[2])} ນິ້ວ"),
+            (
+                r"((?:ຊຸມ|ທົດສະວັດ|ປີ) ?)?(?<![\w.,/-])((?:19|20)?[1-9]0)['’]?s(?![\w])",
+                lambda m: f"{m[1] or 'ທົດສະວັດ '}{self.say(m[2])}",
+            ),
             (START + rf"{NUM}(?: ?{UNIT})?(?: ?[-+x×*÷/:=−–X] ?{NUM}(?: ?{UNIT})?)+(?: ?=)?(?! ?[/-]\d)", self.sums),
             (START + rf"({NUM}) ?/ ?({NUM})(?![\d/])", self.slash),
             (r"(?<=ISO )(\d{4,5}):(\d{4})(?!\d)", lambda m: f"{self.value(m[1])}, {self.value(m[2])}"),
             (START + rf"({NUM}):({NUM})(?![\d:])", lambda m: f"{self.value(m[1])} ຕໍ່ {self.value(m[2])}"),
             (START + r"(\d{1,3}) ?[-–] ?(\d{1,3})(?![\d/%-]|[.,]\d)", self.score),
-            (r"(?<![\w.,/-])\d{3}(?![\d/:-]|[.,]\d)(?! ?(?:ກີບ|ບາດ|ຄົນ))", self.room),
+            (rf"(?<![\w.,/-])\d{{3,4}}(?![\d/:-]|[.,]\d)(?! ?(?:ກີບ|ບາດ|{spelled(COUNTED)}))", self.room),
             (r"(?<![A-Za-z\d.])([A-Z]{2,3}) ?-?(\d{3,4})(?!\d)", self.flight),
             (rf"((?:{COUNTED_BY_ROMAN}) ?)([IVX]{{1,8}})(?!\w|\.\w)", self.roman_number),
             (rf"(?<=[{LAO},])( )([IVX]{{2,8}})(?![\w-]|\.\w)", self.roman_number),
@@ -236,7 +281,7 @@ class Rules(Steps):
                 lambda m: ALONE[m[0]],
             ),
             (r"(?<!\w)#(?=\d)", lambda _: "ເບີ "),
-            (r"(?<!\S)[xX×] ?(?=\d)|(?<=\d)[xX×](?!\w)", lambda _: "ຄູນ "),
+            (r"(?<!\S)[xX×] ?(?=\d)(?!x(?:86|64))|(?<=\d)[xX×](?!\w)", lambda _: "ຄູນ "),
             (r"(?<!\S)[+=×÷<>≥≤±~≈](?: |(?=\d))|[≥≤±≈~](?=\d)", lambda m: SIGNS[m[0].strip()] + " "),
             (rf"(?<![{LAO}])ສ\.?ປ\.?ປ\.?(?: ?(?=ລາວ)|{END})", lambda _: "ສາທາລະນະລັດ ປະຊາທິປະໄຕ ປະຊາຊົນ "),
             (rf"(?<![{LAO}])ສ\.? ?(?=ອາເມ[ຣລຮ]ິກາ)", lambda _: "ສະຫະລັດ "),
@@ -249,6 +294,7 @@ class Rules(Steps):
             (rf"(?<![{LAO}.])(?:{shorts})(?![{LAO}])", self.short),
             # A doctor by degree, before a name; elsewhere the word is a plant.
             (rf"(?:(?<=ທ່ານ )|(?<=ຫາຍ |ຈານ |ນາງ ))ປອ(?= [{LAO}])", lambda _: SHORTS["ດຣ"]),
+            (rf"(?<![{LAO}.\d])ປ\. ?(?=[{LAO}]{{2}})(?![{LAO}]\.)", lambda _: "ປະທານາທິບໍດີ "),
             (rf"(?<![{LAO}.\d])([ທນບມຂຖ])\. ?(?=[{LAO}]{{2}})(?![{LAO}]\.)", lambda m: BEFORE_NAME[m[1]] + " "),
             (r"(?<!\w)(?:US\$|USD|LAK|THB|₭|€|฿)(?![\w/])", lambda m: MONEY[m[0]]),
             (r"(?i)(?<!\w)tel(?=[ .:]*\+?\d)", lambda _: "ໂທ"),
@@ -319,7 +365,7 @@ class Rules(Steps):
         """The shape of "$5", "50k", "1.5 ລ້ານ USD", "5kg"."""
         return (
             rf"(?P<before{tag}>{CURRENCY})?(?P<num{tag}>{NUM})"
-            rf"(?:(?P<k{tag}>[kKM])(?![A-Za-z0-9])|(?P<gap{tag}> ?)(?P<big{tag}>{BIG}))?"
+            rf"(?:(?P<k{tag}>[kKM]|bn)(?![A-Za-z0-9])|(?P<gap{tag}> ?)(?P<big{tag}>{BIG}))?"
             rf"(?:(?! [\"”″]) ?(?P<unit{tag}>{UNIT}))?"
         )
 
@@ -621,7 +667,8 @@ class Rules(Steps):
 
     def letters(self, m: re.Match[str]) -> Said:
         """A letter beside a number is named: "A4", "4G", "B12"."""
-        if re.fullmatch(r"\d[kKg]", m[0]) and not (m[0] in {"4K", "8K"} and SCREEN.search(m.string)):
+        screen = m[0] in {"4K", "8K"} and not PRICED.search(ahead(m.string, m.start()))
+        if re.fullmatch(r"\d[kKg]", m[0]) and not screen:
             return None
         parts = re.findall(r"[A-Za-z]|\d+", m[0])
         return " ".join(LETTERS[part.upper()] if part.isalpha() else self.value(part) for part in parts)

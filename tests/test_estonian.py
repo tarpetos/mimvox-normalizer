@@ -161,3 +161,112 @@ def test_short_forms_dates_and_times(reader, text, part):
 )
 def test_units_prices_and_names(reader, text, part):
     assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Tulime ka's ja kl'i", "Tulime ka's ja kl'i"),
+        ("Helistas P. Kask", "Helistas P. Kask"),
+        ("Avatud E–R 9–19, L 10–15", "laupäev kümnest viieteistkümneni"),
+        ("Kohtume 1.7. ja 3.7.", "esimesel juulil ja kolmandal juulil"),
+        ("Vaata punkt 3.7. all", "kolm punkt seitse"),
+        ("Koerad x4", "neli korda"),
+        ("Kott 20KG", "kakskümmend kilogrammi"),
+        ("Kuni 2 kala/pere", "kaks kala pere kohta"),
+        ("Kaart 4920 1234 5678 9012", "neli üheksa kaks null, üks kaks kolm neli"),
+        ("Uksekood 482 915", "neli kaheksa kaks, üheksa üks viis"),
+        ("Seaduse nr 4734 artiklile", "Seaduse number neli tuhat"),
+        ("Jõuab 1 kuni 3 päeva jooksul", "ühe kuni kolme päeva jooksul"),
+        ("Diameeter Ø20 cm", "kakskümmend sentimeetrit"),
+        ("Kestab 1h30min", "üks tund kolmkümmend minutit"),
+        ("Külma -15…-20 kraadi", "miinus viisteist kuni kakskümmend kraadi"),
+        ("Müüa Audi A4 2014. a, diisel", "kahe tuhande neljateistkümnenda aasta, diisel"),
+        ("Too poest 2 piima ja leiba", "kaks piima ja leiba"),
+        ("Võit 3–2 lisaajal", "kolm kaks lisaajal"),
+        ("Müüa puud, 40 l võrk", "neljakümne liitri võrk"),
+        ('Müüa jalgratas 16", kasutatud', "kuusteist tolli, kasutatud"),
+    ],
+)
+def test_kinds_of_short_text(reader, text, part):
+    assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Praam läheb 11.40", "üksteist nelikümmend"),
+        ("Saame kokku 17.30 Balti jaama ees", "seitseteist kolmkümmend Balti"),
+        ("Võta lapsed 16.00 peale", "kuusteist peale"),
+        ("Neljapäeval 8.10 vereproov", "kaheksa kümme vereproov"),
+        ("Trenn T, N 17.30", "teisipäeval, neljapäeval seitseteist"),
+        ("Enne 12 ei saa", "Enne kahtteist ei"),
+        ("Enne 1. maid", "Enne esimest maid"),
+        ("Vahe on üle 100 A. Sellistes tingimustes", "saja ampri."),
+        ("Al. 18.00", "Alates kaheksateistkümnest"),
+        ("Olen 3.–7. märtsini haiguslehel", "kolmandast kuni seitsmenda märtsini"),
+        ("Pakkumine kehtib 28.02 kuni 15.03", "kahekümne kaheksandast veebruarist kuni viieteistkümnenda märtsini"),
+        ("1. ja 2. jaan suletud", "Esimesel ja teisel jaanuaril"),
+        ("24. dets on pood kinni", "Kahekümne neljandal detsembril on"),
+        ("KT neljap.", "neljapäeval."),
+        ("Esmasp. tuleb KT", "Esmaspäeval tuleb"),
+        ("k.a. suvel", "Käesoleva aasta suvel"),
+        ("Läksime ka suvel", "ka suvel"),
+        ("5 km 24:15", "kakskümmend neli minutit viisteist sekundit"),
+    ],
+)
+def test_hours_and_dates(reader, text, part):
+    assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Olen 35 a naine", "kolmekümne viie aastane naine"),
+        ("Alla 7 a tasuta", "Alla seitsme aasta"),
+        ("Laps 3 a 4 k", "kolm aastat neli kuud"),
+        ("Õppisid 18a saamisel", "kaheksateistkümne aasta saamisel"),
+        ("3. a. tudeng", "Kolmanda aasta tudeng"),
+        ("Müüa 3t korter", "kolmetoaline korter"),
+        ("XIX saj. talumaja", "sajandi talumaja"),
+        ("18. saj II pool", "sajandi teine pool"),
+        ("Puudusin 2 p", "kaks päeva"),
+        ("Sain 18 p 20st", "kaheksateist punkti kahekümnest"),
+        ("Üle 170-ne", "Üle saja seitsmekümne"),
+        ("Päris 5te kassi", "viite kassi"),
+        ("Oleme 4kesi", "neljakesi"),
+        ("Müüa kutsikad, 3 isast ja 2 emast", "kolm isast ja kaks emast"),
+        ("Alates 50 võrgust vedu tasuta", "Alates viiekümnest võrgust"),
+        ("Toiduabi sai 142 leibkonda", "sada nelikümmend kaks leibkonda"),
+        ("Teatas 65 draiverite ostmisest", "kuuekümne viie draiverite"),
+        ("Kasutatud 2 suve", "kaks suve"),
+        ("6 A. Ärmpalu", "Kuus A. Ärmpalu"),
+        ("Lossi 3, III k", "kolmas korrus"),
+        ("The coffee was stored from the 1800s", "eighteen hundreds"),
+    ],
+)
+def test_ages_and_counted_things(reader, text, part):
+    assert part in reader.read(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Leib 1.20, piim 0,95", "üks kakskümmend, piim üheksakümmend viis senti"),
+        ("Munad 2,50 €/10 tk", "kümne tüki kohta"),
+        ("Küttepuud 55 €/rm", "ruumimeetri kohta"),
+        ("350 €/kuu + kom.", "pluss kommunaalkulud."),
+        ("Kapp k 180 x l 80 x s 40 cm", "kõrgus sada kaheksakümmend korda laius"),
+        ("Lahjenda 1:10 veega", "üks kümnele"),
+        ("Tilgad 2 tilka 4x p", "neli korda päevas"),
+        ("Suurus 38-40", "kolmkümmend kaheksa kuni nelikümmend"),
+        ("Vähe kantud, s 36", "suurus kolmkümmend kuus"),
+        ("12V aku", "voldi aku"),
+        ("Uksekood 1234#", "neli trellid"),
+        ("Õp lk 56, TV lk 12 h 5", "töövihik lehekülg kaksteist harjutus viis"),
+        ("Matem. ül. 145", "Matemaatika ülesanne"),
+        ("Helista 56 78 90 12 pärast lõunat", "viis kuus, seitse kaheksa"),
+    ],
+)
+def test_prices_sizes_and_short_forms(reader, text, part):
+    assert part in reader.read(text)

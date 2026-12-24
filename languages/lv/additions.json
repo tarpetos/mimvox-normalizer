@@ -8,6 +8,8 @@
  "first_table": "%spellout-cardinal-masculine",
  "said": {
   "units": {
+   "šķip": "šķipsna",
+   "balk": "balkons", "iepak": "iepakojums", "kast": "kaste",
    "km": "kilometrs",
    "Km": "kilometrs",
    "KM": "kilometrs",
@@ -249,6 +251,7 @@
    "kompl": "komplekts",
    "kpl": "komplekts",
    "iep": "iepakojums",
+   "gl": "glāze",
    "ist": "istaba",
    "″": "colla",
    "inch": "colla",
@@ -379,6 +382,11 @@
    "naktī": "naktī"
   },
   "par": {
+   "spainis": "spaini", "maisiņš": "maisiņu", "kastīte": "kastīti", "nodarbība": "nodarbību",
+   "ber.m3": "beramo kubikmetru", "ber.m³": "beramo kubikmetru", "ber. m3": "beramo kubikmetru", "ber. m³": "beramo kubikmetru",
+   "ber.m": "beramo kubikmetru", "ster": "steru", "maiss": "maisu", "kaste": "kasti", "pāris": "pāri", "vizīte": "vizīti",
+   "reize": "reizi", "biļete": "biļeti", "porc": "porciju", "porcija": "porciju", "gabals": "gabalu", "personai": "personu",
+   "tonna": "tonnu",
    "kg": "kilogramu",
    "g": "gramu",
    "gab": "gabalu",
@@ -429,6 +437,7 @@
    "triljons": "triljons"
   },
   "prepositions": {
+   "pec": "GD", "lidz": "DD",
    "no": "GD",
    "aiz": "GD",
    "bez": "GD",
@@ -516,6 +525,7 @@
    "ņem",
    "ņēm",
    "paņem",
+   "nopērc",
    "paņēm",
    "pievien",
    "ielej",
@@ -606,6 +616,7 @@
   ],
   "be": ["ir", "bija", "būs", "nav", "cena", "atlaide", "summa", "kopā", "svars", "garums", "platums", "augstums", "temperatūra", "platība", "tilpums", "jauda", "apjoms", "likme", "alga", "ātrums", "attālums", "vecums", "izmaksas"],
   "heads": [
+   "konteiner", "gult(?:a|as|u|ā)\\b", "telt(?:s|i|ij|ī)\\b", "kast(?:e|es|i|ē)\\b", "lampiņ",
    "elektroauto",
    "(?:urb|matrac|dēl|skener|kabel|kabeļ|šļūten|caurul|boiler|balon|spain|tvertn|kanist|lādētāj|adapter|spuldz|motor|dzinēj|rezerv)\\w{0,3}(?:s|i|iem|im|am|us|os|ī|ē|ei|e)(?<![ae]s)\\b",
    "(?:\\w+u )?mugursom",
@@ -673,7 +684,7 @@
    "kausiņ",
    "iemaks",
    "aizdevum",
-   "sod",
+   "sod(?!a)",
    "dziedi",
    "zonā",
    "rādiusā",
@@ -712,6 +723,9 @@
   "feminine_s": ["nakts", "balss", "ass", "krūts", "telts", "pils", "valsts", "krāsns", "sirds", "acs", "auss", "zivs", "uguns", "debess", "pirts", "govs", "klēts", "asins", "kūts", "smilts", "izcelsmes", "vēsts", "dzelzs"],
   "capitals": ["saeim", "pasaul", "pasaules", "latvij", "baltij", "eirop", "rīg", "daugavpil", "liepāj", "jelgav", "ventspil", "valmier", "vispārēj", "starptautisk", "olimpisk", "vidusskol", "pamatskol", "ģimnāzij", "vis(?:pārējie|latvij)"],
   "ordinal_short": {
+   "uzd": "uzdevums", "korp": "korpuss", "sēj": "sējums", "trolejb": "trolejbuss", "tram": "tramvajs",
+   "grūtn. ned": "grūtniecības nedēļa", "grūtn.ned": "grūtniecības nedēļa", "rind": "rinda", "sem": "semestris", "līm": "līmenis",
+   "ned": "nedēļa", "dz": "dzīvoklis",
    "g": "gads",
    "gs": "gadsimts",
    "gds": "gadsimts",
@@ -820,7 +834,7 @@
   "code": ["nr", "numurs", "numuru", "numur", "kods", "kodu", "koda", "pin", "id", "kb", "konts", "kontu", "reģ", "reģistrācijas", "lietas", "pasūtījuma", "pasūtījums", "sūtījuma", "parole", "pase", "pases", "indekss", "čeka", "rēķina", "artikuls", "meeting", "sertifikāta", "licences"],
   "call": ["zvani", "zvaniet", "zvanīt", "zvana", "zvanu", "zvanīja", "piezvani", "piezvaniet", "zvanot", "tālruni", "tālrunis", "tālr.", "izsauc", "izsauciet", "numuru", "numurs", "palīdzību"],
   "score": ["rezultāt\\w*", "uzvar\\w*", "zaudē\\w*", "zaudēj\\w*", "zaudējum\\w*", "vadībā", "neizšķirt\\w*", "spēl\\w*", "mač\\w*", "sērij\\w*", "piekāp\\w*", "pārspē\\w*", "pārsvar\\w*", "sakāv\\w*", "sakāva", "setā", "setu", "seti", "puslaik\\w*", "trešdaļ\\w*", "vārti", "hokej\\w*", "futbol\\w*", "basketbol\\w*", "izcīnī\\w*", "pretinie\\w*", "izlīdzin\\w*", "FC", "FK", "BK", "HK"],
-  "ratio": ["atšķaid\\w*", "izšķīd\\w*", "attiecīb\\w*", "proporcij\\w*", "mērog\\w*", "samēr\\w*", "maliņ\\w*"],
+  "ratio": ["šķīdum\\w*", "šķīst\\w*", "koncentrāt\\w*", "atšķaid\\w*", "izšķīd\\w*", "attiecīb\\w*", "proporcij\\w*", "mērog\\w*", "samēr\\w*", "maliņ\\w*"],
   "version": ["pant\\w*", "punkt\\w*", "apakšpunkt\\w*", "versija", "versiju", "versijas", "versijā", "v", "ver", "android", "ios", "windows", "python", "usb", "bluetooth", "hdmi", "firmware", "ubuntu", "php", "java", "macos", "opel", "euro", "wifi", "web"],
   "screen": [
    "ekrān\\w*",
@@ -840,7 +854,7 @@
    "planšet\\w*"
   ],
   "race": ["finiš\\w*", "distanc\\w*", "rekord\\w*", "laiks", "laiku", "rezultāt\\w*", "skrējien\\w*", "maraton\\w*", "peldēj\\w*", "sekund\\w*", "aplis", "apli"],
-  "time": ["nolai\\w*", "pacēl\\w*", "izlid\\w*", "ielid\\w*", "cēl\\w*", "celies", "vakarā", "gulēt", "zvanīja", "beidzas", "beidzās", "no rīta", "izlidošana", "rīts", "rīta", "vakar\\w*", "sākums", "sākas", "sāksies", "sākam", "sāksim", "atiet", "atnāk\\w*", "ierad\\w*", "tiekamies", "tikšanās", "satiekamies", "pulcēšanās", "pulcējamies", "vilciens", "autobuss", "reiss", "laiks", "darba laiks", "strādā\\w*", "atvērt\\w*", "slēgt\\w*", "šodien", "rīt", "sarunāts", "būšu", "ierasties", "pirmdien", "otrdien", "trešdien", "ceturtdien", "piektdien", "sestdien", "svētdien", "pienāk", "pienāks", "izbraucam", "izbrauc", "pusdienas", "notiks", "sanāksme", "notiek", "koncerts", "sapulce"],
+  "time": ["paņem\\w*", "aizved\\w*", "jābūt", "tiksimies", "nodarbīb\\w*", "treniņ\\w*", "nolai\\w*", "pacēl\\w*", "izlid\\w*", "ielid\\w*", "cēl\\w*", "celies", "vakarā", "gulēt", "zvanīja", "beidzas", "beidzās", "no rīta", "izlidošana", "rīts", "rīta", "vakar\\w*", "sākums", "sākas", "sāksies", "sākam", "sāksim", "atiet", "atnāk\\w*", "ierad\\w*", "tiekamies", "tikšanās", "satiekamies", "pulcēšanās", "pulcējamies", "vilciens", "autobuss", "reiss", "laiks", "darba laiks", "strādā\\w*", "atvērt\\w*", "slēgt\\w*", "šodien", "rīt", "sarunāts", "būšu", "ierasties", "pirmdien", "otrdien", "trešdien", "ceturtdien", "piektdien", "sestdien", "svētdien", "pienāk", "pienāks", "izbraucam", "izbrauc", "pusdienas", "notiks", "sanāksme", "notiek", "koncerts", "sapulce"],
   "month_stems": [
    "janv[āa]r",
    "febru[āa]r",
@@ -908,6 +922,7 @@
   "counted_as": ["unces", "karotes", "tējkarotes", "ēdamkarotes", "šķēles", "pudeles", "paciņas", "kapsulas", "devas", "lappuses", "kastes", "krūzes", "šķipsnas", "kabatas", "kopijas", "ģimenes", "naktis", "reizes", "nedēļas", "stundas", "dienas", "minūtes", "komandas", "dažādas", "spēles", "trešdaļas", "rezultatīvas", "uzvaras", "sievietes", "lietas", "sezonas", "personas", "sekundes", "daļas", "vietas", "tabletes", "māsas", "glāzes", "pārbaudes", "prostitūtas", "jaunas", "tases", "meitenes", "iespējas", "automašīnas", "grāmatas", "sastāvdaļas", "metodes", "kārtas", "atsevišķas", "versijas", "medaļas", "jūdzes", "zāles", "zvaigznes", "nodarbības", "mārciņas", "lielas", "identiskas", "funkcijas", "filmas", "ēkas", "svarīgas", "skaistas", "rakstzīmes", "problēmas", "pozīcijas", "lekcijas", "izstādes", "guļamistabas", "grupas", "dāmas", "desmitgades", "collas", "atšķirības", "vienības", "studentes", "spēlētājas", "skrūves", "skolas", "receptes", "procedūras", "piespēles", "pieejas", "lomas", "lidmašīnas", "kļūdas", "kategorijas", "kailas", "joslas", "jomas", "interesantas", "citas", "bumbas", "autocisternas", "atšķirīgas", "šādas", "ķiveres", "īpašības", "zīmes", "zādzības", "zeltenes", "vienādas", "vienkāršas", "vielas", "valstības", "valstsvienības", "tonnas", "tehniskas", "spēcīgas", "sloksnes", "slampas", "setbumbas", "seksīgas", "sadaļas", "rokas", "rindiņas", "pēdas", "programmas", "pretējas", "prasības", "porcijas", "pogas", "picas", "pazīmes", "operācijas", "nozīmes", "novietnes", "nianses", "nelielas", "melnas", "mašīnas", "mazas", "līdzvērtīgas", "lapas", "kājas", "kameras", "izrādes", "izdrukas", "istabas", "intervijas", "injekcijas", "godalgas", "formas", "ekipāžas", "dzīvas", "dziesmas", "draudzenes", "dotības", "disciplīnas", "darbdienas", "būtiskas", "breikbumbas", "atraktīvas", "animācijas", "amatpersonas", "aktivitātes"],
   "counted_u": ["klašu", "skolēnu", "gadu", "mēnešu", "veidu", "dienu", "nedēļu", "stundu", "minūšu", "spēļu", "metru", "cilvēku", "istabu", "zvaigžņu", "stāvu", "bērnu", "dažādu", "punktu", "darbdienu", "valstu", "miljonu", "apļu", "trešdaļu", "kilometru", "iemeslu", "braucienu", "spēlētāju", "sekunžu", "pakāpju", "komandu", "faktoru", "jaunu", "domu", "sezonu", "personu", "meitu", "lipīdu", "kvadrātmetru", "kameru", "collu", "cilindru", "ēku", "riteņu", "lapu", "krāsu", "karaļu", "dzīvokļu", "dzinēju", "citu", "ģimeņu", "tipu", "stīgu", "sieviešu", "roku", "pēdu", "procentu", "paaudžu", "litru", "latu", "kāju", "izmēru", "hektāru", "grupu", "elementu", "desmitgažu", "cauruļu", "zīmju", "zobratu", "zaudējumu", "vīru", "vārdu", "virzienu", "vietu", "vielu", "vadu", "tarifu", "sēriju", "spēcīgu", "rindiņu", "reģionu", "pāru", "pušu", "prostitūtu", "produktu", "pitstopu", "partiju", "novadu", "nodarbību", "mākslinieku", "miljardu", "locekļu", "komponentu", "kategoriju", "izcilu", "evaņģēliju", "dziesmu", "dalībvalstu", "centimetru", "braucēju", "augstskolu", "asu", "apgabalu"],
   "nr": {
+   "vien. reģ": "vienotais reģistrācijas",
    "tel": "tālruņa",
    "tālr": "tālruņa",
    "telef": "tālruņa",
@@ -1014,6 +1029,12 @@
    "bij.": "bijuš"
   },
   "words": {
+   "šķip.": "šķipsna",
+   "korp.": "korpuss", "uzd.": "uzdevums", "trolejb.": "trolejbuss", "mitr.": "mitrums", "pārd.": "pārdod", "iedzīv.": "iedzīvotāji",
+   "spied.": "spiediens", "vid. alga": "vidējā alga", "pas. karš": "pasaules karš", "pas. kara": "pasaules kara",
+   "pas. karā": "pasaules karā", "pas. čemp.": "pasaules čempionāts", "balk.": "balkons", "reģistr.": "reģistrācija",
+   "dz. gads": "dzimšanas gads", "p. k.": "personas kods", "pers. kods": "personas kods", "bez maks.": "bez maksas",
+   "konsult.": "konsultācija", "skolot.": "skolotāja", "audz.": "audzinātāja",
    "u.c.": "un citi",
    "u. c.": "un citi",
    "uc.": "un citi",

@@ -52,7 +52,7 @@ DASH = r"\s?[-–—−]\s?"
 STOP_SIGN = r"(?:\.(?=\s*[а-џa-z\d(,;:/)+]))?"
 UNIT = rf"(?:{longest_first(UNITS)})(?:(?<=[%°‰º˚²³])|(?![\w²³]|-\w|\.\w))"
 SIGNS = f"(?:{longest_first(name for name in MONEY if not name[0].isalpha() or name.isupper())})"
-MONEYS = rf"(?:{longest_first(MONEY)})(?!\w|-[^\W\d_])"
+MONEYS = rf"(?:{longest_first(MONEY)})(?:(?<=[€$£])(?=[Ѐ-Я](?:[а-џ]|\s))|(?!\w|-[^\W\d_]))"
 BIGS = rf"(?:{longest_first(BIG)})(?!\w|\.\s?лаж)"
 PERS = rf"(?:\.?\s?/\s?({longest_first(PER)})(?!\w))?"
 MONTH = (
@@ -172,6 +172,27 @@ TO_CYRILLIC = dict(zip("abvgdezijklmnoprstufhcxq", "абвгдезијклмно
 }
 LATIN = re.compile("|".join(sorted(TO_CYRILLIC, key=len, reverse=True)))
 
+# What long numbers belong to, and where a day, a time or a result stands: "да платите до 25.", "пораз (0-2)".
+NUMBERED_LONG = re.compile(
+    r"(?i)(?<!\w)(?:договор|фактур|нарачк|картичк|полис|пратк|предмет)\w*:? (?:(?:бр\.?|број|№):? ?)?$"
+)
+OTHER_DAY = re.compile(r"(?i)(?<!\w)(?:пон|вто?|сре|чет|саб|нед)(?!\w)")
+AFTER_DAY = re.compile(rf"(?i)(?<!\w)(?:{FULL_DAY}|{DAY}\.?):? $")
+DEADLINE = re.compile(
+    r"(?i)(?<!\w)(?:рок(?:от)?(?!\w)|плат|плаќ|пријав|предад|врат|најдоцна|испрат|јавете)"
+    r"[^.!?\n]{0,40}(?<!\w)(?<!\d )до $"
+)
+MATCH = re.compile(
+    r"(?i)(?<!\w)(?:пораз|побед|натпревар|лиг[аи]|фудбал|кошарк|ракомет|гол(?!ем)|реми|гостув|домашн|првенств)"
+)
+AGED_ROW = re.compile(r"(?i)(?<!\w)(?:дец|бебе|возраст|годин|месец)\w*[^.!?\n]{0,15}$")
+TEAMS = re.compile(r"(?:^|[\n:,;(] ?)[Ѐ-Я][\w.]+(?: [Ѐ-Я]\w+)? ?[-–] ?[Ѐ-Я][\w.]+(?: [Ѐ-Я]\w+)? $")
+EVENT = r" (?:финале|натпревар|концерт|средба|состанок|претстава|проекција|старт|почеток|ќе|почнува|игра)"
+LIMITED = (
+    "ширина|висина|должина|дебелина|длабочина|температура|цена|брзина|тежина|возраст|растојание|број|вредност|моќност"
+    "|притисок|сума|количина|нарачка|плата|волумен|време|капацитет|дијаметар|површина|рок|потрошувачка|напон|носивост"
+)
+
 
 def before(m: re.Match[str]) -> str:
     return rules.ahead(m.string, m.start())
@@ -262,8 +283,14 @@ def is_english(m: re.Match[str]) -> bool:
     return not re.search("[Ѐ-ӿ]", around) and sum(word in BARE_ENGLISH for word in words) > 1
 
 
+def is_moved(m: re.Match[str]) -> bool:
+    """Whether "from 13h to 14.30" is of the clock: "from 5.24 to 5.16" can be a price."""
+    return bool(re.search(r"\d\s?[:ч]", m[0])) or (min(int(m[2]), int(m[4])) > 6 and m[0][-1] in "05")
+
+
 class Rules(Steps):
     def steps(self) -> Iterable[Step]:
+        yield from self._notes()
         yield from self._names()
         yield from self._phones()
         yield from self._dates()
@@ -289,6 +316,152 @@ class Rules(Steps):
         return out
 
     # ---- places ----
+
+    def _notes(self) -> Iterable[Step]:
+        """Signs and short forms of notes, tables and adverts that later steps would take for something else."""
+        yield r"(?<!\w)([xX])(86|64)(?![\w%]|[.,]\d)", lambda m: f"{m[1]} {self._say(m[2])}"
+        yield (
+            (
+                r"(?<![\w.,/-])(?<!\d )(?!(?:\d{4}[ -])?(?:19|20)\d\d[ -](?:19|20)\d\d)"
+                r"\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?![\w/-]|[.,]\d)"
+            ),
+            lambda m: self._groups(m[0]),
+        )
+        yield (
+            START + r"\d{6,}" + END,
+            lambda m: (
+                self._groups(m[0])
+                if NUMBERED_LONG.search(before(m)) and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                else None
+            ),
+        )
+        # "2,2,6,6-тетраметил".
+        yield (
+            START + r"(\d\d?(?:,\d\d?){2,})-(?=[а-џ]{4})",
+            lambda m: ", ".join(map(self._say, m[1].split(","))) + "-",
+        )
+        # The dash of a list: "-20 април".
+        yield rf"(?m)^[-–—](?=\d\d?\s?{MONTH})", lambda m: m[0]
+        # "Земете 11 - тоа ќе биде".
+        yield (
+            START + r"(\d{1,3}) ([-–]) (?=(?:тоа|ова)(?!\w))",
+            lambda m: f"{self._say(m[1])} {m[2]} ",
+        )
+        yield (
+            START + r"([1-9])00-?т?ини(?!\w)",
+            lambda m: {"1": "стотини", "2": "двестотини", "3": "тристотини"}.get(m[1], HUNDREDS[int(m[1])]),
+        )
+        # "41 x 40 x 20in".
+        yield (
+            rf"(?<=[xх×*] )({N})\s?in(?!\w)|(?<=\d[xх×*])({N})\s?in(?!\w)",
+            lambda m: f"{self._number(m[1] or m[2])} инчи",
+        )
+        # "HP" is also a brand: "над 100 HP ProLiant сервери".
+        yield START + r"(\d+)(?= HP [A-Z][a-z])", lambda m: self._say(m[1])
+        yield (
+            START + rf"({N})\s(жит|бр)\.(?!\w|\s?\d)",
+            lambda m: (
+                f"{self._number(m[1])} "
+                + ("жители" if m[2] == "жит" else "број" if m[1] == "1" else "броја")
+                + ("." if re.match(r"\s*$|\s+[Ѐ-Я]", after(m)) else "")
+            ),
+        )
+        yield (
+            START + r"1(?= сезона(?!\w))",
+            lambda m: "една" if re.search(r"(?i)(?<!\w)(?:возен|носен|корист|играно)\w* $", before(m)) else None,
+        )
+        yield (
+            rf"(?<![\w.])(?<!\d )(?<!\d)([Мм]ин|[Мм]акс)\.\s?(?=({LIMITED})(?!\w))",
+            lambda m: (
+                f"{m[1][0]}{'иним' if m[1][-1] == 'н' else 'аксим'}ал"
+                + {"f": "на", "n": "но"}.get((noun(f" {m[2]}") or "m")[0], "ен")
+                + " "
+            ),
+        )
+        yield (
+            r"(?<![\w.])([IVXІХ]{1,4})\.?\s?([а-ѓ])(?= (?:одделение|клас))",
+            lambda m: (
+                f"{self._nth(number, 'о' if after(m)[1] == 'о' else 'и')} {m[2]}"
+                if (number := from_roman(digits := m[1].translate(ROMAN_LETTERS))) < 10 and roman(number) == digits
+                else None
+            ),
+        )
+        # "Пет" is also five.
+        yield (
+            r"(?i)(?<![\w.-])(?<!\w [-–—−] )пет(?=:?\s\d\d?(?:[:.]\d\d|\s?ч)(?!\w))",
+            lambda m: (
+                self._day(m[0])
+                if OTHER_DAY.search(before(m) + "|" + after(m)) or re.search(r"(?:^|[,;(\n]\s?)$", before(m))
+                else None
+            ),
+        )
+        yield (
+            START + rf"{HOUR}\s?ч(?!\w)(?!\s?[-–])" + STOP_SIGN,
+            lambda m: f"{self._say(m[1])} часот" if AFTER_DAY.search(before(m)) else None,
+        )
+        # "Од 13ч на 14.30", "од 11.30 финале".
+        yield (
+            (
+                rf"(?<!\w)([Оо]д) {HOUR}(?:[.:]{MINUTES}|\s?ч\.?) на {HOUR}(?:[.:]{MINUTES}|\s?ч\.?)"
+                rf"(?![\w%]|[.,:/-]\d|\s?(?:{UNIT}|{MONEYS}|{BIGS}))"
+            ),
+            lambda m: (
+                f"{m[1]} {self._clock(m[2], m[3])} на {self._clock(m[4], m[5])}"
+                + (" часот" if (m[5] or "00") == "00" else "")
+                if is_moved(m)
+                else None
+            ),
+        )
+        yield (
+            rf"(?<=(?<!\w)[Оо]д ){HOUR}\.(15|30|45)(?={EVENT}(?!\w))",
+            lambda m: self._clock(m[1], m[2]) if int(m[1]) > 6 else None,
+        )
+        # "Акција до 30.11: стек", "од 27.12 до 5.1".
+        yield (
+            START + r"(\d\d?)\.(1[0-2]|0?[1-9]) до (\d\d?)\.(1[0-2]|0?[1-9])(\.)?(?![\w%]|[.,:/-]?\d)"
+            rf"(?!\s?(?:{UNIT}|{MONEYS}|{BIGS}|{O_CLOCK}))",
+            lambda m: (
+                f"{first} до {last}" + ("." if m[5] and re.match(r"\s*$|\s+[Ѐ-Я]", after(m)) else "")
+                if max(int(m[1]), int(m[3])) > 24
+                and re.search(r"(?i)(?<!\w)од $", before(m))
+                and (first := self._date(m[1], m[2]))
+                and (last := self._date(m[3], m[4]))
+                else None
+            ),
+        )
+        yield (
+            START + r"([12]?\d|3[01])\.(1[0-2])(?=(:)\s|,?\s*$|,\s|\s[а-џ])",
+            lambda m: (
+                self._date(m[1], m[2])
+                if (m[3] and not before(m).strip())
+                or (
+                    re.search(r"(?i)(?<!\w)до $", before(m))
+                    and (m[3] or int(m[1]) > 24)
+                    and not re.match(rf"\s?(?:{UNIT}|{MONEYS}|{BIGS})", after(m))
+                    and not noun(after(m))
+                )
+                else None
+            ),
+        )
+        # "Да платите до 25.", "пријави до 15. Благодарам".
+        yield (
+            START + rf"(\d\d?)\.(?=\s*$|\s*\n|\s+(?!{MONTH})[Ѐ-Я])",
+            lambda m: f"{self._nth(m[1])}." if DEADLINE.search(before(m)) and is_date(m[1], "1") else None,
+        )
+        # Results: "пораз од Брајтон (0-2)", "Вардар - Пелистер 0-2".
+        yield (
+            r"(?:(?<=\()|(?<=[^\W\d_] ))(\d\d?)[-–](\d\d?)(?=(\))|\s*$|\s*\n|[,;.!](?!\d))",
+            lambda m: (
+                f"{self._say(m[1])} {self._say(m[2])}"
+                if (
+                    m[3]
+                    and (m[1] == "0" or MATCH.search(before(m) + "|" + after(m)))
+                    and not AGED_ROW.search(before(m))
+                )
+                or (not m[3] and TEAMS.search(before(m)))
+                else None
+            ),
+        )
 
     def _names(self) -> Iterable[Step]:
         yield (

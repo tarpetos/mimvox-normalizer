@@ -8,6 +8,16 @@
  "first_table": "%spellout-cardinal",
  "said": {
   "units": {
+   "khz": "kilohezi",
+   "KHz": "kilohezi",
+   "Khz": "kilohezi",
+   "mhz": "megahezi",
+   "Mhz": "megahezi",
+   "GM": "gramu",
+   "gr": "gramu",
+   "KPH": "kilomita kwa saa",
+   "Kph": "kilomita kwa saa",
+   "RPM": "mizunguko kwa dakika",
    "km": "kilomita",
    "Km": "kilomita",
    "KM": "kilomita",
@@ -2067,6 +2077,9 @@
    "xikumacha": "sikumacha"
   },
   "books": {
+   "Kumb": "Kumbukumbu la Torati",
+   "Kumbukumbu": "Kumbukumbu",
+   "Mwanzo": "Mwanzo",
    "Mwa": "Mwanzo",
    "Kut": "Kutoka",
    "Law": "Walawi",
@@ -3012,6 +3025,9 @@
     "wao"
    ],
    "heads": [
+    "moja",
+    "mmoja",
+    "kimoja",
     "zaidi",
     "kati",
     "jumla",

@@ -107,3 +107,32 @@ def test_faults_of_the_last_check(reader, text, part):
 def test_a_number_of_sixteen_figures(reader):
     assert "ezerbillió" in reader.read("Összesen 1000000000000000 Ft.").lower()
     assert reader.read("HTTPS://WWW.FACEBOOK.COM/SET=A.1137020169651619.1073741834")
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("A kb'os és a db'nak", "A kb'os és a db'nak"),
+        ("Nyitva Szo és V 11-15", "tizenegytől tizenötig"),
+        ("Érvényes: 12.27-12.31.", "december huszonhetedikétől december harmincegyedikéig"),
+        ("Találkozunk 12.28. este", "december huszonnyolcadik"),
+        ("Kávé x4", "négyszer"),
+        ("A lap 300X800MM", "háromszázszor nyolcszáz milliméter"),
+        ("A 10 MM-HEZ doboz", "tíz MM-HEZ"),
+        ("A motor 3000 U/min", "háromezer fordulat per perc"),
+        ("Kell 2 cs. vaníliás cukor", "két csomag vaníliás cukor"),
+        ("Maximum 5 kg/vásárló", "öt kilogramm per vásárló"),
+        ("Csomag, kód 738 204", "hét három nyolc, kettő nulla négy"),
+        (
+            "A Bíróság 42.K.27.963/2019/7. számú végzése",
+            "huszonhétezer-kilencszázhatvanhárom per kétezer-tizenkilenc per hetes",
+        ),
+        ("Kb. 1,5 óra lesz", "másfél óra lesz"),
+        ("Hideg, -15…-20 fok", "mínusz tizenöt, mínusz húsz fok"),
+        ('Gyerekbicikli 16", használt', "tizenhat colos, használt"),
+        ('I have a 15" screen and the laptop', 'fifteen" screen'),
+        ("Az I. o., a II. o. áru", "első osztály, a második osztály áru"),
+    ],
+)
+def test_kinds_of_short_text(reader, text, part):
+    assert part in reader.read(text)
