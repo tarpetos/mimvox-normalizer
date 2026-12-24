@@ -49,15 +49,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
 h1 { margin: 52px 0 14px; text-align: center; font-size: clamp(32px, 5.2vw, 54px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 .lead { max-width: 660px; margin: 0 auto; text-align: center; font-size: 18px; color: var(--dim); text-wrap: balance; }
 
-#languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 34px 0 22px; }
-#languages button, #examples button { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--dim); }
-#languages button { padding: 8px 16px; font-size: 15px; }
-#languages button:hover, #examples button:hover { border-color: var(--accent); color: var(--text); }
-#languages [aria-pressed="true"], #languages [aria-pressed="true"]:hover {
+#picker { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 34px 0 22px; }
+#few { display: contents; }
+#few button, #language { padding: 9px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--dim); }
+#few button:hover, #language:hover, #language[aria-expanded="true"], #examples button:hover { border-color: var(--accent); color: var(--text); }
+#few [aria-pressed="true"], #few [aria-pressed="true"]:hover {
   border-color: transparent; color: var(--on-accent); font-weight: 650;
   background: linear-gradient(var(--top), var(--bottom)) border-box;
   box-shadow: 0 6px 24px rgba(79, 163, 245, .4), inset 0 1px 0 rgba(255, 255, 255, .5);
 }
+#language { display: flex; align-items: center; gap: 10px; color: var(--accent); }
+#language svg { width: 13px; height: 13px; transition: transform .15s; }
+#language[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+#panel { position: absolute; z-index: 1; top: calc(100% + 10px); left: 50%; translate: -50%; width: min(860px, 100%); border: 1px solid var(--line); border-radius: 22px; background: #101b2b; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); overflow: hidden; }
+#find { display: block; width: 100%; padding: 17px 22px; border: 0; border-bottom: 1px solid var(--line); outline: 0; background: none; color: inherit; font: inherit; font-size: 17px; }
+#find::placeholder { color: var(--faint); opacity: 1; }
+#languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px; max-height: min(440px, 45vh); padding: 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: rgba(156, 210, 255, .3) transparent; }
+#languages[hidden] { display: none; }
+#languages [role="option"] { padding: 8px 14px; border-radius: 12px; line-height: 1.35; cursor: pointer; }
+#languages [role="option"] small { display: block; color: var(--faint); font-size: 13px; }
+#languages .at { background: rgba(156, 210, 255, .12); }
+#languages [aria-selected="true"] { color: var(--on-accent); font-weight: 650; background: linear-gradient(var(--top), var(--bottom)); }
+#languages [aria-selected="true"] small { color: inherit; font-weight: 400; }
+#languages [aria-selected="true"].at { box-shadow: 0 0 0 2px var(--text); }
+#none { margin: 0; padding: 22px; color: var(--dim); }
+#examples button { border: 1px solid var(--line); background: var(--panel); color: var(--dim); }
+#examples button:hover { color: var(--text); }
 
 .tool { border: 1px solid var(--line); border-radius: 22px; background: var(--panel); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); overflow: hidden; }
 .sheets { display: grid; grid-template-columns: 1fr 1fr; }
@@ -94,15 +112,16 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
   .wrap { padding: 0 16px; }
   h1 { margin-top: 34px; }
   .lead { font-size: 16.5px; }
-  #languages { margin: 26px 0 18px; }
-  #languages button { padding: 7px 13px; font-size: 14.5px; }
+  #picker { margin: 26px 0 18px; }
+  #languages { grid-template-columns: 1fr 1fr; padding: 8px; }
+  #languages [role="option"] { padding: 8px 10px; }
   .sheets { grid-template-columns: 1fr; }
   .sheet { min-height: 140px; padding: 16px 18px; }
   .sheet + .sheet { border-left: 0; border-top: 1px solid var(--line); min-height: 190px; }
   textarea, #said { font-size: 19px; }
   #why { padding: 16px 18px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { #said { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #said, #language svg { transition: none; } }
 </style>
 </head>
 <body>
@@ -118,7 +137,15 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
   <h1>Numbers, symbols and abbreviations<br>into words</h1>
   <p class="lead">Normox reads the sentence and picks the reading that each short form needs. It is a 2.5 MB model that runs in your browser, so your text stays here.</p>
 
-  <div id="languages" role="group" aria-label="Language"></div>
+  <div id="picker">
+    <div id="few" role="group" aria-label="Language"></div>
+    <button id="language" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="panel"><span id="count"></span><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 4.5 5 5 5-5"/></svg></button>
+    <div id="panel" hidden>
+      <input id="find" type="search" role="combobox" aria-label="Find a language" aria-controls="languages" aria-expanded="true" aria-autocomplete="list" placeholder="Find a language" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <div id="languages" role="listbox" aria-label="Languages"></div>
+      <p id="none" role="status" hidden></p>
+    </div>
+  </div>
 
   <div class="tool">
     <div class="sheets">
@@ -146,20 +173,20 @@ footer { margin: 64px 0 40px; text-align: center; color: var(--faint); font-size
 const LANGUAGES = {
   as: ["অসমীয়া", "ড° বৰা পুৱা ১০.৩০ বজাত ৫ কিঃমিঃ দূৰৰ গাঁৱলৈ যাব।", "১৫/০৮/২০২৫ তাৰিখে ৩৭ নং ঘাইপথত ২৫ জন লোক আহিছিল।", "চাউলৰ দাম ₹৪৫.৫০, আগতকৈ ১২% বেছি।"],
   ba: ["Башҡортса", "Йыйылыш 15 июлдә сәғәт 9:30-ҙа, ит, һөт һ.б. алып килегеҙ.", "Өйгә тиклем 12 км, юлда 20 мин. барабыҙ.", "Балды 600 һум/кг һатам, 5 кг-ға тиклем бар."],
-  bg: ["български", "Среща на 5 май в 10:30 ч. на ул. Шипка 21, ет. 2.", "Купих 2 кг ябълки по 3,20 лв./кг и 1 хляб.", "През 2014 г. д-р Иванова имаше 22 ученици."],
+  bg: ["Български", "Среща на 5 май в 10:30 ч. на ул. Шипка 21, ет. 2.", "Купих 2 кг ябълки по 3,20 лв./кг и 1 хляб.", "През 2014 г. д-р Иванова имаше 22 ученици."],
   bn: ["বাংলা", "ডা. রহমান সকাল ১০:৩০ এ ২ কিমি হাঁটেন।", "২১শে ফেব্রুয়ারি ২০২৫ বইয়ে ৩০% ছাড়, দাম ৳২৫০।", "৭ম শ্রেণির ৪৫ জন ছাত্র বিকেল ৪টায় ০১৭১২-৩৪৫৬৭৮ নম্বরে ফোন করবে।"],
   ca: ["Català", "La Dra. Puig us espera dj. 21 de maig a les 9.30 h.", "Visc al c/ Nou, 21, 3r 2a, i pago 750 €/mes.", "Hi havia 200 dones i 200 homes, un 15% més que el 2021."],
   cs: ["Čeština", "V roce 2014 ujel 5 km za 3 hodiny.", "Přišel 3. května v 9:30.", "Bez 2 korun to stálo 100 Kč."],
-  da: ["dansk", "Lejl. på 2. sal til 6.500 kr. pr. md., ring kl. 17.30.", "Vi ses lør. d. 14/6 kl. 19, tag f.eks. 1½ l vand med.", "Dronning Margrethe II fyldte 80 i 2020."],
+  da: ["Dansk", "Lejl. på 2. sal til 6.500 kr. pr. md., ring kl. 17.30.", "Vi ses lør. d. 14/6 kl. 19, tag f.eks. 1½ l vand med.", "Dronning Margrethe II fyldte 80 i 2020."],
   de: ["Deutsch", "Am 3. Oktober 1990 waren es 5 °C.", "Im 19. Jahrhundert lebten hier 200 Menschen.", "Mit 21 Jahren zog er in den 3. Stock."],
   en: ["English", "Henry VIII was king from 1509 to 1547.", "The 5 km run costs $2.50.", "In 1995, 1995 people lived here."],
   es: ["Español", "Vinieron 200 personas en el siglo XXI.", "La 3ª edición costó 21 €.", "Felipe VI nació en 1968."],
   fa: ["فارسی", "ساعت ۱۰ ق.ظ، خ. آزادی، پ ۱۲.", "۲ ق.غ شکر و ۵۰۰ م.گ نمک.", "تا ۳۰٪ تخفیف، فقط ۲۵۰ هزار ت!"],
   fr: ["Français", "Louis XIV est mort le 1er septembre 1715.", "Le train part à 9h30.", "Il a payé 3,50 € pour 21 pages."],
-  gl: ["galego", "Alugo piso na r/ Real, 3º D, 2 hab., 550 €/mes, tel. 986 12 34 56.", "O Dr. Castro atende de L-V de 9:30 a 14:00 na Avda. de Lugo, nº 21.", "Asistiron 2.200 mulleres á II Carreira de San Xoán, un 5,5 % máis que en 2023."],
+  gl: ["Galego", "Alugo piso na r/ Real, 3º D, 2 hab., 550 €/mes, tel. 986 12 34 56.", "O Dr. Castro atende de L-V de 9:30 a 14:00 na Avda. de Lugo, nº 21.", "Asistiron 2.200 mulleres á II Carreira de San Xoán, un 5,5 % máis que en 2023."],
   gu: ["ગુજરાતી", "ડૉ. શાહ તા. 5/4/2025ના રોજ સવારે 10:30 વાગ્યે મળશે.", "ધો. 9 માટે રૂ. 750/- ફી, મો. 98250 12345.", "ગામ 12 કિ.મી. દૂર છે અને તાપમાન 38°C છે."],
   hi: ["हिन्दी", "वह 5वीं कक्षा में है और 8:30 बजे आती है।", "भारत 15 अगस्त 1947 को आज़ाद हुआ।", "टिकट ₹250 का है, 10% की छूट है।"],
-  hu: ["magyar", "Kb. 5-kor érünk oda, 20 km-re vagyunk.", "A május 12-i jegy ára 2500 Ft, 50%-os kedvezménnyel.", "A Fő u. 8. szám 3. emeletén lakunk 2 gyerekkel."],
+  hu: ["Magyar", "Kb. 5-kor érünk oda, 20 km-re vagyunk.", "A május 12-i jegy ára 2500 Ft, 50%-os kedvezménnyel.", "A Fő u. 8. szám 3. emeletén lakunk 2 gyerekkel."],
   id: ["Indonesia", "Rapat pukul 08.00-17.00 di lantai 3.", "Harga 5 kg beras Rp75.000.", "Ia anak ke-2 dari 3 bersaudara."],
   it: ["Italiano", "Il 3° treno parte alle 9:30.", "Nel XXI secolo ha percorso 21 km.", "Costa 3,50 €."],
   ja: ["日本語", "5月3日の気温は25℃です。", "営業時間は9:00〜17:30です。", "学生の1/3が3-1の勝利を見た。"],
@@ -169,7 +196,7 @@ const LANGUAGES = {
   kn: ["ಕನ್ನಡ", "ಡಾ. ರಾವ್ ಅವರ ಮನೆ 5 ಕಿ.ಮೀ. ದೂರದಲ್ಲಿದೆ, ಬಾಡಿಗೆ 8,000 ರೂ.", "ಸಭೆ ಆ.15ರಂದು ಬೆಳಿಗ್ಗೆ 10.30ಕ್ಕೆ ಆರಂಭ.", "2010ರಲ್ಲಿ 3 ಶಿಕ್ಷಕರು ಇದ್ದರು, ಈಗ 20% ಹೆಚ್ಚು."],
   ko: ["한국어", "3명이 3층에서 2시까지 기다렸다.", "사과 5개에 1만원입니다.", "키는 170cm, 올해 20살이다."],
   lo: ["ລາວ", "ປະຊຸມ 15/8 ເວລາ 8:30, ຫ່າງຈາກ ຮຮ 3 ກມ.", "ໝູກິໂລລະ 65.000₭, ຫຼຸດ 10% ຮອດວັນທີ 20/11/2025.", "ໂທ 020 5555 1234, ບ. ດອນໜູນ ມ. ໄຊທານີ."],
-  mk: ["македонски", "Состанокот е на 4 мај во 10:30 часот, ул. Партизанска бр. 12.", "Купив 2 кг јаболка за 90 ден. и 1 шише сок.", "Д-р Ана живее на 5-ти кат, тел. 070 123 456."],
+  mk: ["Македонски", "Состанокот е на 4 мај во 10:30 часот, ул. Партизанска бр. 12.", "Купив 2 кг јаболка за 90 ден. и 1 шише сок.", "Д-р Ана живее на 5-ти кат, тел. 070 123 456."],
   ml: ["മലയാളം", "ഡോ. രമേശ് 15-ാം തീയതി രാവിലെ 10.30ന് വരും, ഫീസ് ₹500.", "2010ൽ വാങ്ങിയ 1200 sqft വീടിന് ഇപ്പോൾ 45 ലക്ഷം രൂപ വിലയുണ്ട്.", "ടൗണിൽ നിന്ന് 5 കി.മീ. അകലെ, വിളിക്കൂ: 98470 12345."],
   mn: ["Монгол", "Хурал 5-р сарын 12-нд 18:30 цагт, тасалбар 15,000₮.", "Байр 65 м.кв, үнэ нь 180 сая ₮.", "Өнөө шөнө -25°C, өдөртөө 10-12 хэм хүйтэн."],
   mr: ["मराठी", "डॉ. जोशी 10:30 वाजता ₹500 घेऊन येतील.", "गाव 2.5 किमी दूर आहे, तापमान 38°C.", "दि. 15/08/2024 रोजी 20% सूट मिळेल."],
@@ -177,7 +204,7 @@ const LANGUAGES = {
   my: ["မြန်မာ", "မနက် ၉:၃၀ မှာ 5km ပြေးပြီး ၃၅၀၀ ကျပ် သုံးတယ်။", "၂၅.၁၂.၂၀၂၄ မှာ 20% လျှော့ဈေး ရမယ်။", "ဧည့်သည် ၅၀ ယောက်အတွက် ဆန် 15kg ဝယ်ပါ။"],
   ne: ["नेपाली", "डा. शर्माको घर वडा नं. ५ मा छ, भाडा रु. १५,००० हो।", "बैठक २०८१/०४/१५ मा बिहान १०:३० बजे सुरु हुन्छ।", "काठमाडौँदेखि पोखरा २०० कि.मि. टाढा छ, बस भाडा रु. १,२०० पर्छ।"],
   nl: ["Nederlands", "Dhr. De Vries komt a.s. vrijdag om 8:30 uur.", "De fiets kost € 75,50 i.p.v. € 90.", "Voeg 1/2 ui en 250 g kaas toe."],
-  no: ["norsk", "Møt opp kl. 17.30 i 2. etasje, det koster kr 199,-", "Ring 906 65 450 før lør. 3. mai", "Bland 1/2 kg mel og 1 1/2 dl melk"],
+  no: ["Norsk", "Møt opp kl. 17.30 i 2. etasje, det koster kr 199,-", "Ring 906 65 450 før lør. 3. mai", "Bland 1/2 kg mel og 1 1/2 dl melk"],
   or: ["ଓଡ଼ିଆ", "ବୈଠକ ୨୨/୦୩/୨୦୨୬ ସକାଳ ୧୦:୩୦ରେ ହେବ, ଫି ₹୨୫୦।", "ପୁରୀ ଏଠାରୁ ୬୦ କି.ମି. ଦୂର, ବସ ଭଡ଼ା ୧୨୦ ଟଙ୍କା।", "ଡା. ମିଶ୍ର ୨ୟ ମହଲାରେ ବସନ୍ତି, ଫୋନ 9437012345।"],
   pa: ["ਪੰਜਾਬੀ", "ਡਾ. ਗਿੱਲ ਸਵੇਰੇ 9:30 ਵਜੇ 12 ਕਿ.ਮੀ. ਦੂਰ ਪਿੰਡ ਪਹੁੰਚੇ।", "ਪਿਆਜ਼ ₹35/kg ਹਨ, 2.5 ਕਿਲੋ ਲੈ ਆਓ।", "10ਵੀਂ ਜਮਾਤ ਦਾ ਨਤੀਜਾ 15/05/2025 ਨੂੰ ਆਵੇਗਾ।"],
   pl: ["Polski", "W 2014 roku przejechał 5 km.", "Spotkanie jest 5 maja o 9:30.", "Kupił 2 książki za 22 zł."],
@@ -203,7 +230,8 @@ const shipped = await (await fetch("languages.json")).json();
 const $ = (id) => document.getElementById(id);
 const text = $("text"), said = $("said"), state = $("state");
 const worker = new Worker("worker.js", { type: "module" });
-let code = "", asked = 0, waiting;
+const SHOWN = 5;
+let code = "", few = [], asked = 0, waiting;
 
 function ask() {
   said.classList.add("old");
@@ -212,7 +240,14 @@ function ask() {
 
 function choose(next, sample = LANGUAGES[next][1]) {
   code = next;
-  for (const button of $("languages").children) button.setAttribute("aria-pressed", button.value === code);
+  if (!few.includes(code)) few = [code, ...few].slice(0, SHOWN);
+  $("few").replaceChildren(...few.map((value) => {
+    const button = Object.assign(document.createElement("button"), { type: "button", lang: value, textContent: LANGUAGES[value][0] });
+    button.setAttribute("aria-pressed", value === code);
+    button.onclick = () => { choose(value); $("few").querySelector('[aria-pressed="true"]').focus(); };
+    return button;
+  }));
+  try { localStorage.setItem("languages", [code, ...few]); } catch { /* The page works without it. */ }
   text.lang = said.lang = $("options").lang = $("examples").lang = code;
   text.value = sample;
   $("examples").replaceChildren(...LANGUAGES[code].slice(1).map((example) => {
@@ -278,14 +313,137 @@ worker.onerror = () => {
   state.textContent = "Python could not be loaded. Check the connection and reload the page.";
 };
 
-for (const [value, [name]] of Object.entries(LANGUAGES).filter(([value]) => value in shipped)) {
-  const button = Object.assign(document.createElement("button"), { type: "button", value, textContent: name, lang: value });
-  button.onclick = () => choose(value);
-  $("languages").append(button);
+const english = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
+// Names that people also search for.
+const ALSO = {
+  ba: "башкирська башкирский", bn: "Bangla Bengali", ca: "Valencian", es: "Castellano", fa: "Farsi", km: "Cambodian", lo: "Laotian", my: "Myanmar",
+  no: "Bokmål", or: "Oriya", tl: "Tagalog", yue: "廣州話 Guangdong", zh: "Mandarin 汉语 普通话",
+};
+// "Français" and "francais" are the same to the search.
+const plain = (word) => word.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’ʻʼ]/g, "");
+const listed = Object.keys(LANGUAGES).filter((value) => value in shipped)
+  .map((value) => {
+    // Chrome has no name for Bashkir.
+    const name = english.of(value) ?? { ba: "Bashkir" }[value] ?? value;
+    const option = Object.assign(document.createElement("div"), { id: `in-${value}` });
+    option.setAttribute("role", "option");
+    option.append(
+      Object.assign(document.createElement("span"), { textContent: LANGUAGES[value][0], lang: value }),
+      Object.assign(document.createElement("small"), { textContent: name }),
+    );
+    option.onclick = () => { shut(); choose(value); };
+    option.onpointermove = () => point(option);
+    return { value, name, option, names: plain(`${LANGUAGES[value][0]} ${name} ${ALSO[value] ?? ""}`).split(" ") };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+$("count").textContent = `All ${listed.length} languages`;
+
+// "німецька", "alemán" and "ドイツ語" all find German: the browser knows the names in every language of the list.
+let foreign;
+function named(value) {
+  foreign ??= Object.fromEntries(listed.map((one) => [one.value, []]));
+  if (!foreign[value].length) {
+    for (const { value: tongue } of listed) {
+      const name = new Intl.DisplayNames([tongue], { type: "language", fallback: "none" }).of(value);
+      if (name) foreign[value].push(plain(name));
+    }
+  }
+  return foreign[value];
 }
+
+function mistakes(typed, name) {
+  // Counts wrong, missing, extra and swapped letters against the start of a name.
+  let before, last = Array.from({ length: name.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= typed.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= name.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (typed[i - 1] !== name[j - 1]));
+      if (before && typed[i - 1] === name[j - 2] && typed[i - 2] === name[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    [before, last] = [last, row];
+  }
+  return Math.min(...last);
+}
+
+function matches(typed) {
+  if (!typed) return listed;
+  const start = listed.filter(({ value, names }) => value === typed || names.some((name) => name.startsWith(typed)) || names.join(" ").startsWith(typed));
+  if (start.length || typed.length < 2) return start.sort((a, b) => (b.value === typed) - (a.value === typed));
+  const abroad = listed.filter(({ value }) => named(value).some((name) => name.startsWith(typed)));
+  if (abroad.length || typed.length < 4) return abroad;
+  const near = listed.map((one) => [Math.min(...[...one.names, ...named(one.value)].map((name) => mistakes(typed, name))), one]);
+  const least = Math.min(...near.map(([count]) => count));
+  return least > (typed.length < 7 ? 1 : 2) ? [] : near.filter(([count]) => count === least).map(([, one]) => one);
+}
+
+let at;
+function point(option, scroll) {
+  at?.classList.remove("at");
+  at = option;
+  at?.classList.add("at");
+  if (at) $("find").setAttribute("aria-activedescendant", at.id);
+  else $("find").removeAttribute("aria-activedescendant");
+  if (scroll) at?.scrollIntoView({ block: "nearest" });
+}
+
+function list() {
+  const typed = $("find").value.trim(), found = matches(plain(typed));
+  $("languages").replaceChildren(...found.map(({ option }) => option));
+  $("languages").hidden = !found.length;
+  $("none").hidden = !!found.length;
+  $("none").textContent = found.length ? "" : `No language here is called “${typed}”.`;
+  for (const { value, option } of listed) option.setAttribute("aria-selected", value === code);
+  point(typed ? found[0]?.option : $(`in-${code}`), true);
+}
+
+function open() {
+  $("panel").hidden = false;
+  $("language").setAttribute("aria-expanded", true);
+  $("find").value = "";
+  list();
+  $("find").focus({ preventScroll: true });
+  // On a phone the keyboard takes the lower half of the screen.
+  if (innerWidth <= 720) $("language").scrollIntoView({ block: "start" });
+}
+
+function shut(back = true) {
+  $("panel").hidden = true;
+  $("language").setAttribute("aria-expanded", false);
+  if (back) $("language").focus();
+}
+
+$("language").onclick = () => ($("panel").hidden ? open() : shut());
+$("find").oninput = list;
+$("find").onkeydown = (event) => {
+  if (event.isComposing) return;
+  const all = [...$("languages").children], here = all.indexOf(at);
+  const across = all.filter((option) => option.offsetTop === all[0].offsetTop).length;
+  // Left and right move the cursor in what was typed, and the choice only while nothing is typed.
+  const steps = { ArrowDown: across, ArrowUp: -across, ...($("find").value ? {} : { ArrowRight: 1, ArrowLeft: -1 }) };
+  if (event.key in steps) {
+    if (all.length) point(all[Math.min(Math.max(here + steps[event.key], 0), all.length - 1)], true);
+  } else if (event.key === "Enter") {
+    at?.click();
+  } else if (event.key === "Escape") {
+    shut();
+  } else {
+    return;
+  }
+  event.preventDefault();
+};
+$("picker").addEventListener("focusout", ({ relatedTarget }) => {
+  if (relatedTarget && !$("picker").contains(relatedTarget)) shut(false);
+});
+addEventListener("pointerdown", ({ target }) => {
+  if (!$("panel").hidden && !$("picker").contains(target)) shut(false);
+});
 text.oninput = () => { clearTimeout(waiting); waiting = setTimeout(ask, 250); };
-const mine = navigator.languages.map((tag) => tag.slice(0, 2)).find((tag) => tag in LANGUAGES && tag in shipped);
-choose(mine ?? "de");
+// In the row: the languages picked last time, then those of the browser, then some that many people know.
+const mine = navigator.languages.map((tag) => tag.split("-")[0]).map((tag) => ({ nb: "no", nn: "no", fil: "tl" })[tag] ?? tag);
+let last, kept = [];
+try { [last, ...kept] = (localStorage.getItem("languages") ?? "").split(","); } catch { /* The page works without it. */ }
+few = [...new Set([...kept, ...mine, "en", "uk", "es", "de", "zh", "fr"])].filter((value) => value in LANGUAGES && value in shipped).slice(0, SHOWN);
+choose(few.includes(last) ? last : few[0]);
 </script>
 </body>
 </html>
