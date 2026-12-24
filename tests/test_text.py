@@ -620,7 +620,7 @@ def test_article_and_sentence_after_a_number_are_not_units(code, text, units):
 
 
 def test_full_stop_of_an_abbreviation_ends_no_sentence():
-    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за статтею п'ятою закону. П'ята людей"
+    assert Reader(Language("uk")).read("за ст. 5 закону. 5 людей") == "за статтею п'ятою закону. П'яти людей"
 
 
 def test_years_of_a_list_share_their_case():

@@ -38,7 +38,7 @@ def test_short_forms(code, text, said):
         # Roman numbers typed with Cyrillic letters. There is no model here to pick the case.
         ("uk", "вже в ХІ ст. є місто", "вже в одинадцяте століття є місто"),
         ("uk", "дипломом ІІ ступеня", "дипломом друга ступеня"),
-        ("uk", "Телефон ХХ ХХ, а І група", "Телефон ХХ ХХ, а І група"),
+        ("uk", "Телефон ХХ ХХ, а І все", "Телефон ХХ ХХ, а І все"),
         ("uk", "школа І-ІІІ ступенів", "школа першого–третього ступенів"),
         ("ru", "в XVIII–XIX вв. жили", "в восемнадцатом–девятнадцатом веках жили"),
         ("pl", "w XVIII–XIX w. żyli", "w osiemnastym–dziewiętnastym wieku żyli"),

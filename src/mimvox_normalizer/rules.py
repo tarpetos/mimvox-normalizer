@@ -5,6 +5,8 @@ import re
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
+    from types import ModuleType
+
     from .language import Key, Language
 
 LETTER = r"[^\W\d_]"
@@ -24,6 +26,13 @@ class Found(NamedTuple):
     space: bool = False
     # The word and the number after it that agree: "ч. 5" is "частину п'яту", with the number in the case of the word.
     agrees: tuple = ()
+
+
+class Other(NamedTuple):
+    """The whole text with one sign written as its other meaning, and what the words there must have now."""
+
+    text: str
+    only: str = ""
 
 
 def ahead(text: str, at: int) -> str:
@@ -65,6 +74,16 @@ class Rules:
         """What to say for a Roman number, None for the way of the other languages."""
         return None
 
+    def second(
+        self, _text: str, _places: list[tuple[int, int, Key]], picked: list[list[tuple[str, float]]]
+    ) -> list[list[tuple[str, float]]]:
+        """The model's options for each place after a second opinion, where the language has one."""
+        return picked
+
+    def others(self, _text: str) -> list[Other]:
+        """The text as it would be if a sign with two meanings means the other thing, once for each such sign."""
+        return []
+
     def finish(self, _text: str, place: Found) -> Found:
         """A place together with what belongs to it in the text after it."""
         return place
@@ -78,13 +97,17 @@ def quoted(line: str) -> bool:
     return is_open
 
 
-def load(language: Language) -> Rules:
-    path = language.folder / "rules.py"
-    if not path.exists():
-        return Rules(language)
-    spec = importlib.util.spec_from_file_location(f"mimvox_normalizer_rules_{language.code}", path)
+def module(language: Language, name: str) -> ModuleType:
+    """The code of one language, languages/<code>/<name>.py."""
+    spec = importlib.util.spec_from_file_location(
+        f"mimvox_normalizer_{name}_{language.code}", language.folder / f"{name}.py"
+    )
     assert spec
     assert spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.Rules(language)
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+
+
+def load(language: Language) -> Rules:
+    return module(language, "rules").Rules(language) if (language.folder / "rules.py").exists() else Rules(language)
