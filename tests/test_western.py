@@ -538,6 +538,7 @@ def test_texts_as_people_type_them(code, text, part):
         ("pt", "Placa ABC-1234", "ABC, um dois três quatro"),
         ("pt", "ag. 1234, cc 56789-0", "agência um dois três quatro, conta corrente cinco"),
         ("pt", "90' de jogo", "noventa minutos"),
+        ("it", "cartucce (p. es. 9 x 27 mm)", "(per esempio nove per"),
     ],
 )
 def test_notes_and_adverts(code, text, part):
