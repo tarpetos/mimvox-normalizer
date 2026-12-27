@@ -1,0 +1,45 @@
+name: Release
+
+# Writes the version into pyproject.toml and uv.lock on master and makes a draft release of that commit with the models
+# of the latest release. Publishing the draft by hand starts publish.yml and pages.yml: a release that a workflow
+# publishes with its own token starts no other workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Number of the new release, such as 1.0.1"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  draft:
+    name: Draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: The number must be new
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Write it like 1.0.1."; exit 1; }
+          ! gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || { echo "::error::v$VERSION is there already."; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+      - uses: astral-sh/setup-uv@v10.3.3
+      - name: Write the version
+        run: |
+          uv version --no-sync "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --quiet || git commit -am "chore(release): $VERSION"
+          git push origin HEAD:master
+      - name: Draft the release
+        run: |
+          gh release download --pattern "normox-*.safetensors" --dir models
+          gh release create "v$VERSION" models/*.safetensors --draft --target "$(git rev-parse HEAD)" --title "Normox $VERSION" --generate-notes

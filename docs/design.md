@@ -194,6 +194,10 @@ English has two questions for the model. "1995" is "nineteen ninety-five" as a y
 ninety-five" as a count, and a unit before a noun stays singular: "a five kilometer run". The program says dates ("May 5"
 is "May fifth"), decades, money and ranges of years.
 
+Where no noun follows the unit the program picks the plural itself, also when the full stop of the unit ends the sentence:
+"90 min. Then" is "ninety minutes". The training pairs are single sentences, so the model has never seen a unit with
+another sentence after it, and took the next word for the noun in 263 of 718 such places of web text.
+
 The training pairs have years only after words such as "in" and "since", so the model read "The 1982 election" as a count.
 Now `languages/en/rules.py` decides it. Four digits from 1100 to 2099 without a comma are a year, except before a unit or
 before what people count ("1250 votes", "1500 new jobs"). Between 1901 and 2060 only clear counts are left, such as "1995

@@ -28,11 +28,13 @@ jobs:
           fetch-depth: 0
       - name: The release must come from master
         run: git merge-base --is-ancestor HEAD origin/master || { echo "::error::$TAG is not on master."; exit 1; }
+      - uses: astral-sh/setup-uv@v10.3.3
+      - name: The package must carry the number of the release
+        run: '[ "v$(uv version --short)" = "$TAG" ] || { echo "::error::pyproject.toml has another version than $TAG."; exit 1; }'
       - name: Get the models
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download "$TAG" --pattern "normox-*.safetensors" --dir models
-      - uses: astral-sh/setup-uv@v10.3.3
       - run: uv sync --locked --extra cpu
       - name: Check each language
         run: |

@@ -19,12 +19,16 @@ A release is made from `master` and carries one model for each language, in 8 bi
 of `tarpetos/normox` on Hugging Face if it still reads the test sentences. The release
 also starts the workflow that puts the new models into the demo.
 
-Put in the models of all languages, the unchanged ones too, because the demo takes only those of the latest release. A
-language with `"needs_model": false` has none.
+Start the workflow **Release** with the new number. It writes the number into `pyproject.toml` and `uv.lock` on `master`
+and makes a draft of the release with the models of the latest one. Put the new models into the draft, write the notes
+and publish it. The models of all languages stay in it, the unchanged ones too, because the demo takes only those of the
+latest release. A language with `"needs_model": false` has none.
 
 ```bash
+gh workflow run release.yml -f version=0.2.0
 uv run --no-sync normalizer shrink runs/<name>/normox.safetensors normox-uk.safetensors --bits 8
-gh release create v0.2.0 normox-*.safetensors --target master --title "Normox 0.2.0" --generate-notes
+gh release upload v0.2.0 normox-uk.safetensors --clobber
+gh release edit v0.2.0 --notes-file notes.md --draft=false
 ```
 
 ## Checks
