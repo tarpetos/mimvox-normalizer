@@ -38,7 +38,7 @@ def build(models: Path, target: Path) -> None:
         for module in MODULES:
             program.write(PROGRAM / f"{module}.py", f"mimvox_normalizer/{module}.py")
         codes = {}
-        for folder in sorted((HERE.parent / "languages").iterdir()):
+        for folder in sorted((PROGRAM / "languages").iterdir()):
             needs_model = json.loads((folder / "additions.json").read_text("utf-8")).get("needs_model", True)
             model = models / f"normox-{folder.name}.safetensors"
             if needs_model and not model.exists():
@@ -48,7 +48,7 @@ def build(models: Path, target: Path) -> None:
                 shutil.copy(model, target / "models" / f"{folder.name}.safetensors")
             for part in sorted(folder.iterdir()):
                 if part.suffix in {".json", ".npz", ".py"}:
-                    program.write(part, f"languages/{folder.name}/{part.name}")
+                    program.write(part, f"mimvox_normalizer/languages/{folder.name}/{part.name}")
     (target / "languages.json").write_text(json.dumps(codes))
 
 

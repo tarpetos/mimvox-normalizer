@@ -162,6 +162,24 @@ or leave at any time. The main PC must be reachable on port 8765 from the local 
 | `normalizer speed runs/<name>/normox.safetensors de` | measures speed on the processor |
 | `normalizer shrink runs/<name>/normox.safetensors normox-de.safetensors --bits 8` | writes the model in 8 bits for each weight, 2.5 MB instead of 10 |
 
+Another Python 3.14 program can install the reader at a commit. It brings all languages and needs only NumPy; the models
+come separately, from the [release page](https://github.com/tarpetos/mimvox-normalizer/releases):
+
+```bash
+uv pip install "mimvox-normalizer @ https://github.com/tarpetos/mimvox-normalizer/archive/<commit>.zip"
+```
+
+```python
+from pathlib import Path
+
+from mimvox_normalizer.language import Language
+from mimvox_normalizer.light import Normox
+from mimvox_normalizer.text import Reader
+
+model = Normox.load(Path("normox-de.safetensors"))  # None for a language without a model
+print(Reader(Language("de"), model, model.letters).read("Am 3. Oktober waren es 5 km."))
+```
+
 ## The demo
 
 `demo/` is a page that reads text in the browser: [Pyodide](https://pyodide.org) runs the program, and `light.py` calculates
@@ -181,13 +199,13 @@ appears there once that model is in a release.
 
 With Dutch, `nl`, as the example:
 
-1. `normalizer fetch nl` writes `languages/nl/cldr.json` from Unicode's tables.
-2. `languages/nl/additions.json` holds what CLDR lacks or has wrong: money, short names of units, abbreviations. It
+1. `normalizer fetch nl` writes `cldr.json` into `src/mimvox_normalizer/languages/nl/` from Unicode's tables.
+2. `additions.json` beside it holds what CLDR lacks or has wrong: money, short names of units, abbreviations. It
    needs at least the word for "&": `{"ampersand": {"": "en"}}`.
    `"needs_model": false` is for a language where rules can tell every form: it skips step 4, and the commands take `-` in
    place of a model.
-   Rules that data cannot hold, such as the Turkish endings, are code in `languages/nl/rules.py`. Most languages have few or none.
-3. `languages/nl/test.txt` holds test sentences with the right reading. Best is a check by a person who speaks the
+   Rules that data cannot hold, such as the Turkish endings, are code in `rules.py`. Most languages have few or none.
+3. `test.txt` holds test sentences with the right reading. Best is a check by a person who speaks the
    language.
 4. `prepare` and `train`, as above.
 5. `LANGUAGES` in `demo/index.html` gets its name and three sentences.

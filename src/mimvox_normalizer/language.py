@@ -14,7 +14,7 @@ GENDERS = {"masculine", "feminine", "neuter", "plural", "common", "personal", "i
 PART = re.compile(
     r"\$\((\w+),((?:\w+\{[^}]*\})+)\)\$|<([^<>]*)<|>([^<>]*)>(>?)|=([^=]*)=|\[|\||\]|[^<>=\[\]|$]+|\$",
 )
-LANGUAGES = Path(os.environ.get("NORMALIZER_LANGUAGES", Path(__file__).parents[2] / "languages"))
+LANGUAGES = Path(os.environ.get("NORMALIZER_LANGUAGES", Path(__file__).with_name("languages")))
 
 # A place in a text: the number as written, its decimals, the unit's name, the ending after the digits ("o": Roman).
 # A word without a number is ("w", name).

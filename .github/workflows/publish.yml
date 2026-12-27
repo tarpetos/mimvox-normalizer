@@ -20,7 +20,7 @@ jobs:
       id-token: write
     env:
       TAG: ${{ github.event.release.tag_name }}
-      # The check loads languages/<code>/rules.py, and Python would leave its cache in the folder that is uploaded.
+      # The check loads the rules.py of the language, and Python would leave its cache in the folder that is uploaded.
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v7
@@ -46,5 +46,5 @@ jobs:
           HF_OIDC_RESOURCE: tarpetos/normox
         run: |
           cp docs/model-card.md upload/README.md
-          cp -r LICENSE THIRD_PARTY_NOTICES.md languages upload/
+          cp -r LICENSE THIRD_PARTY_NOTICES.md src/mimvox_normalizer/languages upload/
           uvx --from huggingface_hub==2.8.0 hf upload tarpetos/normox upload . --delete "*.pyc" --commit-message "$TAG"

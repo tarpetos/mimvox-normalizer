@@ -6,12 +6,17 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.14,<3.15"
-dependencies = ["numpy>=2.3", "pyarrow>=26", "safetensors>=0.6"]
+dependencies = ["numpy>=2.3"]
 
 [project.optional-dependencies]
-cuda = ["torch==2.11.0"]
-rocm = ["torch==2.11.0; sys_platform == 'linux'", "triton-rocm; sys_platform == 'linux'"]
-cpu = ["torch==2.11.0"]
+training = ["pyarrow>=26", "safetensors>=0.6"]
+cuda = ["mimvox-normalizer[training]", "torch==2.11.0"]
+rocm = [
+    "mimvox-normalizer[training]",
+    "torch==2.11.0; sys_platform == 'linux'",
+    "triton-rocm; sys_platform == 'linux'",
+]
+cpu = ["mimvox-normalizer[training]", "torch==2.11.0"]
 
 [project.scripts]
 normalizer = "mimvox_normalizer.cli:main"
@@ -20,7 +25,7 @@ normalizer = "mimvox_normalizer.cli:main"
 dev = ["pytest>=8", "ruff==0.17.5"]
 
 [build-system]
-requires = ["uv_build>=0.12,<0.13"]
+requires = ["uv_build>=0.12,<0.14"]
 build-backend = "uv_build"
 
 [tool.uv]
@@ -70,5 +75,5 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "demo/**" = ["INP001"]
-"languages/**" = ["INP001"]
+"src/mimvox_normalizer/languages/**" = ["INP001"]
 "tests/**" = ["ANN", "INP001", "PLC2701", "SLF001"]
