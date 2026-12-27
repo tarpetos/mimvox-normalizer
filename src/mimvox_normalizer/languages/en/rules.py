@@ -248,6 +248,15 @@ ARTICLE = re.compile(
     r"(?: (?!(?:of|by|than|at|to|for|with|in|up|has|had|gave|took|made|got|will|can|about|over|under|only|now) )"
     r"(?![a-z]+(?:s|ed) )[a-z-]+){0,2} $"
 )
+THE = re.compile(r"(?i)(?<!\w)(?:an?|the|its|his|her|their|our|my|your|this|that) $")
+# In web text a symbol such as "km." before a capital ended its sentence in 301 of 303 places. These short forms often
+# have their full stop inside a sentence: "20 oz. Polar Camel".
+DOTTED = re.compile(r"(?i)(?<![^\W\d_])(?:oz|lbs?|ft|in|yds?|mi|mins?|secs?|hrs?|gal|pt|qt)\.$")
+MEASURED = re.compile(
+    r"(?i)(?<!\w)(?:in|for|to|at|than|about|around|over|under|within|after|before|until|every|approximately|nearly|least"
+    r"|only|just|is|was|are|were|runs?|ran|lasts?|lasted|takes?|took|waited|slept|walked|drove|spent|weighs?|weighed"
+    r"|\d+ ?(?:h|hrs?|hours?|mins?|ft|feet|lbs?|pounds?)\.?) $"
+)
 OTHERS = [
     (re.compile(what), by)
     for what, by in (
@@ -280,6 +289,7 @@ class Rules(rules.Rules):
     def __init__(self, language: Language) -> None:
         super().__init__(language)
         self.everyday = rules.module(language, "everyday").Everyday(language)
+        self.begins = {*language.everyday["ends"]["before"]}
         forms = [form for unit in language.units.values() for form in unit["forms"].values()]
         self.unit_words = {form for form in forms if form.isalpha()}
         month = f"(?P<month>{either(language.months)})"
@@ -504,7 +514,8 @@ class Rules(rules.Rules):
         if found["ending"] in language.short:
             # "A 10-km run".
             return f"{count}-{language.unit(language.short[found['ending']][0], 'other', 'attributive')}"
-        if unit and not ending and not re.match(rf"{SPACE}?(?!times{SPACE}){LETTER}", found.string[end:]):
+        goes_on = re.match(rf"{SPACE}?(?!times{SPACE}){LETTER}", found.string[end:])
+        if unit and not ending and (not goes_on or self._ends_sentence(found.string, found.start(), end)):
             # No noun follows, so it is "five minutes" and never "five minute".
             return f"{count} {language.unit(unit, 'one' if number == 1 and not decimals else 'other', '')}"
         noun = unit and not found["sign"] and not ending and GLUED_NOUN.match(found.string[end:])
@@ -516,6 +527,13 @@ class Rules(rules.Rules):
         return (
             count if "," in found["digits"] else self._year_or_count(found.string, found.start(), end, number)
         ) or ""
+
+    def _ends_sentence(self, text: str, start: int, end: int) -> bool:
+        """Whether the full stop of a unit ends the sentence too: "in 90 min. Then", but not "a 12 oz. Coke can"."""
+        before, word = ahead(text, start), re.match(rf"{SPACE}+([^\W\d_a-z]\w*)", text[end : end + 40])
+        if text[end - 1] != "." or not word or THE.search(before):
+            return False
+        return not DOTTED.search(ahead(text, end)) or word[1] in self.begins or bool(MEASURED.search(before))
 
     def _year_or_count(self, text: str, start: int, end: int, number: int) -> str | None:
         """Four digits are a year, except where they count: "the 1982 election", but "1250 votes"."""
