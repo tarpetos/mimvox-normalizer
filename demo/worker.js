@@ -2,8 +2,7 @@
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
 
 const START = `
-import json, os, sys
-os.environ["NORMALIZER_LANGUAGES"] = "/normox/languages"
+import json, sys
 sys.path.insert(0, "/normox")
 from pathlib import Path
 from mimvox_normalizer.language import Language

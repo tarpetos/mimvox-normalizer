@@ -149,20 +149,28 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },
-    { name = "pyarrow" },
-    { name = "safetensors" },
 ]
 
 [package.optional-dependencies]
 cpu = [
+    { name = "pyarrow" },
+    { name = "safetensors" },
     { name = "torch", version = "2.11.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" } },
 ]
 cuda = [
+    { name = "pyarrow" },
+    { name = "safetensors" },
     { name = "torch", version = "2.11.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" } },
 ]
 rocm = [
+    { name = "pyarrow" },
+    { name = "safetensors" },
     { name = "torch", version = "2.11.0+rocm7.2", source = { registry = "https://download.pytorch.org/whl/rocm7.2" }, marker = "sys_platform != 'win32'" },
     { name = "triton-rocm", marker = "sys_platform != 'win32'" },
+]
+training = [
+    { name = "pyarrow" },
+    { name = "safetensors" },
 ]
 
 [package.dev-dependencies]
@@ -173,15 +181,18 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "mimvox-normalizer", extras = ["training"], marker = "extra == 'cpu'" },
+    { name = "mimvox-normalizer", extras = ["training"], marker = "extra == 'cuda'" },
+    { name = "mimvox-normalizer", extras = ["training"], marker = "extra == 'rocm'" },
     { name = "numpy", specifier = ">=2.3" },
-    { name = "pyarrow", specifier = ">=26" },
-    { name = "safetensors", specifier = ">=0.6" },
+    { name = "pyarrow", marker = "extra == 'training'", specifier = ">=26" },
+    { name = "safetensors", marker = "extra == 'training'", specifier = ">=0.6" },
     { name = "torch", marker = "sys_platform == 'linux' and extra == 'rocm'", specifier = "==2.11.0", index = "https://download.pytorch.org/whl/rocm7.2", conflict = { package = "mimvox-normalizer", extra = "rocm" } },
     { name = "torch", marker = "extra == 'cpu'", specifier = "==2.11.0", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "mimvox-normalizer", extra = "cpu" } },
     { name = "torch", marker = "extra == 'cuda'", specifier = "==2.11.0", index = "https://download.pytorch.org/whl/cu128", conflict = { package = "mimvox-normalizer", extra = "cuda" } },
     { name = "triton-rocm", marker = "sys_platform == 'linux' and extra == 'rocm'", index = "https://download.pytorch.org/whl/rocm7.2", conflict = { package = "mimvox-normalizer", extra = "rocm" } },
 ]
-provides-extras = ["cuda", "rocm", "cpu"]
+provides-extras = ["training", "cuda", "rocm", "cpu"]
 
 [package.metadata.requires-dev]
 dev = [

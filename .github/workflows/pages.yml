@@ -5,7 +5,7 @@ name: Demo
 on:
   push:
     branches: [master]
-    paths: ["demo/**", "languages/**", "src/**", ".github/workflows/pages.yml"]
+    paths: ["demo/**", "src/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
   workflow_dispatch:
