@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.14.*"
 resolution-markers = [
     "platform_machine == 'x86_64' and sys_platform == 'linux'",
@@ -145,7 +145,7 @@ wheels = [
 
 [[package]]
 name = "mimvox-normalizer"
-version = "1.0.0"
+version = "1.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },
@@ -424,7 +424,7 @@ name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-17-mimvox-normalizer-cpu' and extra == 'extra-17-mimvox-normalizer-cuda') or (extra == 'extra-17-mimvox-normalizer-cpu' and extra == 'extra-17-mimvox-normalizer-rocm') or (extra == 'extra-17-mimvox-normalizer-cuda' and extra == 'extra-17-mimvox-normalizer-rocm')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -512,7 +512,7 @@ resolution-markers = [
 ]
 dependencies = [
     { name = "cuda-bindings", marker = "sys_platform != 'win32'" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform != 'win32' and extra == 'extra-17-mimvox-normalizer-cuda') or (extra == 'extra-17-mimvox-normalizer-cpu' and extra == 'extra-17-mimvox-normalizer-cuda') or (extra == 'extra-17-mimvox-normalizer-cpu' and extra == 'extra-17-mimvox-normalizer-rocm') or (extra == 'extra-17-mimvox-normalizer-cuda' and extra == 'extra-17-mimvox-normalizer-rocm')" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform != 'win32' and extra == 'extra-17-mimvox-normalizer-cuda' or extra == 'extra-17-mimvox-normalizer-cpu' and (extra == 'extra-17-mimvox-normalizer-cuda' or extra == 'extra-17-mimvox-normalizer-rocm') or extra == 'extra-17-mimvox-normalizer-cuda' and extra == 'extra-17-mimvox-normalizer-rocm'" },
     { name = "filelock" },
     { name = "fsspec" },
     { name = "jinja2" },
